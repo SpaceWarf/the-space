@@ -1,7 +1,6 @@
-import { useContext, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { Spinner } from "../components/spinner/spinner";
-import { AuthContext } from "../contexts/AuthContext";
 import { DeleteConfirmModal } from "../features/library/components/DeleteConfirmModal";
 import { useLibraryItems } from "../features/library";
 import { FirestoreService } from "../services/firestore";
@@ -22,7 +21,6 @@ import { PageWrapper } from "./page-wrapper";
 export function ItemDetail() {
   const { tmdbId } = useParams<{ tmdbId: string }>();
   const navigate = useNavigate();
-  const { user } = useContext(AuthContext);
   const { items, loading, refreshItems } = useLibraryItems();
   const [item, setItem] = useState<Item | null>(null);
   const [fullDetails, setFullDetails] = useState<
