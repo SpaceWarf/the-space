@@ -1,0 +1,49 @@
+@use "../styles/theme" as *;
+
+// ============================================================================
+// HOME PAGE
+// ============================================================================
+
+.home {
+  padding: $spacing-xl $spacing-lg;
+  max-width: 1400px;
+  margin: 0 auto;
+
+  @include respond-to-max("md") {
+    padding: $spacing-lg $spacing-md;
+  }
+
+  @include respond-to-max("sm") {
+    padding: $spacing-md $spacing-sm;
+  }
+}
+
+.home__title {
+  font-size: $font-size-4xl;
+  font-weight: $font-weight-bold;
+  color: $text-primary;
+  margin: 0 0 $spacing-2xl 0;
+  letter-spacing: $letter-spacing-tight;
+  background: linear-gradient(135deg, $text-primary 0%, $text-secondary 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+
+  @include respond-to-max("md") {
+    font-size: $font-size-3xl;
+    margin-bottom: $spacing-xl;
+  }
+
+  @include respond-to-max("sm") {
+    font-size: $font-size-2xl;
+    margin-bottom: $spacing-lg;
+  }
+}
+
+.home-loading {
+  min-height: 60vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+

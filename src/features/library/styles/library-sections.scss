@@ -1,0 +1,43 @@
+@use "../../../styles/theme" as *;
+
+// ============================================================================
+// LIBRARY SECTIONS
+// ============================================================================
+
+.library-sections {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-lg;
+}
+
+// ============================================================================
+// GRID
+// ============================================================================
+
+.library-sections__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: $spacing-md;
+  padding: $spacing-sm 0;
+
+  @include respond-to-max("md") {
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    gap: $spacing-sm;
+  }
+
+  @include respond-to-max("sm") {
+    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+    gap: $spacing-xs;
+  }
+}
+
+// ============================================================================
+// EMPTY STATE
+// ============================================================================
+
+.library-sections__empty {
+  text-align: center;
+  padding: $spacing-2xl;
+  color: $text-secondary;
+  font-size: $font-size-base;
+}

@@ -1,0 +1,23 @@
+@use "../styles/theme" as *;
+
+// ============================================================================
+// LIBRARY
+// ============================================================================
+
+.library {
+  padding: $spacing-lg $spacing-md;
+  max-width: 1400px;
+  margin: 0 auto;
+
+  @include respond-to-max("md") {
+    padding: $spacing-md;
+  }
+}
+
+.library-loading {
+  min-height: 60vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+

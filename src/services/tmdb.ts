@@ -1,0 +1,216 @@
+import axios from "axios";
+import type {
+  TmdbEnrichedItem,
+  TmdbMovieDetailsResponse,
+  TmdbMultiSearchResult,
+  TmdbSeason,
+  TmdbTvSeriesDetailsResponse,
+} from "../state/tmdb";
+
+/**
+ * TMDB API base URL
+ */
+const TMDB_BASE_URL = "https://api.themoviedb.org/3";
+const TMDB_IMAGE_BASE_URL = "https://image.tmdb.org/t/p/w500";
+
+/**
+ * Gets TMDB access token from environment variables
+ */
+function getAccessToken(): string {
+  const accessToken = import.meta.env.VITE_ENV_TMDB_ACCESS_TOKEN;
+  if (!accessToken) {
+    throw new Error("TMDB access token is not configured");
+  }
+  return accessToken;
+}
+
+/**
+ * Builds TMDB API URL
+ */
+function buildUrl(
+  endpoint: string,
+  params: Record<string, string | number> = {}
+): string {
+  const queryParams = new URLSearchParams(
+    Object.entries(params).reduce((acc, [key, value]) => {
+      acc[key] = String(value);
+      return acc;
+    }, {} as Record<string, string>)
+  );
+  const queryString = queryParams.toString();
+  return `${TMDB_BASE_URL}${endpoint}${queryString ? `?${queryString}` : ""}`;
+}
+
+/**
+ * Gets axios config with Bearer token authentication
+ */
+function getAuthConfig() {
+  return {
+    headers: {
+      Authorization: `Bearer ${getAccessToken()}`,
+    },
+  };
+}
+
+/**
+ * Service for interacting with The Movie Database (TMDB) API
+ */
+export class TmdbService {
+  /**
+   * Gets the full image URL from a poster path
+   */
+  static getImageUrl(posterPath: string | null): string {
+    if (!posterPath) {
+      return "";
+    }
+    return `${TMDB_IMAGE_BASE_URL}${posterPath}`;
+  }
+
+  /**
+   * Gets the TMDB page URL for an item
+   */
+  static getTmdbUrl(tmdbId: number, mediaType: "movie" | "tv"): string {
+    return `https://www.themoviedb.org/${mediaType}/${tmdbId}`;
+  }
+
+  /**
+   * Searches for movies and TV series
+   */
+  static async search(
+    query: string,
+    page: number = 1
+  ): Promise<{
+    page: number;
+    results: TmdbMultiSearchResult[];
+    total_pages: number;
+    total_results: number;
+  }> {
+    try {
+      const response = await axios.get<{
+        page: number;
+        results: TmdbMultiSearchResult[];
+        total_pages: number;
+        total_results: number;
+      }>(buildUrl("/search/multi", { query, page }), getAuthConfig());
+      return response.data;
+    } catch (error) {
+      console.error("Failed to search TMDB:", error);
+      throw error;
+    }
+  }
+
+  /**
+   * Gets movie details by TMDB ID
+   */
+  static async getMovieDetails(
+    tmdbId: number
+  ): Promise<TmdbMovieDetailsResponse> {
+    try {
+      const response = await axios.get<TmdbMovieDetailsResponse>(
+        buildUrl(`/movie/${tmdbId}`),
+        getAuthConfig()
+      );
+      return response.data;
+    } catch (error) {
+      console.error("Failed to fetch movie details:", error);
+      throw error;
+    }
+  }
+
+  /**
+   * Gets TV series details by TMDB ID
+   */
+  static async getTvDetails(
+    tmdbId: number
+  ): Promise<TmdbTvSeriesDetailsResponse> {
+    try {
+      const response = await axios.get<TmdbTvSeriesDetailsResponse>(
+        buildUrl(`/tv/${tmdbId}`),
+        getAuthConfig()
+      );
+      return response.data;
+    } catch (error) {
+      console.error("Failed to fetch TV details:", error);
+      throw error;
+    }
+  }
+
+  /**
+   * Gets seasons for a TV series
+   */
+  static async getTvSeasons(tmdbId: number): Promise<TmdbSeason[]> {
+    try {
+      const tvDetails = await this.getTvDetails(tmdbId);
+      return tvDetails.seasons || [];
+    } catch (error) {
+      console.error("Failed to fetch TV seasons:", error);
+      throw error;
+    }
+  }
+
+  /**
+   * Enriches a search result with full details
+   */
+  static async enrichItem(
+    result: TmdbMultiSearchResult
+  ): Promise<TmdbEnrichedItem> {
+    try {
+      if (result.media_type === "movie") {
+        const details = await this.getMovieDetails(result.id);
+        return {
+          tmdbId: details.id,
+          title: details.title,
+          mediaType: "movie",
+          posterPath: details.poster_path,
+          backdropPath: details.backdrop_path,
+          overview: details.overview,
+          releaseDate: details.release_date,
+          voteAverage: details.vote_average,
+          voteCount: details.vote_count,
+          popularity: details.popularity,
+          genres: details.genres,
+          originalLanguage: details.original_language,
+          originalTitle: details.original_title,
+          status: details.status,
+          tagline: details.tagline,
+          homepage: details.homepage,
+          runtime: details.runtime,
+          budget: details.budget,
+          revenue: details.revenue,
+          imdbId: details.imdb_id,
+        };
+      } else if (result.media_type === "tv") {
+        const details = await this.getTvDetails(result.id);
+        return {
+          tmdbId: details.id,
+          title: details.name,
+          mediaType: "tv",
+          posterPath: details.poster_path,
+          backdropPath: details.backdrop_path,
+          overview: details.overview,
+          releaseDate: details.first_air_date,
+          voteAverage: details.vote_average,
+          voteCount: details.vote_count,
+          popularity: details.popularity,
+          genres: details.genres,
+          originalLanguage: details.original_language,
+          originalTitle: details.original_name,
+          status: details.status,
+          tagline: details.tagline,
+          homepage: details.homepage,
+          numberOfSeasons: details.number_of_seasons,
+          numberOfEpisodes: details.number_of_episodes,
+          episodeRunTime: details.episode_run_time,
+          firstAirDate: details.first_air_date,
+          lastAirDate: details.last_air_date,
+          inProduction: details.in_production,
+        };
+      } else {
+        throw new Error(`Unsupported media type: ${result.media_type}`);
+      }
+    } catch (error) {
+      console.error("Failed to enrich item:", error);
+      throw error;
+    }
+  }
+}

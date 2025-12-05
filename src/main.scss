@@ -1,0 +1,136 @@
+/**
+ * Main Stylesheet
+ * Imports theme and global styles
+ */
+
+@use "./styles/theme" as *;
+
+// ============================================================================
+// GLOBAL RESETS & BASE STYLES
+// ============================================================================
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  font-family: $font-primary;
+  font-size: $font-size-base;
+  line-height: $line-height-normal;
+  color: $text-primary;
+  background-color: $bg-primary;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+// ============================================================================
+// TYPOGRAPHY
+// ============================================================================
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: $font-heading;
+  font-weight: $font-weight-bold;
+  line-height: $line-height-tight;
+  color: $text-primary;
+  margin-bottom: $spacing-sm;
+}
+
+h1 {
+  font-size: $font-size-4xl;
+
+  @include respond-to-max("md") {
+    font-size: $font-size-3xl;
+  }
+}
+
+h2 {
+  font-size: $font-size-3xl;
+
+  @include respond-to-max("md") {
+    font-size: $font-size-2xl;
+  }
+}
+
+h3 {
+  font-size: $font-size-2xl;
+
+  @include respond-to-max("md") {
+    font-size: $font-size-xl;
+  }
+}
+
+h4 {
+  font-size: $font-size-xl;
+}
+
+h5 {
+  font-size: $font-size-lg;
+}
+
+h6 {
+  font-size: $font-size-base;
+}
+
+p {
+  margin-bottom: $spacing-sm;
+  color: $text-secondary;
+}
+
+a {
+  color: $brand-red;
+  text-decoration: none;
+  transition: color $transition-base;
+
+  &:hover {
+    color: $brand-red-light;
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+}
+
+// ============================================================================
+// SCROLLBAR STYLING
+// ============================================================================
+
+body {
+  @include custom-scrollbar;
+}
+
+// ============================================================================
+// FOCUS STYLES
+// ============================================================================
+
+:focus-visible {
+  @include focus-ring;
+}
+
+// ============================================================================
+// SELECTION STYLES
+// ============================================================================
+
+::selection {
+  background-color: $brand-red;
+  color: $text-primary;
+}
+
+::-moz-selection {
+  background-color: $brand-red;
+  color: $text-primary;
+}
+

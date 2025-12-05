@@ -1,0 +1,282 @@
+@use "../../styles/theme" as *;
+
+// ============================================================================
+// SPINNER BASE STYLES
+// ============================================================================
+
+.spinner {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: $spacing-md;
+
+  &--centered {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+  }
+
+  // Size variants
+  &--small {
+    gap: $spacing-sm;
+
+    .spinner__text {
+      font-size: $font-size-sm;
+    }
+  }
+
+  &--medium {
+    gap: $spacing-md;
+
+    .spinner__text {
+      font-size: $font-size-base;
+    }
+  }
+
+  &--large {
+    gap: $spacing-lg;
+
+    .spinner__text {
+      font-size: $font-size-lg;
+    }
+  }
+}
+
+// ============================================================================
+// SPINNER TEXT
+// ============================================================================
+
+.spinner__text {
+  margin: 0;
+  color: $text-secondary;
+  font-weight: $font-weight-normal;
+  text-align: center;
+}
+
+// ============================================================================
+// DEFAULT CIRCLE SPINNER
+// ============================================================================
+
+.spinner__circle {
+  display: inline-block;
+  border-radius: 50%;
+  border: 3px solid transparent;
+  border-top-color: currentColor;
+  color: $brand-red;
+  animation: spinner-rotate 0.8s linear infinite;
+  box-sizing: border-box;
+
+  // Size variants
+  .spinner--small & {
+    width: 20px;
+    height: 20px;
+    border-width: 2px;
+  }
+
+  .spinner--medium & {
+    width: 32px;
+    height: 32px;
+    border-width: 3px;
+  }
+
+  .spinner--large & {
+    width: 48px;
+    height: 48px;
+    border-width: 4px;
+  }
+}
+
+@keyframes spinner-rotate {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+// ============================================================================
+// DOTS SPINNER
+// ============================================================================
+
+.spinner__dots {
+  display: inline-flex;
+  gap: $spacing-xs;
+  align-items: center;
+  justify-content: center;
+  color: $brand-red;
+
+  span {
+    display: inline-block;
+    border-radius: $radius-full;
+    background-color: currentColor;
+    animation: spinner-bounce 1.4s ease-in-out infinite both;
+
+    .spinner--small & {
+      width: 6px;
+      height: 6px;
+    }
+
+    .spinner--medium & {
+      width: 8px;
+      height: 8px;
+    }
+
+    .spinner--large & {
+      width: 12px;
+      height: 12px;
+    }
+
+    &:nth-child(1) {
+      animation-delay: -0.32s;
+    }
+
+    &:nth-child(2) {
+      animation-delay: -0.16s;
+    }
+
+    &:nth-child(3) {
+      animation-delay: 0s;
+    }
+  }
+}
+
+@keyframes spinner-bounce {
+  0%,
+  80%,
+  100% {
+    transform: scale(0);
+    opacity: 0.5;
+  }
+  40% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+// ============================================================================
+// PULSE SPINNER
+// ============================================================================
+
+.spinner__pulse {
+  position: relative;
+  display: inline-block;
+  color: $brand-red;
+
+  div {
+    position: absolute;
+    top: 0;
+    left: 0;
+    border-radius: $radius-full;
+    border: 2px solid currentColor;
+    opacity: 1;
+    animation: spinner-pulse 1.2s cubic-bezier(0, 0.2, 0.8, 1) infinite;
+
+    .spinner--small & {
+      width: 20px;
+      height: 20px;
+      border-width: 2px;
+    }
+
+    .spinner--medium & {
+      width: 32px;
+      height: 32px;
+      border-width: 3px;
+    }
+
+    .spinner--large & {
+      width: 48px;
+      height: 48px;
+      border-width: 4px;
+    }
+
+    &:nth-child(1) {
+      animation-delay: 0s;
+    }
+
+    &:nth-child(2) {
+      animation-delay: -0.4s;
+    }
+
+    &:nth-child(3) {
+      animation-delay: -0.8s;
+    }
+  }
+}
+
+@keyframes spinner-pulse {
+  0% {
+    transform: scale(0);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+// ============================================================================
+// RING SPINNER
+// ============================================================================
+
+.spinner__ring {
+  display: inline-block;
+  position: relative;
+  color: $brand-red;
+
+  div {
+    box-sizing: border-box;
+    display: block;
+    position: absolute;
+    border-radius: $radius-full;
+    border: 3px solid currentColor;
+    border-color: currentColor transparent transparent transparent;
+    animation: spinner-ring 1.2s cubic-bezier(0.5, 0, 0.5, 1) infinite;
+
+    .spinner--small & {
+      width: 20px;
+      height: 20px;
+      border-width: 2px;
+    }
+
+    .spinner--medium & {
+      width: 32px;
+      height: 32px;
+      border-width: 3px;
+    }
+
+    .spinner--large & {
+      width: 48px;
+      height: 48px;
+      border-width: 4px;
+    }
+
+    &:nth-child(1) {
+      animation-delay: -0.45s;
+    }
+
+    &:nth-child(2) {
+      animation-delay: -0.3s;
+    }
+
+    &:nth-child(3) {
+      animation-delay: -0.15s;
+    }
+
+    &:nth-child(4) {
+      animation-delay: 0s;
+    }
+  }
+}
+
+@keyframes spinner-ring {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
