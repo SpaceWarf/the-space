@@ -1,0 +1,15 @@
+@use "../styles/theme" as *;
+
+// ============================================================================
+// NOT FOUND PAGE
+// ============================================================================
+
+.not-found {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 60vh;
+  padding: $spacing-2xl;
+  text-align: center;
+}
+

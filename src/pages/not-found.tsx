@@ -1,4 +1,4 @@
-import "../assets/styles/not-found.scss";
+import "./not-found.scss";
 
 /**
  * 404 Not Found page component

@@ -11,7 +11,6 @@ import type {
  * TMDB API base URL
  */
 const TMDB_BASE_URL = "https://api.themoviedb.org/3";
-const TMDB_IMAGE_BASE_URL = "https://image.tmdb.org/t/p/w500";
 
 /**
  * Gets TMDB access token from environment variables
@@ -58,12 +57,18 @@ function getAuthConfig() {
 export class TmdbService {
   /**
    * Gets the full image URL from a poster path
+   * @param posterPath - The poster/backdrop path from TMDB
+   * @param size - Optional image size (default: "w500", can be "original" for full size)
    */
-  static getImageUrl(posterPath: string | null): string {
+  static getImageUrl(
+    posterPath: string | null,
+    size: string = "w500"
+  ): string {
     if (!posterPath) {
       return "";
     }
-    return `${TMDB_IMAGE_BASE_URL}${posterPath}`;
+    const baseUrl = "https://image.tmdb.org/t/p";
+    return `${baseUrl}/${size}${posterPath}`;
   }
 
   /**
