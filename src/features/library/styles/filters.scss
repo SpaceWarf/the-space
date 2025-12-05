@@ -1,0 +1,188 @@
+@use "../../../styles/theme" as *;
+
+// ============================================================================
+// FILTERS
+// ============================================================================
+
+.filters {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 0.8fr 0.8fr auto; // Search, Sort, Media Type, Length, Reset
+  gap: $spacing-md;
+  padding: $spacing-md;
+  background-color: $bg-secondary;
+  border-radius: $radius-lg;
+  border: 1px solid $border-primary;
+  margin-bottom: $spacing-lg;
+
+  @include respond-to-max("md") {
+    grid-template-columns: 1fr;
+    gap: $spacing-md;
+    padding: $spacing-md;
+  }
+}
+
+.filters__reset {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+
+  button {
+    // Match exact height of dropdown button (37px)
+    padding: $spacing-sm;
+    width: 37px;
+    height: 37px;
+    background-color: $bg-secondary;
+    border: 1px solid $border-primary;
+    border-radius: $radius-md;
+    color: $text-secondary;
+    font-size: $font-size-xl;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+
+    i {
+      font-size: $font-size-base;
+    }
+
+    &:hover:not(:disabled) {
+      background-color: $bg-tertiary;
+      border-color: $border-focus;
+      color: $text-primary;
+    }
+
+    &:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    &:focus-visible {
+      outline: 2px solid $border-focus;
+      outline-offset: 2px;
+    }
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  }
+}
+
+.filters__group {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-sm;
+}
+
+.filters__label {
+  font-size: $font-size-sm;
+  font-weight: $font-weight-medium;
+  color: $text-primary;
+}
+
+.filters__input {
+  width: 100%;
+}
+
+// ============================================================================
+// DROPDOWN FILTERS
+// ============================================================================
+
+.filters__dropdown-container {
+  position: relative;
+}
+
+.filters__dropdown-button {
+  width: 100%;
+  padding: $spacing-sm $spacing-md;
+  background-color: $bg-secondary;
+  border: 1px solid $border-primary;
+  border-radius: $radius-md;
+  color: $text-primary;
+  font-size: $font-size-base;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  transition: border-color $transition-base, background-color $transition-base;
+
+  &:hover {
+    background-color: $bg-tertiary;
+    border-color: $border-focus;
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+
+  &[aria-expanded="true"] {
+    border-color: $border-focus;
+  }
+}
+
+.filters__dropdown-button i {
+  font-size: $font-size-xs;
+  transition: transform $transition-base;
+  color: $text-secondary;
+}
+
+.filters__dropdown-button[aria-expanded="true"] i {
+  transform: rotate(180deg);
+}
+
+.filters__dropdown {
+  position: absolute;
+  top: calc(100% + $spacing-xs);
+  left: 0;
+  right: 0;
+  background-color: $bg-secondary;
+  border: 1px solid $border-primary;
+  border-radius: $radius-md;
+  box-shadow: $shadow-lg;
+  z-index: $z-index-dropdown;
+  padding: $spacing-sm;
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-xs;
+  margin-top: $spacing-xs;
+}
+
+.filters__dropdown-option {
+  width: 100%;
+  padding: $spacing-sm;
+  background-color: transparent;
+  border: none;
+  border-radius: $radius-sm;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color $transition-base;
+  font-size: $font-size-sm;
+  color: $text-primary;
+
+  &:hover {
+    background-color: $bg-tertiary;
+  }
+
+  &:focus-visible {
+    outline: none;
+    background-color: $bg-tertiary;
+  }
+
+  &--selected {
+    background-color: $bg-tertiary;
+    color: $brand-red;
+    font-weight: $font-weight-medium;
+  }
+
+  &--checkbox {
+    display: flex;
+    align-items: center;
+    gap: $spacing-sm;
+
+    input[type="checkbox"] {
+      cursor: pointer;
+      accent-color: $brand-red;
+    }
+  }
+}

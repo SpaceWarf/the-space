@@ -1,0 +1,429 @@
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  query,
+  setDoc,
+  Timestamp,
+  updateDoc,
+  where,
+  type DocumentData,
+  type QueryConstraint,
+} from "firebase/firestore";
+import { db } from "../config/firebase";
+import { DbTable } from "../state/db";
+import type { Item } from "../state/item";
+import type { User } from "../state/user";
+import { generateFollowCode } from "../utils/codeGenerator";
+
+/**
+ * Firestore service for accessing database operations
+ * Provides type-safe functions for Firestore interactions
+ */
+export class FirestoreService {
+  /**
+   * Converts a Date object to Firestore Timestamp
+   * @param date Date object to convert
+   * @returns Firestore Timestamp
+   */
+  private static toFirestoreTimestamp(date: Date): Timestamp {
+    return Timestamp.fromDate(date);
+  }
+
+  /**
+   * Converts dates in an object to Firestore Timestamps
+   * Recursively processes the object to convert all Date objects
+   */
+  private static convertDatesToTimestamps<T extends Record<string, unknown>>(
+    data: T
+  ): Record<string, unknown> {
+    const converted: Record<string, unknown> = {};
+
+    for (const [key, value] of Object.entries(data)) {
+      if (value instanceof Date) {
+        converted[key] = this.toFirestoreTimestamp(value);
+      } else if (Array.isArray(value)) {
+        // Handle arrays - convert dates in array items
+        converted[key] = value.map((item) => {
+          if (item instanceof Date) {
+            return this.toFirestoreTimestamp(item);
+          }
+          if (item && typeof item === "object") {
+            return this.convertDatesToTimestamps(
+              item as Record<string, unknown>
+            );
+          }
+          return item;
+        });
+      } else if (value && typeof value === "object") {
+        // Recursively convert nested objects
+        converted[key] = this.convertDatesToTimestamps(
+          value as Record<string, unknown>
+        );
+      } else {
+        converted[key] = value;
+      }
+    }
+
+    return converted;
+  }
+  /**
+   * Gets a single document by ID from a collection
+   */
+  static async getDocument<T extends DocumentData>(
+    collectionName: string,
+    documentId: string
+  ): Promise<T | null> {
+    try {
+      const docRef = doc(db, collectionName, documentId);
+      const docSnap = await getDoc(docRef);
+
+      if (docSnap.exists()) {
+        return { id: docSnap.id, ...docSnap.data() } as unknown as T;
+      }
+      return null;
+    } catch (error) {
+      console.error(`Error getting document from ${collectionName}:`, error);
+      throw error;
+    }
+  }
+
+  /**
+   * Gets all documents from a collection
+   */
+  static async getCollection<T extends DocumentData>(
+    collectionName: string,
+    ...queryConstraints: QueryConstraint[]
+  ): Promise<T[]> {
+    try {
+      const collectionRef = collection(db, collectionName);
+      const q = queryConstraints.length
+        ? query(collectionRef, ...queryConstraints)
+        : query(collectionRef);
+      const querySnapshot = await getDocs(q);
+
+      return querySnapshot.docs.map(
+        (doc) => ({ id: doc.id, ...doc.data() } as unknown as T)
+      );
+    } catch (error) {
+      console.error(`Error getting collection ${collectionName}:`, error);
+      throw error;
+    }
+  }
+
+  /**
+   * Creates or updates a document in a collection
+   */
+  static async setDocument<T extends DocumentData>(
+    collectionName: string,
+    documentId: string,
+    data: Partial<T>
+  ): Promise<void> {
+    try {
+      const docRef = doc(db, collectionName, documentId);
+      // Convert all Date objects to Firestore Timestamps
+      const convertedData = this.convertDatesToTimestamps(
+        data as Record<string, unknown>
+      );
+      await setDoc(docRef, convertedData, { merge: true });
+    } catch (error) {
+      console.error(`Error setting document in ${collectionName}:`, error);
+      throw error;
+    }
+  }
+
+  /**
+   * Updates a document in a collection
+   */
+  static async updateDocument<T extends DocumentData>(
+    collectionName: string,
+    documentId: string,
+    data: Partial<T>
+  ): Promise<void> {
+    try {
+      const docRef = doc(db, collectionName, documentId);
+      // Convert all Date objects to Firestore Timestamps
+      const convertedData = this.convertDatesToTimestamps(
+        data as Record<string, unknown>
+      );
+      await updateDoc(docRef, convertedData as DocumentData);
+    } catch (error) {
+      console.error(`Error updating document in ${collectionName}:`, error);
+      throw error;
+    }
+  }
+
+  // ============================================================================
+  // USER-SPECIFIC METHODS
+  // ============================================================================
+
+  /**
+   * Gets user data from Firestore by user ID
+   */
+  static async getUser(userId: string): Promise<User | null> {
+    try {
+      const userData = await this.getDocument<User>(DbTable.USERS, userId);
+
+      if (userData) {
+        // Convert Firestore timestamps to Date objects
+        return {
+          ...userData,
+          createdAt:
+            userData.createdAt instanceof Date
+              ? userData.createdAt
+              : (
+                  userData.createdAt as unknown as { toDate: () => Date }
+                ).toDate(),
+          updatedAt:
+            userData.updatedAt instanceof Date
+              ? userData.updatedAt
+              : (
+                  userData.updatedAt as unknown as { toDate: () => Date }
+                ).toDate(),
+        };
+      }
+      return null;
+    } catch (error) {
+      console.error("Error getting user:", error);
+      throw error;
+    }
+  }
+
+  /**
+   * Creates or updates user data in Firestore
+   */
+  static async setUser(userId: string, userData: Partial<User>): Promise<void> {
+    try {
+      await this.setDocument<User>(DbTable.USERS, userId, {
+        ...userData,
+        updatedAt: new Date(),
+      });
+    } catch (error) {
+      console.error("Error setting user:", error);
+      throw error;
+    }
+  }
+
+  /**
+   * Gets all users (with optional filters)
+   */
+  static async getUsers(
+    ...queryConstraints: QueryConstraint[]
+  ): Promise<User[]> {
+    try {
+      return await this.getCollection<User>(DbTable.USERS, ...queryConstraints);
+    } catch (error) {
+      console.error("Error getting users:", error);
+      throw error;
+    }
+  }
+
+  /**
+   * Gets users by a specific field
+   */
+  static async getUsersByField(
+    field: keyof User,
+    value: unknown
+  ): Promise<User[]> {
+    try {
+      return await this.getUsers(where(field as string, "==", value));
+    } catch (error) {
+      console.error("Error getting users by field:", error);
+      throw error;
+    }
+  }
+
+  /**
+   * Generates a unique follow code that doesn't exist in the database
+   * @param maxRetries Maximum number of attempts to generate a unique code
+   * @returns A unique follow code
+   */
+  static async generateUniqueFollowCode(
+    maxRetries: number = 10
+  ): Promise<string> {
+    for (let attempt = 0; attempt < maxRetries; attempt++) {
+      const code = generateFollowCode();
+      const existingUsers = await this.getUsersByField("code", code);
+
+      if (existingUsers.length === 0) {
+        return code;
+      }
+    }
+
+    throw new Error(
+      "Failed to generate unique follow code after maximum retries"
+    );
+  }
+
+  /**
+   * Creates a new user in Firestore with a unique follow code
+   * @param userId Firebase authentication user ID
+   * @param name Username for the user
+   * @returns The created user data
+   */
+  static async createUser(userId: string, name: string): Promise<User> {
+    try {
+      const followCode = await this.generateUniqueFollowCode();
+      const now = new Date();
+
+      const userData: Omit<User, "id"> = {
+        name,
+        code: followCode,
+        createdAt: now,
+        updatedAt: now,
+        deleted: false,
+      };
+
+      // Use setDoc without merge to ensure this is a new document creation
+      const docRef = doc(db, DbTable.USERS, userId);
+      await setDoc(docRef, userData);
+
+      return {
+        id: userId,
+        ...userData,
+      };
+    } catch (error) {
+      console.error("Error creating user:", error);
+      throw error;
+    }
+  }
+
+  // ============================================================================
+  // ITEM-SPECIFIC METHODS
+  // ============================================================================
+
+  /**
+   * Converts Firestore Timestamp to Date object
+   */
+  private static timestampToDate(timestamp: unknown): Date {
+    if (timestamp instanceof Date) {
+      return timestamp;
+    }
+    if (timestamp && typeof timestamp === "object" && "toDate" in timestamp) {
+      return (timestamp as { toDate: () => Date }).toDate();
+    }
+    return new Date();
+  }
+
+  /**
+   * Gets all items for a user (with optional filters)
+   */
+  static async getItems(
+    userId: string,
+    ...queryConstraints: QueryConstraint[]
+  ): Promise<Item[]> {
+    try {
+      const baseQuery = query(
+        collection(db, DbTable.ITEMS),
+        where("userId", "==", userId),
+        where("deleted", "==", false),
+        ...queryConstraints
+      );
+      const querySnapshot = await getDocs(baseQuery);
+
+      return querySnapshot.docs.map((doc) => {
+        const data = doc.data();
+        const item = { id: doc.id, ...data } as unknown as Item;
+
+        // Convert Firestore timestamps to Date objects
+        return {
+          ...item,
+          createdAt: this.timestampToDate(item.createdAt),
+          updatedAt: this.timestampToDate(item.updatedAt),
+        };
+      });
+    } catch (error) {
+      console.error("Error getting items:", error);
+      throw error;
+    }
+  }
+
+  /**
+   * Gets a single item by ID
+   */
+  static async getItem(itemId: string): Promise<Item | null> {
+    try {
+      const itemData = await this.getDocument<Item>(DbTable.ITEMS, itemId);
+
+      if (itemData && !itemData.deleted) {
+        // Convert Firestore timestamps to Date objects
+        return {
+          ...itemData,
+          createdAt: this.timestampToDate(itemData.createdAt),
+          updatedAt: this.timestampToDate(itemData.updatedAt),
+        };
+      }
+      return null;
+    } catch (error) {
+      console.error("Error getting item:", error);
+      throw error;
+    }
+  }
+
+  /**
+   * Creates a new item in Firestore
+   */
+  static async createItem(
+    userId: string,
+    itemData: Omit<
+      Item,
+      "id" | "userId" | "createdAt" | "updatedAt" | "deleted"
+    >
+  ): Promise<Item> {
+    try {
+      const now = new Date();
+      const fullItemData: Omit<Item, "id"> = {
+        ...itemData,
+        userId,
+        createdAt: now,
+        updatedAt: now,
+        deleted: false,
+      };
+
+      const docRef = doc(collection(db, DbTable.ITEMS));
+      await setDoc(docRef, fullItemData);
+
+      return {
+        id: docRef.id,
+        ...fullItemData,
+      };
+    } catch (error) {
+      console.error("Error creating item:", error);
+      throw error;
+    }
+  }
+
+  /**
+   * Updates an item in Firestore
+   */
+  static async updateItem(
+    itemId: string,
+    itemData: Partial<Item>
+  ): Promise<void> {
+    try {
+      await this.updateDocument<Item>(DbTable.ITEMS, itemId, {
+        ...itemData,
+        updatedAt: new Date(),
+      });
+    } catch (error) {
+      console.error("Error updating item:", error);
+      throw error;
+    }
+  }
+
+  /**
+   * Deletes an item (soft delete)
+   */
+  static async deleteItem(itemId: string): Promise<void> {
+    try {
+      await this.updateDocument<Item>(DbTable.ITEMS, itemId, {
+        deleted: true,
+        updatedAt: new Date(),
+      });
+    } catch (error) {
+      console.error("Error deleting item:", error);
+      throw error;
+    }
+  }
+}

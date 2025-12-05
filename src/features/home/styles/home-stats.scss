@@ -1,0 +1,89 @@
+@use "../../../styles/theme" as *;
+
+.home-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: $spacing-sm;
+  margin-bottom: $spacing-lg;
+
+  @include respond-to-max("sm") {
+    grid-template-columns: repeat(2, 1fr);
+    gap: $spacing-sm;
+  }
+}
+
+.home-stats__card {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+  padding: $spacing-md;
+  background-color: $bg-secondary;
+  border-radius: $radius-lg;
+  border: 1px solid $border-primary;
+  transition: transform $transition-base, box-shadow $transition-base,
+    border-color $transition-base;
+  cursor: pointer;
+  text-align: left;
+  width: 100%;
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: $shadow-md;
+    border-color: $border-focus;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $border-focus;
+    outline-offset: 2px;
+  }
+
+  @include respond-to-max("sm") {
+    flex-direction: column;
+    text-align: center;
+    gap: $spacing-sm;
+    padding: $spacing-md;
+  }
+}
+
+.home-stats__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  background-color: $bg-primary;
+  border-radius: $radius-md;
+  color: $text-secondary;
+  font-size: 1.5rem;
+  flex-shrink: 0;
+
+  @include respond-to-max("sm") {
+    width: 40px;
+    height: 40px;
+    font-size: 1.25rem;
+  }
+}
+
+.home-stats__content {
+  flex: 1;
+  min-width: 0;
+}
+
+.home-stats__value {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: $text-primary;
+  line-height: 1.2;
+  margin-bottom: $spacing-xs;
+
+  @include respond-to-max("sm") {
+    font-size: 1.5rem;
+  }
+}
+
+.home-stats__label {
+  font-size: 0.875rem;
+  color: $text-secondary;
+  line-height: 1.2;
+}
+

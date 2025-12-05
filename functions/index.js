@@ -1,0 +1,95 @@
+const functions = require("firebase-functions");
+const axios = require("axios");
+const cors = require("cors")({ origin: true });
+
+/**
+ * Configuration for axios requests
+ */
+const AXIOS_TIMEOUT = 30000; // 30 seconds
+const MAX_RETRIES = 3;
+const INITIAL_RETRY_DELAY = 1000; // 1 second
+
+/**
+ * Helper function to make axios requests with retry logic
+ * @param {Function} requestFn - The axios request function to execute
+ * @param {number} retries - Number of retries remaining
+ * @param {number} delay - Current delay before retry in milliseconds
+ * @returns {Promise} - The axios response
+ */
+async function axiosWithRetry(
+  requestFn,
+  retries = MAX_RETRIES,
+  delay = INITIAL_RETRY_DELAY
+) {
+  try {
+    return await requestFn();
+  } catch (error) {
+    // If no retries left or error is not retryable, throw the error
+    if (retries === 0 || (error.response && error.response.status < 500)) {
+      throw error;
+    }
+
+    // Log retry attempt
+    console.log(
+      `Request failed, retrying in ${delay}ms... (${retries} retries left)`
+    );
+
+    // Wait before retrying
+    await new Promise((resolve) => setTimeout(resolve, delay));
+
+    // Retry with exponential backoff
+    return axiosWithRetry(requestFn, retries - 1, delay * 2);
+  }
+}
+
+exports.serverSideGet = functions.https.onRequest(async (request, response) => {
+  cors(request, response, async () => {
+    try {
+      const res = await axiosWithRetry(() =>
+        axios.get(request.body.data.url, {
+          timeout: AXIOS_TIMEOUT,
+        })
+      );
+      response.status(200).json({ data: res.data });
+    } catch (error) {
+      console.log(error);
+      response.status(500).json({ error: error.message });
+    }
+  });
+});
+
+exports.serverSidePost = functions.https.onRequest(
+  async (request, response) => {
+    cors(request, response, async () => {
+      try {
+        const res = await axiosWithRetry(() =>
+          axios.post(request.body.data.url, request.body.data.body, {
+            timeout: AXIOS_TIMEOUT,
+          })
+        );
+        response.status(200).json({ data: res.data });
+      } catch (error) {
+        console.log(error);
+        response.status(500).json({ error: error.message });
+      }
+    });
+  }
+);
+
+exports.serverSideDelete = functions.https.onRequest(
+  async (request, response) => {
+    cors(request, response, async () => {
+      try {
+        const res = await axiosWithRetry(() =>
+          axios.delete(request.body.data.url, {
+            timeout: AXIOS_TIMEOUT,
+          })
+        );
+        response.status(200).json({ data: res.data });
+      } catch (error) {
+        console.log(error);
+        response.status(500).json({ error: error.message });
+      }
+    });
+  }
+);

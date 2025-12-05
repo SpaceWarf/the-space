@@ -1,0 +1,16 @@
+export interface DbItem {
+  id: string;
+  createdAt: Date;
+  updatedAt: Date;
+  deleted: boolean;
+}
+
+/**
+ * Enum-like object for database table names.
+ * Provides strict typing and prevents use of forbidden enum syntax.
+ */
+export const DbTable = {
+  USERS: "users",
+  ITEMS: "items",
+  LISTS: "lists",
+} as const;

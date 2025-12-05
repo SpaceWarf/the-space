@@ -1,0 +1,208 @@
+@use "../../../styles/theme" as *;
+
+// ============================================================================
+// SIGNUP FORM
+// ============================================================================
+
+.signup-form {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: $spacing-lg;
+  background: $bg-primary;
+  position: relative;
+  overflow: hidden;
+
+  // Subtle background pattern
+  &::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-image: radial-gradient(
+        circle at 20% 50%,
+        rgba(229, 9, 20, 0.1) 0%,
+        transparent 50%
+      ),
+      radial-gradient(
+        circle at 80% 80%,
+        rgba(229, 9, 20, 0.05) 0%,
+        transparent 50%
+      );
+    pointer-events: none;
+  }
+}
+
+.signup-form__container {
+  width: 100%;
+  max-width: 420px;
+  position: relative;
+  z-index: 1;
+}
+
+// ============================================================================
+// SIGNUP CARD
+// ============================================================================
+
+.signup-form__card {
+  background-color: $bg-secondary;
+  border-radius: $radius-xl;
+  padding: $spacing-3xl;
+  box-shadow: $shadow-xl;
+  border: 1px solid $border-primary;
+
+  @include respond-to-max("md") {
+    padding: $spacing-xl;
+  }
+}
+
+.signup-form__title {
+  font-size: $font-size-4xl;
+  font-weight: $font-weight-bold;
+  color: $text-primary;
+  margin: 0 0 $spacing-xl 0;
+  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  line-height: 1;
+
+  @include respond-to-max("md") {
+    font-size: $font-size-3xl;
+  }
+}
+
+.signup-form__title-logo {
+  height: 1em;
+  width: auto;
+  display: inline-block;
+  vertical-align: baseline;
+  object-fit: contain;
+}
+
+// ============================================================================
+// ERROR MESSAGE
+// ============================================================================
+
+.signup-form__error {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+  padding: $spacing-md;
+  margin-bottom: $spacing-lg;
+  background-color: rgba(229, 9, 20, 0.1);
+  border: 1px solid rgba(229, 9, 20, 0.3);
+  border-radius: $radius-md;
+  color: $text-primary;
+}
+
+.signup-form__error-icon {
+  font-size: $font-size-lg;
+  flex-shrink: 0;
+}
+
+.signup-form__error-text {
+  font-size: $font-size-sm;
+  line-height: $line-height-normal;
+}
+
+// ============================================================================
+// FORM
+// ============================================================================
+
+.signup-form__form {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-lg;
+}
+
+.signup-form__field {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-sm;
+}
+
+.signup-form__label {
+  font-size: $font-size-sm;
+  font-weight: $font-weight-medium;
+  color: $text-primary;
+}
+
+.signup-form__input {
+  width: 100%;
+}
+
+// ============================================================================
+// FOLLOW CODE DISPLAY
+// ============================================================================
+
+.signup-form__code-display {
+  padding: $spacing-md;
+  background-color: $bg-primary;
+  border: 1px solid $border-primary;
+  border-radius: $radius-md;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.signup-form__code-loading {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+  color: $text-secondary;
+  font-size: $font-size-sm;
+}
+
+.signup-form__code-value {
+  font-size: $font-size-xl;
+  font-weight: $font-weight-bold;
+  color: $text-primary;
+  font-family: monospace;
+  letter-spacing: 0.05em;
+}
+
+.signup-form__code-description {
+  font-size: $font-size-xs;
+  color: $text-secondary;
+  margin: 0;
+  line-height: $line-height-normal;
+}
+
+// ============================================================================
+// SUBMIT BUTTON
+// ============================================================================
+
+.signup-form__submit {
+  width: 100%;
+  margin-top: $spacing-md;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: $spacing-sm;
+  padding: $spacing-md $spacing-lg;
+  font-size: $font-size-base;
+  font-weight: $font-weight-semibold;
+  min-height: 48px;
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+.signup-form__submit-content {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: $spacing-sm;
+}
+
+.signup-form__spinner {
+  display: inline-flex;
+}

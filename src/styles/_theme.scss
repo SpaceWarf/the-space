@@ -1,0 +1,498 @@
+/**
+ * Theme Variables
+ * Extensible SASS theme with dark color palette and design tokens
+ */
+
+@use "sass:map";
+
+// ============================================================================
+// COLOR PALETTE
+// ============================================================================
+
+// Primary Brand Colors
+$brand-red: #e50914;
+$brand-red-dark: #b20710;
+$brand-red-light: #f40612;
+
+// Background Colors
+$bg-primary: #000000; // Pure black (main background)
+$bg-secondary: #141414; // Dark gray (secondary background)
+$bg-tertiary: #1f1f1f; // Slightly lighter gray
+$bg-hover: #2a2a2a; // Hover state background
+$bg-overlay: rgba(0, 0, 0, 0.75); // Modal/overlay background
+
+// Text Colors
+$text-primary: #ffffff; // Primary text (white)
+$text-secondary: #b3b3b3; // Secondary text (light gray)
+$text-tertiary: #808080; // Tertiary text (medium gray)
+$text-disabled: #4a4a4a; // Disabled text
+$text-inverse: #000000; // Text on light backgrounds
+
+// Border Colors
+$border-primary: #333333; // Primary border
+$border-secondary: #1a1a1a; // Secondary border
+$border-focus: $brand-red; // Focus border
+
+// Status Colors
+$success: #46d369; // Success green
+$warning: #ffa500; // Warning orange
+$error: $brand-red; // Error red
+$info: #0071eb; // Info blue
+
+// Gradient Colors
+$gradient-primary: linear-gradient(
+  180deg,
+  rgba(0, 0, 0, 0.7) 0%,
+  rgba(0, 0, 0, 0.4) 100%
+);
+$gradient-overlay: linear-gradient(
+  180deg,
+  transparent 0%,
+  rgba(0, 0, 0, 0.8) 100%
+);
+
+// ============================================================================
+// TYPOGRAPHY
+// ============================================================================
+
+// Font Families
+$font-primary: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+  "Helvetica Neue", Arial, sans-serif;
+$font-heading: "Helvetica Neue", Helvetica, Arial, sans-serif;
+$font-mono: "Courier New", Courier, monospace;
+
+// Font Sizes
+$font-size-xs: 0.75rem; // 12px
+$font-size-sm: 0.875rem; // 14px
+$font-size-base: 1rem; // 16px
+$font-size-md: 1.125rem; // 18px
+$font-size-lg: 1.25rem; // 20px
+$font-size-xl: 1.5rem; // 24px
+$font-size-2xl: 1.875rem; // 30px
+$font-size-3xl: 2.25rem; // 36px
+$font-size-4xl: 3rem; // 48px
+
+// Font Weights
+$font-weight-light: 300;
+$font-weight-normal: 400;
+$font-weight-medium: 500;
+$font-weight-semibold: 600;
+$font-weight-bold: 700;
+
+// Line Heights
+$line-height-tight: 1.2;
+$line-height-normal: 1.5;
+$line-height-relaxed: 1.75;
+
+// Letter Spacing
+$letter-spacing-tight: -0.02em;
+$letter-spacing-normal: 0;
+$letter-spacing-wide: 0.02em;
+
+// ============================================================================
+// SPACING
+// ============================================================================
+
+$spacing-base: 0.875rem; // 14px base unit (reduced from 16px)
+
+$spacing-xs: $spacing-base * 0.25; // ~3.5px
+$spacing-sm: $spacing-base * 0.5; // ~7px
+$spacing-md: $spacing-base; // 14px
+$spacing-lg: $spacing-base * 1.25; // ~17.5px (reduced from 1.5)
+$spacing-xl: $spacing-base * 1.75; // ~24.5px (reduced from 2)
+$spacing-2xl: $spacing-base * 2.5; // ~35px (reduced from 3)
+$spacing-3xl: $spacing-base * 3.5; // ~49px (reduced from 4)
+$spacing-4xl: $spacing-base * 5; // ~70px (reduced from 6)
+
+// ============================================================================
+// BREAKPOINTS
+// ============================================================================
+
+$breakpoint-xs: 480px;
+$breakpoint-sm: 640px;
+$breakpoint-md: 768px;
+$breakpoint-lg: 1024px;
+$breakpoint-xl: 1280px;
+$breakpoint-2xl: 1536px;
+
+// Breakpoint Map for Mixins
+$breakpoints: (
+  "xs": $breakpoint-xs,
+  "sm": $breakpoint-sm,
+  "md": $breakpoint-md,
+  "lg": $breakpoint-lg,
+  "xl": $breakpoint-xl,
+  "2xl": $breakpoint-2xl,
+);
+
+// ============================================================================
+// BORDER RADIUS
+// ============================================================================
+
+$radius-none: 0;
+$radius-sm: 0.125rem; // 2px
+$radius-md: 0.25rem; // 4px
+$radius-lg: 0.5rem; // 8px
+$radius-xl: 0.75rem; // 12px
+$radius-2xl: 1rem; // 16px
+$radius-full: 9999px; // Full circle
+
+// ============================================================================
+// SHADOWS
+// ============================================================================
+
+$shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.5);
+$shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.6), 0 2px 4px -1px rgba(0, 0, 0, 0.4);
+$shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.7),
+  0 4px 6px -2px rgba(0, 0, 0, 0.5);
+$shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.8),
+  0 10px 10px -5px rgba(0, 0, 0, 0.6);
+$shadow-inner: inset 0 2px 4px 0 rgba(0, 0, 0, 0.6);
+
+// ============================================================================
+// TRANSITIONS
+// ============================================================================
+
+$transition-fast: 150ms ease-in-out;
+$transition-base: 250ms ease-in-out;
+$transition-slow: 350ms ease-in-out;
+
+// ============================================================================
+// Z-INDEX SCALE
+// ============================================================================
+
+$z-index-base: 0;
+$z-index-dropdown: 1000;
+$z-index-sticky: 1020;
+$z-index-fixed: 1030;
+$z-index-modal-backdrop: 1040;
+$z-index-modal: 1050;
+$z-index-popover: 1060;
+$z-index-tooltip: 1070;
+
+// ============================================================================
+// MIXINS
+// ============================================================================
+
+/**
+ * Responsive breakpoint mixin
+ * Usage: @include respond-to('md') { ... }
+ */
+@mixin respond-to($breakpoint) {
+  @if map.has-key($breakpoints, $breakpoint) {
+    @media (min-width: map.get($breakpoints, $breakpoint)) {
+      @content;
+    }
+  } @else {
+    @warn "Unknown breakpoint: #{$breakpoint}";
+  }
+}
+
+/**
+ * Max-width responsive mixin
+ * Usage: @include respond-to-max('md') { ... }
+ */
+@mixin respond-to-max($breakpoint) {
+  @if map.has-key($breakpoints, $breakpoint) {
+    $max-width: map.get($breakpoints, $breakpoint) - 1px;
+    @media (max-width: $max-width) {
+      @content;
+    }
+  } @else {
+    @warn "Unknown breakpoint: #{$breakpoint}";
+  }
+}
+
+/**
+ * Hover effect with scale and shadow
+ */
+@mixin hover-lift {
+  transition: transform $transition-base, box-shadow $transition-base;
+
+  &:hover {
+    transform: scale(1.05);
+    box-shadow: $shadow-lg;
+  }
+}
+
+/**
+ * Focus ring for accessibility
+ */
+@mixin focus-ring {
+  outline: 2px solid $border-focus;
+  outline-offset: 2px;
+}
+
+/**
+ * Truncate text with ellipsis
+ */
+@mixin truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/**
+ * Multi-line truncate
+ * Usage: @include line-clamp(3);
+ */
+@mixin line-clamp($lines: 2) {
+  display: -webkit-box;
+  -webkit-line-clamp: $lines;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/**
+ * Primary button style
+ */
+@mixin button-primary {
+  background-color: $brand-red;
+  color: $text-primary;
+  border: none;
+  border-radius: $radius-md;
+  padding: $spacing-sm $spacing-lg;
+  font-weight: $font-weight-medium;
+  font-size: $font-size-base;
+  cursor: pointer;
+  transition: background-color $transition-base, transform $transition-fast;
+
+  &:hover {
+    background-color: $brand-red-dark;
+    transform: translateY(-1px);
+  }
+
+  &:active {
+    transform: translateY(0);
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+
+  &:disabled {
+    background-color: $bg-tertiary;
+    color: $text-disabled;
+    cursor: not-allowed;
+    transform: none;
+  }
+}
+
+/**
+ * Primary input field style
+ */
+@mixin input-primary {
+  background-color: $bg-secondary;
+  border: 1px solid $border-primary;
+  border-radius: $radius-md;
+  color: $text-primary;
+  padding: $spacing-sm $spacing-md;
+  font-size: $font-size-base;
+  transition: border-color $transition-base, background-color $transition-base;
+
+  &:focus {
+    outline: none;
+    border-color: $border-focus;
+    background-color: $bg-tertiary;
+  }
+
+  &::placeholder {
+    color: $text-tertiary;
+  }
+
+  &:disabled {
+    background-color: $bg-primary;
+    color: $text-disabled;
+    cursor: not-allowed;
+  }
+}
+
+/**
+ * Primary card style
+ */
+@mixin card-primary {
+  background-color: $bg-secondary;
+  border-radius: $radius-lg;
+  padding: $spacing-lg;
+  box-shadow: $shadow-md;
+  transition: transform $transition-base, box-shadow $transition-base;
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: $shadow-lg;
+  }
+}
+
+/**
+ * Scrollbar styling (Webkit browsers)
+ */
+@mixin custom-scrollbar {
+  &::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: $bg-primary;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: $bg-tertiary;
+    border-radius: $radius-full;
+
+    &:hover {
+      background: $bg-hover;
+    }
+  }
+}
+
+// ============================================================================
+// UTILITY CLASSES
+// ============================================================================
+
+/**
+ * Text color utilities
+ */
+.text-primary {
+  color: $text-primary;
+}
+
+.text-secondary {
+  color: $text-secondary;
+}
+
+.text-tertiary {
+  color: $text-tertiary;
+}
+
+.text-red {
+  color: $brand-red;
+}
+
+/**
+ * Background color utilities
+ */
+.bg-primary {
+  background-color: $bg-primary;
+}
+
+.bg-secondary {
+  background-color: $bg-secondary;
+}
+
+.bg-tertiary {
+  background-color: $bg-tertiary;
+}
+
+/**
+ * Spacing utilities
+ */
+.mt-auto {
+  margin-top: auto;
+}
+
+.mb-auto {
+  margin-bottom: auto;
+}
+
+.ml-auto {
+  margin-left: auto;
+}
+
+.mr-auto {
+  margin-right: auto;
+}
+
+/**
+ * Flexbox utilities
+ */
+.flex {
+  display: flex;
+}
+
+.flex-col {
+  flex-direction: column;
+}
+
+.items-center {
+  align-items: center;
+}
+
+.justify-center {
+  justify-content: center;
+}
+
+.justify-between {
+  justify-content: space-between;
+}
+
+.gap-sm {
+  gap: $spacing-sm;
+}
+
+.gap-md {
+  gap: $spacing-md;
+}
+
+.gap-lg {
+  gap: $spacing-lg;
+}
+
+/**
+ * Primary button utility class
+ */
+.btn-primary {
+  @include button-primary;
+}
+
+/**
+ * Secondary button utility class
+ */
+.btn-secondary {
+  background-color: transparent;
+  color: $text-primary;
+  border: 1px solid $border-primary;
+  border-radius: $radius-md;
+  padding: $spacing-sm $spacing-lg;
+  font-weight: $font-weight-medium;
+  font-size: $font-size-base;
+  cursor: pointer;
+  transition: background-color $transition-base, border-color $transition-base,
+    transform $transition-fast;
+
+  &:hover {
+    background-color: $bg-tertiary;
+    border-color: $border-focus;
+    transform: translateY(-1px);
+  }
+
+  &:active {
+    transform: translateY(0);
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+
+  &:disabled {
+    background-color: $bg-primary;
+    color: $text-disabled;
+    border-color: $border-secondary;
+    cursor: not-allowed;
+    transform: none;
+  }
+}
+
+/**
+ * Primary input utility class
+ */
+.input-primary {
+  @include input-primary;
+}
+
+/**
+ * Truncate utility
+ */
+.truncate {
+  @include truncate;
+}

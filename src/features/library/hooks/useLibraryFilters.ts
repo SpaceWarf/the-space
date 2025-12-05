@@ -1,0 +1,97 @@
+import { useMemo } from "react";
+import type { Item } from "../../../state/item";
+import type {
+  LengthInterval,
+  MediaTypeFilter,
+  SortOption,
+} from "../components/Filters";
+
+/**
+ * Hook for filtering and sorting library items
+ */
+export function useLibraryFilters(
+  items: Item[],
+  searchQuery: string,
+  sortOption: SortOption,
+  mediaTypeFilter: MediaTypeFilter,
+  lengthIntervals: LengthInterval[]
+) {
+  /**
+   * Filters and sorts items
+   */
+  const filteredAndSortedItems = useMemo(() => {
+    let filtered = [...items];
+
+    // Search filter
+    if (searchQuery.trim()) {
+      const query = searchQuery.toLowerCase();
+      filtered = filtered.filter((item) =>
+        item.title.toLowerCase().includes(query)
+      );
+    }
+
+    // Media type filter
+    if (mediaTypeFilter !== "all") {
+      filtered = filtered.filter((item) => item.mediaType === mediaTypeFilter);
+    }
+
+    // Length filter
+    if (lengthIntervals.length > 0) {
+      filtered = filtered.filter((item) => {
+        const runtime =
+          item.mediaType === "movie" ? item.runtime : item.episodeRunTime?.[0];
+        if (!runtime) {
+          return false;
+        }
+
+        return lengthIntervals.some((interval) => {
+          switch (interval) {
+            case "less_than_90":
+              return runtime < 90;
+            case "90_120":
+              return runtime >= 90 && runtime <= 120;
+            case "more_than_120":
+              return runtime > 120;
+            default:
+              return false;
+          }
+        });
+      });
+    }
+
+    // Sort
+    filtered.sort((a, b) => {
+      switch (sortOption) {
+        case "title_asc":
+          return a.title.localeCompare(b.title);
+        case "title_desc":
+          return b.title.localeCompare(a.title);
+        case "release_date_asc":
+          return (
+            new Date(a.releaseDate || 0).getTime() -
+            new Date(b.releaseDate || 0).getTime()
+          );
+        case "release_date_desc":
+          return (
+            new Date(b.releaseDate || 0).getTime() -
+            new Date(a.releaseDate || 0).getTime()
+          );
+        case "rating_asc":
+          return (a.voteAverage || 0) - (b.voteAverage || 0);
+        case "rating_desc":
+          return (b.voteAverage || 0) - (a.voteAverage || 0);
+        case "added_date_asc":
+          return a.createdAt.getTime() - b.createdAt.getTime();
+        case "added_date_desc":
+          return b.createdAt.getTime() - a.createdAt.getTime();
+        default:
+          return 0;
+      }
+    });
+
+    return filtered;
+  }, [items, searchQuery, sortOption, mediaTypeFilter, lengthIntervals]);
+
+  return filteredAndSortedItems;
+}
+
