@@ -22,7 +22,7 @@
   font-size: $font-size-4xl;
   font-weight: $font-weight-bold;
   color: $text-primary;
-  margin: 0 0 $spacing-2xl 0;
+  margin: 0 0 $spacing-lg 0;
   letter-spacing: $letter-spacing-tight;
   background: linear-gradient(135deg, $text-primary 0%, $text-secondary 100%);
   -webkit-background-clip: text;
@@ -31,7 +31,7 @@
 
   @include respond-to-max("md") {
     font-size: $font-size-3xl;
-    margin-bottom: $spacing-xl;
+    margin-bottom: $spacing-lg;
   }
 
   @include respond-to-max("sm") {
