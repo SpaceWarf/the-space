@@ -245,5 +245,6 @@ export interface TmdbEnrichedItem {
 
   // Credits
   director?: string; // Director name (for movies)
+  creator?: string; // Creator name (for TV shows - first creator from createdBy array)
   productionCompany?: string; // First production company name
 }

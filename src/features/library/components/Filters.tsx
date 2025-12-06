@@ -22,7 +22,11 @@ export type MediaTypeFilter = "all" | "movie" | "tv";
 /**
  * Length filter interval
  */
-export type LengthInterval = "less_than_60" | "60_90" | "90_120" | "more_than_120";
+export type LengthInterval =
+  | "less_than_60"
+  | "60_90"
+  | "90_120"
+  | "more_than_120";
 
 /**
  * Download status filter
@@ -32,7 +36,18 @@ export type DownloadStatusFilter = "all" | "fetching" | "downloaded" | "none";
 /**
  * Rating filter (minimum rating)
  */
-export type RatingFilter = "all" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "10";
+export type RatingFilter =
+  | "all"
+  | "1"
+  | "2"
+  | "3"
+  | "4"
+  | "5"
+  | "6"
+  | "7"
+  | "8"
+  | "9"
+  | "10";
 
 /**
  * Filters component props
@@ -106,9 +121,11 @@ export function Filters({
   const [isSortDropdownOpen, setIsSortDropdownOpen] = useState(false);
   const [isMediaTypeDropdownOpen, setIsMediaTypeDropdownOpen] = useState(false);
   const [isLengthDropdownOpen, setIsLengthDropdownOpen] = useState(false);
-  const [isDownloadStatusDropdownOpen, setIsDownloadStatusDropdownOpen] = useState(false);
+  const [isDownloadStatusDropdownOpen, setIsDownloadStatusDropdownOpen] =
+    useState(false);
   const [isDirectorDropdownOpen, setIsDirectorDropdownOpen] = useState(false);
-  const [isProductionCompanyDropdownOpen, setIsProductionCompanyDropdownOpen] = useState(false);
+  const [isProductionCompanyDropdownOpen, setIsProductionCompanyDropdownOpen] =
+    useState(false);
   const [isRatingDropdownOpen, setIsRatingDropdownOpen] = useState(false);
   const sortDropdownRef = useRef<HTMLDivElement>(null);
   const mediaTypeDropdownRef = useRef<HTMLDivElement>(null);
@@ -123,14 +140,11 @@ export function Filters({
    */
   const handleLengthToggle = (interval: LengthInterval) => {
     if (lengthIntervals.includes(interval)) {
-      onLengthIntervalsChange(
-        lengthIntervals.filter((i) => i !== interval)
-      );
+      onLengthIntervalsChange(lengthIntervals.filter((i) => i !== interval));
     } else {
       onLengthIntervalsChange([...lengthIntervals, interval]);
     }
   };
-
 
   /**
    * Gets length interval label
@@ -346,21 +360,25 @@ export function Filters({
           </button>
           {isSortDropdownOpen && (
             <div className="filters__dropdown">
-              {([
-                "title_asc",
-                "title_desc",
-                "release_date_desc",
-                "release_date_asc",
-                "rating_desc",
-                "rating_asc",
-                "added_date_desc",
-                "added_date_asc",
-              ] as SortOption[]).map((option) => (
+              {(
+                [
+                  "title_asc",
+                  "title_desc",
+                  "release_date_desc",
+                  "release_date_asc",
+                  "rating_desc",
+                  "rating_asc",
+                  "added_date_desc",
+                  "added_date_asc",
+                ] as SortOption[]
+              ).map((option) => (
                 <button
                   key={option}
                   type="button"
                   className={`filters__dropdown-option ${
-                    sortOption === option ? "filters__dropdown-option--selected" : ""
+                    sortOption === option
+                      ? "filters__dropdown-option--selected"
+                      : ""
                   }`}
                   onClick={() => {
                     onSortChange(option);
@@ -425,27 +443,32 @@ export function Filters({
             {lengthIntervals.length === 0
               ? "All Lengths"
               : lengthIntervals.length === 1
-                ? getLengthLabel(lengthIntervals[0])
-                : `${lengthIntervals.length} selected`}
+              ? getLengthLabel(lengthIntervals[0])
+              : `${lengthIntervals.length} selected`}
             <i className="fas fa-chevron-down" />
           </button>
           {isLengthDropdownOpen && (
             <div className="filters__dropdown">
-              {(["less_than_60", "60_90", "90_120", "more_than_120"] as LengthInterval[]).map(
-                (interval) => (
-                  <label
-                    key={interval}
-                    className="filters__dropdown-option filters__dropdown-option--checkbox"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={lengthIntervals.includes(interval)}
-                      onChange={() => handleLengthToggle(interval)}
-                    />
-                    <span>{getLengthLabel(interval)}</span>
-                  </label>
-                )
-              )}
+              {(
+                [
+                  "less_than_60",
+                  "60_90",
+                  "90_120",
+                  "more_than_120",
+                ] as LengthInterval[]
+              ).map((interval) => (
+                <label
+                  key={interval}
+                  className="filters__dropdown-option filters__dropdown-option--checkbox"
+                >
+                  <input
+                    type="checkbox"
+                    checked={lengthIntervals.includes(interval)}
+                    onChange={() => handleLengthToggle(interval)}
+                  />
+                  <span>{getLengthLabel(interval)}</span>
+                </label>
+              ))}
             </div>
           )}
         </div>
@@ -454,11 +477,16 @@ export function Filters({
       {/* Download Status Filter */}
       <div className="filters__group">
         <label className="filters__label">Download Status</label>
-        <div className="filters__dropdown-container" ref={downloadStatusDropdownRef}>
+        <div
+          className="filters__dropdown-container"
+          ref={downloadStatusDropdownRef}
+        >
           <button
             type="button"
             className="filters__dropdown-button"
-            onClick={() => setIsDownloadStatusDropdownOpen(!isDownloadStatusDropdownOpen)}
+            onClick={() =>
+              setIsDownloadStatusDropdownOpen(!isDownloadStatusDropdownOpen)
+            }
             aria-expanded={isDownloadStatusDropdownOpen}
           >
             {getDownloadStatusLabel(downloadStatusFilter)}
@@ -466,25 +494,30 @@ export function Filters({
           </button>
           {isDownloadStatusDropdownOpen && (
             <div className="filters__dropdown">
-              {(["all", "fetching", "downloaded", "none"] as DownloadStatusFilter[]).map(
-                (filter) => (
-                  <button
-                    key={filter}
-                    type="button"
-                    className={`filters__dropdown-option ${
-                      downloadStatusFilter === filter
-                        ? "filters__dropdown-option--selected"
-                        : ""
-                    }`}
-                    onClick={() => {
-                      onDownloadStatusChange(filter);
-                      setIsDownloadStatusDropdownOpen(false);
-                    }}
-                  >
-                    {getDownloadStatusLabel(filter)}
-                  </button>
-                )
-              )}
+              {(
+                [
+                  "all",
+                  "fetching",
+                  "downloaded",
+                  "none",
+                ] as DownloadStatusFilter[]
+              ).map((filter) => (
+                <button
+                  key={filter}
+                  type="button"
+                  className={`filters__dropdown-option ${
+                    downloadStatusFilter === filter
+                      ? "filters__dropdown-option--selected"
+                      : ""
+                  }`}
+                  onClick={() => {
+                    onDownloadStatusChange(filter);
+                    setIsDownloadStatusDropdownOpen(false);
+                  }}
+                >
+                  {getDownloadStatusLabel(filter)}
+                </button>
+              ))}
             </div>
           )}
         </div>
@@ -493,15 +526,18 @@ export function Filters({
       {/* Director Filter */}
       {availableDirectors.length > 0 && (
         <div className="filters__group">
-          <label className="filters__label">Director</label>
-          <div className="filters__dropdown-container" ref={directorDropdownRef}>
+          <label className="filters__label">Director / Creator</label>
+          <div
+            className="filters__dropdown-container"
+            ref={directorDropdownRef}
+          >
             <button
               type="button"
               className="filters__dropdown-button"
               onClick={() => setIsDirectorDropdownOpen(!isDirectorDropdownOpen)}
               aria-expanded={isDirectorDropdownOpen}
             >
-              {selectedDirector || "All Directors"}
+              {selectedDirector || "All Directors / Creators"}
               <i className="fas fa-chevron-down" />
             </button>
             {isDirectorDropdownOpen && (
@@ -509,21 +545,25 @@ export function Filters({
                 <button
                   type="button"
                   className={`filters__dropdown-option ${
-                    selectedDirector === null ? "filters__dropdown-option--selected" : ""
+                    selectedDirector === null
+                      ? "filters__dropdown-option--selected"
+                      : ""
                   }`}
                   onClick={() => {
                     onDirectorChange(null);
                     setIsDirectorDropdownOpen(false);
                   }}
                 >
-                  All Directors
+                  All Directors / Creators
                 </button>
                 {availableDirectors.map((director) => (
                   <button
                     key={director}
                     type="button"
                     className={`filters__dropdown-option ${
-                      selectedDirector === director ? "filters__dropdown-option--selected" : ""
+                      selectedDirector === director
+                        ? "filters__dropdown-option--selected"
+                        : ""
                     }`}
                     onClick={() => {
                       onDirectorChange(director);
@@ -542,48 +582,60 @@ export function Filters({
       {/* Production Company Filter */}
       <div className="filters__group">
         <label className="filters__label">Production Company</label>
-        <div className="filters__dropdown-container" ref={productionCompanyDropdownRef}>
+        <div
+          className="filters__dropdown-container"
+          ref={productionCompanyDropdownRef}
+        >
           <button
             type="button"
             className="filters__dropdown-button"
-            onClick={() => setIsProductionCompanyDropdownOpen(!isProductionCompanyDropdownOpen)}
+            onClick={() =>
+              setIsProductionCompanyDropdownOpen(
+                !isProductionCompanyDropdownOpen
+              )
+            }
             aria-expanded={isProductionCompanyDropdownOpen}
             disabled={availableProductionCompanies.length === 0}
           >
             {selectedProductionCompany || "All Companies"}
             <i className="fas fa-chevron-down" />
           </button>
-          {isProductionCompanyDropdownOpen && availableProductionCompanies.length > 0 && (
-            <div className="filters__dropdown">
-              <button
-                type="button"
-                className={`filters__dropdown-option ${
-                  selectedProductionCompany === null ? "filters__dropdown-option--selected" : ""
-                }`}
-                onClick={() => {
-                  onProductionCompanyChange(null);
-                  setIsProductionCompanyDropdownOpen(false);
-                }}
-              >
-                All Companies
-              </button>
-              {availableProductionCompanies.map((company) => (
+          {isProductionCompanyDropdownOpen &&
+            availableProductionCompanies.length > 0 && (
+              <div className="filters__dropdown">
                 <button
-                  key={company}
                   type="button"
                   className={`filters__dropdown-option ${
-                    selectedProductionCompany === company ? "filters__dropdown-option--selected" : ""
+                    selectedProductionCompany === null
+                      ? "filters__dropdown-option--selected"
+                      : ""
                   }`}
                   onClick={() => {
-                    onProductionCompanyChange(company);
+                    onProductionCompanyChange(null);
                     setIsProductionCompanyDropdownOpen(false);
                   }}
                 >
-                  {company}
+                  All Companies
                 </button>
-              ))}
-            </div>
-          )}
+                {availableProductionCompanies.map((company) => (
+                  <button
+                    key={company}
+                    type="button"
+                    className={`filters__dropdown-option ${
+                      selectedProductionCompany === company
+                        ? "filters__dropdown-option--selected"
+                        : ""
+                    }`}
+                    onClick={() => {
+                      onProductionCompanyChange(company);
+                      setIsProductionCompanyDropdownOpen(false);
+                    }}
+                  >
+                    {company}
+                  </button>
+                ))}
+              </div>
+            )}
         </div>
       </div>
 
@@ -605,12 +657,28 @@ export function Filters({
           </button>
           {isRatingDropdownOpen && (
             <div className="filters__dropdown">
-              {(["all", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"] as RatingFilter[]).map((filter) => (
+              {(
+                [
+                  "all",
+                  "1",
+                  "2",
+                  "3",
+                  "4",
+                  "5",
+                  "6",
+                  "7",
+                  "8",
+                  "9",
+                  "10",
+                ] as RatingFilter[]
+              ).map((filter) => (
                 <button
                   key={filter}
                   type="button"
                   className={`filters__dropdown-option ${
-                    ratingFilter === filter ? "filters__dropdown-option--selected" : ""
+                    ratingFilter === filter
+                      ? "filters__dropdown-option--selected"
+                      : ""
                   }`}
                   onClick={() => {
                     onRatingChange(filter);
@@ -628,17 +696,16 @@ export function Filters({
 
       {/* Reset Button */}
       <div className="filters__reset">
-          <button
-            type="button"
-            onClick={handleResetFilters}
-            disabled={!hasActiveFilters}
-            aria-label="Reset all filters"
-            title="Reset all filters"
-          >
-            <i className="fas fa-times" />
-          </button>
+        <button
+          type="button"
+          onClick={handleResetFilters}
+          disabled={!hasActiveFilters}
+          aria-label="Reset all filters"
+          title="Reset all filters"
+        >
+          <i className="fas fa-times" />
+        </button>
       </div>
     </div>
   );
 }
-
