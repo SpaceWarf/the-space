@@ -21,7 +21,8 @@ export function useLibraryFilters(
   downloadStatusFilter: DownloadStatusFilter,
   selectedDirector: string | null,
   selectedProductionCompany: string | null,
-  ratingFilter: RatingFilter
+  ratingFilter: RatingFilter,
+  selectedGenres: number[]
 ) {
   const { radarrMovies, sonarrSeries } = useContext(DataContext);
   /**
@@ -142,6 +143,19 @@ export function useLibraryFilters(
       });
     }
 
+    // Genre filter
+    if (selectedGenres.length > 0) {
+      filtered = filtered.filter((item) => {
+        if (!item.genres || item.genres.length === 0) {
+          return false;
+        }
+        // Item must have at least one of the selected genres
+        return selectedGenres.some((genreId) =>
+          item.genres.some((genre) => genre.id === genreId)
+        );
+      });
+    }
+
     // Sort
     filtered.sort((a, b) => {
       switch (sortOption) {
@@ -183,6 +197,7 @@ export function useLibraryFilters(
     selectedDirector,
     selectedProductionCompany,
     ratingFilter,
+    selectedGenres,
     radarrMovies,
     sonarrSeries,
   ]);

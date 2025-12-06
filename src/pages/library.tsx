@@ -83,6 +83,16 @@ export function Library() {
   const [ratingFilter, setRatingFilter] = useState<RatingFilter>(
     (searchParams.get("rating") as RatingFilter) || "all"
   );
+  const [selectedGenres, setSelectedGenres] = useState<number[]>(() => {
+    const genresParam = searchParams.get("genres");
+    if (genresParam) {
+      return genresParam
+        .split(",")
+        .map((id) => parseInt(id, 10))
+        .filter((id) => !isNaN(id));
+    }
+    return [];
+  });
 
   // Status filter from URL (for section collapsing, not actual filtering)
   const statusFilterFromUrl = searchParams.get("status") as ItemStatus | null;
@@ -121,6 +131,24 @@ export function Library() {
   }, [items]);
 
   /**
+   * Gets all available genres from items in the library
+   */
+  const availableGenres = useMemo(() => {
+    const genreMap = new Map<number, string>();
+    items.forEach((item) => {
+      if (item.genres && item.genres.length > 0) {
+        item.genres.forEach((genre) => {
+          genreMap.set(genre.id, genre.name);
+        });
+      }
+    });
+    // Convert to array and sort by name
+    return Array.from(genreMap.entries())
+      .map(([id, name]) => ({ id, name }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }, [items]);
+
+  /**
    * Updates URL params when filters change
    */
   useEffect(() => {
@@ -137,6 +165,8 @@ export function Library() {
     if (selectedProductionCompany)
       params.set("productionCompany", selectedProductionCompany);
     if (ratingFilter !== "all") params.set("rating", ratingFilter);
+    if (selectedGenres.length > 0)
+      params.set("genres", selectedGenres.join(","));
 
     const newUrl = params.toString()
       ? `${window.location.pathname}?${params.toString()}`
@@ -152,6 +182,7 @@ export function Library() {
     selectedDirector,
     selectedProductionCompany,
     ratingFilter,
+    selectedGenres,
   ]);
 
   // Filter and sort items
@@ -164,7 +195,8 @@ export function Library() {
     downloadStatusFilter,
     selectedDirector,
     selectedProductionCompany,
-    ratingFilter
+    ratingFilter,
+    selectedGenres
   );
 
   // Group items by status
@@ -181,7 +213,8 @@ export function Library() {
     downloadStatusFilter !== "all" ||
     selectedDirector !== null ||
     selectedProductionCompany !== null ||
-    ratingFilter !== "all";
+    ratingFilter !== "all" ||
+    selectedGenres.length > 0;
 
   /**
    * Resets all filters to default state
@@ -195,6 +228,7 @@ export function Library() {
     setSelectedDirector(null);
     setSelectedProductionCompany(null);
     setRatingFilter("all");
+    setSelectedGenres([]);
   };
 
   /**
@@ -417,20 +451,23 @@ export function Library() {
                 <h2 className="library__filters-title">Filters</h2>
               </div>
               <div className="library__filters-actions">
-                {hasActiveFilters && (
-                  <button
-                    type="button"
-                    className="library__filters-reset"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleResetFilters();
-                    }}
-                    aria-label="Reset all filters"
-                    title="Reset all filters"
-                  >
-                    <i className="fas fa-times" />
-                  </button>
-                )}
+                <button
+                  type="button"
+                  className="library__filters-reset"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleResetFilters();
+                  }}
+                  aria-label="Reset all filters"
+                  title="Reset all filters"
+                  style={{
+                    visibility: hasActiveFilters ? "visible" : "hidden",
+                    opacity: hasActiveFilters ? 1 : 0,
+                    pointerEvents: hasActiveFilters ? "auto" : "none",
+                  }}
+                >
+                  <i className="fas fa-times" />
+                </button>
                 <i
                   className={`fas fa-chevron-down library__filters-arrow ${
                     isFiltersExpanded ? "library__filters-arrow--expanded" : ""
@@ -460,6 +497,9 @@ export function Library() {
                 onProductionCompanyChange={setSelectedProductionCompany}
                 ratingFilter={ratingFilter}
                 onRatingChange={setRatingFilter}
+                availableGenres={availableGenres}
+                selectedGenres={selectedGenres}
+                onGenresChange={setSelectedGenres}
               />
             </div>
           )}
