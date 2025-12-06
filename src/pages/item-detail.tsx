@@ -83,7 +83,7 @@ export function ItemDetail() {
   };
 
   /**
-   * Finds matching Plex item by tmdbId first, then by title
+   * Finds matching Plex item by tmdbId first, then by title, then by radarr/sonarr title
    */
   const findMatchingPlexItem = () => {
     if (!item) {
@@ -101,7 +101,7 @@ export function ItemDetail() {
 
     // Fallback to title matching
     const normalizedTitle = item.title.toLowerCase().trim();
-    return plexLibraryItems.find((plexItem) => {
+    const matchByTitle = plexLibraryItems.find((plexItem) => {
       const plexTitle = plexItem.title?.toLowerCase().trim();
       // For TV shows, also check grandparentTitle (series title)
       const plexSeriesTitle = plexItem.grandparentTitle?.toLowerCase().trim();
@@ -110,6 +110,41 @@ export function ItemDetail() {
         plexSeriesTitle === normalizedTitle
       );
     });
+    if (matchByTitle) {
+      return matchByTitle;
+    }
+
+    // Third step: match by radarr/sonarr title
+    if (item.tmdbId) {
+      let downloaderTitle: string | undefined;
+      
+      if (item.mediaType === "movie") {
+        const radarrMovie = radarrMovies.find(
+          (movie) => movie.tmdbId === item.tmdbId
+        );
+        downloaderTitle = radarrMovie?.title;
+      } else if (item.mediaType === "tv") {
+        const sonarrSeriesItem = sonarrSeries.find(
+          (series) => series.tmdbId === item.tmdbId
+        );
+        downloaderTitle = sonarrSeriesItem?.title;
+      }
+
+      if (downloaderTitle) {
+        const normalizedDownloaderTitle = downloaderTitle.toLowerCase().trim();
+        return plexLibraryItems.find((plexItem) => {
+          const plexTitle = plexItem.title?.toLowerCase().trim();
+          // For TV shows, also check grandparentTitle (series title)
+          const plexSeriesTitle = plexItem.grandparentTitle?.toLowerCase().trim();
+          return (
+            plexTitle === normalizedDownloaderTitle ||
+            plexSeriesTitle === normalizedDownloaderTitle
+          );
+        });
+      }
+    }
+
+    return undefined;
   };
 
   const downloadStatus = getDownloadStatus();
