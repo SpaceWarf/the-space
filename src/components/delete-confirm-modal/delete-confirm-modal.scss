@@ -1,8 +1,4 @@
-@use "../../../styles/theme" as *;
-
-// ============================================================================
-// DELETE CONFIRM MODAL
-// ============================================================================
+@use "../../styles/theme" as *;
 
 .delete-confirm-modal {
   position: fixed;
@@ -14,7 +10,6 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: $spacing-lg;
 }
 
 .delete-confirm-modal__overlay {
@@ -32,12 +27,12 @@
   background-color: $bg-primary;
   border-radius: $radius-lg;
   border: 1px solid $border-primary;
-  box-shadow: $shadow-xl;
+  width: 90%;
   max-width: 500px;
-  width: 100%;
+  max-height: 90vh;
   display: flex;
   flex-direction: column;
-  max-height: 90vh;
+  box-shadow: $shadow-lg;
   z-index: 1001;
 }
 
@@ -51,7 +46,7 @@
 
 .delete-confirm-modal__title {
   font-size: $font-size-xl;
-  font-weight: $font-weight-semibold;
+  font-weight: $font-weight-bold;
   color: $text-primary;
   margin: 0;
 }
@@ -67,16 +62,11 @@
   align-items: center;
   justify-content: center;
   border-radius: $radius-sm;
-  transition: color $transition-base, background-color $transition-base;
+  transition: background-color $transition-base, color $transition-base;
 
   &:hover:not(:disabled) {
+    background-color: $bg-secondary;
     color: $text-primary;
-    background-color: $bg-tertiary;
-  }
-
-  &:focus-visible {
-    outline: 2px solid $border-focus;
-    outline-offset: 2px;
   }
 
   &:disabled {
@@ -87,17 +77,19 @@
 
 .delete-confirm-modal__body {
   padding: $spacing-lg;
+  overflow-y: auto;
+  flex: 1;
 }
 
 .delete-confirm-modal__message {
   font-size: $font-size-base;
-  color: $text-primary;
-  line-height: $line-height-relaxed;
+  color: $text-secondary;
   margin: 0 0 $spacing-lg 0;
+  line-height: $line-height-relaxed;
 
   strong {
-    font-weight: $font-weight-semibold;
     color: $text-primary;
+    font-weight: $font-weight-semibold;
   }
 }
 
@@ -113,38 +105,19 @@
   gap: $spacing-md;
   padding: $spacing-md;
   background-color: $bg-secondary;
-  border: 1px solid $border-primary;
+  border: 2px solid $border-primary;
   border-radius: $radius-md;
   cursor: pointer;
-  transition: background-color $transition-base, border-color $transition-base,
-    transform $transition-fast;
+  transition: border-color $transition-base, background-color $transition-base;
   text-align: left;
-  width: 100%;
 
   &:hover:not(:disabled) {
     background-color: $bg-tertiary;
-    border-color: $border-focus;
-    transform: translateY(-1px);
-  }
-
-  &:active:not(:disabled) {
-    transform: translateY(0);
   }
 
   &:disabled {
     opacity: 0.6;
     cursor: not-allowed;
-  }
-
-  &:focus-visible {
-    outline: 2px solid $border-focus;
-    outline-offset: 2px;
-  }
-
-  &--selected {
-    background-color: $bg-tertiary;
-    border-color: $border-focus;
-    border-width: 2px;
   }
 
   i {
@@ -154,6 +127,19 @@
     flex-shrink: 0;
   }
 
+  &--selected {
+    border-color: $brand-red;
+    background-color: rgba($brand-red, 0.1);
+
+    i {
+      color: $brand-red;
+    }
+
+    &:hover:not(:disabled) {
+      border-color: $brand-red;
+      background-color: rgba($brand-red, 0.1);
+    }
+  }
 }
 
 .delete-confirm-modal__option-content {
@@ -172,7 +158,7 @@
 .delete-confirm-modal__option-description {
   font-size: $font-size-sm;
   color: $text-secondary;
-  line-height: $line-height-normal;
+  line-height: $line-height-relaxed;
 }
 
 .delete-confirm-modal__actions {
@@ -185,19 +171,42 @@
 
 .delete-confirm-modal__cancel,
 .delete-confirm-modal__confirm {
+  padding: $spacing-sm $spacing-lg;
+  border-radius: $radius-md;
+  font-size: $font-size-base;
+  font-weight: $font-weight-medium;
+  cursor: pointer;
+  transition: opacity $transition-base, transform $transition-base;
   display: flex;
   align-items: center;
   gap: $spacing-sm;
-  padding: $spacing-sm $spacing-lg;
-  font-size: $font-size-base;
-  white-space: nowrap;
+  border: none;
 
-  i {
-    font-size: $font-size-sm;
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  &:not(:disabled):active {
+    transform: scale(0.98);
+  }
+}
+
+.delete-confirm-modal__cancel {
+  background-color: $bg-secondary;
+  color: $text-primary;
+  border: 1px solid $border-primary;
+
+  &:hover:not(:disabled) {
+    background-color: $bg-tertiary;
   }
 }
 
 .delete-confirm-modal__confirm {
-  // Uses btn-primary class, no custom styling needed
-}
+  background-color: $brand-red;
+  color: $text-primary;
 
+  &:hover:not(:disabled) {
+    opacity: 0.9;
+  }
+}
