@@ -127,6 +127,9 @@ export function Filters({
   const [isProductionCompanyDropdownOpen, setIsProductionCompanyDropdownOpen] =
     useState(false);
   const [isRatingDropdownOpen, setIsRatingDropdownOpen] = useState(false);
+  const [directorSearchQuery, setDirectorSearchQuery] = useState("");
+  const [productionCompanySearchQuery, setProductionCompanySearchQuery] =
+    useState("");
   const sortDropdownRef = useRef<HTMLDivElement>(null);
   const mediaTypeDropdownRef = useRef<HTMLDivElement>(null);
   const lengthDropdownRef = useRef<HTMLDivElement>(null);
@@ -247,6 +250,21 @@ export function Filters({
   };
 
   /**
+   * Filters directors based on search query
+   */
+  const filteredDirectors = availableDirectors.filter((director) =>
+    director.toLowerCase().includes(directorSearchQuery.toLowerCase().trim())
+  );
+
+  /**
+   * Filters production companies based on search query
+   */
+  const filteredProductionCompanies = availableProductionCompanies.filter(
+    (company) =>
+      company.toLowerCase().includes(productionCompanySearchQuery.toLowerCase().trim())
+  );
+
+  /**
    * Checks if any filter is active (not at default state)
    */
   const hasActiveFilters =
@@ -307,12 +325,14 @@ export function Filters({
         !directorDropdownRef.current.contains(event.target as Node)
       ) {
         setIsDirectorDropdownOpen(false);
+        setDirectorSearchQuery("");
       }
       if (
         productionCompanyDropdownRef.current &&
         !productionCompanyDropdownRef.current.contains(event.target as Node)
       ) {
         setIsProductionCompanyDropdownOpen(false);
+        setProductionCompanySearchQuery("");
       }
       if (
         ratingDropdownRef.current &&
@@ -335,6 +355,7 @@ export function Filters({
         <label htmlFor="search" className="filters__label">
           Search
         </label>
+        <div className="filters__input-wrapper">
         <input
           id="search"
           type="text"
@@ -343,6 +364,18 @@ export function Filters({
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
         />
+          {searchQuery.trim() !== "" && (
+            <button
+              type="button"
+              className="filters__clear"
+              onClick={() => onSearchChange("")}
+              aria-label="Clear search"
+              title="Clear search"
+            >
+              <i className="fas fa-times" />
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Sort */}
@@ -355,21 +388,39 @@ export function Filters({
             onClick={() => setIsSortDropdownOpen(!isSortDropdownOpen)}
             aria-expanded={isSortDropdownOpen}
           >
-            {getSortLabel(sortOption)}
-            <i className="fas fa-chevron-down" />
+            <span className="filters__dropdown-button-text">
+              {getSortLabel(sortOption)}
+            </span>
+            <div className="filters__dropdown-button-actions">
+              {sortOption !== defaultSortOption && (
+                <button
+                  type="button"
+                  className="filters__clear filters__clear--inline"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onSortChange(defaultSortOption);
+                  }}
+                  aria-label="Clear sort"
+                  title="Clear sort"
+                >
+                  <i className="fas fa-times" />
+                </button>
+              )}
+              <i className="fas fa-chevron-down" />
+            </div>
           </button>
           {isSortDropdownOpen && (
             <div className="filters__dropdown">
               {(
                 [
-                  "title_asc",
-                  "title_desc",
-                  "release_date_desc",
-                  "release_date_asc",
-                  "rating_desc",
-                  "rating_asc",
-                  "added_date_desc",
-                  "added_date_asc",
+                "title_asc",
+                "title_desc",
+                "release_date_desc",
+                "release_date_asc",
+                "rating_desc",
+                "rating_asc",
+                "added_date_desc",
+                "added_date_asc",
                 ] as SortOption[]
               ).map((option) => (
                 <button
@@ -403,8 +454,26 @@ export function Filters({
             onClick={() => setIsMediaTypeDropdownOpen(!isMediaTypeDropdownOpen)}
             aria-expanded={isMediaTypeDropdownOpen}
           >
-            {getMediaTypeLabel(mediaTypeFilter)}
-            <i className="fas fa-chevron-down" />
+            <span className="filters__dropdown-button-text">
+              {getMediaTypeLabel(mediaTypeFilter)}
+            </span>
+            <div className="filters__dropdown-button-actions">
+              {mediaTypeFilter !== "all" && (
+                <button
+                  type="button"
+                  className="filters__clear filters__clear--inline"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onMediaTypeChange("all");
+                  }}
+                  aria-label="Clear media type"
+                  title="Clear media type"
+                >
+                  <i className="fas fa-times" />
+                </button>
+              )}
+              <i className="fas fa-chevron-down" />
+            </div>
           </button>
           {isMediaTypeDropdownOpen && (
             <div className="filters__dropdown">
@@ -440,12 +509,30 @@ export function Filters({
             onClick={() => setIsLengthDropdownOpen(!isLengthDropdownOpen)}
             aria-expanded={isLengthDropdownOpen}
           >
-            {lengthIntervals.length === 0
-              ? "All Lengths"
-              : lengthIntervals.length === 1
-              ? getLengthLabel(lengthIntervals[0])
-              : `${lengthIntervals.length} selected`}
-            <i className="fas fa-chevron-down" />
+            <span className="filters__dropdown-button-text">
+              {lengthIntervals.length === 0
+                ? "All Lengths"
+                : lengthIntervals.length === 1
+                ? getLengthLabel(lengthIntervals[0])
+                : `${lengthIntervals.length} selected`}
+            </span>
+            <div className="filters__dropdown-button-actions">
+              {lengthIntervals.length > 0 && (
+                <button
+                  type="button"
+                  className="filters__clear filters__clear--inline"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onLengthIntervalsChange([]);
+                  }}
+                  aria-label="Clear length filter"
+                  title="Clear length filter"
+                >
+                  <i className="fas fa-times" />
+                </button>
+              )}
+              <i className="fas fa-chevron-down" />
+            </div>
           </button>
           {isLengthDropdownOpen && (
             <div className="filters__dropdown">
@@ -457,17 +544,17 @@ export function Filters({
                   "more_than_120",
                 ] as LengthInterval[]
               ).map((interval) => (
-                <label
-                  key={interval}
-                  className="filters__dropdown-option filters__dropdown-option--checkbox"
-                >
-                  <input
-                    type="checkbox"
-                    checked={lengthIntervals.includes(interval)}
-                    onChange={() => handleLengthToggle(interval)}
-                  />
-                  <span>{getLengthLabel(interval)}</span>
-                </label>
+                  <label
+                    key={interval}
+                    className="filters__dropdown-option filters__dropdown-option--checkbox"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={lengthIntervals.includes(interval)}
+                      onChange={() => handleLengthToggle(interval)}
+                    />
+                    <span>{getLengthLabel(interval)}</span>
+                  </label>
               ))}
             </div>
           )}
@@ -489,8 +576,26 @@ export function Filters({
             }
             aria-expanded={isDownloadStatusDropdownOpen}
           >
-            {getDownloadStatusLabel(downloadStatusFilter)}
-            <i className="fas fa-chevron-down" />
+            <span className="filters__dropdown-button-text">
+              {getDownloadStatusLabel(downloadStatusFilter)}
+            </span>
+            <div className="filters__dropdown-button-actions">
+              {downloadStatusFilter !== "all" && (
+                <button
+                  type="button"
+                  className="filters__clear filters__clear--inline"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onDownloadStatusChange("all");
+                  }}
+                  aria-label="Clear download status"
+                  title="Clear download status"
+                >
+                  <i className="fas fa-times" />
+                </button>
+              )}
+              <i className="fas fa-chevron-down" />
+            </div>
           </button>
           {isDownloadStatusDropdownOpen && (
             <div className="filters__dropdown">
@@ -537,11 +642,40 @@ export function Filters({
               onClick={() => setIsDirectorDropdownOpen(!isDirectorDropdownOpen)}
               aria-expanded={isDirectorDropdownOpen}
             >
-              {selectedDirector || "All Directors / Creators"}
-              <i className="fas fa-chevron-down" />
+              <span className="filters__dropdown-button-text">
+                {selectedDirector || "All Directors / Creators"}
+              </span>
+              <div className="filters__dropdown-button-actions">
+                {selectedDirector !== null && (
+                  <button
+                    type="button"
+                    className="filters__clear filters__clear--inline"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onDirectorChange(null);
+                    }}
+                    aria-label="Clear director"
+                    title="Clear director"
+                  >
+                    <i className="fas fa-times" />
+                  </button>
+                )}
+                <i className="fas fa-chevron-down" />
+              </div>
             </button>
             {isDirectorDropdownOpen && (
               <div className="filters__dropdown">
+                <div className="filters__dropdown-search">
+                  <input
+                    type="text"
+                    className="filters__dropdown-search-input input-primary"
+                    placeholder="Search directors..."
+                    value={directorSearchQuery}
+                    onChange={(e) => setDirectorSearchQuery(e.target.value)}
+                    onClick={(e) => e.stopPropagation()}
+                    autoFocus
+                  />
+                </div>
                 <button
                   type="button"
                   className={`filters__dropdown-option ${
@@ -552,27 +686,35 @@ export function Filters({
                   onClick={() => {
                     onDirectorChange(null);
                     setIsDirectorDropdownOpen(false);
+                    setDirectorSearchQuery("");
                   }}
                 >
                   All Directors / Creators
                 </button>
-                {availableDirectors.map((director) => (
-                  <button
-                    key={director}
-                    type="button"
-                    className={`filters__dropdown-option ${
-                      selectedDirector === director
-                        ? "filters__dropdown-option--selected"
-                        : ""
-                    }`}
-                    onClick={() => {
-                      onDirectorChange(director);
-                      setIsDirectorDropdownOpen(false);
-                    }}
-                  >
-                    {director}
-                  </button>
-                ))}
+                {filteredDirectors.length > 0 ? (
+                  filteredDirectors.map((director) => (
+                    <button
+                      key={director}
+                      type="button"
+                      className={`filters__dropdown-option ${
+                        selectedDirector === director
+                          ? "filters__dropdown-option--selected"
+                          : ""
+                      }`}
+                      onClick={() => {
+                        onDirectorChange(director);
+                        setIsDirectorDropdownOpen(false);
+                        setDirectorSearchQuery("");
+                      }}
+                    >
+                      {director}
+                    </button>
+                  ))
+                ) : (
+                  <div className="filters__dropdown-empty">
+                    No directors found
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -597,12 +739,41 @@ export function Filters({
             aria-expanded={isProductionCompanyDropdownOpen}
             disabled={availableProductionCompanies.length === 0}
           >
-            {selectedProductionCompany || "All Companies"}
-            <i className="fas fa-chevron-down" />
+            <span className="filters__dropdown-button-text">
+              {selectedProductionCompany || "All Companies"}
+            </span>
+            <div className="filters__dropdown-button-actions">
+              {selectedProductionCompany !== null && (
+                <button
+                  type="button"
+                  className="filters__clear filters__clear--inline"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onProductionCompanyChange(null);
+                  }}
+                  aria-label="Clear production company"
+                  title="Clear production company"
+                >
+                  <i className="fas fa-times" />
+                </button>
+              )}
+              <i className="fas fa-chevron-down" />
+            </div>
           </button>
           {isProductionCompanyDropdownOpen &&
             availableProductionCompanies.length > 0 && (
               <div className="filters__dropdown">
+                <div className="filters__dropdown-search">
+                  <input
+                    type="text"
+                    className="filters__dropdown-search-input input-primary"
+                    placeholder="Search companies..."
+                    value={productionCompanySearchQuery}
+                    onChange={(e) => setProductionCompanySearchQuery(e.target.value)}
+                    onClick={(e) => e.stopPropagation()}
+                    autoFocus
+                  />
+                </div>
                 <button
                   type="button"
                   className={`filters__dropdown-option ${
@@ -613,27 +784,35 @@ export function Filters({
                   onClick={() => {
                     onProductionCompanyChange(null);
                     setIsProductionCompanyDropdownOpen(false);
+                    setProductionCompanySearchQuery("");
                   }}
                 >
                   All Companies
                 </button>
-                {availableProductionCompanies.map((company) => (
-                  <button
-                    key={company}
-                    type="button"
-                    className={`filters__dropdown-option ${
-                      selectedProductionCompany === company
-                        ? "filters__dropdown-option--selected"
-                        : ""
-                    }`}
-                    onClick={() => {
-                      onProductionCompanyChange(company);
-                      setIsProductionCompanyDropdownOpen(false);
-                    }}
-                  >
-                    {company}
-                  </button>
-                ))}
+                {filteredProductionCompanies.length > 0 ? (
+                  filteredProductionCompanies.map((company) => (
+                    <button
+                      key={company}
+                      type="button"
+                      className={`filters__dropdown-option ${
+                        selectedProductionCompany === company
+                          ? "filters__dropdown-option--selected"
+                          : ""
+                      }`}
+                      onClick={() => {
+                        onProductionCompanyChange(company);
+                        setIsProductionCompanyDropdownOpen(false);
+                        setProductionCompanySearchQuery("");
+                      }}
+                    >
+                      {company}
+                    </button>
+                  ))
+                ) : (
+                  <div className="filters__dropdown-empty">
+                    No companies found
+                  </div>
+                )}
               </div>
             )}
         </div>
@@ -649,11 +828,27 @@ export function Filters({
             onClick={() => setIsRatingDropdownOpen(!isRatingDropdownOpen)}
             aria-expanded={isRatingDropdownOpen}
           >
-            <span className="filters__dropdown-button-content">
+            <span className="filters__dropdown-button-text">
               {ratingFilter !== "all" && <i className="fas fa-star" />}
               <span>{getRatingLabel(ratingFilter)}</span>
             </span>
-            <i className="fas fa-chevron-down" />
+            <div className="filters__dropdown-button-actions">
+              {ratingFilter !== "all" && (
+                <button
+                  type="button"
+                  className="filters__clear filters__clear--inline"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onRatingChange("all");
+                  }}
+                  aria-label="Clear rating"
+                  title="Clear rating"
+                >
+                  <i className="fas fa-times" />
+                </button>
+              )}
+              <i className="fas fa-chevron-down" />
+            </div>
           </button>
           {isRatingDropdownOpen && (
             <div className="filters__dropdown">
@@ -696,15 +891,15 @@ export function Filters({
 
       {/* Reset Button */}
       <div className="filters__reset">
-        <button
-          type="button"
-          onClick={handleResetFilters}
-          disabled={!hasActiveFilters}
-          aria-label="Reset all filters"
-          title="Reset all filters"
-        >
-          <i className="fas fa-times" />
-        </button>
+          <button
+            type="button"
+            onClick={handleResetFilters}
+            disabled={!hasActiveFilters}
+            aria-label="Reset all filters"
+            title="Reset all filters"
+          >
+            <i className="fas fa-times" />
+          </button>
       </div>
     </div>
   );
