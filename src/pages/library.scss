@@ -21,3 +21,126 @@
   justify-content: center;
 }
 
+// ============================================================================
+// FILTERS WRAPPER
+// ============================================================================
+
+.library__filters-wrapper {
+  background-color: $bg-secondary;
+  border-radius: $radius-lg;
+  border: 1px solid $border-primary;
+  margin-bottom: $spacing-lg;
+  position: relative;
+  z-index: 10;
+}
+
+.library__filters-header {
+  border-radius: $radius-lg $radius-lg 0 0;
+  overflow: hidden;
+
+  &--expanded {
+    border-bottom: 1px solid $border-primary;
+  }
+}
+
+.library__filters-wrapper--collapsed .library__filters-header {
+  border-radius: $radius-lg;
+}
+
+.library__filters-toggle {
+  width: 100%;
+  padding: $spacing-md;
+  background-color: transparent;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  transition: background-color $transition-base;
+  text-align: left;
+
+  &:hover {
+    background-color: $bg-tertiary;
+  }
+
+  &:focus-visible {
+    outline: none;
+    background-color: $bg-tertiary;
+  }
+}
+
+.library__filters-title-group {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+}
+
+.library__filters-icon {
+  font-size: $font-size-lg;
+  color: $text-secondary;
+  flex-shrink: 0;
+}
+
+.library__filters-title {
+  font-size: $font-size-xl;
+  font-weight: $font-weight-semibold;
+  color: $text-primary;
+  margin: 0;
+}
+
+.library__filters-actions {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+}
+
+.library__filters-reset {
+  background: none;
+  border: none;
+  color: $text-secondary;
+  font-size: $font-size-base;
+  cursor: pointer;
+  padding: $spacing-xs;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: $radius-sm;
+  transition: color $transition-base, background-color $transition-base;
+  width: 32px;
+  height: 32px;
+
+  &:hover:not(:disabled) {
+    color: $text-primary;
+    background-color: $bg-tertiary;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $border-focus;
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  i {
+    font-size: $font-size-sm;
+  }
+}
+
+.library__filters-arrow {
+  font-size: $font-size-sm;
+  color: $text-secondary;
+  transition: transform $transition-base;
+  flex-shrink: 0;
+}
+
+.library__filters-arrow--expanded {
+  transform: rotate(180deg);
+}
+
+.library__filters-content {
+  padding: $spacing-md;
+}
+
