@@ -5,6 +5,7 @@ import type {
   DownloadStatusFilter,
   LengthInterval,
   MediaTypeFilter,
+  RatingFilter,
   SortOption,
 } from "../components/Filters";
 
@@ -17,7 +18,10 @@ export function useLibraryFilters(
   sortOption: SortOption,
   mediaTypeFilter: MediaTypeFilter,
   lengthIntervals: LengthInterval[],
-  downloadStatusFilter: DownloadStatusFilter
+  downloadStatusFilter: DownloadStatusFilter,
+  selectedDirector: string | null,
+  selectedProductionCompany: string | null,
+  ratingFilter: RatingFilter
 ) {
   const { radarrMovies, sonarrSeries } = useContext(DataContext);
   /**
@@ -50,8 +54,10 @@ export function useLibraryFilters(
 
         return lengthIntervals.some((interval) => {
           switch (interval) {
-            case "less_than_90":
-              return runtime < 90;
+            case "less_than_60":
+              return runtime < 60;
+            case "60_90":
+              return runtime >= 60 && runtime < 90;
             case "90_120":
               return runtime >= 90 && runtime <= 120;
             case "more_than_120":
@@ -99,6 +105,37 @@ export function useLibraryFilters(
       });
     }
 
+    // Director filter (only for movies)
+    if (selectedDirector !== null) {
+      filtered = filtered.filter((item) => {
+        if (item.mediaType === "movie" && item.director) {
+          return item.director === selectedDirector;
+        }
+        return false;
+      });
+    }
+
+    // Production company filter
+    if (selectedProductionCompany !== null) {
+      filtered = filtered.filter((item) => {
+        if (item.productionCompany) {
+          return item.productionCompany === selectedProductionCompany;
+        }
+        return false;
+      });
+    }
+
+    // Rating filter
+    if (ratingFilter !== "all") {
+      const minRating = parseFloat(ratingFilter);
+      filtered = filtered.filter((item) => {
+        if (item.voteAverage !== null && item.voteAverage !== undefined) {
+          return item.voteAverage >= minRating;
+        }
+        return false;
+      });
+    }
+
     // Sort
     filtered.sort((a, b) => {
       switch (sortOption) {
@@ -130,7 +167,7 @@ export function useLibraryFilters(
     });
 
     return filtered;
-  }, [items, searchQuery, sortOption, mediaTypeFilter, lengthIntervals, downloadStatusFilter, radarrMovies, sonarrSeries]);
+  }, [items, searchQuery, sortOption, mediaTypeFilter, lengthIntervals, downloadStatusFilter, selectedDirector, selectedProductionCompany, ratingFilter, radarrMovies, sonarrSeries]);
 
   return filteredAndSortedItems;
 }

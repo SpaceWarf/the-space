@@ -237,7 +237,13 @@ export interface TmdbEnrichedItem {
   firstAirDate?: string;
   lastAirDate?: string;
   inProduction?: boolean;
+  createdBy?: Array<{ id: number; name: string }>; // TV show creators
+  networks?: Array<{ id: number; name: string }>; // TV show networks
+
+  // Additional metadata
+  productionCountries?: Array<{ iso_3166_1: string; name: string }>; // Production countries
 
   // Credits
   director?: string; // Director name (for movies)
+  productionCompany?: string; // First production company name
 }

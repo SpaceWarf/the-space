@@ -1,4 +1,4 @@
-import { useContext, useEffect, useState } from "react";
+import { useContext, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 import { Spinner } from "../components/spinner/spinner";
 import { AuthContext } from "../contexts/AuthContext";
@@ -15,6 +15,7 @@ import {
   type DownloadStatusFilter,
   type LengthInterval,
   type MediaTypeFilter,
+  type RatingFilter,
   type SortOption,
 } from "../features/library";
 import { FirestoreService } from "../services/firestore";
@@ -56,7 +57,7 @@ export function Library() {
         return lengthParam
           .split(",")
           .filter((v): v is LengthInterval =>
-            ["less_than_90", "90_120", "more_than_120"].includes(v)
+            ["less_than_60", "60_90", "90_120", "more_than_120"].includes(v)
           );
       }
       return [];
@@ -66,9 +67,54 @@ export function Library() {
     useState<DownloadStatusFilter>(
       (searchParams.get("downloadStatus") as DownloadStatusFilter) || "all"
     );
+  const [selectedDirector, setSelectedDirector] = useState<string | null>(
+    () => {
+      const directorParam = searchParams.get("director");
+      return directorParam || null;
+    }
+  );
+  const [selectedProductionCompany, setSelectedProductionCompany] = useState<
+    string | null
+  >(() => {
+    const companyParam = searchParams.get("productionCompany");
+    return companyParam || null;
+  });
+  const [ratingFilter, setRatingFilter] = useState<RatingFilter>(
+    (searchParams.get("rating") as RatingFilter) || "all"
+  );
 
   // Status filter from URL (for section collapsing, not actual filtering)
   const statusFilterFromUrl = searchParams.get("status") as ItemStatus | null;
+
+  /**
+   * Gets all available directors from movies in the library
+   */
+  const availableDirectors = useMemo(() => {
+    const directors = items
+      .filter((item) => item.mediaType === "movie" && item.director)
+      .map((item) => item.director as string)
+      .filter(
+        (director): director is string =>
+          director !== undefined && director !== null
+      );
+    // Remove duplicates and sort
+    return Array.from(new Set(directors)).sort();
+  }, [items]);
+
+  /**
+   * Gets all available production companies from items in the library
+   */
+  const availableProductionCompanies = useMemo(() => {
+    const companies = items
+      .filter((item) => item.productionCompany)
+      .map((item) => item.productionCompany as string)
+      .filter(
+        (company): company is string =>
+          company !== undefined && company !== null
+      );
+    // Remove duplicates and sort
+    return Array.from(new Set(companies)).sort();
+  }, [items]);
 
   /**
    * Updates URL params when filters change
@@ -83,6 +129,10 @@ export function Library() {
       params.set("length", lengthIntervals.join(","));
     if (downloadStatusFilter !== "all")
       params.set("downloadStatus", downloadStatusFilter);
+    if (selectedDirector) params.set("director", selectedDirector);
+    if (selectedProductionCompany)
+      params.set("productionCompany", selectedProductionCompany);
+    if (ratingFilter !== "all") params.set("rating", ratingFilter);
 
     const newUrl = params.toString()
       ? `${window.location.pathname}?${params.toString()}`
@@ -95,6 +145,9 @@ export function Library() {
     statusFilterFromUrl,
     lengthIntervals,
     downloadStatusFilter,
+    selectedDirector,
+    selectedProductionCompany,
+    ratingFilter,
   ]);
 
   // Filter and sort items
@@ -104,7 +157,10 @@ export function Library() {
     sortOption,
     mediaTypeFilter,
     lengthIntervals,
-    downloadStatusFilter
+    downloadStatusFilter,
+    selectedDirector,
+    selectedProductionCompany,
+    ratingFilter
   );
 
   // Group items by status
@@ -320,6 +376,14 @@ export function Library() {
           onLengthIntervalsChange={setLengthIntervals}
           downloadStatusFilter={downloadStatusFilter}
           onDownloadStatusChange={setDownloadStatusFilter}
+          availableDirectors={availableDirectors}
+          selectedDirector={selectedDirector}
+          onDirectorChange={setSelectedDirector}
+          availableProductionCompanies={availableProductionCompanies}
+          selectedProductionCompany={selectedProductionCompany}
+          onProductionCompanyChange={setSelectedProductionCompany}
+          ratingFilter={ratingFilter}
+          onRatingChange={setRatingFilter}
         />
 
         <LibrarySections

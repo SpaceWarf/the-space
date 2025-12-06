@@ -6,7 +6,8 @@
 
 .filters {
   display: grid;
-  grid-template-columns: 1.5fr 1.2fr 1fr 1fr 1fr auto; // Search, Sort, Media Type, Length, Download Status, Reset
+  grid-template-columns: repeat(5, 1fr);
+  grid-template-rows: repeat(2, auto);
   gap: $spacing-md;
   padding: $spacing-md;
   background-color: $bg-secondary;
@@ -14,10 +15,39 @@
   border: 1px solid $border-primary;
   margin-bottom: $spacing-lg;
 
+  // Make search bar span 2 columns on first row
+  .filters__group:first-child {
+    grid-column: span 2;
+  }
+
+  // Make reset button fixed width and align to end on second row
+  // Position it after all filter groups
+  .filters__reset {
+    grid-column: 5;
+    grid-row: 2;
+    justify-self: end;
+    align-self: end;
+    min-width: 37px;
+    width: 37px;
+  }
+
   @include respond-to-max("md") {
     grid-template-columns: 1fr;
+    grid-template-rows: auto;
     gap: $spacing-md;
     padding: $spacing-md;
+
+    .filters__group:first-child {
+      grid-column: span 1;
+    }
+
+    .filters__reset {
+      grid-column: 1;
+      grid-row: auto;
+      justify-self: stretch;
+      min-width: unset;
+      width: auto;
+    }
   }
 }
 
@@ -25,6 +55,11 @@
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
+  align-items: flex-end;
+
+  @include respond-to-max("md") {
+    align-items: stretch;
+  }
 
   button {
     // Match exact height of dropdown button (37px)
@@ -73,6 +108,7 @@
   display: flex;
   flex-direction: column;
   gap: $spacing-sm;
+  min-width: 0; // Allow grid item to shrink below content size
 }
 
 .filters__label {
@@ -95,7 +131,7 @@
 
 .filters__dropdown-button {
   width: 100%;
-  min-width: fit-content;
+  min-width: 0; // Allow button to shrink
   padding: $spacing-sm $spacing-md;
   background-color: $bg-secondary;
   border: 1px solid $border-primary;
@@ -108,6 +144,7 @@
   justify-content: space-between;
   white-space: nowrap;
   transition: border-color $transition-base, background-color $transition-base;
+  gap: $spacing-sm;
 
   &:hover {
     background-color: $bg-tertiary;
@@ -121,15 +158,39 @@
   &[aria-expanded="true"] {
     border-color: $border-focus;
   }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+
+    &:hover {
+      background-color: $bg-secondary;
+      border-color: $border-primary;
+    }
+  }
 }
 
-.filters__dropdown-button i {
+.filters__dropdown-button-content {
+  display: flex;
+  align-items: center;
+  gap: $spacing-xs;
+  flex: 1;
+  min-width: 0;
+
+  i {
+    font-size: $font-size-xs;
+    color: inherit;
+  }
+}
+
+.filters__dropdown-button i:last-child {
   font-size: $font-size-xs;
   transition: transform $transition-base;
   color: $text-secondary;
+  flex-shrink: 0;
 }
 
-.filters__dropdown-button[aria-expanded="true"] i {
+.filters__dropdown-button[aria-expanded="true"] i:last-child {
   transform: rotate(180deg);
 }
 
@@ -161,6 +222,9 @@
   transition: background-color $transition-base;
   font-size: $font-size-sm;
   color: $text-primary;
+  display: flex;
+  align-items: center;
+  gap: $spacing-xs;
 
   &:hover {
     background-color: $bg-tertiary;
@@ -178,13 +242,16 @@
   }
 
   &--checkbox {
-    display: flex;
-    align-items: center;
     gap: $spacing-sm;
 
     input[type="checkbox"] {
       cursor: pointer;
       accent-color: $brand-red;
     }
+  }
+
+  i {
+    font-size: $font-size-xs;
+    color: inherit;
   }
 }
