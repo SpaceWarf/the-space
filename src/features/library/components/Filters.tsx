@@ -89,6 +89,12 @@ type FiltersProps = {
   ratingFilter: RatingFilter;
   /** Rating filter change handler */
   onRatingChange: (filter: RatingFilter) => void;
+  /** Available genres */
+  availableGenres: Array<{ id: number; name: string }>;
+  /** Selected genre IDs */
+  selectedGenres: number[];
+  /** Genres change handler */
+  onGenresChange: (genres: number[]) => void;
   /** Default sort option */
   defaultSortOption?: SortOption;
 };
@@ -116,6 +122,9 @@ export function Filters({
   onProductionCompanyChange,
   ratingFilter,
   onRatingChange,
+  availableGenres,
+  selectedGenres,
+  onGenresChange,
   defaultSortOption = "added_date_desc",
 }: FiltersProps) {
   const [isSortDropdownOpen, setIsSortDropdownOpen] = useState(false);
@@ -127,9 +136,11 @@ export function Filters({
   const [isProductionCompanyDropdownOpen, setIsProductionCompanyDropdownOpen] =
     useState(false);
   const [isRatingDropdownOpen, setIsRatingDropdownOpen] = useState(false);
+  const [isGenreDropdownOpen, setIsGenreDropdownOpen] = useState(false);
   const [directorSearchQuery, setDirectorSearchQuery] = useState("");
   const [productionCompanySearchQuery, setProductionCompanySearchQuery] =
     useState("");
+  const [genreSearchQuery, setGenreSearchQuery] = useState("");
   const sortDropdownRef = useRef<HTMLDivElement>(null);
   const mediaTypeDropdownRef = useRef<HTMLDivElement>(null);
   const lengthDropdownRef = useRef<HTMLDivElement>(null);
@@ -137,6 +148,7 @@ export function Filters({
   const directorDropdownRef = useRef<HTMLDivElement>(null);
   const productionCompanyDropdownRef = useRef<HTMLDivElement>(null);
   const ratingDropdownRef = useRef<HTMLDivElement>(null);
+  const genreDropdownRef = useRef<HTMLDivElement>(null);
 
   /**
    * Handles length interval toggle
@@ -264,6 +276,23 @@ export function Filters({
       company.toLowerCase().includes(productionCompanySearchQuery.toLowerCase().trim())
   );
 
+  /**
+   * Filters genres based on search query
+   */
+  const filteredGenres = availableGenres.filter((genre) =>
+    genre.name.toLowerCase().includes(genreSearchQuery.toLowerCase().trim())
+  );
+
+  /**
+   * Handles genre toggle
+   */
+  const handleGenreToggle = (genreId: number) => {
+    if (selectedGenres.includes(genreId)) {
+      onGenresChange(selectedGenres.filter((id) => id !== genreId));
+    } else {
+      onGenresChange([...selectedGenres, genreId]);
+    }
+  };
 
   /**
    * Closes dropdowns when clicking outside
@@ -313,6 +342,13 @@ export function Filters({
         !ratingDropdownRef.current.contains(event.target as Node)
       ) {
         setIsRatingDropdownOpen(false);
+      }
+      if (
+        genreDropdownRef.current &&
+        !genreDropdownRef.current.contains(event.target as Node)
+      ) {
+        setIsGenreDropdownOpen(false);
+        setGenreSearchQuery("");
       }
     };
 
@@ -863,6 +899,78 @@ export function Filters({
         </div>
       </div>
 
+      {/* Genre Filter */}
+      {availableGenres.length > 0 && (
+        <div className="filters__group">
+          <label className="filters__label">Genre</label>
+          <div className="filters__dropdown-container" ref={genreDropdownRef}>
+            <button
+              type="button"
+              className="filters__dropdown-button"
+              onClick={() => setIsGenreDropdownOpen(!isGenreDropdownOpen)}
+              aria-expanded={isGenreDropdownOpen}
+            >
+              <span className="filters__dropdown-button-text">
+                {selectedGenres.length === 0
+                  ? "All Genres"
+                  : selectedGenres.length === 1
+                  ? availableGenres.find((g) => g.id === selectedGenres[0])?.name ||
+                    "1 selected"
+                  : `${selectedGenres.length} selected`}
+              </span>
+              <div className="filters__dropdown-button-actions">
+                {selectedGenres.length > 0 && (
+                  <button
+                    type="button"
+                    className="filters__clear filters__clear--inline"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onGenresChange([]);
+                    }}
+                    aria-label="Clear genres"
+                    title="Clear genres"
+                  >
+                    <i className="fas fa-times" />
+                  </button>
+                )}
+                <i className="fas fa-chevron-down" />
+              </div>
+            </button>
+            {isGenreDropdownOpen && (
+              <div className="filters__dropdown filters__dropdown--searchable">
+                <div className="filters__dropdown-search">
+                  <input
+                    type="text"
+                    className="filters__dropdown-search-input input-primary"
+                    placeholder="Search genres..."
+                    value={genreSearchQuery}
+                    onChange={(e) => setGenreSearchQuery(e.target.value)}
+                    onClick={(e) => e.stopPropagation()}
+                    autoFocus
+                  />
+                </div>
+                {filteredGenres.length > 0 ? (
+                  filteredGenres.map((genre) => (
+                    <label
+                      key={genre.id}
+                      className="filters__dropdown-option filters__dropdown-option--checkbox"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={selectedGenres.includes(genre.id)}
+                        onChange={() => handleGenreToggle(genre.id)}
+                      />
+                      <span>{genre.name}</span>
+                    </label>
+                  ))
+                ) : (
+                  <div className="filters__dropdown-empty">No genres found</div>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

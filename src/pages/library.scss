@@ -58,6 +58,7 @@
   justify-content: space-between;
   transition: background-color $transition-base;
   text-align: left;
+  min-height: 56px;
 
   &:hover {
     background-color: $bg-tertiary;
@@ -92,6 +93,8 @@
   display: flex;
   align-items: center;
   gap: $spacing-sm;
+  min-width: 80px;
+  justify-content: flex-end;
 }
 
 .library__filters-reset {
@@ -105,9 +108,10 @@
   align-items: center;
   justify-content: center;
   border-radius: $radius-sm;
-  transition: color $transition-base, background-color $transition-base;
+  transition: color $transition-base, background-color $transition-base, opacity $transition-base;
   width: 32px;
   height: 32px;
+  flex-shrink: 0;
 
   &:hover:not(:disabled) {
     color: $text-primary;
