@@ -137,12 +137,51 @@
   overflow: hidden;
   background-color: $bg-tertiary;
   border: 1px solid $border-primary;
+}
+
+.item-detail__poster-link {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  position: relative;
+  transition: opacity $transition-base;
+
+  &:hover {
+    opacity: 0.9;
+  }
 
   img {
     width: 100%;
     height: 100%;
     object-fit: cover;
     display: block;
+  }
+}
+
+.item-detail__poster-icon {
+  position: absolute;
+  top: $spacing-xs;
+  right: $spacing-xs;
+  background-color: rgba(0, 0, 0, 0.8);
+  border-radius: $radius-full;
+  padding: $spacing-xs;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  opacity: 0;
+  transition: opacity $transition-base;
+  z-index: 10;
+
+  .item-detail__poster-link:hover & {
+    opacity: 1;
+  }
+
+  i {
+    color: $text-primary;
+    font-size: $font-size-sm;
   }
 }
 
@@ -167,6 +206,10 @@
   gap: $spacing-md;
 }
 
+.item-detail__title + .item-detail__director {
+  margin-top: -$spacing-md;
+}
+
 .item-detail__title {
   font-size: $font-size-4xl;
   font-weight: $font-weight-bold;
@@ -177,6 +220,13 @@
   @include respond-to-max("md") {
     font-size: $font-size-3xl;
   }
+}
+
+.item-detail__director {
+  font-size: $font-size-sm;
+  color: $text-secondary;
+  margin: 0;
+  font-style: italic;
 }
 
 .item-detail__meta {
@@ -232,14 +282,137 @@
     font-size: $font-size-sm;
   }
 
-  &--delete {
+  &--download {
+    background-color: $brand-red;
+    color: $text-primary;
+    border: none;
+    border-radius: $radius-md;
+    transition: background-color $transition-base, transform $transition-fast;
+
+    &:hover:not(:disabled) {
+      background-color: $brand-red-dark;
+      transform: translateY(-1px);
+    }
+
+    &:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    &:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    &:focus-visible {
+      outline: 2px solid $border-focus;
+      outline-offset: 2px;
+    }
+
+    i {
+      color: $text-primary;
+    }
+  }
+
+  &--play {
+    background-color: $brand-red;
+    color: $text-primary;
+    border: none;
+    border-radius: $radius-md;
+    transition: background-color $transition-base, transform $transition-fast;
+
+    &:hover {
+      background-color: $brand-red-dark;
+      transform: translateY(-1px);
+    }
+
+    &:active {
+      transform: translateY(0);
+    }
+
+    &:focus-visible {
+      outline: 2px solid $border-focus;
+      outline-offset: 2px;
+    }
+
+    i {
+      color: $text-primary;
+    }
+  }
+
+  &--icon {
     background-color: transparent;
     color: $text-secondary;
     border: 1px solid $border-primary;
     border-radius: $radius-md;
+    padding: $spacing-sm;
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
     transition: background-color $transition-base, border-color $transition-base,
       color $transition-base;
 
+    i {
+      font-size: $font-size-base;
+    }
+
+    &:hover {
+      background-color: $bg-tertiary;
+      border-color: $border-focus;
+      color: $text-primary;
+    }
+
+    &:focus-visible {
+      outline: 2px solid $border-focus;
+      outline-offset: 2px;
+    }
+
+    // Tooltip
+    &[data-tooltip] {
+      position: relative;
+
+      &::before {
+        content: attr(data-tooltip);
+        position: absolute;
+        bottom: calc(100% + 8px);
+        left: 50%;
+        transform: translateX(-50%);
+        background-color: rgba(0, 0, 0, 0.9);
+        color: $text-primary;
+        padding: $spacing-xs $spacing-sm;
+        border-radius: $radius-sm;
+        font-size: $font-size-xs;
+        white-space: nowrap;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity $transition-base;
+        z-index: $z-index-tooltip;
+      }
+
+      &::after {
+        content: "";
+        position: absolute;
+        bottom: calc(100% + 2px);
+        left: 50%;
+        transform: translateX(-50%);
+        border: 4px solid transparent;
+        border-top-color: rgba(0, 0, 0, 0.9);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity $transition-base;
+        z-index: $z-index-tooltip;
+      }
+
+      &:hover::before,
+      &:hover::after {
+        opacity: 1;
+      }
+    }
+  }
+
+  &--delete {
     &:hover {
       background-color: rgba(229, 9, 20, 0.1);
       border-color: rgba(229, 9, 20, 0.3);

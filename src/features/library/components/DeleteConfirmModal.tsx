@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import "../styles/delete-confirm-modal.scss";
 
 /**
@@ -8,13 +9,24 @@ type DeleteConfirmModalProps = {
   isOpen: boolean;
   /** Item title to display in confirmation message */
   itemTitle: string;
+  /** Whether the item has downloaded files */
+  hasDownloadedFiles: boolean;
   /** Handler for closing the modal */
   onClose: () => void;
-  /** Handler for confirming deletion */
-  onConfirm: () => Promise<void>;
+  /** Handler for deleting files only */
+  onDeleteFiles: () => Promise<void>;
+  /** Handler for deleting from library only */
+  onDeleteFromLibrary: () => Promise<void>;
+  /** Handler for deleting both files and library item */
+  onDeleteBoth: () => Promise<void>;
   /** Whether deletion is in progress */
   isDeleting?: boolean;
 };
+
+/**
+ * Delete option type
+ */
+type DeleteOption = "files" | "library" | "both";
 
 /**
  * Delete confirmation modal component
@@ -23,19 +35,81 @@ type DeleteConfirmModalProps = {
 export function DeleteConfirmModal({
   isOpen,
   itemTitle,
+  hasDownloadedFiles,
   onClose,
-  onConfirm,
+  onDeleteFiles,
+  onDeleteFromLibrary,
+  onDeleteBoth,
   isDeleting = false,
 }: DeleteConfirmModalProps) {
+  // Pre-select the first available option
+  const getInitialOption = (): DeleteOption => {
+    if (hasDownloadedFiles) {
+      return "files";
+    }
+    return "library";
+  };
+
+  const [selectedOption, setSelectedOption] = useState<DeleteOption>(() => {
+    if (hasDownloadedFiles) {
+      return "files";
+    }
+    return "library";
+  });
+
+  /**
+   * Reset to first option when modal opens
+   */
+  useEffect(() => {
+    if (isOpen) {
+      if (hasDownloadedFiles) {
+        setSelectedOption("files");
+      } else {
+        setSelectedOption("library");
+      }
+    }
+  }, [isOpen, hasDownloadedFiles]);
+
+  /**
+   * Resets selected option when modal closes
+   */
+  const handleClose = () => {
+    setSelectedOption(getInitialOption());
+    onClose();
+  };
+
+  /**
+   * Handles option selection
+   */
+  const handleOptionSelect = (option: DeleteOption) => {
+    if (!isDeleting) {
+      setSelectedOption(option);
+    }
+  };
+
   /**
    * Handles confirm button click
    */
   const handleConfirm = async () => {
+    if (isDeleting) {
+      return;
+    }
+
     try {
-      await onConfirm();
-      onClose();
+      switch (selectedOption) {
+        case "files":
+          await onDeleteFiles();
+          break;
+        case "library":
+          await onDeleteFromLibrary();
+          break;
+        case "both":
+          await onDeleteBoth();
+          break;
+      }
+      handleClose();
     } catch (error) {
-      console.error("Failed to delete item:", error);
+      console.error("Failed to delete:", error);
     }
   };
 
@@ -45,14 +119,14 @@ export function DeleteConfirmModal({
 
   return (
     <div className="delete-confirm-modal">
-      <div className="delete-confirm-modal__overlay" onClick={onClose} />
+      <div className="delete-confirm-modal__overlay" onClick={handleClose} />
       <div className="delete-confirm-modal__content">
         <div className="delete-confirm-modal__header">
           <h3 className="delete-confirm-modal__title">Delete Item</h3>
           <button
             type="button"
             className="delete-confirm-modal__close"
-            onClick={onClose}
+            onClick={handleClose}
             aria-label="Close"
             disabled={isDeleting}
           >
@@ -61,15 +135,80 @@ export function DeleteConfirmModal({
         </div>
         <div className="delete-confirm-modal__body">
           <p className="delete-confirm-modal__message">
-            Are you sure you want to delete <strong>"{itemTitle}"</strong> from
-            your library? This action cannot be undone.
+            Choose how you want to delete <strong>"{itemTitle}"</strong>:
           </p>
+          <div className="delete-confirm-modal__options">
+            {hasDownloadedFiles && (
+              <button
+                type="button"
+                className={`delete-confirm-modal__option ${
+                  selectedOption === "files"
+                    ? "delete-confirm-modal__option--selected"
+                    : ""
+                }`}
+                onClick={() => handleOptionSelect("files")}
+                disabled={isDeleting}
+              >
+                <i className="fas fa-file" />
+                <div className="delete-confirm-modal__option-content">
+                  <span className="delete-confirm-modal__option-title">
+                    Delete Downloaded Files
+                  </span>
+                  <span className="delete-confirm-modal__option-description">
+                    Remove downloaded files but keep in library
+                  </span>
+                </div>
+              </button>
+            )}
+            <button
+              type="button"
+              className={`delete-confirm-modal__option ${
+                selectedOption === "library"
+                  ? "delete-confirm-modal__option--selected"
+                  : ""
+              }`}
+              onClick={() => handleOptionSelect("library")}
+              disabled={isDeleting}
+            >
+              <i className="fas fa-bookmark" />
+              <div className="delete-confirm-modal__option-content">
+                <span className="delete-confirm-modal__option-title">
+                  Delete from Library
+                </span>
+                <span className="delete-confirm-modal__option-description">
+                  Remove from library but keep downloaded files
+                </span>
+              </div>
+            </button>
+            {hasDownloadedFiles && (
+              <button
+                type="button"
+                className={`delete-confirm-modal__option ${
+                  selectedOption === "both"
+                    ? "delete-confirm-modal__option--selected"
+                    : ""
+                }`}
+                onClick={() => handleOptionSelect("both")}
+                disabled={isDeleting}
+              >
+                <i className="fas fa-trash" />
+                <div className="delete-confirm-modal__option-content">
+                  <span className="delete-confirm-modal__option-title">
+                    Delete Both
+                  </span>
+                  <span className="delete-confirm-modal__option-description">
+                    Remove from library and delete downloaded files
+                  </span>
+                </div>
+              </button>
+            )}
+          </div>
         </div>
         <div className="delete-confirm-modal__actions">
           <button
             type="button"
             className="delete-confirm-modal__cancel btn-secondary"
-            onClick={onClose}
+            onClick={handleClose}
             disabled={isDeleting}
           >
             Cancel
@@ -87,8 +226,8 @@ export function DeleteConfirmModal({
               </>
             ) : (
               <>
-                <i className="fas fa-trash" />
-                <span>Delete</span>
+                <i className="fas fa-check" />
+                <span>Confirm</span>
               </>
             )}
           </button>

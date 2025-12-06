@@ -127,6 +127,12 @@ VITE_FIREBASE_STORAGE_BUCKET=your_storage_bucket
 VITE_FIREBASE_MESSAGING_SENDER_ID=your_sender_id
 VITE_FIREBASE_APP_ID=your_app_id
 VITE_TMDB_ACCESS_TOKEN=your_tmdb_token
+VITE_ENV_RADARR_BASE_URL=http://localhost:7878
+VITE_ENV_RADARR_API_KEY=your_radarr_api_key
+VITE_ENV_SONARR_BASE_URL=http://localhost:8989
+VITE_ENV_SONARR_API_KEY=your_sonarr_api_key
+VITE_ENV_PLEX_API_URL=http://localhost:32400
+VITE_ENV_PLEX_TOKEN=your_plex_token
 ```
 
 ## Deployment

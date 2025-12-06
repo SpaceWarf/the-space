@@ -1,9 +1,13 @@
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { Spinner } from "../components/spinner/spinner";
 import { DeleteConfirmModal } from "../features/library/components/DeleteConfirmModal";
 import { useLibraryItems } from "../features/library";
+import { DataContext } from "../contexts/DataContext";
 import { FirestoreService } from "../services/firestore";
+import { PlexService } from "../services/plex";
+import { RadarrService } from "../services/radarr";
+import { SonarrService } from "../services/sonarr";
 import { TmdbService } from "../services/tmdb";
 import { formatLanguage } from "../utils/language";
 import type { Item, ItemStatus } from "../state/item";
@@ -22,6 +26,7 @@ export function ItemDetail() {
   const { tmdbId } = useParams<{ tmdbId: string }>();
   const navigate = useNavigate();
   const { items, loading, refreshItems } = useLibraryItems();
+  const { radarrMovies, sonarrSeries, plexLibraryItems, refreshRadarrSonarr } = useContext(DataContext);
   const [item, setItem] = useState<Item | null>(null);
   const [fullDetails, setFullDetails] = useState<
     TmdbMovieDetailsResponse | TmdbTvSeriesDetailsResponse | null
@@ -29,6 +34,7 @@ export function ItemDetail() {
   const [isLoadingDetails, setIsLoadingDetails] = useState(false);
   const [deleteItemId, setDeleteItemId] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [isDownloading, setIsDownloading] = useState(false);
 
   /**
    * Finds the item in the library by TMDB ID
@@ -85,6 +91,108 @@ export function ItemDetail() {
   };
 
   /**
+   * Determines download status for the item
+   */
+  const getDownloadStatus = (): "fetching" | "downloaded" | null => {
+    if (!item) {
+      return null;
+    }
+    if (item.mediaType === "movie") {
+      const radarrMovie = radarrMovies.find((movie) => movie.tmdbId === item.tmdbId);
+      if (radarrMovie) {
+        if (radarrMovie.statistics.movieFileCount > 0) {
+          return "downloaded";
+        }
+        return "fetching";
+      }
+    } else if (item.mediaType === "tv") {
+      const sonarrSeriesItem = sonarrSeries.find((series) => series.tmdbId === item.tmdbId);
+      if (sonarrSeriesItem) {
+        if (sonarrSeriesItem.statistics.episodeFileCount > 0) {
+          return "downloaded";
+        }
+        return "fetching";
+      }
+    }
+    return null;
+  };
+
+  /**
+   * Finds matching Plex item by tmdbId first, then by title
+   */
+  const findMatchingPlexItem = () => {
+    if (!item) {
+      return undefined;
+    }
+    // First try to match by tmdbId
+    if (item.tmdbId) {
+      const matchByTmdbId = plexLibraryItems.find(
+        (plexItem) => plexItem.tmdbId === item.tmdbId
+      );
+      if (matchByTmdbId) {
+        return matchByTmdbId;
+      }
+    }
+
+    // Fallback to title matching
+    const normalizedTitle = item.title.toLowerCase().trim();
+    return plexLibraryItems.find((plexItem) => {
+      const plexTitle = plexItem.title?.toLowerCase().trim();
+      // For TV shows, also check grandparentTitle (series title)
+      const plexSeriesTitle = plexItem.grandparentTitle?.toLowerCase().trim();
+      return (
+        plexTitle === normalizedTitle ||
+        plexSeriesTitle === normalizedTitle
+      );
+    });
+  };
+
+  const downloadStatus = getDownloadStatus();
+  const matchingPlexItem = findMatchingPlexItem();
+  const canPlay = downloadStatus === "downloaded" && matchingPlexItem !== undefined;
+  const isInDownloader = downloadStatus !== null;
+
+  /**
+   * Handles download button click
+   */
+  const handleDownloadClick = async () => {
+    if (!item || isDownloading || isInDownloader) {
+      return;
+    }
+
+    try {
+      setIsDownloading(true);
+      if (item.mediaType === "movie") {
+        await RadarrService.addMovie({
+          title: item.title,
+          tmdbId: item.tmdbId,
+        });
+      } else {
+        await SonarrService.addSeries({
+          title: item.title,
+          tmdbId: item.tmdbId,
+        });
+      }
+      // Refresh Radarr/Sonarr data to update the UI
+      await refreshRadarrSonarr();
+    } catch (error) {
+      console.error("Failed to add item for download:", error);
+      // TODO: Show error message to user
+    } finally {
+      setIsDownloading(false);
+    }
+  };
+
+  /**
+   * Handles play button click
+   */
+  const handlePlayClick = () => {
+    if (matchingPlexItem) {
+      PlexService.openForPlayback(matchingPlexItem);
+    }
+  };
+
+  /**
    * Handles delete button click
    */
   const handleDeleteClick = () => {
@@ -94,9 +202,55 @@ export function ItemDetail() {
   };
 
   /**
-   * Handles confirmed deletion
+   * Gets the Radarr/Sonarr ID for the item
    */
-  const handleDeleteConfirm = async () => {
+  const getDownloaderId = (): number | null => {
+    if (!item) {
+      return null;
+    }
+    if (item.mediaType === "movie") {
+      const radarrMovie = radarrMovies.find((movie) => movie.tmdbId === item.tmdbId);
+      return radarrMovie?.id ?? null;
+    } else {
+      const sonarrSeriesItem = sonarrSeries.find((series) => series.tmdbId === item.tmdbId);
+      return sonarrSeriesItem?.id ?? null;
+    }
+  };
+
+  /**
+   * Handles deleting files only
+   */
+  const handleDeleteFiles = async () => {
+    if (!item || !deleteItemId) {
+      return;
+    }
+
+    const downloaderId = getDownloaderId();
+    if (!downloaderId) {
+      return;
+    }
+
+    try {
+      setIsDeleting(true);
+      if (item.mediaType === "movie") {
+        await RadarrService.deleteMovie(downloaderId, true);
+      } else {
+        await SonarrService.deleteSeries(downloaderId, true);
+      }
+      await refreshRadarrSonarr();
+      setDeleteItemId(null);
+    } catch (error) {
+      console.error("Failed to delete files:", error);
+      throw error;
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  /**
+   * Handles deleting from library only
+   */
+  const handleDeleteFromLibrary = async () => {
     if (!deleteItemId) {
       return;
     }
@@ -107,6 +261,38 @@ export function ItemDetail() {
       navigate("/library");
     } catch (error) {
       console.error("Failed to delete item:", error);
+      throw error;
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  /**
+   * Handles deleting both files and library item
+   */
+  const handleDeleteBoth = async () => {
+    if (!item || !deleteItemId) {
+      return;
+    }
+
+    const downloaderId = getDownloaderId();
+
+    try {
+      setIsDeleting(true);
+      // Delete files first if they exist
+      if (downloaderId) {
+        if (item.mediaType === "movie") {
+          await RadarrService.deleteMovie(downloaderId, true);
+        } else {
+          await SonarrService.deleteSeries(downloaderId, true);
+        }
+        await refreshRadarrSonarr();
+      }
+      // Then delete from library
+      await FirestoreService.deleteItem(deleteItemId);
+      navigate("/library");
+    } catch (error) {
+      console.error("Failed to delete item and files:", error);
       throw error;
     } finally {
       setIsDeleting(false);
@@ -222,7 +408,17 @@ export function ItemDetail() {
             <div className="item-detail__main">
               <div className="item-detail__poster">
                 {posterUrl ? (
-                  <img src={posterUrl} alt={item.title} />
+                  <a
+                    href={TmdbService.getTmdbUrl(item.tmdbId, item.mediaType)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="item-detail__poster-link"
+                  >
+                    <img src={posterUrl} alt={item.title} />
+                    <div className="item-detail__poster-icon">
+                      <i className="fas fa-external-link-alt" />
+                    </div>
+                  </a>
                 ) : (
                   <div className="item-detail__poster-placeholder">
                     <i className="fas fa-image" />
@@ -233,6 +429,9 @@ export function ItemDetail() {
 
               <div className="item-detail__info">
                 <h1 className="item-detail__title">{item.title}</h1>
+                {item.director && (
+                  <p className="item-detail__director">Directed by {item.director}</p>
+                )}
                 <div className="item-detail__meta">
                   <span className="item-detail__type">
                     {item.mediaType === "movie" ? "Movie" : "TV Series"}
@@ -280,6 +479,27 @@ export function ItemDetail() {
 
                 {/* Actions */}
                 <div className="item-detail__actions">
+                  {!isInDownloader && (
+                    <button
+                      type="button"
+                      className="item-detail__action-btn item-detail__action-btn--download"
+                      onClick={handleDownloadClick}
+                      disabled={isDownloading}
+                    >
+                      <i className={`fas ${isDownloading ? "fa-spinner fa-spin" : "fa-download"}`} />
+                      <span>{isDownloading ? "Adding..." : "Download"}</span>
+                    </button>
+                  )}
+                  {canPlay && (
+                    <button
+                      type="button"
+                      className="item-detail__action-btn item-detail__action-btn--play"
+                      onClick={handlePlayClick}
+                    >
+                      <i className="fas fa-play" />
+                      <span>Play</span>
+                    </button>
+                  )}
                   {(() => {
                     const getAvailableStatuses = (): ItemStatus[] => {
                       if (item.mediaType === "movie") {
@@ -328,21 +548,23 @@ export function ItemDetail() {
                             <button
                               key={status}
                               type="button"
-                              className="item-detail__action-btn btn-primary"
+                              className="item-detail__action-btn item-detail__action-btn--icon"
                               onClick={() => handleStatusChange(item.id, status)}
+                              data-tooltip={label}
+                              aria-label={label}
                             >
                               <i className={`fas ${icon}`} />
-                              <span>{label}</span>
                             </button>
                           );
                         })}
                         <button
                           type="button"
-                          className="item-detail__action-btn item-detail__action-btn--delete"
+                          className="item-detail__action-btn item-detail__action-btn--icon item-detail__action-btn--delete"
                           onClick={handleDeleteClick}
+                          data-tooltip="Delete"
+                          aria-label="Delete"
                         >
                           <i className="fas fa-trash" />
-                          <span>Delete</span>
                         </button>
                       </>
                     );
@@ -423,6 +645,16 @@ export function ItemDetail() {
                             </span>
                           </div>
                         )}
+                      {item.director && (
+                        <div className="item-detail__details-item">
+                          <span className="item-detail__details-label">
+                            Director:
+                          </span>
+                          <span className="item-detail__details-value">
+                            {item.director}
+                          </span>
+                        </div>
+                      )}
                     </div>
 
                     {/* Ratings & Popularity */}
@@ -733,8 +965,11 @@ export function ItemDetail() {
         <DeleteConfirmModal
           isOpen={deleteItemId !== null}
           itemTitle={item.title}
+          hasDownloadedFiles={isInDownloader}
           onClose={() => setDeleteItemId(null)}
-          onConfirm={handleDeleteConfirm}
+          onDeleteFiles={handleDeleteFiles}
+          onDeleteFromLibrary={handleDeleteFromLibrary}
+          onDeleteBoth={handleDeleteBoth}
           isDeleting={isDeleting}
         />
       </div>

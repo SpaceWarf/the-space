@@ -2,6 +2,7 @@ import { useContext, useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 import { Spinner } from "../components/spinner/spinner";
 import { AuthContext } from "../contexts/AuthContext";
+import { DataContext } from "../contexts/DataContext";
 import {
   AddItemModal,
   DeleteConfirmModal,
@@ -11,11 +12,14 @@ import {
   useLibraryFilters,
   useLibraryGroups,
   useLibraryItems,
+  type DownloadStatusFilter,
   type LengthInterval,
   type MediaTypeFilter,
   type SortOption,
 } from "../features/library";
 import { FirestoreService } from "../services/firestore";
+import { RadarrService } from "../services/radarr";
+import { SonarrService } from "../services/sonarr";
 import type { ItemStatus } from "../state/item";
 import type { TmdbEnrichedItem } from "../state/tmdb";
 import "./library.scss";
@@ -28,6 +32,8 @@ import { PageWrapper } from "./page-wrapper";
 export function Library() {
   const { user } = useContext(AuthContext);
   const { items, loading, refreshItems } = useLibraryItems();
+  const { radarrMovies, sonarrSeries, refreshRadarrSonarr } =
+    useContext(DataContext);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [deleteItemId, setDeleteItemId] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -56,6 +62,10 @@ export function Library() {
       return [];
     }
   );
+  const [downloadStatusFilter, setDownloadStatusFilter] =
+    useState<DownloadStatusFilter>(
+      (searchParams.get("downloadStatus") as DownloadStatusFilter) || "all"
+    );
 
   // Status filter from URL (for section collapsing, not actual filtering)
   const statusFilterFromUrl = searchParams.get("status") as ItemStatus | null;
@@ -71,6 +81,8 @@ export function Library() {
     if (statusFilterFromUrl) params.set("status", statusFilterFromUrl);
     if (lengthIntervals.length > 0)
       params.set("length", lengthIntervals.join(","));
+    if (downloadStatusFilter !== "all")
+      params.set("downloadStatus", downloadStatusFilter);
 
     const newUrl = params.toString()
       ? `${window.location.pathname}?${params.toString()}`
@@ -82,6 +94,7 @@ export function Library() {
     mediaTypeFilter,
     statusFilterFromUrl,
     lengthIntervals,
+    downloadStatusFilter,
   ]);
 
   // Filter and sort items
@@ -90,7 +103,8 @@ export function Library() {
     searchQuery,
     sortOption,
     mediaTypeFilter,
-    lengthIntervals
+    lengthIntervals,
+    downloadStatusFilter
   );
 
   // Group items by status
@@ -134,9 +148,93 @@ export function Library() {
   };
 
   /**
-   * Handles confirmed deletion
+   * Gets the item being deleted
    */
-  const handleDeleteConfirm = async () => {
+  const getDeleteItem = () => {
+    if (!deleteItemId) {
+      return null;
+    }
+    return items.find((item) => item.id === deleteItemId) ?? null;
+  };
+
+  /**
+   * Gets the Radarr/Sonarr ID for the item being deleted
+   */
+  const getDeleteItemDownloaderId = (): number | null => {
+    const item = getDeleteItem();
+    if (!item) {
+      return null;
+    }
+    if (item.mediaType === "movie") {
+      const radarrMovie = radarrMovies.find(
+        (movie) => movie.tmdbId === item.tmdbId
+      );
+      return radarrMovie?.id ?? null;
+    } else {
+      const sonarrSeriesItem = sonarrSeries.find(
+        (series) => series.tmdbId === item.tmdbId
+      );
+      return sonarrSeriesItem?.id ?? null;
+    }
+  };
+
+  /**
+   * Checks if the item being deleted has downloaded files
+   */
+  const getDeleteItemHasFiles = (): boolean => {
+    const item = getDeleteItem();
+    if (!item) {
+      return false;
+    }
+    if (item.mediaType === "movie") {
+      const radarrMovie = radarrMovies.find(
+        (movie) => movie.tmdbId === item.tmdbId
+      );
+      return (radarrMovie?.statistics.movieFileCount ?? 0) > 0;
+    } else {
+      const sonarrSeriesItem = sonarrSeries.find(
+        (series) => series.tmdbId === item.tmdbId
+      );
+      return (sonarrSeriesItem?.statistics.episodeFileCount ?? 0) > 0;
+    }
+  };
+
+  /**
+   * Handles deleting files only
+   */
+  const handleDeleteFiles = async () => {
+    if (!deleteItemId) {
+      return;
+    }
+
+    const item = getDeleteItem();
+    const downloaderId = getDeleteItemDownloaderId();
+    if (!item || !downloaderId) {
+      return;
+    }
+
+    try {
+      setIsDeleting(true);
+      if (item.mediaType === "movie") {
+        await RadarrService.deleteMovie(downloaderId, true);
+      } else {
+        await SonarrService.deleteSeries(downloaderId, true);
+      }
+      await refreshRadarrSonarr();
+      await refreshItems();
+      setDeleteItemId(null);
+    } catch (error) {
+      console.error("Failed to delete files:", error);
+      throw error;
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  /**
+   * Handles deleting from library only
+   */
+  const handleDeleteFromLibrary = async () => {
     if (!deleteItemId) {
       return;
     }
@@ -155,13 +253,44 @@ export function Library() {
   };
 
   /**
+   * Handles deleting both files and library item
+   */
+  const handleDeleteBoth = async () => {
+    if (!deleteItemId) {
+      return;
+    }
+
+    const item = getDeleteItem();
+    const downloaderId = getDeleteItemDownloaderId();
+
+    try {
+      setIsDeleting(true);
+      // Delete files first if they exist
+      if (item && downloaderId) {
+        if (item.mediaType === "movie") {
+          await RadarrService.deleteMovie(downloaderId, true);
+        } else {
+          await SonarrService.deleteSeries(downloaderId, true);
+        }
+        await refreshRadarrSonarr();
+      }
+      // Then delete from library
+      await FirestoreService.deleteItem(deleteItemId);
+      await refreshItems();
+      setDeleteItemId(null);
+    } catch (error) {
+      console.error("Failed to delete item and files:", error);
+      throw error;
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  /**
    * Gets the title of the item being deleted
    */
   const getDeleteItemTitle = (): string => {
-    if (!deleteItemId) {
-      return "";
-    }
-    const item = items.find((i) => i.id === deleteItemId);
+    const item = getDeleteItem();
     return item?.title || "this item";
   };
 
@@ -189,6 +318,8 @@ export function Library() {
           onMediaTypeChange={setMediaTypeFilter}
           lengthIntervals={lengthIntervals}
           onLengthIntervalsChange={setLengthIntervals}
+          downloadStatusFilter={downloadStatusFilter}
+          onDownloadStatusChange={setDownloadStatusFilter}
         />
 
         <LibrarySections
@@ -208,8 +339,11 @@ export function Library() {
         <DeleteConfirmModal
           isOpen={deleteItemId !== null}
           itemTitle={getDeleteItemTitle()}
+          hasDownloadedFiles={getDeleteItemHasFiles()}
           onClose={() => setDeleteItemId(null)}
-          onConfirm={handleDeleteConfirm}
+          onDeleteFiles={handleDeleteFiles}
+          onDeleteFromLibrary={handleDeleteFromLibrary}
+          onDeleteBoth={handleDeleteBoth}
           isDeleting={isDeleting}
         />
       </div>

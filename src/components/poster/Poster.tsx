@@ -1,7 +1,12 @@
+import { useContext, useState } from "react";
 import { useNavigate } from "react-router";
 import type { Item, ItemStatus } from "../../state/item";
 import { TmdbService } from "../../services/tmdb";
+import { PlexService } from "../../services/plex";
+import { RadarrService } from "../../services/radarr";
+import { SonarrService } from "../../services/sonarr";
 import { ItemActions } from "../../features/library/components/ItemActions";
+import { DataContext } from "../../contexts/DataContext";
 import "./poster.scss";
 
 /**
@@ -24,6 +29,8 @@ type PosterProps = {
  */
 export function Poster({ item, onClick, onStatusChange, onDelete }: PosterProps) {
   const navigate = useNavigate();
+  const { radarrMovies, sonarrSeries, plexLibraryItems, refreshRadarrSonarr } = useContext(DataContext);
+  const [isDownloading, setIsDownloading] = useState(false);
 
   /**
    * Handles click to navigate to item detail page
@@ -74,6 +81,105 @@ export function Poster({ item, onClick, onStatusChange, onDelete }: PosterProps)
   const hasPoster = Boolean(item.posterPath);
 
   /**
+   * Determines download status for the item
+   */
+  const getDownloadStatus = (): "fetching" | "downloaded" | null => {
+    if (item.mediaType === "movie") {
+      const radarrMovie = radarrMovies.find((movie) => movie.tmdbId === item.tmdbId);
+      if (radarrMovie) {
+        if (radarrMovie.statistics.movieFileCount > 0) {
+          return "downloaded";
+        }
+        return "fetching";
+      }
+    } else if (item.mediaType === "tv") {
+      const sonarrSeriesItem = sonarrSeries.find((series) => series.tmdbId === item.tmdbId);
+      if (sonarrSeriesItem) {
+        if (sonarrSeriesItem.statistics.episodeFileCount > 0) {
+          return "downloaded";
+        }
+        return "fetching";
+      }
+    }
+    return null;
+  };
+
+  const downloadStatus = getDownloadStatus();
+  const isInDownloader = downloadStatus !== null;
+
+  /**
+   * Handles download button click
+   */
+  const handleDownloadClick = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (isDownloading || isInDownloader) {
+      return;
+    }
+
+    try {
+      setIsDownloading(true);
+      if (item.mediaType === "movie") {
+        await RadarrService.addMovie({
+          title: item.title,
+          tmdbId: item.tmdbId,
+        });
+      } else {
+        await SonarrService.addSeries({
+          title: item.title,
+          tmdbId: item.tmdbId,
+        });
+      }
+      // Refresh Radarr/Sonarr data to update the UI
+      await refreshRadarrSonarr();
+    } catch (error) {
+      console.error("Failed to add item for download:", error);
+      // TODO: Show error message to user
+    } finally {
+      setIsDownloading(false);
+    }
+  };
+
+  /**
+   * Finds matching Plex item by tmdbId first, then by title
+   */
+  const findMatchingPlexItem = () => {
+    // First try to match by tmdbId
+    if (item.tmdbId) {
+      const matchByTmdbId = plexLibraryItems.find(
+        (plexItem) => plexItem.tmdbId === item.tmdbId
+      );
+      if (matchByTmdbId) {
+        return matchByTmdbId;
+      }
+    }
+
+    // Fallback to title matching
+    const normalizedTitle = item.title.toLowerCase().trim();
+    return plexLibraryItems.find((plexItem) => {
+      const plexTitle = plexItem.title?.toLowerCase().trim();
+      // For TV shows, also check grandparentTitle (series title)
+      const plexSeriesTitle = plexItem.grandparentTitle?.toLowerCase().trim();
+      return (
+        plexTitle === normalizedTitle ||
+        plexSeriesTitle === normalizedTitle
+      );
+    });
+  };
+
+  const matchingPlexItem = findMatchingPlexItem();
+  const canPlay = downloadStatus === "downloaded" && matchingPlexItem !== undefined;
+
+  /**
+   * Handles play button click
+   */
+  const handlePlayClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (matchingPlexItem) {
+      PlexService.openForPlayback(matchingPlexItem);
+    }
+  };
+
+  /**
    * Handles delete button click
    */
   const handleDeleteClick = (e: React.MouseEvent) => {
@@ -102,6 +208,46 @@ export function Poster({ item, onClick, onStatusChange, onDelete }: PosterProps)
           <div className="poster__placeholder">
             <span className="poster__placeholder-text">No Poster</span>
           </div>
+        )}
+        {downloadStatus && (
+          <div
+            className={`poster__download-indicator poster__download-indicator--${downloadStatus}`}
+            title={
+              downloadStatus === "downloaded"
+                ? "Downloaded"
+                : "Fetching"
+            }
+            aria-label={
+              downloadStatus === "downloaded"
+                ? "Downloaded"
+                : "Fetching"
+            }
+          >
+            <i className="fas fa-download" />
+          </div>
+        )}
+        {!isInDownloader && (
+          <button
+            type="button"
+            className="poster__download"
+            onClick={handleDownloadClick}
+            disabled={isDownloading}
+            aria-label="Add to download"
+            title="Add to download"
+          >
+            <i className={`fas ${isDownloading ? "fa-spinner fa-spin" : "fa-download"}`} />
+          </button>
+        )}
+        {canPlay && (
+          <button
+            type="button"
+            className="poster__play"
+            onClick={handlePlayClick}
+            aria-label="Play in Plex"
+            title="Play in Plex"
+          >
+            <i className="fas fa-play" />
+          </button>
         )}
         {onDelete && (
           <button
