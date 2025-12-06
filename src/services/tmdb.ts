@@ -192,6 +192,9 @@ export class TmdbService {
           (member) => member.job === "Director"
         );
 
+        // Extract first production company
+        const productionCompany = details.production_companies?.[0]?.name || undefined;
+
         return {
           tmdbId: details.id,
           title: details.title,
@@ -214,9 +217,15 @@ export class TmdbService {
           revenue: details.revenue,
           imdbId: details.imdb_id,
           director: director?.name,
+          productionCountries: details.production_countries,
+          ...(productionCompany && { productionCompany }), // Only include if it exists
         };
       } else if (result.media_type === "tv") {
         const details = await this.getTvDetails(result.id);
+        
+        // Extract first production company
+        const productionCompany = details.production_companies?.[0]?.name || undefined;
+
         return {
           tmdbId: details.id,
           title: details.name,
@@ -240,6 +249,16 @@ export class TmdbService {
           firstAirDate: details.first_air_date,
           lastAirDate: details.last_air_date,
           inProduction: details.in_production,
+          createdBy: details.created_by?.map((creator) => ({
+            id: creator.id,
+            name: creator.name,
+          })),
+          networks: details.networks?.map((network) => ({
+            id: network.id,
+            name: network.name,
+          })),
+          productionCountries: details.production_countries,
+          ...(productionCompany && { productionCompany }), // Only include if it exists
         };
       } else {
         throw new Error(`Unsupported media type: ${result.media_type}`);

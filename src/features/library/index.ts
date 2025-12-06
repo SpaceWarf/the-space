@@ -6,6 +6,7 @@ export {
   type DownloadStatusFilter,
   type LengthInterval,
   type MediaTypeFilter,
+  type RatingFilter,
   type SortOption,
 } from "./components/Filters";
 export { ItemActions } from "./components/ItemActions";

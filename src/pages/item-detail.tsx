@@ -11,10 +11,6 @@ import { SonarrService } from "../services/sonarr";
 import { TmdbService } from "../services/tmdb";
 import { formatLanguage } from "../utils/language";
 import type { Item, ItemStatus } from "../state/item";
-import type {
-  TmdbMovieDetailsResponse,
-  TmdbTvSeriesDetailsResponse,
-} from "../state/tmdb";
 import "./item-detail.scss";
 import { PageWrapper } from "./page-wrapper";
 
@@ -28,10 +24,6 @@ export function ItemDetail() {
   const { items, loading, refreshItems } = useLibraryItems();
   const { radarrMovies, sonarrSeries, plexLibraryItems, refreshRadarrSonarr } = useContext(DataContext);
   const [item, setItem] = useState<Item | null>(null);
-  const [fullDetails, setFullDetails] = useState<
-    TmdbMovieDetailsResponse | TmdbTvSeriesDetailsResponse | null
-  >(null);
-  const [isLoadingDetails, setIsLoadingDetails] = useState(false);
   const [deleteItemId, setDeleteItemId] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
@@ -50,33 +42,6 @@ export function ItemDetail() {
     setItem(foundItem || null);
   }, [tmdbId, items]);
 
-  /**
-   * Fetches full details from TMDB
-   */
-  useEffect(() => {
-    if (!item) {
-      return;
-    }
-
-    const fetchDetails = async () => {
-      setIsLoadingDetails(true);
-      try {
-        if (item.mediaType === "movie") {
-          const details = await TmdbService.getMovieDetails(item.tmdbId);
-          setFullDetails(details);
-        } else {
-          const details = await TmdbService.getTvDetails(item.tmdbId);
-          setFullDetails(details);
-        }
-      } catch (error) {
-        console.error("Failed to fetch item details:", error);
-      } finally {
-        setIsLoadingDetails(false);
-      }
-    };
-
-    fetchDetails();
-  }, [item]);
 
   /**
    * Handles status change
@@ -574,12 +539,7 @@ export function ItemDetail() {
             </div>
 
             {/* Full Details */}
-            {isLoadingDetails ? (
-              <div className="item-detail__loading">
-                <Spinner size="medium" text="Loading details..." />
-              </div>
-            ) : (
-              fullDetails && (
+            {item && (
                 <div className="item-detail__details">
                   <h2 className="item-detail__details-title">Details</h2>
                   <div className="item-detail__details-grid">
@@ -596,28 +556,23 @@ export function ItemDetail() {
                           {formatDate(item.releaseDate)}
                         </span>
                       </div>
-                      {item.mediaType === "tv" &&
-                        fullDetails &&
-                        "first_air_date" in fullDetails && (
+                      {item.mediaType === "tv" && item.firstAirDate && (
                           <div className="item-detail__details-item">
                             <span className="item-detail__details-label">
                               First Air Date:
                             </span>
                             <span className="item-detail__details-value">
-                              {formatDate(fullDetails.first_air_date)}
+                              {formatDate(item.firstAirDate)}
                             </span>
                           </div>
                         )}
-                      {item.mediaType === "tv" &&
-                        fullDetails &&
-                        "last_air_date" in fullDetails &&
-                        fullDetails.last_air_date && (
+                      {item.mediaType === "tv" && item.lastAirDate && (
                           <div className="item-detail__details-item">
                             <span className="item-detail__details-label">
                               Last Air Date:
                             </span>
                             <span className="item-detail__details-value">
-                              {formatDate(fullDetails.last_air_date)}
+                              {formatDate(item.lastAirDate)}
                             </span>
                           </div>
                         )}
@@ -629,19 +584,13 @@ export function ItemDetail() {
                           {formatLanguage(item.originalLanguage)}
                         </span>
                       </div>
-                      {fullDetails &&
-                        (("original_title" in fullDetails &&
-                          fullDetails.original_title) ||
-                          ("original_name" in fullDetails &&
-                            fullDetails.original_name)) && (
+                      {item.originalTitle && (
                           <div className="item-detail__details-item">
                             <span className="item-detail__details-label">
                               Original Title:
                             </span>
                             <span className="item-detail__details-value">
-                              {"original_title" in fullDetails
-                                ? fullDetails.original_title
-                                : fullDetails.original_name}
+                              {item.originalTitle}
                             </span>
                           </div>
                         )}
@@ -679,26 +628,22 @@ export function ItemDetail() {
                           )}
                         </div>
                       </div>
-                      {fullDetails && "vote_count" in fullDetails && (
-                        <div className="item-detail__details-item">
-                          <span className="item-detail__details-label">
-                            Vote Count:
-                          </span>
-                          <span className="item-detail__details-value">
-                            {fullDetails.vote_count.toLocaleString()}
-                          </span>
-                        </div>
-                      )}
-                      {fullDetails && "popularity" in fullDetails && (
-                        <div className="item-detail__details-item">
-                          <span className="item-detail__details-label">
-                            Popularity:
-                          </span>
-                          <span className="item-detail__details-value">
-                            {fullDetails.popularity.toFixed(2)}
-                          </span>
-                        </div>
-                      )}
+                      <div className="item-detail__details-item">
+                        <span className="item-detail__details-label">
+                          Vote Count:
+                        </span>
+                        <span className="item-detail__details-value">
+                          {item.voteCount.toLocaleString()}
+                        </span>
+                      </div>
+                      <div className="item-detail__details-item">
+                        <span className="item-detail__details-label">
+                          Popularity:
+                        </span>
+                        <span className="item-detail__details-value">
+                          {item.popularity.toFixed(2)}
+                        </span>
+                      </div>
                     </div>
 
                     {/* Duration */}
@@ -747,13 +692,13 @@ export function ItemDetail() {
                                 </span>
                               </div>
                             )}
-                          {fullDetails && "in_production" in fullDetails && (
+                          {item.inProduction !== undefined && (
                             <div className="item-detail__details-item">
                               <span className="item-detail__details-label">
                                 In Production:
                               </span>
                               <span className="item-detail__details-value">
-                                {fullDetails.in_production ? "Yes" : "No"}
+                                {item.inProduction ? "Yes" : "No"}
                               </span>
                             </div>
                           )}
@@ -778,34 +723,29 @@ export function ItemDetail() {
                     )}
 
                     {/* Production Company */}
-                    {fullDetails &&
-                      "production_companies" in fullDetails &&
-                      fullDetails.production_companies &&
-                      fullDetails.production_companies.length > 0 && (
+                    {item.productionCompany && (
                         <div className="item-detail__details-section">
                           <h3 className="item-detail__details-section-title">
                             Production Company
                           </h3>
                           <div className="item-detail__details-item">
                             <span className="item-detail__details-value">
-                              {fullDetails.production_companies[0].name}
+                              {item.productionCompany}
                             </span>
                           </div>
                         </div>
                       )}
 
                     {/* Production Countries */}
-                    {fullDetails &&
-                      "production_countries" in fullDetails &&
-                      fullDetails.production_countries &&
-                      fullDetails.production_countries.length > 0 && (
+                    {item.productionCountries &&
+                      item.productionCountries.length > 0 && (
                         <div className="item-detail__details-section">
                           <h3 className="item-detail__details-section-title">
                             Production Countries
                           </h3>
                           <div className="item-detail__metadata-list">
-                            {fullDetails.production_countries.map(
-                              (country: { iso_3166_1: string; name: string }) => (
+                            {item.productionCountries.map(
+                              (country) => (
                                 <span
                                   key={country.iso_3166_1}
                                   className="item-detail__metadata-list-item"
@@ -820,30 +760,28 @@ export function ItemDetail() {
 
                     {/* Financials (Movies only) */}
                     {item.mediaType === "movie" &&
-                      fullDetails &&
-                      "budget" in fullDetails &&
-                      "revenue" in fullDetails && (
+                      (item.budget !== undefined || item.revenue !== undefined) && (
                         <div className="item-detail__details-section">
                           <h3 className="item-detail__details-section-title">
                             Financials
                           </h3>
-                          {fullDetails.budget > 0 && (
+                          {item.budget !== undefined && item.budget > 0 && (
                             <div className="item-detail__details-item">
                               <span className="item-detail__details-label">
                                 Budget:
                               </span>
                               <span className="item-detail__details-value">
-                                {formatCurrency(fullDetails.budget)}
+                                {formatCurrency(item.budget)}
                               </span>
                             </div>
                           )}
-                          {fullDetails.revenue > 0 && (
+                          {item.revenue !== undefined && item.revenue > 0 && (
                             <div className="item-detail__details-item">
                               <span className="item-detail__details-label">
                                 Revenue:
                               </span>
                               <span className="item-detail__details-value">
-                                {formatCurrency(fullDetails.revenue)}
+                                {formatCurrency(item.revenue)}
                               </span>
                             </div>
                           )}
@@ -908,17 +846,15 @@ export function ItemDetail() {
 
                     {/* TV-specific fields */}
                     {item.mediaType === "tv" &&
-                      fullDetails &&
-                      "created_by" in fullDetails &&
-                      fullDetails.created_by &&
-                      fullDetails.created_by.length > 0 && (
+                      item.createdBy &&
+                      item.createdBy.length > 0 && (
                         <div className="item-detail__details-section">
                           <h3 className="item-detail__details-section-title">
                             Created By
                           </h3>
                           <div className="item-detail__metadata-list">
-                            {fullDetails.created_by.map(
-                              (creator: { id: number; name: string }) => (
+                            {item.createdBy.map(
+                              (creator) => (
                                 <span
                                   key={creator.id}
                                   className="item-detail__metadata-list-item"
@@ -932,17 +868,15 @@ export function ItemDetail() {
                       )}
 
                     {item.mediaType === "tv" &&
-                      fullDetails &&
-                      "networks" in fullDetails &&
-                      fullDetails.networks &&
-                      fullDetails.networks.length > 0 && (
+                      item.networks &&
+                      item.networks.length > 0 && (
                         <div className="item-detail__details-section">
                           <h3 className="item-detail__details-section-title">
                             Networks
                           </h3>
                           <div className="item-detail__metadata-list">
-                            {fullDetails.networks.map(
-                              (network: { id: number; name: string }) => (
+                            {item.networks.map(
+                              (network) => (
                                 <span
                                   key={network.id}
                                   className="item-detail__metadata-list-item"
@@ -956,7 +890,6 @@ export function ItemDetail() {
                       )}
                   </div>
                 </div>
-              )
             )}
           </div>
         </div>
