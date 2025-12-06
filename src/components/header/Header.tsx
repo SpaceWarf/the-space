@@ -1,6 +1,7 @@
 import { useContext, useEffect, useRef, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router";
 import logoImage from "../../assets/logo.webp";
+import tmdbLogo from "../../assets/tmdb.svg";
 import { AuthContext } from "../../contexts/AuthContext";
 import { DataContext } from "../../contexts/DataContext";
 import "./header.scss";
@@ -91,7 +92,13 @@ export function Header() {
         {/* Logo and App Name */}
         <Link to="/" className="header__brand">
           <img src={logoImage} alt="The Space" className="header__logo" />
-          <span className="header__app-name">THE SPACE</span>
+          <div className="header__brand-text">
+            <span className="header__app-name">THE SPACE</span>
+            <div className="header__subtitle">
+              <span className="header__subtitle-text">Powered by</span>
+              <img src={tmdbLogo} alt="TMDB" className="header__tmdb-logo" />
+            </div>
+          </div>
         </Link>
 
         {/* Navigation Menu */}
