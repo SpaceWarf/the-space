@@ -178,7 +178,7 @@ export function Filters({
   const getMediaTypeLabel = (filter: MediaTypeFilter): string => {
     switch (filter) {
       case "all":
-        return "All";
+        return "All Types";
       case "movie":
         return "Movies";
       case "tv":
@@ -192,7 +192,7 @@ export function Filters({
   const getDownloadStatusLabel = (filter: DownloadStatusFilter): string => {
     switch (filter) {
       case "all":
-        return "All";
+        return "All Statuses";
       case "fetching":
         return "Fetching";
       case "downloaded":
