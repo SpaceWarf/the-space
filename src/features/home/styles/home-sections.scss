@@ -36,38 +36,10 @@
 // EMPTY STATE
 // ============================================================================
 
-.home-sections__empty-state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
+.home-sections__empty {
   text-align: center;
-  padding: $spacing-3xl $spacing-lg;
-  background-color: $bg-secondary;
-  border-radius: $radius-lg;
-  border: 1px solid $border-primary;
-  margin: $spacing-2xl 0;
-}
-
-.home-sections__empty-icon {
-  font-size: 4rem;
-  color: $text-tertiary;
-  margin-bottom: $spacing-md;
-  opacity: 0.5;
-}
-
-.home-sections__empty-title {
-  font-size: $font-size-xl;
-  font-weight: $font-weight-semibold;
-  color: $text-primary;
-  margin: 0 0 $spacing-sm 0;
-}
-
-.home-sections__empty-text {
-  font-size: $font-size-base;
+  padding: $spacing-2xl;
   color: $text-secondary;
-  margin: 0;
-  max-width: 500px;
-  line-height: $line-height-relaxed;
+  font-size: $font-size-base;
 }
 

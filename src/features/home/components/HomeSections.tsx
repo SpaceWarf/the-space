@@ -30,13 +30,13 @@ export function HomeSections({
   return (
     <div className="home-sections">
       {/* Currently Watching Section */}
-      {currentlyWatching.length > 0 && (
-        <CollapsibleSection
-          title="Currently Watching"
-          count={currentlyWatching.length}
-          defaultExpanded={true}
-          icon="fa-play-circle"
-        >
+      <CollapsibleSection
+        title="Currently Watching"
+        count={currentlyWatching.length}
+        defaultExpanded={true}
+        icon="fa-play-circle"
+      >
+        {currentlyWatching.length > 0 ? (
           <div className="home-sections__grid">
             {currentlyWatching.map((item) => (
               <Poster
@@ -47,17 +47,21 @@ export function HomeSections({
               />
             ))}
           </div>
-        </CollapsibleSection>
-      )}
+        ) : (
+          <div className="home-sections__empty">
+            No TV series currently being watched
+          </div>
+        )}
+      </CollapsibleSection>
 
       {/* Recently Added Section */}
-      {recentlyAdded.length > 0 && (
-        <CollapsibleSection
-          title="Recently Added"
-          count={recentlyAdded.length}
-          defaultExpanded={true}
-          icon="fa-plus-circle"
-        >
+      <CollapsibleSection
+        title="Recently Added"
+        count={recentlyAdded.length}
+        defaultExpanded={true}
+        icon="fa-plus-circle"
+      >
+        {recentlyAdded.length > 0 ? (
           <div className="home-sections__grid">
             {recentlyAdded.map((item) => (
               <Poster
@@ -68,20 +72,12 @@ export function HomeSections({
               />
             ))}
           </div>
-        </CollapsibleSection>
-      )}
-
-      {/* Empty State */}
-      {currentlyWatching.length === 0 && recentlyAdded.length === 0 && (
-        <div className="home-sections__empty-state">
-          <i className="fas fa-film home-sections__empty-icon" />
-          <h3 className="home-sections__empty-title">Your Library is Empty</h3>
-          <p className="home-sections__empty-text">
-            Start building your collection by adding movies and TV series to
-            your library.
-          </p>
-        </div>
-      )}
+        ) : (
+          <div className="home-sections__empty">
+            No items added in the last week
+          </div>
+        )}
+      </CollapsibleSection>
     </div>
   );
 }
