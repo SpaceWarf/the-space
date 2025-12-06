@@ -25,6 +25,11 @@ export type MediaTypeFilter = "all" | "movie" | "tv";
 export type LengthInterval = "less_than_90" | "90_120" | "more_than_120";
 
 /**
+ * Download status filter
+ */
+export type DownloadStatusFilter = "all" | "fetching" | "downloaded" | "none";
+
+/**
  * Filters component props
  */
 type FiltersProps = {
@@ -44,6 +49,10 @@ type FiltersProps = {
   lengthIntervals: LengthInterval[];
   /** Length intervals change handler */
   onLengthIntervalsChange: (intervals: LengthInterval[]) => void;
+  /** Current download status filter */
+  downloadStatusFilter: DownloadStatusFilter;
+  /** Download status filter change handler */
+  onDownloadStatusChange: (filter: DownloadStatusFilter) => void;
   /** Default sort option */
   defaultSortOption?: SortOption;
 };
@@ -61,14 +70,18 @@ export function Filters({
   onMediaTypeChange,
   lengthIntervals,
   onLengthIntervalsChange,
+  downloadStatusFilter,
+  onDownloadStatusChange,
   defaultSortOption = "added_date_desc",
 }: FiltersProps) {
   const [isSortDropdownOpen, setIsSortDropdownOpen] = useState(false);
   const [isMediaTypeDropdownOpen, setIsMediaTypeDropdownOpen] = useState(false);
   const [isLengthDropdownOpen, setIsLengthDropdownOpen] = useState(false);
+  const [isDownloadStatusDropdownOpen, setIsDownloadStatusDropdownOpen] = useState(false);
   const sortDropdownRef = useRef<HTMLDivElement>(null);
   const mediaTypeDropdownRef = useRef<HTMLDivElement>(null);
   const lengthDropdownRef = useRef<HTMLDivElement>(null);
+  const downloadStatusDropdownRef = useRef<HTMLDivElement>(null);
 
   /**
    * Handles length interval toggle
@@ -136,13 +149,30 @@ export function Filters({
   };
 
   /**
+   * Gets download status label
+   */
+  const getDownloadStatusLabel = (filter: DownloadStatusFilter): string => {
+    switch (filter) {
+      case "all":
+        return "All";
+      case "fetching":
+        return "Fetching";
+      case "downloaded":
+        return "Downloaded";
+      case "none":
+        return "Not Downloaded";
+    }
+  };
+
+  /**
    * Checks if any filter is active (not at default state)
    */
   const hasActiveFilters =
     searchQuery.trim() !== "" ||
     sortOption !== defaultSortOption ||
     mediaTypeFilter !== "all" ||
-    lengthIntervals.length > 0;
+    lengthIntervals.length > 0 ||
+    downloadStatusFilter !== "all";
 
   /**
    * Resets all filters to default state
@@ -152,6 +182,7 @@ export function Filters({
     onSortChange(defaultSortOption);
     onMediaTypeChange("all");
     onLengthIntervalsChange([]);
+    onDownloadStatusChange("all");
   };
 
   /**
@@ -176,6 +207,12 @@ export function Filters({
         !lengthDropdownRef.current.contains(event.target as Node)
       ) {
         setIsLengthDropdownOpen(false);
+      }
+      if (
+        downloadStatusDropdownRef.current &&
+        !downloadStatusDropdownRef.current.contains(event.target as Node)
+      ) {
+        setIsDownloadStatusDropdownOpen(false);
       }
     };
 
@@ -315,6 +352,45 @@ export function Filters({
                     />
                     <span>{getLengthLabel(interval)}</span>
                   </label>
+                )
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Download Status Filter */}
+      <div className="filters__group">
+        <label className="filters__label">Download Status</label>
+        <div className="filters__dropdown-container" ref={downloadStatusDropdownRef}>
+          <button
+            type="button"
+            className="filters__dropdown-button"
+            onClick={() => setIsDownloadStatusDropdownOpen(!isDownloadStatusDropdownOpen)}
+            aria-expanded={isDownloadStatusDropdownOpen}
+          >
+            {getDownloadStatusLabel(downloadStatusFilter)}
+            <i className="fas fa-chevron-down" />
+          </button>
+          {isDownloadStatusDropdownOpen && (
+            <div className="filters__dropdown">
+              {(["all", "fetching", "downloaded", "none"] as DownloadStatusFilter[]).map(
+                (filter) => (
+                  <button
+                    key={filter}
+                    type="button"
+                    className={`filters__dropdown-option ${
+                      downloadStatusFilter === filter
+                        ? "filters__dropdown-option--selected"
+                        : ""
+                    }`}
+                    onClick={() => {
+                      onDownloadStatusChange(filter);
+                      setIsDownloadStatusDropdownOpen(false);
+                    }}
+                  >
+                    {getDownloadStatusLabel(filter)}
+                  </button>
                 )
               )}
             </div>

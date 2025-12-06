@@ -1,5 +1,6 @@
 import axios from "axios";
 import type {
+  TmdbCreditsResponse,
   TmdbEnrichedItem,
   TmdbMovieDetailsResponse,
   TmdbMultiSearchResult,
@@ -154,6 +155,26 @@ export class TmdbService {
   }
 
   /**
+   * Gets credits for a movie or TV series
+   */
+  static async getCredits(
+    tmdbId: number,
+    mediaType: "movie" | "tv"
+  ): Promise<TmdbCreditsResponse> {
+    try {
+      const endpoint = `/${mediaType}/${tmdbId}/credits`;
+      const response = await axios.get<TmdbCreditsResponse>(
+        buildUrl(endpoint),
+        getAuthConfig()
+      );
+      return response.data;
+    } catch (error) {
+      console.error("Failed to fetch credits:", error);
+      throw error;
+    }
+  }
+
+  /**
    * Enriches a search result with full details
    */
   static async enrichItem(
@@ -161,7 +182,16 @@ export class TmdbService {
   ): Promise<TmdbEnrichedItem> {
     try {
       if (result.media_type === "movie") {
-        const details = await this.getMovieDetails(result.id);
+        const [details, credits] = await Promise.all([
+          this.getMovieDetails(result.id),
+          this.getCredits(result.id, "movie"),
+        ]);
+
+        // Extract director from crew
+        const director = credits.crew.find(
+          (member) => member.job === "Director"
+        );
+
         return {
           tmdbId: details.id,
           title: details.title,
@@ -183,6 +213,7 @@ export class TmdbService {
           budget: details.budget,
           revenue: details.revenue,
           imdbId: details.imdb_id,
+          director: director?.name,
         };
       } else if (result.media_type === "tv") {
         const details = await this.getTvDetails(result.id);

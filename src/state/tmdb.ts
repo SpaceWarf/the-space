@@ -135,6 +135,41 @@ export interface TmdbSpokenLanguage {
   name: string;
 }
 
+export interface TmdbCreditsResponse {
+  id: number;
+  cast: TmdbCastMember[];
+  crew: TmdbCrewMember[];
+}
+
+export interface TmdbCastMember {
+  adult: boolean;
+  gender: number;
+  id: number;
+  known_for_department: string;
+  name: string;
+  original_name: string;
+  popularity: number;
+  profile_path: string | null;
+  cast_id: number;
+  character: string;
+  credit_id: string;
+  order: number;
+}
+
+export interface TmdbCrewMember {
+  adult: boolean;
+  gender: number;
+  id: number;
+  known_for_department: string;
+  name: string;
+  original_name: string;
+  popularity: number;
+  profile_path: string | null;
+  credit_id: string;
+  department: string;
+  job: string;
+}
+
 /**
  * TMDB multi-search result item (for search endpoint)
  */
@@ -202,4 +237,7 @@ export interface TmdbEnrichedItem {
   firstAirDate?: string;
   lastAirDate?: string;
   inProduction?: boolean;
+
+  // Credits
+  director?: string; // Director name (for movies)
 }

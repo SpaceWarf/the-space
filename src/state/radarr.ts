@@ -1,9 +1,55 @@
+/**
+ * Radarr movie response type
+ */
 export interface RadarrMovie {
   id: number;
-  tmdbId: number;
   title: string;
+  sortTitle: string;
+  status: string;
+  overview: string;
+  inCinemas: string | null;
+  physicalRelease: string | null;
+  digitalRelease: string | null;
+  images: Array<{
+    coverType: string;
+    url: string;
+  }>;
+  website: string | null;
+  year: number;
   hasFile: boolean;
+  youTubeTrailerId: string | null;
+  studio: string | null;
+  path: string;
+  qualityProfileId: number;
+  monitored: boolean;
+  minimumAvailability: string;
+  isAvailable: boolean;
+  folderName: string;
+  runtime: number;
+  cleanTitle: string;
+  imdbId: string | null;
+  tmdbId: number;
+  titleSlug: string;
+  certification: string | null;
+  genres: string[];
+  tags: number[];
+  added: string;
+  ratings: {
+    imdb: {
+      votes: number;
+      value: number;
+      type: string;
+    } | null;
+    tmdb: {
+      votes: number;
+      value: number;
+      type: string;
+    } | null;
+  };
   statistics: {
+    previousAiring: string | null;
     movieFileCount: number;
+    sizeOnDisk: number;
+    percentOfMovies: number;
   };
 }

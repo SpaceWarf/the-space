@@ -1,6 +1,12 @@
 import type { User as FirebaseUser } from "firebase/auth";
 import { useEffect, useState } from "react";
+import { PlexService } from "../services/plex";
+import { RadarrService } from "../services/radarr";
+import { SonarrService } from "../services/sonarr";
 import { FirestoreService } from "../services/firestore";
+import type { PlexLibraryItem } from "../state/plex";
+import type { RadarrMovie } from "../state/radarr";
+import type { SonarrSeries } from "../state/sonarr";
 import type { User } from "../state/user";
 import { DataContext } from "./DataContext";
 
@@ -15,13 +21,16 @@ type DataProviderProps = {
 
 /**
  * Data provider component
- * Fetches and manages all app data from Firestore
+ * Fetches and manages all app data from Firestore, Radarr, and Sonarr
  */
 export function DataProvider({
   children,
   firebaseUser,
 }: DataProviderProps) {
   const [userData, setUserData] = useState<User | null>(null);
+  const [radarrMovies, setRadarrMovies] = useState<RadarrMovie[]>([]);
+  const [sonarrSeries, setSonarrSeries] = useState<SonarrSeries[]>([]);
+  const [plexLibraryItems, setPlexLibraryItems] = useState<PlexLibraryItem[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -62,6 +71,61 @@ export function DataProvider({
   };
 
   /**
+   * Fetches Radarr and Sonarr data
+   */
+  const fetchRadarrSonarr = async (): Promise<void> => {
+    try {
+      const [movies, series] = await Promise.all([
+        RadarrService.getMovies().catch((err) => {
+          console.error("Failed to fetch Radarr movies:", err);
+          return [];
+        }),
+        SonarrService.getSeries().catch((err) => {
+          console.error("Failed to fetch Sonarr series:", err);
+          return [];
+        }),
+      ]);
+
+      setRadarrMovies(movies);
+      setSonarrSeries(series);
+    } catch (err) {
+      console.error("Error fetching Radarr/Sonarr data:", err);
+      // Don't set error state for Radarr/Sonarr failures, just log
+    }
+  };
+
+  /**
+   * Refreshes Radarr and Sonarr data
+   */
+  const refreshRadarrSonarr = async (): Promise<void> => {
+    await fetchRadarrSonarr();
+  };
+
+  /**
+   * Fetches Plex library metadata
+   */
+  const fetchPlex = async (): Promise<void> => {
+    try {
+      const items = await PlexService.getAllLibraryMetadata().catch((err) => {
+        console.error("Failed to fetch Plex library metadata:", err);
+        return [];
+      });
+
+      setPlexLibraryItems(items);
+    } catch (err) {
+      console.error("Error fetching Plex data:", err);
+      // Don't set error state for Plex failures, just log
+    }
+  };
+
+  /**
+   * Refreshes Plex data
+   */
+  const refreshPlex = async (): Promise<void> => {
+    await fetchPlex();
+  };
+
+  /**
    * Fetches user data when Firebase user changes
    */
   useEffect(() => {
@@ -75,13 +139,26 @@ export function DataProvider({
     }
   }, [firebaseUser]);
 
+  /**
+   * Fetches Radarr, Sonarr, and Plex data on app load
+   */
+  useEffect(() => {
+    fetchRadarrSonarr();
+    fetchPlex();
+  }, []);
+
   return (
     <DataContext.Provider
       value={{
         userData,
+        radarrMovies,
+        sonarrSeries,
+        plexLibraryItems,
         loading,
         error,
         refreshUserData,
+        refreshRadarrSonarr,
+        refreshPlex,
       }}
     >
       {children}

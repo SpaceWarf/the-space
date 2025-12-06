@@ -3,6 +3,7 @@ export { AddItemModal } from "./components/AddItemModal";
 export { DeleteConfirmModal } from "./components/DeleteConfirmModal";
 export {
   Filters,
+  type DownloadStatusFilter,
   type LengthInterval,
   type MediaTypeFilter,
   type SortOption,

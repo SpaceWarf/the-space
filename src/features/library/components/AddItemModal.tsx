@@ -325,15 +325,30 @@ export function AddItemModal({
               ) : (
                 <>
                   <div className="add-item-modal__selected">
-                    <img
-                      src={TmdbService.getImageUrl(selectedItem.posterPath)}
-                      alt={selectedItem.title}
-                      className="add-item-modal__selected-poster"
-                    />
+                    <a
+                      href={TmdbService.getTmdbUrl(selectedItem.tmdbId, selectedItem.mediaType)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="add-item-modal__selected-poster-link"
+                    >
+                      <img
+                        src={TmdbService.getImageUrl(selectedItem.posterPath)}
+                        alt={selectedItem.title}
+                        className="add-item-modal__selected-poster"
+                      />
+                      <div className="add-item-modal__selected-poster-icon">
+                        <i className="fas fa-external-link-alt" />
+                      </div>
+                    </a>
                     <div className="add-item-modal__selected-info">
                       <h3 className="add-item-modal__selected-title">
                         {selectedItem.title}
                       </h3>
+                      {selectedItem.director && (
+                        <p className="add-item-modal__selected-director">
+                          Directed by {selectedItem.director}
+                        </p>
+                      )}
                       {selectedItem.tagline && (
                         <p className="add-item-modal__selected-tagline">
                           {selectedItem.tagline}
@@ -412,6 +427,16 @@ export function AddItemModal({
                                 </span>
                               </div>
                             )}
+                          {selectedItem.director && (
+                            <div className="add-item-modal__metadata-item">
+                              <span className="add-item-modal__metadata-label">
+                                Director:
+                              </span>
+                              <span className="add-item-modal__metadata-value">
+                                {selectedItem.director}
+                              </span>
+                            </div>
+                          )}
                         </div>
 
                         {/* Ratings */}

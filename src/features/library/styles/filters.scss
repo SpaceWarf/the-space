@@ -6,7 +6,7 @@
 
 .filters {
   display: grid;
-  grid-template-columns: 1.2fr 1fr 0.8fr 0.8fr auto; // Search, Sort, Media Type, Length, Reset
+  grid-template-columns: 1.5fr 1.2fr 1fr 1fr 1fr auto; // Search, Sort, Media Type, Length, Download Status, Reset
   gap: $spacing-md;
   padding: $spacing-md;
   background-color: $bg-secondary;
@@ -95,6 +95,7 @@
 
 .filters__dropdown-button {
   width: 100%;
+  min-width: fit-content;
   padding: $spacing-sm $spacing-md;
   background-color: $bg-secondary;
   border: 1px solid $border-primary;
@@ -105,6 +106,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  white-space: nowrap;
   transition: border-color $transition-base, background-color $transition-base;
 
   &:hover {

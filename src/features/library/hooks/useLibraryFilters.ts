@@ -1,6 +1,8 @@
-import { useMemo } from "react";
+import { useContext, useMemo } from "react";
+import { DataContext } from "../../../contexts/DataContext";
 import type { Item } from "../../../state/item";
 import type {
+  DownloadStatusFilter,
   LengthInterval,
   MediaTypeFilter,
   SortOption,
@@ -14,8 +16,10 @@ export function useLibraryFilters(
   searchQuery: string,
   sortOption: SortOption,
   mediaTypeFilter: MediaTypeFilter,
-  lengthIntervals: LengthInterval[]
+  lengthIntervals: LengthInterval[],
+  downloadStatusFilter: DownloadStatusFilter
 ) {
+  const { radarrMovies, sonarrSeries } = useContext(DataContext);
   /**
    * Filters and sorts items
    */
@@ -59,6 +63,42 @@ export function useLibraryFilters(
       });
     }
 
+    // Download status filter
+    if (downloadStatusFilter !== "all") {
+      filtered = filtered.filter((item) => {
+        if (item.mediaType === "movie") {
+          const radarrMovie = radarrMovies.find((movie) => movie.tmdbId === item.tmdbId);
+          if (downloadStatusFilter === "none") {
+            return !radarrMovie;
+          }
+          if (!radarrMovie) {
+            return false;
+          }
+          if (downloadStatusFilter === "downloaded") {
+            return radarrMovie.statistics.movieFileCount > 0;
+          }
+          if (downloadStatusFilter === "fetching") {
+            return radarrMovie.statistics.movieFileCount === 0;
+          }
+        } else if (item.mediaType === "tv") {
+          const sonarrSeriesItem = sonarrSeries.find((series) => series.tmdbId === item.tmdbId);
+          if (downloadStatusFilter === "none") {
+            return !sonarrSeriesItem;
+          }
+          if (!sonarrSeriesItem) {
+            return false;
+          }
+          if (downloadStatusFilter === "downloaded") {
+            return sonarrSeriesItem.statistics.episodeFileCount > 0;
+          }
+          if (downloadStatusFilter === "fetching") {
+            return sonarrSeriesItem.statistics.episodeFileCount === 0;
+          }
+        }
+        return false;
+      });
+    }
+
     // Sort
     filtered.sort((a, b) => {
       switch (sortOption) {
@@ -90,7 +130,7 @@ export function useLibraryFilters(
     });
 
     return filtered;
-  }, [items, searchQuery, sortOption, mediaTypeFilter, lengthIntervals]);
+  }, [items, searchQuery, sortOption, mediaTypeFilter, lengthIntervals, downloadStatusFilter, radarrMovies, sonarrSeries]);
 
   return filteredAndSortedItems;
 }
