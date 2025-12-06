@@ -394,8 +394,11 @@ export function ItemDetail() {
 
               <div className="item-detail__info">
                 <h1 className="item-detail__title">{item.title}</h1>
-                {item.director && (
+                {item.mediaType === "movie" && item.director && (
                   <p className="item-detail__director">Directed by {item.director}</p>
+                )}
+                {item.mediaType === "tv" && item.creator && (
+                  <p className="item-detail__director">Created by {item.creator}</p>
                 )}
                 <div className="item-detail__meta">
                   <span className="item-detail__type">

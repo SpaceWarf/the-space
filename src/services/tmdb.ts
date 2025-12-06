@@ -61,10 +61,7 @@ export class TmdbService {
    * @param posterPath - The poster/backdrop path from TMDB
    * @param size - Optional image size (default: "w500", can be "original" for full size)
    */
-  static getImageUrl(
-    posterPath: string | null,
-    size: string = "w500"
-  ): string {
+  static getImageUrl(posterPath: string | null, size: string = "w500"): string {
     if (!posterPath) {
       return "";
     }
@@ -193,7 +190,8 @@ export class TmdbService {
         );
 
         // Extract first production company
-        const productionCompany = details.production_companies?.[0]?.name || undefined;
+        const productionCompany =
+          details.production_companies?.[0]?.name || undefined;
 
         return {
           tmdbId: details.id,
@@ -222,9 +220,13 @@ export class TmdbService {
         };
       } else if (result.media_type === "tv") {
         const details = await this.getTvDetails(result.id);
-        
+
+        // Extract first creator
+        const creator = details.created_by?.[0]?.name || undefined;
+
         // Extract first production company
-        const productionCompany = details.production_companies?.[0]?.name || undefined;
+        const productionCompany =
+          details.production_companies?.[0]?.name || undefined;
 
         return {
           tmdbId: details.id,
@@ -258,6 +260,7 @@ export class TmdbService {
             name: network.name,
           })),
           productionCountries: details.production_countries,
+          creator, // First creator for TV shows
           ...(productionCompany && { productionCompany }), // Only include if it exists
         };
       } else {

@@ -344,9 +344,14 @@ export function AddItemModal({
                       <h3 className="add-item-modal__selected-title">
                         {selectedItem.title}
                       </h3>
-                      {selectedItem.director && (
+                      {selectedItem.mediaType === "movie" && selectedItem.director && (
                         <p className="add-item-modal__selected-director">
                           Directed by {selectedItem.director}
+                        </p>
+                      )}
+                      {selectedItem.mediaType === "tv" && selectedItem.creator && (
+                        <p className="add-item-modal__selected-director">
+                          Created by {selectedItem.creator}
                         </p>
                       )}
                       {selectedItem.tagline && (

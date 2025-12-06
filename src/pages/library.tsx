@@ -87,18 +87,21 @@ export function Library() {
   const statusFilterFromUrl = searchParams.get("status") as ItemStatus | null;
 
   /**
-   * Gets all available directors from movies in the library
+   * Gets all available directors and creators from items in the library
    */
   const availableDirectors = useMemo(() => {
-    const directors = items
-      .filter((item) => item.mediaType === "movie" && item.director)
-      .map((item) => item.director as string)
-      .filter(
-        (director): director is string =>
-          director !== undefined && director !== null
-      );
+    const directorsAndCreators = items
+      .map((item) => {
+        if (item.mediaType === "movie" && item.director) {
+          return item.director;
+        } else if (item.mediaType === "tv" && item.creator) {
+          return item.creator;
+        }
+        return null;
+      })
+      .filter((name): name is string => name !== undefined && name !== null);
     // Remove duplicates and sort
-    return Array.from(new Set(directors)).sort();
+    return Array.from(new Set(directorsAndCreators)).sort();
   }, [items]);
 
   /**

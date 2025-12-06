@@ -73,7 +73,9 @@ export function useLibraryFilters(
     if (downloadStatusFilter !== "all") {
       filtered = filtered.filter((item) => {
         if (item.mediaType === "movie") {
-          const radarrMovie = radarrMovies.find((movie) => movie.tmdbId === item.tmdbId);
+          const radarrMovie = radarrMovies.find(
+            (movie) => movie.tmdbId === item.tmdbId
+          );
           if (downloadStatusFilter === "none") {
             return !radarrMovie;
           }
@@ -87,7 +89,9 @@ export function useLibraryFilters(
             return radarrMovie.statistics.movieFileCount === 0;
           }
         } else if (item.mediaType === "tv") {
-          const sonarrSeriesItem = sonarrSeries.find((series) => series.tmdbId === item.tmdbId);
+          const sonarrSeriesItem = sonarrSeries.find(
+            (series) => series.tmdbId === item.tmdbId
+          );
           if (downloadStatusFilter === "none") {
             return !sonarrSeriesItem;
           }
@@ -105,11 +109,13 @@ export function useLibraryFilters(
       });
     }
 
-    // Director filter (only for movies)
+    // Director/Creator filter
     if (selectedDirector !== null) {
       filtered = filtered.filter((item) => {
         if (item.mediaType === "movie" && item.director) {
           return item.director === selectedDirector;
+        } else if (item.mediaType === "tv" && item.creator) {
+          return item.creator === selectedDirector;
         }
         return false;
       });
@@ -167,8 +173,19 @@ export function useLibraryFilters(
     });
 
     return filtered;
-  }, [items, searchQuery, sortOption, mediaTypeFilter, lengthIntervals, downloadStatusFilter, selectedDirector, selectedProductionCompany, ratingFilter, radarrMovies, sonarrSeries]);
+  }, [
+    items,
+    searchQuery,
+    sortOption,
+    mediaTypeFilter,
+    lengthIntervals,
+    downloadStatusFilter,
+    selectedDirector,
+    selectedProductionCompany,
+    ratingFilter,
+    radarrMovies,
+    sonarrSeries,
+  ]);
 
   return filteredAndSortedItems;
 }
-
