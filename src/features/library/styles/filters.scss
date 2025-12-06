@@ -6,7 +6,7 @@
 
 .filters {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   grid-template-rows: repeat(2, auto);
   gap: $spacing-md;
   padding: 0;

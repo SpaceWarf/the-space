@@ -17,6 +17,7 @@ import {
   type MediaTypeFilter,
   type RatingFilter,
   type SortOption,
+  type YearInterval,
 } from "../features/library";
 import { FirestoreService } from "../services/firestore";
 import { RadarrService } from "../services/radarr";
@@ -90,6 +91,28 @@ export function Library() {
         .split(",")
         .map((id) => parseInt(id, 10))
         .filter((id) => !isNaN(id));
+    }
+    return [];
+  });
+  const [yearIntervals, setYearIntervals] = useState<YearInterval[]>(() => {
+    const yearParam = searchParams.get("years");
+    if (yearParam) {
+      return yearParam
+        .split(",")
+        .filter((v): v is YearInterval =>
+          [
+            "before_1940",
+            "1940s",
+            "1950s",
+            "1960s",
+            "1970s",
+            "1980s",
+            "1990s",
+            "2000s",
+            "2010s",
+            "2020s",
+          ].includes(v)
+        );
     }
     return [];
   });
@@ -167,6 +190,7 @@ export function Library() {
     if (ratingFilter !== "all") params.set("rating", ratingFilter);
     if (selectedGenres.length > 0)
       params.set("genres", selectedGenres.join(","));
+    if (yearIntervals.length > 0) params.set("years", yearIntervals.join(","));
 
     const newUrl = params.toString()
       ? `${window.location.pathname}?${params.toString()}`
@@ -183,6 +207,7 @@ export function Library() {
     selectedProductionCompany,
     ratingFilter,
     selectedGenres,
+    yearIntervals,
   ]);
 
   // Filter and sort items
@@ -196,7 +221,8 @@ export function Library() {
     selectedDirector,
     selectedProductionCompany,
     ratingFilter,
-    selectedGenres
+    selectedGenres,
+    yearIntervals
   );
 
   // Group items by status
@@ -214,7 +240,8 @@ export function Library() {
     selectedDirector !== null ||
     selectedProductionCompany !== null ||
     ratingFilter !== "all" ||
-    selectedGenres.length > 0;
+    selectedGenres.length > 0 ||
+    yearIntervals.length > 0;
 
   /**
    * Resets all filters to default state
@@ -229,6 +256,7 @@ export function Library() {
     setSelectedProductionCompany(null);
     setRatingFilter("all");
     setSelectedGenres([]);
+    setYearIntervals([]);
   };
 
   /**
@@ -500,6 +528,8 @@ export function Library() {
                 availableGenres={availableGenres}
                 selectedGenres={selectedGenres}
                 onGenresChange={setSelectedGenres}
+                yearIntervals={yearIntervals}
+                onYearIntervalsChange={setYearIntervals}
               />
             </div>
           )}

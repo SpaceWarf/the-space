@@ -6,7 +6,7 @@
 
 .library {
   padding: $spacing-lg $spacing-md;
-  max-width: 1400px;
+  max-width: 2000px;
   margin: 0 auto;
 
   @include respond-to-max("md") {
