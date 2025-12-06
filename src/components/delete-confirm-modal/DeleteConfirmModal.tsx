@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import "../styles/delete-confirm-modal.scss";
+import "./delete-confirm-modal.scss";
 
 /**
  * Delete confirmation modal props
@@ -236,3 +236,4 @@ export function DeleteConfirmModal({
     </div>
   );
 }
+

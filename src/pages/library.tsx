@@ -1,11 +1,11 @@
 import { useContext, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
+import { DeleteConfirmModal } from "../components/delete-confirm-modal";
 import { Spinner } from "../components/spinner/spinner";
 import { AuthContext } from "../contexts/AuthContext";
 import { DataContext } from "../contexts/DataContext";
 import {
   AddItemModal,
-  DeleteConfirmModal,
   Filters,
   LibraryHeader,
   LibrarySections,

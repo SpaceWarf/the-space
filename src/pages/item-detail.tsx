@@ -1,7 +1,7 @@
 import { useContext, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { Spinner } from "../components/spinner/spinner";
-import { DeleteConfirmModal } from "../features/library/components/DeleteConfirmModal";
+import { DeleteConfirmModal } from "../components/delete-confirm-modal";
 import { useLibraryItems } from "../features/library";
 import { DataContext } from "../contexts/DataContext";
 import { FirestoreService } from "../services/firestore";
