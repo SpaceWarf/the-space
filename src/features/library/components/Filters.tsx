@@ -29,6 +29,21 @@ export type LengthInterval =
   | "more_than_120";
 
 /**
+ * Year filter interval
+ */
+export type YearInterval =
+  | "before_1940"
+  | "1940s"
+  | "1950s"
+  | "1960s"
+  | "1970s"
+  | "1980s"
+  | "1990s"
+  | "2000s"
+  | "2010s"
+  | "2020s";
+
+/**
  * Download status filter
  */
 export type DownloadStatusFilter = "all" | "fetching" | "downloaded" | "none";
@@ -95,6 +110,10 @@ type FiltersProps = {
   selectedGenres: number[];
   /** Genres change handler */
   onGenresChange: (genres: number[]) => void;
+  /** Selected year intervals */
+  yearIntervals: YearInterval[];
+  /** Year intervals change handler */
+  onYearIntervalsChange: (intervals: YearInterval[]) => void;
   /** Default sort option */
   defaultSortOption?: SortOption;
 };
@@ -125,6 +144,8 @@ export function Filters({
   availableGenres,
   selectedGenres,
   onGenresChange,
+  yearIntervals,
+  onYearIntervalsChange,
   defaultSortOption = "added_date_desc",
 }: FiltersProps) {
   const [isSortDropdownOpen, setIsSortDropdownOpen] = useState(false);
@@ -137,6 +158,7 @@ export function Filters({
     useState(false);
   const [isRatingDropdownOpen, setIsRatingDropdownOpen] = useState(false);
   const [isGenreDropdownOpen, setIsGenreDropdownOpen] = useState(false);
+  const [isYearDropdownOpen, setIsYearDropdownOpen] = useState(false);
   const [directorSearchQuery, setDirectorSearchQuery] = useState("");
   const [productionCompanySearchQuery, setProductionCompanySearchQuery] =
     useState("");
@@ -149,6 +171,7 @@ export function Filters({
   const productionCompanyDropdownRef = useRef<HTMLDivElement>(null);
   const ratingDropdownRef = useRef<HTMLDivElement>(null);
   const genreDropdownRef = useRef<HTMLDivElement>(null);
+  const yearDropdownRef = useRef<HTMLDivElement>(null);
 
   /**
    * Handles length interval toggle
@@ -174,6 +197,47 @@ export function Filters({
         return "1h30 - 2h";
       case "more_than_120":
         return "More than 2h";
+    }
+  };
+
+  /**
+   * Handles year interval toggle
+   */
+  const handleYearToggle = (interval: YearInterval) => {
+    if (yearIntervals.includes(interval)) {
+      onYearIntervalsChange(yearIntervals.filter((i) => i !== interval));
+    } else {
+      onYearIntervalsChange([...yearIntervals, interval]);
+    }
+  };
+
+  /**
+   * Gets the label for a year interval
+   */
+  const getYearLabel = (interval: YearInterval): string => {
+    switch (interval) {
+      case "before_1940":
+        return "Before 1940";
+      case "1940s":
+        return "1940s";
+      case "1950s":
+        return "1950s";
+      case "1960s":
+        return "1960s";
+      case "1970s":
+        return "1970s";
+      case "1980s":
+        return "1980s";
+      case "1990s":
+        return "1990s";
+      case "2000s":
+        return "2000s";
+      case "2010s":
+        return "2010s";
+      case "2020s":
+        return "2020s";
+      default:
+        return "";
     }
   };
 
@@ -349,6 +413,12 @@ export function Filters({
       ) {
         setIsGenreDropdownOpen(false);
         setGenreSearchQuery("");
+      }
+      if (
+        yearDropdownRef.current &&
+        !yearDropdownRef.current.contains(event.target as Node)
+      ) {
+        setIsYearDropdownOpen(false);
       }
     };
 
@@ -971,6 +1041,74 @@ export function Filters({
           </div>
         </div>
       )}
+
+      {/* Year Filter */}
+      <div className="filters__group">
+        <label className="filters__label">Year</label>
+        <div className="filters__dropdown-container" ref={yearDropdownRef}>
+          <button
+            type="button"
+            className="filters__dropdown-button"
+            onClick={() => setIsYearDropdownOpen(!isYearDropdownOpen)}
+            aria-expanded={isYearDropdownOpen}
+          >
+            <span className="filters__dropdown-button-text">
+              {yearIntervals.length === 0
+                ? "All Years"
+                : yearIntervals.length === 1
+                ? getYearLabel(yearIntervals[0])
+                : `${yearIntervals.length} selected`}
+            </span>
+            <div className="filters__dropdown-button-actions">
+              {yearIntervals.length > 0 && (
+                <button
+                  type="button"
+                  className="filters__clear filters__clear--inline"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onYearIntervalsChange([]);
+                  }}
+                  aria-label="Clear year filter"
+                  title="Clear year filter"
+                >
+                  <i className="fas fa-times" />
+                </button>
+              )}
+              <i className="fas fa-chevron-down" />
+            </div>
+          </button>
+          {isYearDropdownOpen && (
+            <div className="filters__dropdown">
+              {(
+                [
+                  "before_1940",
+                  "1940s",
+                  "1950s",
+                  "1960s",
+                  "1970s",
+                  "1980s",
+                  "1990s",
+                  "2000s",
+                  "2010s",
+                  "2020s",
+                ] as YearInterval[]
+              ).map((interval) => (
+                <label
+                  key={interval}
+                  className="filters__dropdown-option filters__dropdown-option--checkbox"
+                >
+                  <input
+                    type="checkbox"
+                    checked={yearIntervals.includes(interval)}
+                    onChange={() => handleYearToggle(interval)}
+                  />
+                  <span>{getYearLabel(interval)}</span>
+                </label>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

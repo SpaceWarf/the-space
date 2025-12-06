@@ -7,6 +7,7 @@ import type {
   MediaTypeFilter,
   RatingFilter,
   SortOption,
+  YearInterval,
 } from "../components/Filters";
 
 /**
@@ -22,7 +23,8 @@ export function useLibraryFilters(
   selectedDirector: string | null,
   selectedProductionCompany: string | null,
   ratingFilter: RatingFilter,
-  selectedGenres: number[]
+  selectedGenres: number[],
+  yearIntervals: YearInterval[]
 ) {
   const { radarrMovies, sonarrSeries } = useContext(DataContext);
   /**
@@ -156,6 +158,43 @@ export function useLibraryFilters(
       });
     }
 
+    // Year filter
+    if (yearIntervals.length > 0) {
+      filtered = filtered.filter((item) => {
+        if (!item.releaseDate) {
+          return false;
+        }
+        const releaseYear = new Date(item.releaseDate).getFullYear();
+        
+        return yearIntervals.some((interval) => {
+          switch (interval) {
+            case "before_1940":
+              return releaseYear < 1940;
+            case "1940s":
+              return releaseYear >= 1940 && releaseYear < 1950;
+            case "1950s":
+              return releaseYear >= 1950 && releaseYear < 1960;
+            case "1960s":
+              return releaseYear >= 1960 && releaseYear < 1970;
+            case "1970s":
+              return releaseYear >= 1970 && releaseYear < 1980;
+            case "1980s":
+              return releaseYear >= 1980 && releaseYear < 1990;
+            case "1990s":
+              return releaseYear >= 1990 && releaseYear < 2000;
+            case "2000s":
+              return releaseYear >= 2000 && releaseYear < 2010;
+            case "2010s":
+              return releaseYear >= 2010 && releaseYear < 2020;
+            case "2020s":
+              return releaseYear >= 2020 && releaseYear < 2030;
+            default:
+              return false;
+          }
+        });
+      });
+    }
+
     // Sort
     filtered.sort((a, b) => {
       switch (sortOption) {
@@ -198,6 +237,7 @@ export function useLibraryFilters(
     selectedProductionCompany,
     ratingFilter,
     selectedGenres,
+    yearIntervals,
     radarrMovies,
     sonarrSeries,
   ]);

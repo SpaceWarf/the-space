@@ -6,7 +6,7 @@
 
 .home {
   padding: $spacing-xl $spacing-lg;
-  max-width: 1400px;
+  max-width: 2000px;
   margin: 0 auto;
 
   @include respond-to-max("md") {
