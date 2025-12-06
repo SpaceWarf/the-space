@@ -17,17 +17,17 @@
 .home-sections__grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: $spacing-md;
-  padding: $spacing-sm 0;
+  gap: $spacing-lg;
+  padding: $spacing-md 0;
 
   @include respond-to-max("md") {
     grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-    gap: $spacing-sm;
+    gap: $spacing-md;
   }
 
   @include respond-to-max("sm") {
     grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
-    gap: $spacing-xs;
+    gap: $spacing-sm;
   }
 }
 
