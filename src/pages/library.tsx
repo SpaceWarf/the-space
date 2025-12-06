@@ -38,6 +38,7 @@ export function Library() {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [deleteItemId, setDeleteItemId] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [isFiltersExpanded, setIsFiltersExpanded] = useState(true);
   const [searchParams] = useSearchParams();
 
   // Filter and sort state - initialize from URL params
@@ -168,6 +169,33 @@ export function Library() {
 
   // Group items by status
   const itemsByStatus = useLibraryGroups(filteredAndSortedItems);
+
+  /**
+   * Checks if any filter is active (not at default state)
+   */
+  const hasActiveFilters =
+    searchQuery.trim() !== "" ||
+    sortOption !== "added_date_desc" ||
+    mediaTypeFilter !== "all" ||
+    lengthIntervals.length > 0 ||
+    downloadStatusFilter !== "all" ||
+    selectedDirector !== null ||
+    selectedProductionCompany !== null ||
+    ratingFilter !== "all";
+
+  /**
+   * Resets all filters to default state
+   */
+  const handleResetFilters = () => {
+    setSearchQuery("");
+    setSortOption("added_date_desc");
+    setMediaTypeFilter("all");
+    setLengthIntervals([]);
+    setDownloadStatusFilter("all");
+    setSelectedDirector(null);
+    setSelectedProductionCompany(null);
+    setRatingFilter("all");
+  };
 
   /**
    * Handles adding a new item
@@ -368,26 +396,74 @@ export function Library() {
       <div className="library">
         <LibraryHeader onAddItem={() => setIsAddModalOpen(true)} />
 
-        <Filters
-          searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
-          sortOption={sortOption}
-          onSortChange={setSortOption}
-          mediaTypeFilter={mediaTypeFilter}
-          onMediaTypeChange={setMediaTypeFilter}
-          lengthIntervals={lengthIntervals}
-          onLengthIntervalsChange={setLengthIntervals}
-          downloadStatusFilter={downloadStatusFilter}
-          onDownloadStatusChange={setDownloadStatusFilter}
-          availableDirectors={availableDirectors}
-          selectedDirector={selectedDirector}
-          onDirectorChange={setSelectedDirector}
-          availableProductionCompanies={availableProductionCompanies}
-          selectedProductionCompany={selectedProductionCompany}
-          onProductionCompanyChange={setSelectedProductionCompany}
-          ratingFilter={ratingFilter}
-          onRatingChange={setRatingFilter}
-        />
+        <div
+          className={`library__filters-wrapper ${
+            !isFiltersExpanded ? "library__filters-wrapper--collapsed" : ""
+          }`}
+        >
+          <div
+            className={`library__filters-header ${
+              isFiltersExpanded ? "library__filters-header--expanded" : ""
+            }`}
+          >
+            <button
+              type="button"
+              className="library__filters-toggle"
+              onClick={() => setIsFiltersExpanded(!isFiltersExpanded)}
+              aria-expanded={isFiltersExpanded}
+            >
+              <div className="library__filters-title-group">
+                <i className="fas fa-filter library__filters-icon" />
+                <h2 className="library__filters-title">Filters</h2>
+              </div>
+              <div className="library__filters-actions">
+                {hasActiveFilters && (
+                  <button
+                    type="button"
+                    className="library__filters-reset"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleResetFilters();
+                    }}
+                    aria-label="Reset all filters"
+                    title="Reset all filters"
+                  >
+                    <i className="fas fa-times" />
+                  </button>
+                )}
+                <i
+                  className={`fas fa-chevron-down library__filters-arrow ${
+                    isFiltersExpanded ? "library__filters-arrow--expanded" : ""
+                  }`}
+                />
+              </div>
+            </button>
+          </div>
+          {isFiltersExpanded && (
+            <div className="library__filters-content">
+              <Filters
+                searchQuery={searchQuery}
+                onSearchChange={setSearchQuery}
+                sortOption={sortOption}
+                onSortChange={setSortOption}
+                mediaTypeFilter={mediaTypeFilter}
+                onMediaTypeChange={setMediaTypeFilter}
+                lengthIntervals={lengthIntervals}
+                onLengthIntervalsChange={setLengthIntervals}
+                downloadStatusFilter={downloadStatusFilter}
+                onDownloadStatusChange={setDownloadStatusFilter}
+                availableDirectors={availableDirectors}
+                selectedDirector={selectedDirector}
+                onDirectorChange={setSelectedDirector}
+                availableProductionCompanies={availableProductionCompanies}
+                selectedProductionCompany={selectedProductionCompany}
+                onProductionCompanyChange={setSelectedProductionCompany}
+                ratingFilter={ratingFilter}
+                onRatingChange={setRatingFilter}
+              />
+            </div>
+          )}
+        </div>
 
         <LibrarySections
           itemsByStatus={itemsByStatus}

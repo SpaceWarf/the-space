@@ -264,32 +264,6 @@ export function Filters({
       company.toLowerCase().includes(productionCompanySearchQuery.toLowerCase().trim())
   );
 
-  /**
-   * Checks if any filter is active (not at default state)
-   */
-  const hasActiveFilters =
-    searchQuery.trim() !== "" ||
-    sortOption !== defaultSortOption ||
-    mediaTypeFilter !== "all" ||
-    lengthIntervals.length > 0 ||
-    downloadStatusFilter !== "all" ||
-    selectedDirector !== null ||
-    selectedProductionCompany !== null ||
-    ratingFilter !== "all";
-
-  /**
-   * Resets all filters to default state
-   */
-  const handleResetFilters = () => {
-    onSearchChange("");
-    onSortChange(defaultSortOption);
-    onMediaTypeChange("all");
-    onLengthIntervalsChange([]);
-    onDownloadStatusChange("all");
-    onDirectorChange(null);
-    onProductionCompanyChange(null);
-    onRatingChange("all");
-  };
 
   /**
    * Closes dropdowns when clicking outside
@@ -389,7 +363,7 @@ export function Filters({
             aria-expanded={isSortDropdownOpen}
           >
             <span className="filters__dropdown-button-text">
-              {getSortLabel(sortOption)}
+            {getSortLabel(sortOption)}
             </span>
             <div className="filters__dropdown-button-actions">
               {sortOption !== defaultSortOption && (
@@ -406,7 +380,7 @@ export function Filters({
                   <i className="fas fa-times" />
                 </button>
               )}
-              <i className="fas fa-chevron-down" />
+            <i className="fas fa-chevron-down" />
             </div>
           </button>
           {isSortDropdownOpen && (
@@ -455,7 +429,7 @@ export function Filters({
             aria-expanded={isMediaTypeDropdownOpen}
           >
             <span className="filters__dropdown-button-text">
-              {getMediaTypeLabel(mediaTypeFilter)}
+            {getMediaTypeLabel(mediaTypeFilter)}
             </span>
             <div className="filters__dropdown-button-actions">
               {mediaTypeFilter !== "all" && (
@@ -472,7 +446,7 @@ export function Filters({
                   <i className="fas fa-times" />
                 </button>
               )}
-              <i className="fas fa-chevron-down" />
+            <i className="fas fa-chevron-down" />
             </div>
           </button>
           {isMediaTypeDropdownOpen && (
@@ -510,9 +484,9 @@ export function Filters({
             aria-expanded={isLengthDropdownOpen}
           >
             <span className="filters__dropdown-button-text">
-              {lengthIntervals.length === 0
-                ? "All Lengths"
-                : lengthIntervals.length === 1
+            {lengthIntervals.length === 0
+              ? "All Lengths"
+              : lengthIntervals.length === 1
                 ? getLengthLabel(lengthIntervals[0])
                 : `${lengthIntervals.length} selected`}
             </span>
@@ -531,7 +505,7 @@ export function Filters({
                   <i className="fas fa-times" />
                 </button>
               )}
-              <i className="fas fa-chevron-down" />
+            <i className="fas fa-chevron-down" />
             </div>
           </button>
           {isLengthDropdownOpen && (
@@ -664,7 +638,7 @@ export function Filters({
               </div>
             </button>
             {isDirectorDropdownOpen && (
-              <div className="filters__dropdown">
+              <div className="filters__dropdown filters__dropdown--searchable">
                 <div className="filters__dropdown-search">
                   <input
                     type="text"
@@ -762,7 +736,7 @@ export function Filters({
           </button>
           {isProductionCompanyDropdownOpen &&
             availableProductionCompanies.length > 0 && (
-              <div className="filters__dropdown">
+              <div className="filters__dropdown filters__dropdown--searchable">
                 <div className="filters__dropdown-search">
                   <input
                     type="text"
@@ -843,8 +817,8 @@ export function Filters({
                   }}
                   aria-label="Clear rating"
                   title="Clear rating"
-                >
-                  <i className="fas fa-times" />
+          >
+            <i className="fas fa-times" />
                 </button>
               )}
               <i className="fas fa-chevron-down" />
@@ -889,18 +863,6 @@ export function Filters({
         </div>
       </div>
 
-      {/* Reset Button */}
-      <div className="filters__reset">
-          <button
-            type="button"
-            onClick={handleResetFilters}
-            disabled={!hasActiveFilters}
-            aria-label="Reset all filters"
-            title="Reset all filters"
-          >
-            <i className="fas fa-times" />
-          </button>
-      </div>
     </div>
   );
 }
