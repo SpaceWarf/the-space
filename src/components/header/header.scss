@@ -46,6 +46,12 @@
   }
 }
 
+.header__brand-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
 .header__logo {
   height: 32px;
   width: auto;
@@ -61,12 +67,34 @@
   text-decoration: none;
   display: inline-block;
   transition: transform $transition-base, color $transition-base;
+  line-height: 1.2;
 
   &:hover {
     text-decoration: none;
     transform: scale(1.05);
     color: $brand-red-light;
   }
+}
+
+.header__subtitle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: $font-size-xs;
+  color: $text-tertiary;
+  line-height: 1;
+}
+
+.header__subtitle-text {
+  font-size: $font-size-xs;
+  color: $text-tertiary;
+}
+
+.header__tmdb-logo {
+  height: 12px;
+  width: auto;
+  object-fit: contain;
+  opacity: 0.8;
 }
 
 // ============================================================================
@@ -301,4 +329,3 @@
     font-size: $font-size-sm;
   }
 }
-
