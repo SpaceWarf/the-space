@@ -122,8 +122,30 @@ export function Header() {
               }`
             }
           >
-            <i className="fas fa-book" />
+            <i className="fas fa-bookmark" />
             <span>Library</span>
+          </NavLink>
+          <NavLink
+            to="/lists"
+            className={({ isActive }) =>
+              `header__nav-button ${
+                isActive ? "header__nav-button--active" : ""
+              }`
+            }
+          >
+            <i className="fas fa-list" />
+            <span>Lists</span>
+          </NavLink>
+          <NavLink
+            to="/rankings"
+            className={({ isActive }) =>
+              `header__nav-button ${
+                isActive ? "header__nav-button--active" : ""
+              }`
+            }
+          >
+            <i className="fas fa-ranking-star" />
+            <span>Rankings</span>
           </NavLink>
         </nav>
 

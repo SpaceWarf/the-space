@@ -24,6 +24,12 @@ const Profile = lazy(() =>
 const Library = lazy(() =>
   import("./pages/library").then((module) => ({ default: module.Library }))
 );
+const Lists = lazy(() =>
+  import("./pages/lists").then((module) => ({ default: module.Lists }))
+);
+const Rankings = lazy(() =>
+  import("./pages/rankings").then((module) => ({ default: module.Rankings }))
+);
 const ItemDetail = lazy(() =>
   import("./pages/item-detail").then((module) => ({ default: module.ItemDetail }))
 );
@@ -81,6 +87,8 @@ function App() {
           <Route path="profile" element={<Profile />} />
           <Route path="library" element={<Library />} />
           <Route path="library/:tmdbId" element={<ItemDetail />} />
+          <Route path="lists" element={<Lists />} />
+          <Route path="rankings" element={<Rankings />} />
         </Route>
       </Routes>
     </BrowserRouter>
