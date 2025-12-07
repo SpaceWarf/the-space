@@ -1,3 +1,4 @@
+import { Button } from "../../../components/button";
 import "../styles/library-header.scss";
 
 /**
@@ -16,13 +17,14 @@ export function LibraryHeader({ onAddItem }: LibraryHeaderProps) {
   return (
     <div className="library-header">
       <h1 className="library-header__title">My Library</h1>
-      <button
-        type="button"
-        className="library-header__add-button btn-primary"
+      <Button
+        variant="primary"
         onClick={onAddItem}
+        className="library-header__add-button"
+        icon={<i className="fas fa-plus" />}
       >
-        <i className="fas fa-plus" /> Add Item
-      </button>
+        Add Item
+      </Button>
     </div>
   );
 }

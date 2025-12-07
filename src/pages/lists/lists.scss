@@ -52,38 +52,7 @@
   }
 }
 
-.lists__create-button {
-  display: flex;
-  align-items: center;
-  gap: $spacing-sm;
-  padding: $spacing-sm $spacing-lg;
-  background-color: $brand-red;
-  color: $text-primary;
-  border: 1px solid $brand-red;
-  border-radius: $radius-md;
-  font-size: $font-size-base;
-  font-weight: $font-weight-medium;
-  cursor: pointer;
-  transition: all $transition-base;
-
-  &:hover {
-    background-color: $brand-red-light;
-    border-color: $brand-red-light;
-  }
-
-  &:focus-visible {
-    outline: 2px solid $border-focus;
-    outline-offset: 2px;
-  }
-
-  i {
-    font-size: $font-size-sm;
-  }
-
-  &--empty {
-    margin-top: $spacing-lg;
-  }
-}
+// Button component handles all styling
 
 .lists__masonry {
   column-count: 4;
