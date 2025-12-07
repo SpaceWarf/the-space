@@ -1,5 +1,4 @@
 import { useContext, useState } from "react";
-import { useNavigate } from "react-router";
 import type { Item, ItemStatus } from "../../state/item";
 import { TmdbService } from "../../services/tmdb";
 import { PlexService } from "../../services/plex";
@@ -28,18 +27,18 @@ type PosterProps = {
  * Displays a movie or TV series poster with metadata
  */
 export function Poster({ item, onClick, onStatusChange, onDelete }: PosterProps) {
-  const navigate = useNavigate();
   const { radarrMovies, sonarrSeries, plexLibraryItems, refreshRadarrSonarr } = useContext(DataContext);
   const [isDownloading, setIsDownloading] = useState(false);
 
   /**
-   * Handles click to navigate to item detail page
+   * Handles click to navigate to TMDB page
    */
   const handleClick = () => {
     if (onClick) {
       onClick();
     } else {
-      navigate(`/library/${item.tmdbId}`);
+      const tmdbUrl = TmdbService.getTmdbUrl(item.tmdbId, item.mediaType);
+      window.open(tmdbUrl, "_blank", "noopener,noreferrer");
     }
   };
 
