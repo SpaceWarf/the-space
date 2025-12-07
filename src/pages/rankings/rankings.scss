@@ -1,33 +1,25 @@
-@use "../styles/theme" as *;
+@use "../../styles/theme" as *;
 
 // ============================================================================
-// HOME PAGE
+// RANKINGS PAGE
 // ============================================================================
 
-.home {
-  padding: $spacing-xl $spacing-lg;
+.rankings {
+  padding: $spacing-lg $spacing-md;
   max-width: 2000px;
   margin: 0 auto;
 
   @include respond-to-max("md") {
-    padding: $spacing-lg $spacing-md;
-  }
-
-  @include respond-to-max("sm") {
-    padding: $spacing-md $spacing-sm;
+    padding: $spacing-md;
   }
 }
 
-.home__title {
+.rankings__title {
   font-size: $font-size-4xl;
   font-weight: $font-weight-bold;
   color: $text-primary;
   margin: 0 0 $spacing-lg 0;
   letter-spacing: $letter-spacing-tight;
-  background: linear-gradient(135deg, $text-primary 0%, $text-secondary 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
 
   @include respond-to-max("md") {
     font-size: $font-size-3xl;
@@ -40,10 +32,7 @@
   }
 }
 
-.home-loading {
-  min-height: 60vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.rankings__content {
+  color: $text-secondary;
 }
 

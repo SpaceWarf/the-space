@@ -1,0 +1,158 @@
+@use "../../../styles/theme" as *;
+
+// ============================================================================
+// CREATE LIST MODAL
+// ============================================================================
+
+.create-list-modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: $spacing-md;
+  backdrop-filter: blur(4px);
+}
+
+.create-list-modal__content {
+  background-color: $bg-secondary;
+  border-radius: $radius-lg;
+  border: 1px solid $border-primary;
+  width: 100%;
+  max-width: 500px;
+  box-shadow: $shadow-xl;
+}
+
+.create-list-modal__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: $spacing-lg;
+  border-bottom: 1px solid $border-primary;
+}
+
+.create-list-modal__title {
+  font-size: $font-size-2xl;
+  font-weight: $font-weight-bold;
+  color: $text-primary;
+  margin: 0;
+}
+
+.create-list-modal__close {
+  background: none;
+  border: none;
+  color: $text-secondary;
+  font-size: $font-size-lg;
+  cursor: pointer;
+  padding: $spacing-xs;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: $radius-sm;
+  transition: color $transition-base, background-color $transition-base;
+  width: 32px;
+  height: 32px;
+
+  &:hover:not(:disabled) {
+    color: $text-primary;
+    background-color: $bg-tertiary;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $border-focus;
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+.create-list-modal__form {
+  padding: $spacing-lg;
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-lg;
+}
+
+.create-list-modal__field {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-sm;
+}
+
+.create-list-modal__label {
+  font-size: $font-size-sm;
+  font-weight: $font-weight-medium;
+  color: $text-primary;
+}
+
+.create-list-modal__input {
+  width: 100%;
+}
+
+.create-list-modal__error {
+  color: $brand-red;
+  font-size: $font-size-sm;
+  margin-top: $spacing-xs;
+}
+
+.create-list-modal__actions {
+  display: flex;
+  gap: $spacing-md;
+  justify-content: flex-end;
+}
+
+.create-list-modal__button {
+  padding: $spacing-sm $spacing-lg;
+  border-radius: $radius-md;
+  font-size: $font-size-base;
+  font-weight: $font-weight-medium;
+  cursor: pointer;
+  transition: all $transition-base;
+  border: 1px solid transparent;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  &--primary {
+    background-color: $brand-red;
+    color: $text-primary;
+    border-color: $brand-red;
+
+    &:hover:not(:disabled) {
+      background-color: $brand-red-light;
+      border-color: $brand-red-light;
+    }
+
+    &:focus-visible {
+      outline: 2px solid $border-focus;
+      outline-offset: 2px;
+    }
+  }
+
+  &--secondary {
+    background-color: transparent;
+    color: $text-secondary;
+    border-color: $border-primary;
+
+    &:hover:not(:disabled) {
+      background-color: $bg-tertiary;
+      color: $text-primary;
+    }
+
+    &:focus-visible {
+      outline: 2px solid $border-focus;
+      outline-offset: 2px;
+    }
+  }
+}
+

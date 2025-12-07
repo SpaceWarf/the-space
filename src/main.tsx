@@ -10,31 +10,34 @@ import "./main.scss";
 
 // Lazy load pages for better performance
 const Home = lazy(() =>
-  import("./pages/home").then((module) => ({ default: module.Home }))
+  import("./pages/home/home").then((module) => ({ default: module.Home }))
 );
 const Login = lazy(() =>
-  import("./pages/login").then((module) => ({ default: module.Login }))
+  import("./pages/login/login").then((module) => ({ default: module.Login }))
 );
 const Signup = lazy(() =>
-  import("./pages/signup").then((module) => ({ default: module.Signup }))
+  import("./pages/signup/signup").then((module) => ({ default: module.Signup }))
 );
 const Profile = lazy(() =>
-  import("./pages/profile").then((module) => ({ default: module.Profile }))
+  import("./pages/profile/profile").then((module) => ({ default: module.Profile }))
 );
 const Library = lazy(() =>
-  import("./pages/library").then((module) => ({ default: module.Library }))
+  import("./pages/library/library").then((module) => ({ default: module.Library }))
 );
 const Lists = lazy(() =>
-  import("./pages/lists").then((module) => ({ default: module.Lists }))
+  import("./pages/lists/lists").then((module) => ({ default: module.Lists }))
+);
+const ListDetail = lazy(() =>
+  import("./pages/list-detail/list-detail").then((module) => ({ default: module.ListDetail }))
 );
 const Rankings = lazy(() =>
-  import("./pages/rankings").then((module) => ({ default: module.Rankings }))
+  import("./pages/rankings/rankings").then((module) => ({ default: module.Rankings }))
 );
 const ItemDetail = lazy(() =>
-  import("./pages/item-detail").then((module) => ({ default: module.ItemDetail }))
+  import("./pages/item-detail/item-detail").then((module) => ({ default: module.ItemDetail }))
 );
 const NotFound = lazy(() =>
-  import("./pages/not-found").then((module) => ({ default: module.NotFound }))
+  import("./pages/not-found/not-found").then((module) => ({ default: module.NotFound }))
 );
 
 /**
@@ -88,6 +91,7 @@ function App() {
           <Route path="library" element={<Library />} />
           <Route path="library/:tmdbId" element={<ItemDetail />} />
           <Route path="lists" element={<Lists />} />
+          <Route path="lists/:listId" element={<ListDetail />} />
           <Route path="rankings" element={<Rankings />} />
         </Route>
       </Routes>

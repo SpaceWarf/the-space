@@ -14,6 +14,7 @@ import {
 import { db } from "../config/firebase";
 import { DbTable } from "../state/db";
 import type { Item } from "../state/item";
+import type { List } from "../state/list";
 import type { User } from "../state/user";
 import { generateFollowCode } from "../utils/codeGenerator";
 
@@ -423,6 +424,131 @@ export class FirestoreService {
       });
     } catch (error) {
       console.error("Error deleting item:", error);
+      throw error;
+    }
+  }
+
+  // ============================================================================
+  // LISTS
+  // ============================================================================
+
+  /**
+   * Gets all lists for a user (with optional filters)
+   */
+  static async getLists(
+    userId: string,
+    ...queryConstraints: QueryConstraint[]
+  ): Promise<List[]> {
+    try {
+      const baseQuery = query(
+        collection(db, DbTable.LISTS),
+        where("userId", "==", userId),
+        where("deleted", "==", false),
+        ...queryConstraints
+      );
+
+      const querySnapshot = await getDocs(baseQuery);
+      const lists: List[] = [];
+
+      querySnapshot.forEach((doc) => {
+        const data = doc.data();
+        lists.push({
+          id: doc.id,
+          ...data,
+          createdAt: this.timestampToDate(data.createdAt),
+          updatedAt: this.timestampToDate(data.updatedAt),
+        } as List);
+      });
+
+      return lists;
+    } catch (error) {
+      console.error("Error getting lists:", error);
+      throw error;
+    }
+  }
+
+  /**
+   * Gets a single list by ID
+   */
+  static async getList(listId: string): Promise<List | null> {
+    try {
+      const listData = await this.getDocument<List>(DbTable.LISTS, listId);
+
+      if (listData && !listData.deleted) {
+        // Convert Firestore timestamps to Date objects
+        return {
+          ...listData,
+          createdAt: this.timestampToDate(listData.createdAt),
+          updatedAt: this.timestampToDate(listData.updatedAt),
+        };
+      }
+      return null;
+    } catch (error) {
+      console.error("Error getting list:", error);
+      throw error;
+    }
+  }
+
+  /**
+   * Creates a new list
+   */
+  static async createList(
+    userId: string,
+    listData: Omit<List, "id" | "userId" | "createdAt" | "updatedAt" | "deleted">
+  ): Promise<List> {
+    try {
+      const now = new Date();
+      const newList: Omit<List, "id"> = {
+        ...listData,
+        userId,
+        pinned: listData.pinned ?? false,
+        createdAt: now,
+        updatedAt: now,
+        deleted: false,
+      };
+
+      const docRef = doc(collection(db, DbTable.LISTS));
+      await setDoc(docRef, this.convertDatesToTimestamps(newList));
+
+      return {
+        id: docRef.id,
+        ...newList,
+      };
+    } catch (error) {
+      console.error("Error creating list:", error);
+      throw error;
+    }
+  }
+
+  /**
+   * Updates a list
+   */
+  static async updateList(
+    listId: string,
+    listData: Partial<List>
+  ): Promise<void> {
+    try {
+      await this.updateDocument<List>(DbTable.LISTS, listId, {
+        ...listData,
+        updatedAt: new Date(),
+      });
+    } catch (error) {
+      console.error("Error updating list:", error);
+      throw error;
+    }
+  }
+
+  /**
+   * Deletes a list (soft delete)
+   */
+  static async deleteList(listId: string): Promise<void> {
+    try {
+      await this.updateDocument<List>(DbTable.LISTS, listId, {
+        deleted: true,
+        updatedAt: new Date(),
+      });
+    } catch (error) {
+      console.error("Error deleting list:", error);
       throw error;
     }
   }

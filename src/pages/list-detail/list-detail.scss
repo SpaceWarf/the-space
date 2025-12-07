@@ -1,0 +1,368 @@
+@use "../../styles/theme" as *;
+
+// ============================================================================
+// LIST DETAIL PAGE
+// ============================================================================
+
+.list-detail {
+  padding: $spacing-lg $spacing-md;
+  max-width: 2000px;
+  margin: 0 auto;
+
+  @include respond-to-max("md") {
+    padding: $spacing-md;
+  }
+}
+
+.list-detail-loading {
+  min-height: 60vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.list-detail__not-found {
+  text-align: center;
+  padding: $spacing-2xl;
+  color: $text-secondary;
+
+  h2 {
+    color: $text-primary;
+    margin-bottom: $spacing-md;
+  }
+}
+
+.list-detail__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: $spacing-lg;
+  gap: $spacing-md;
+
+  @include respond-to-max("sm") {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+.list-detail__header-left {
+  display: flex;
+  align-items: center;
+  gap: $spacing-md;
+  flex: 1;
+  min-width: 0;
+}
+
+.list-detail__back-button {
+  background: none;
+  border: none;
+  color: $text-secondary;
+  font-size: $font-size-lg;
+  cursor: pointer;
+  padding: $spacing-xs;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: $radius-sm;
+  transition: color $transition-base, background-color $transition-base;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+
+  &:hover {
+    color: $text-primary;
+    background-color: $bg-tertiary;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $border-focus;
+    outline-offset: 2px;
+  }
+}
+
+.list-detail__title {
+  font-size: $font-size-4xl;
+  font-weight: $font-weight-bold;
+  color: $text-primary;
+  margin: 0;
+  letter-spacing: $letter-spacing-tight;
+  flex: 1;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: $spacing-sm;
+
+  @include respond-to-max("md") {
+    font-size: $font-size-3xl;
+  }
+
+  @include respond-to-max("sm") {
+    font-size: $font-size-2xl;
+  }
+}
+
+.list-detail__edit-button {
+  background: none;
+  border: none;
+  color: $text-secondary;
+  font-size: $font-size-base;
+  cursor: pointer;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: color $transition-base;
+  flex-shrink: 0;
+  margin-left: $spacing-sm;
+
+  &:hover {
+    color: $text-primary;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $border-focus;
+    outline-offset: 2px;
+  }
+}
+
+.list-detail__header-actions {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+}
+
+.list-detail__delete-button {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+  padding: $spacing-sm $spacing-lg;
+  background-color: transparent;
+  color: $text-secondary;
+  border: 1px solid $border-primary;
+  border-radius: $radius-md;
+  font-size: $font-size-base;
+  font-weight: $font-weight-medium;
+  cursor: pointer;
+  transition: all $transition-base;
+
+  &:hover {
+    color: $brand-red;
+    border-color: $brand-red;
+    background-color: rgba($brand-red, 0.1);
+  }
+
+  &:focus-visible {
+    outline: 2px solid $border-focus;
+    outline-offset: 2px;
+  }
+
+  i {
+    font-size: $font-size-sm;
+  }
+}
+
+.list-detail__add-button {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+  padding: $spacing-sm $spacing-lg;
+  background-color: $brand-red;
+  color: $text-primary;
+  border: 1px solid $brand-red;
+  border-radius: $radius-md;
+  font-size: $font-size-base;
+  font-weight: $font-weight-medium;
+  cursor: pointer;
+  transition: all $transition-base;
+
+  &:hover {
+    background-color: $brand-red-light;
+    border-color: $brand-red-light;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $border-focus;
+    outline-offset: 2px;
+  }
+
+  i {
+    font-size: $font-size-sm;
+  }
+}
+
+.list-detail__stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: $spacing-md;
+  margin-bottom: $spacing-lg;
+  padding: $spacing-lg;
+  background-color: $bg-secondary;
+  border: 1px solid $border-primary;
+  border-radius: $radius-lg;
+
+  @include respond-to-max("sm") {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.list-detail__stat {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-xs;
+  text-align: center;
+}
+
+.list-detail__stat-value {
+  font-size: $font-size-2xl;
+  font-weight: $font-weight-bold;
+  color: $text-primary;
+}
+
+.list-detail__stat-label {
+  font-size: $font-size-sm;
+  color: $text-secondary;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+// ============================================================================
+// FILTERS WRAPPER
+// ============================================================================
+
+.list-detail__filters-wrapper {
+  background-color: $bg-secondary;
+  border-radius: $radius-lg;
+  border: 1px solid $border-primary;
+  margin-bottom: $spacing-lg;
+  position: relative;
+  z-index: 10;
+}
+
+.list-detail__filters-header {
+  border-radius: $radius-lg $radius-lg 0 0;
+  overflow: hidden;
+
+  &--expanded {
+    border-bottom: 1px solid $border-primary;
+  }
+}
+
+.list-detail__filters-wrapper--collapsed .list-detail__filters-header {
+  border-radius: $radius-lg;
+}
+
+.list-detail__filters-toggle {
+  width: 100%;
+  padding: $spacing-md;
+  background-color: transparent;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  transition: background-color $transition-base;
+  text-align: left;
+  min-height: 56px;
+
+  &:hover {
+    background-color: $bg-tertiary;
+  }
+
+  &:focus-visible {
+    outline: none;
+    background-color: $bg-tertiary;
+  }
+}
+
+.list-detail__filters-title-group {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+}
+
+.list-detail__filters-icon {
+  font-size: $font-size-lg;
+  color: $text-secondary;
+  flex-shrink: 0;
+}
+
+.list-detail__filters-title {
+  font-size: $font-size-xl;
+  font-weight: $font-weight-semibold;
+  color: $text-primary;
+  margin: 0;
+}
+
+.list-detail__filters-actions {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+  min-width: 80px;
+  justify-content: flex-end;
+}
+
+.list-detail__filters-reset {
+  width: 32px;
+  height: 32px;
+  border: none;
+  background-color: transparent;
+  color: $text-secondary;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  border-radius: $radius-md;
+  transition: background-color $transition-base, color $transition-base;
+
+  &:hover {
+    background-color: $bg-tertiary;
+    color: $text-primary;
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+}
+
+.list-detail__filters-arrow {
+  font-size: $font-size-base;
+  color: $text-secondary;
+  transition: transform $transition-base;
+  flex-shrink: 0;
+
+  &--expanded {
+    transform: rotate(180deg);
+  }
+}
+
+.list-detail__filters-content {
+  padding: $spacing-lg;
+}
+
+.list-detail__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: $spacing-lg;
+
+  @include respond-to-max("md") {
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    gap: $spacing-md;
+  }
+
+  @include respond-to-max("sm") {
+    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+    gap: $spacing-sm;
+  }
+}
+
+.list-detail__item {
+  // Container for poster in grid
+}
+
+.list-detail__empty {
+  text-align: center;
+  padding: $spacing-2xl;
+  color: $text-secondary;
+  font-size: $font-size-base;
+}
+

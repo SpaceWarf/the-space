@@ -1,4 +1,4 @@
-import { PageWrapper } from "./page-wrapper";
+import { PageWrapper } from "../page-wrapper";
 import "./rankings.scss";
 
 /**

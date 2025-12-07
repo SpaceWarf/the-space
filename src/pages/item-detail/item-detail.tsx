@@ -1,18 +1,18 @@
 import { useContext, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
-import { Spinner } from "../components/spinner/spinner";
-import { DeleteConfirmModal } from "../components/delete-confirm-modal";
-import { useLibraryItems } from "../features/library";
-import { DataContext } from "../contexts/DataContext";
-import { FirestoreService } from "../services/firestore";
-import { PlexService } from "../services/plex";
-import { RadarrService } from "../services/radarr";
-import { SonarrService } from "../services/sonarr";
-import { TmdbService } from "../services/tmdb";
-import { formatLanguage } from "../utils/language";
-import type { Item, ItemStatus } from "../state/item";
+import { Spinner } from "../../components/spinner/spinner";
+import { DeleteConfirmModal } from "../../components/delete-confirm-modal";
+import { useLibraryItems } from "../../features/library";
+import { DataContext } from "../../contexts/DataContext";
+import { FirestoreService } from "../../services/firestore";
+import { PlexService } from "../../services/plex";
+import { RadarrService } from "../../services/radarr";
+import { SonarrService } from "../../services/sonarr";
+import { TmdbService } from "../../services/tmdb";
+import { formatLanguage } from "../../utils/language";
+import type { Item, ItemStatus } from "../../state/item";
 import "./item-detail.scss";
-import { PageWrapper } from "./page-wrapper";
+import { PageWrapper } from "../page-wrapper";
 
 /**
  * Item detail page component

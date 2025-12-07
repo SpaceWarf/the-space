@@ -8,7 +8,7 @@ import type {
   RatingFilter,
   SortOption,
   YearInterval,
-} from "../components/Filters";
+} from "../../../components/filters";
 
 /**
  * Hook for filtering and sorting library items

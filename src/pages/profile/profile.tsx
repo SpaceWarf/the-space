@@ -1,5 +1,5 @@
-import { PageWrapper } from "./page-wrapper";
-import { ProfileForm } from "../features/profile";
+import { PageWrapper } from "../page-wrapper";
+import { ProfileForm } from "../../features/profile";
 
 /**
  * Profile page component
