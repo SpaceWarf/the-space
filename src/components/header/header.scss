@@ -38,6 +38,11 @@
 
   &:hover {
     text-decoration: none;
+
+    .header__app-name {
+      transform: scale(1.05);
+      color: $brand-red-light;
+    }
   }
 
   &:focus-visible {
@@ -68,12 +73,6 @@
   display: inline-block;
   transition: transform $transition-base, color $transition-base;
   line-height: 1.2;
-
-  &:hover {
-    text-decoration: none;
-    transform: scale(1.05);
-    color: $brand-red-light;
-  }
 }
 
 .header__subtitle {

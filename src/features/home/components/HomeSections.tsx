@@ -37,11 +37,6 @@ export function HomeSections({
 }: HomeSectionsProps) {
   return (
     <div className="home-sections">
-      {/* Almost Completed Collections Section */}
-      {collections && (
-        <AlmostCompletedCollections collections={collections} items={items} />
-      )}
-
       {/* Currently Watching Section */}
       <CollapsibleSection
         title="Currently Watching"
@@ -72,6 +67,11 @@ export function HomeSections({
           </div>
         )}
       </CollapsibleSection>
+
+      {/* Almost Completed Collections Section */}
+      {collections && (
+        <AlmostCompletedCollections collections={collections} items={items} />
+      )}
 
       {/* Recently Added Section */}
       <CollapsibleSection
