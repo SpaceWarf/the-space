@@ -1,5 +1,5 @@
-import type { Item, ItemStatus } from "../../../state/item";
-import "../styles/item-actions.scss";
+import type { Item, ItemStatus } from "../../state/item";
+import "./item-actions.scss";
 
 /**
  * Item actions props
@@ -88,3 +88,4 @@ export function ItemActions({ item, onStatusChange }: ItemActionsProps) {
     </div>
   );
 }
+

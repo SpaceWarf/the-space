@@ -1,11 +1,13 @@
 import { useContext, useState } from "react";
-import type { Item, ItemStatus } from "../../state/item";
-import { TmdbService } from "../../services/tmdb";
+import { DataContext } from "../../contexts/DataContext";
 import { PlexService } from "../../services/plex";
 import { RadarrService } from "../../services/radarr";
 import { SonarrService } from "../../services/sonarr";
-import { ItemActions } from "../../features/library/components/ItemActions";
-import { DataContext } from "../../contexts/DataContext";
+import { TmdbService } from "../../services/tmdb";
+import type { Item, ItemStatus } from "../../state/item";
+import type { List } from "../../state/list";
+import { AddToListModal } from "../add-to-list-modal";
+import { ItemActions } from "../item-actions";
 import "./poster.scss";
 
 /**
@@ -20,15 +22,31 @@ type PosterProps = {
   onStatusChange?: (itemId: string, newStatus: ItemStatus) => void;
   /** Handler for item deletion */
   onDelete?: (itemId: string) => void;
+  /** Lists for adding item to list modal */
+  lists?: List[];
+  /** Whether lists are loading */
+  listsLoading?: boolean;
+  /** Handler for adding item to a list */
+  onAddToList?: (listId: string, tmdbId: number) => Promise<void>;
 };
 
 /**
  * Poster component
  * Displays a movie or TV series poster with metadata
  */
-export function Poster({ item, onClick, onStatusChange, onDelete }: PosterProps) {
-  const { radarrMovies, sonarrSeries, plexLibraryItems, refreshRadarrSonarr } = useContext(DataContext);
+export function Poster({
+  item,
+  onClick,
+  onStatusChange,
+  onDelete,
+  lists,
+  listsLoading,
+  onAddToList,
+}: PosterProps) {
+  const { radarrMovies, sonarrSeries, plexLibraryItems, refreshRadarrSonarr } =
+    useContext(DataContext);
   const [isDownloading, setIsDownloading] = useState(false);
+  const [isAddToListModalOpen, setIsAddToListModalOpen] = useState(false);
 
   /**
    * Handles click to navigate to TMDB page
@@ -54,7 +72,11 @@ export function Poster({ item, onClick, onStatusChange, onDelete }: PosterProps)
       }
       return `${minutes}m`;
     }
-    if (item.mediaType === "tv" && item.episodeRunTime && item.episodeRunTime.length > 0) {
+    if (
+      item.mediaType === "tv" &&
+      item.episodeRunTime &&
+      item.episodeRunTime.length > 0
+    ) {
       const avgRuntime = item.episodeRunTime[0];
       return `${avgRuntime}m`;
     }
@@ -84,7 +106,9 @@ export function Poster({ item, onClick, onStatusChange, onDelete }: PosterProps)
    */
   const getDownloadStatus = (): "fetching" | "downloaded" | null => {
     if (item.mediaType === "movie") {
-      const radarrMovie = radarrMovies.find((movie) => movie.tmdbId === item.tmdbId);
+      const radarrMovie = radarrMovies.find(
+        (movie) => movie.tmdbId === item.tmdbId
+      );
       if (radarrMovie) {
         if (radarrMovie.statistics.movieFileCount > 0) {
           return "downloaded";
@@ -92,7 +116,9 @@ export function Poster({ item, onClick, onStatusChange, onDelete }: PosterProps)
         return "fetching";
       }
     } else if (item.mediaType === "tv") {
-      const sonarrSeriesItem = sonarrSeries.find((series) => series.tmdbId === item.tmdbId);
+      const sonarrSeriesItem = sonarrSeries.find(
+        (series) => series.tmdbId === item.tmdbId
+      );
       if (sonarrSeriesItem) {
         if (sonarrSeriesItem.statistics.episodeFileCount > 0) {
           return "downloaded";
@@ -159,8 +185,7 @@ export function Poster({ item, onClick, onStatusChange, onDelete }: PosterProps)
       // For TV shows, also check grandparentTitle (series title)
       const plexSeriesTitle = plexItem.grandparentTitle?.toLowerCase().trim();
       return (
-        plexTitle === normalizedTitle ||
-        plexSeriesTitle === normalizedTitle
+        plexTitle === normalizedTitle || plexSeriesTitle === normalizedTitle
       );
     });
     if (matchByTitle) {
@@ -170,7 +195,7 @@ export function Poster({ item, onClick, onStatusChange, onDelete }: PosterProps)
     // Third step: match by radarr/sonarr title
     if (item.tmdbId) {
       let downloaderTitle: string | undefined;
-      
+
       if (item.mediaType === "movie") {
         const radarrMovie = radarrMovies.find(
           (movie) => movie.tmdbId === item.tmdbId
@@ -188,7 +213,9 @@ export function Poster({ item, onClick, onStatusChange, onDelete }: PosterProps)
         return plexLibraryItems.find((plexItem) => {
           const plexTitle = plexItem.title?.toLowerCase().trim();
           // For TV shows, also check grandparentTitle (series title)
-          const plexSeriesTitle = plexItem.grandparentTitle?.toLowerCase().trim();
+          const plexSeriesTitle = plexItem.grandparentTitle
+            ?.toLowerCase()
+            .trim();
           return (
             plexTitle === normalizedDownloaderTitle ||
             plexSeriesTitle === normalizedDownloaderTitle
@@ -201,7 +228,8 @@ export function Poster({ item, onClick, onStatusChange, onDelete }: PosterProps)
   };
 
   const matchingPlexItem = findMatchingPlexItem();
-  const canPlay = downloadStatus === "downloaded" && matchingPlexItem !== undefined;
+  const canPlay =
+    downloadStatus === "downloaded" && matchingPlexItem !== undefined;
 
   /**
    * Handles play button click
@@ -221,6 +249,14 @@ export function Poster({ item, onClick, onStatusChange, onDelete }: PosterProps)
     if (onDelete) {
       onDelete(item.id);
     }
+  };
+
+  /**
+   * Handles add to list button click
+   */
+  const handleAddToListClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setIsAddToListModalOpen(true);
   };
 
   return (
@@ -246,15 +282,9 @@ export function Poster({ item, onClick, onStatusChange, onDelete }: PosterProps)
         {downloadStatus && (
           <div
             className={`poster__download-indicator poster__download-indicator--${downloadStatus}`}
-            title={
-              downloadStatus === "downloaded"
-                ? "Downloaded"
-                : "Fetching"
-            }
+            title={downloadStatus === "downloaded" ? "Downloaded" : "Fetching"}
             aria-label={
-              downloadStatus === "downloaded"
-                ? "Downloaded"
-                : "Fetching"
+              downloadStatus === "downloaded" ? "Downloaded" : "Fetching"
             }
           >
             <i className="fas fa-download" />
@@ -269,7 +299,11 @@ export function Poster({ item, onClick, onStatusChange, onDelete }: PosterProps)
             aria-label="Add to download"
             title="Add to download"
           >
-            <i className={`fas ${isDownloading ? "fa-spinner fa-spin" : "fa-download"}`} />
+            <i
+              className={`fas ${
+                isDownloading ? "fa-spinner fa-spin" : "fa-download"
+              }`}
+            />
           </button>
         )}
         {canPlay && (
@@ -281,6 +315,17 @@ export function Poster({ item, onClick, onStatusChange, onDelete }: PosterProps)
             title="Play in Plex"
           >
             <i className="fas fa-play" />
+          </button>
+        )}
+        {onAddToList && lists && (
+          <button
+            type="button"
+            className="poster__add-to-list"
+            onClick={handleAddToListClick}
+            aria-label="Add to list"
+            title="Add to list"
+          >
+            <i className="fas fa-list" />
           </button>
         )}
         {onDelete && (
@@ -329,7 +374,17 @@ export function Poster({ item, onClick, onStatusChange, onDelete }: PosterProps)
           <ItemActions item={item} onStatusChange={onStatusChange} />
         )}
       </div>
+
+      {onAddToList && lists && (
+        <AddToListModal
+          isOpen={isAddToListModalOpen}
+          onClose={() => setIsAddToListModalOpen(false)}
+          item={item}
+          lists={lists}
+          loading={listsLoading}
+          onAddToList={onAddToList}
+        />
+      )}
     </div>
   );
 }
-

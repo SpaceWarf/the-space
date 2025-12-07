@@ -1,0 +1,268 @@
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import { Spinner } from "../spinner/spinner";
+import type { Item } from "../../state/item";
+import type { List } from "../../state/list";
+import "./add-to-list-modal.scss";
+
+/**
+ * Prevents body scroll when modal is open
+ */
+const useBodyScrollLock = (isLocked: boolean) => {
+  useEffect(() => {
+    if (isLocked) {
+      const originalStyle = window.getComputedStyle(document.body).overflow;
+      document.body.style.overflow = "hidden";
+      return () => {
+        document.body.style.overflow = originalStyle;
+      };
+    }
+  }, [isLocked]);
+};
+
+type AddToListModalProps = {
+  isOpen: boolean;
+  onClose: () => void;
+  item: Item;
+  lists: List[];
+  loading?: boolean;
+  onAddToList: (listId: string, tmdbId: number) => Promise<void>;
+};
+
+/**
+ * AddToListModal component
+ * Modal for adding an existing library item to a list
+ */
+export function AddToListModal({
+  isOpen,
+  onClose,
+  item,
+  lists,
+  loading = false,
+  onAddToList,
+}: AddToListModalProps) {
+  const [selectedListId, setSelectedListId] = useState<string | null>(null);
+  const [isAdding, setIsAdding] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // Lock body scroll when modal is open
+  useBodyScrollLock(isOpen);
+
+  /**
+   * Resets the modal state when it closes
+   */
+  useEffect(() => {
+    if (!isOpen) {
+      setSelectedListId(null);
+      setError(null);
+      setIsAdding(false);
+    }
+  }, [isOpen]);
+
+  /**
+   * Handles adding item to selected list
+   */
+  const handleAdd = async () => {
+    if (!selectedListId) {
+      return;
+    }
+
+    try {
+      setIsAdding(true);
+      setError(null);
+
+      const selectedList = lists.find((list) => list.id === selectedListId);
+      if (!selectedList) {
+        throw new Error("Selected list not found");
+      }
+
+      // Check if item is already in the list
+      if (selectedList.tmdbIds.includes(item.tmdbId)) {
+        setError("This item is already in the list");
+        setIsAdding(false);
+        return;
+      }
+
+      // Add item to list
+      await onAddToList(selectedListId, item.tmdbId);
+
+      onClose();
+    } catch (err) {
+      const errorMessage =
+        err instanceof Error ? err.message : "Failed to add item to list";
+      setError(errorMessage);
+      console.error("Failed to add item to list:", err);
+    } finally {
+      setIsAdding(false);
+    }
+  };
+
+  if (!isOpen) {
+    return null;
+  }
+
+  // Separate lists into available and already containing the item
+  const availableLists = lists.filter(
+    (list) => !list.tmdbIds.includes(item.tmdbId)
+  );
+  const listsWithItem = lists.filter((list) =>
+    list.tmdbIds.includes(item.tmdbId)
+  );
+
+  /**
+   * Handles overlay click to close modal
+   */
+  const handleOverlayClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    // Only close if clicking directly on the overlay, not on the content
+    if (e.target === e.currentTarget) {
+      e.preventDefault();
+      e.stopPropagation();
+      onClose();
+    }
+  };
+
+  const modalContent = (
+    <div className="add-to-list-modal" onClick={handleOverlayClick}>
+      <div
+        className="add-to-list-modal__content"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="add-to-list-modal__header">
+          <h2 className="add-to-list-modal__title">Add to List</h2>
+          <button
+            type="button"
+            className="add-to-list-modal__close"
+            onClick={onClose}
+            disabled={isAdding}
+            aria-label="Close"
+          >
+            <i className="fas fa-times" />
+          </button>
+        </div>
+
+        <div className="add-to-list-modal__body">
+          <p className="add-to-list-modal__item-title">
+            Adding: <strong>{item.title}</strong>
+          </p>
+
+          {error && (
+            <div className="add-to-list-modal__error" role="alert">
+              {error}
+            </div>
+          )}
+
+          {loading ? (
+            <div className="add-to-list-modal__loading">
+              <Spinner size="small" text="Loading lists..." />
+            </div>
+          ) : lists.length === 0 ? (
+            <div className="add-to-list-modal__empty">
+              <p>No lists available. Create a list first.</p>
+            </div>
+          ) : (
+            <div className="add-to-list-modal__lists">
+              {availableLists.length > 0 && (
+                <>
+                  {availableLists.map((list) => (
+                    <label
+                      key={list.id}
+                      className={`add-to-list-modal__list-option ${
+                        selectedListId === list.id
+                          ? "add-to-list-modal__list-option--selected"
+                          : ""
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="list"
+                        value={list.id}
+                        checked={selectedListId === list.id}
+                        onChange={() => setSelectedListId(list.id)}
+                        disabled={isAdding}
+                      />
+                      <div className="add-to-list-modal__list-info">
+                        <span className="add-to-list-modal__list-name">
+                          {list.name}
+                        </span>
+                        {list.pinned && (
+                          <i
+                            className="fas fa-thumbtack"
+                            title="Pinned"
+                            aria-label="Pinned"
+                          />
+                        )}
+                        <span className="add-to-list-modal__list-count">
+                          {list.tmdbIds.length} item{list.tmdbIds.length !== 1 ? "s" : ""}
+                        </span>
+                      </div>
+                    </label>
+                  ))}
+                </>
+              )}
+              {listsWithItem.length > 0 && (
+                <>
+                  {availableLists.length > 0 && (
+                    <div className="add-to-list-modal__divider" />
+                  )}
+                  {listsWithItem.map((list) => (
+                    <label
+                      key={list.id}
+                      className="add-to-list-modal__list-option add-to-list-modal__list-option--disabled"
+                    >
+                      <input
+                        type="radio"
+                        name="list"
+                        value={list.id}
+                        disabled={true}
+                      />
+                      <div className="add-to-list-modal__list-info">
+                        <span className="add-to-list-modal__list-name">
+                          {list.name}
+                        </span>
+                        {list.pinned && (
+                          <i
+                            className="fas fa-thumbtack"
+                            title="Pinned"
+                            aria-label="Pinned"
+                          />
+                        )}
+                        <span className="add-to-list-modal__list-count">
+                          {list.tmdbIds.length} item{list.tmdbIds.length !== 1 ? "s" : ""}
+                        </span>
+                        <span className="add-to-list-modal__already-in">
+                          Already in list
+                        </span>
+                      </div>
+                    </label>
+                  ))}
+                </>
+              )}
+            </div>
+          )}
+        </div>
+
+        <div className="add-to-list-modal__actions">
+          <button
+            type="button"
+            className="add-to-list-modal__cancel"
+            onClick={onClose}
+            disabled={isAdding}
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="add-to-list-modal__add"
+            onClick={handleAdd}
+            disabled={!selectedListId || isAdding || loading}
+          >
+            {isAdding ? "Adding..." : "Add to List"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+
+  return createPortal(modalContent, document.body);
+}
+
