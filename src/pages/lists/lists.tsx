@@ -1,4 +1,5 @@
 import { useContext, useState } from "react";
+import { Button } from "../../components/button";
 import { Spinner } from "../../components/spinner/spinner";
 import { AuthContext } from "../../contexts/AuthContext";
 import {
@@ -104,14 +105,13 @@ export function Lists() {
       <div className="lists">
         <div className="lists__header">
           <h1 className="lists__title">Collections</h1>
-          <button
-            type="button"
-            className="lists__create-button"
+          <Button
+            variant="primary"
             onClick={() => setIsCreateModalOpen(true)}
+            icon={<i className="fas fa-plus" />}
           >
-            <i className="fas fa-plus" />
-            <span>Create Collection</span>
-          </button>
+            Create Collection
+          </Button>
         </div>
 
         {lists.length > 0 ? (

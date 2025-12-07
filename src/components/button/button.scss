@@ -1,0 +1,104 @@
+@use "../../styles/theme" as *;
+
+// ============================================================================
+// BUTTON COMPONENT
+// ============================================================================
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: $spacing-sm;
+  padding: $spacing-sm $spacing-lg;
+  font-size: $font-size-base;
+  font-weight: $font-weight-medium;
+  border-radius: $radius-md;
+  cursor: pointer;
+  transition: background-color $transition-base, transform $transition-fast,
+    border-color $transition-base, color $transition-base;
+  text-decoration: none;
+  border: none;
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    transform: none;
+  }
+}
+
+// ============================================================================
+// BUTTON VARIANTS
+// ============================================================================
+
+.button--primary {
+  background-color: $brand-red;
+  color: $text-primary;
+
+  &:hover:not(:disabled) {
+    background-color: $brand-red-dark;
+    transform: translateY(-1px);
+    color: $text-primary;
+    text-decoration: none;
+  }
+
+  &:active:not(:disabled) {
+    transform: translateY(0);
+  }
+
+  &:disabled {
+    background-color: $bg-tertiary;
+    color: $text-disabled;
+  }
+}
+
+.button--secondary {
+  background-color: transparent;
+  color: $text-primary;
+  border: 1px solid $border-primary;
+
+  &:hover:not(:disabled) {
+    background-color: $bg-tertiary;
+    border-color: $border-secondary;
+    color: $text-primary;
+    text-decoration: none;
+  }
+
+  &:disabled {
+    color: $text-disabled;
+    border-color: $border-secondary;
+  }
+}
+
+.button--danger {
+  background-color: transparent;
+  color: $brand-red;
+  border: 1px solid $brand-red;
+
+  &:hover:not(:disabled) {
+    background-color: $brand-red;
+    color: $text-primary;
+    text-decoration: none;
+  }
+
+  &:disabled {
+    color: $text-disabled;
+    border-color: $border-secondary;
+  }
+}
+
+// ============================================================================
+// BUTTON CONTENT
+// ============================================================================
+
+.button__icon {
+  display: inline-flex;
+  align-items: center;
+  font-size: $font-size-base;
+}
+
+.button__text {
+  display: inline-block;
+}
+
