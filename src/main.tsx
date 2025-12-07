@@ -1,6 +1,13 @@
 import { lazy, Suspense, useContext } from "react";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter, Navigate, Outlet, Route, Routes } from "react-router";
+import {
+  BrowserRouter,
+  Navigate,
+  Outlet,
+  Route,
+  Routes,
+  useLocation,
+} from "react-router";
 import { Spinner } from "./components/spinner/spinner";
 import { AuthContext } from "./contexts/AuthContext";
 import { AuthProvider } from "./contexts/AuthProvider";
@@ -46,25 +53,25 @@ const NotFound = lazy(() =>
 export function ProtectedRoute() {
   const { user, loading: authLoading } = useContext(AuthContext);
   const { userData, loading: dataLoading } = useContext(DataContext);
+  const location = useLocation();
 
-  // Show loading state while checking authentication
-  if (authLoading) {
+  // Show loading state while checking authentication or user data
+  // This prevents redirects during initial load
+  if (authLoading || dataLoading) {
     return <Spinner size="large" text="Loading..." centered />;
   }
 
   // Redirect to login if not authenticated
   if (!user) {
-    return <Navigate to="/login" replace />;
-  }
-
-  // Show loading state while checking user data
-  if (dataLoading) {
-    return <Spinner size="large" text="Loading..." centered />;
+    return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   }
 
   // Redirect to signup if authenticated but no user profile exists
+  // Preserve the current location so we can redirect back after signup
   if (!userData) {
-    return <Navigate to="/signup" replace />;
+    return (
+      <Navigate to="/signup" replace state={{ from: location.pathname }} />
+    );
   }
 
   return (
@@ -83,8 +90,6 @@ function App() {
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
-        <Route path="*" element={<NotFound />} />
-
         <Route path="/" element={<ProtectedRoute />}>
           <Route index element={<Home />} />
           <Route path="profile" element={<Profile />} />
@@ -94,6 +99,7 @@ function App() {
           <Route path="lists/:listId" element={<ListDetail />} />
           <Route path="rankings" element={<Rankings />} />
         </Route>
+        <Route path="*" element={<NotFound />} />
       </Routes>
     </BrowserRouter>
   );

@@ -1,5 +1,5 @@
 import { useContext } from "react";
-import { Navigate } from "react-router";
+import { Navigate, useLocation } from "react-router";
 import { Spinner } from "../../components/spinner/spinner";
 import { AuthContext } from "../../contexts/AuthContext";
 import { DataContext } from "../../contexts/DataContext";
@@ -12,15 +12,18 @@ import { SignupForm } from "../../features/signup";
 export function Signup() {
   const { user: firebaseUser, loading: authLoading } = useContext(AuthContext);
   const { userData, loading: dataLoading } = useContext(DataContext);
+  const location = useLocation();
 
   // Redirect to login if not authenticated
   if (!authLoading && !firebaseUser) {
     return <Navigate to="/login" replace />;
   }
 
-  // Redirect to home if user already has a profile
+  // Redirect back to the original location (or home) if user already has a profile
+  // This preserves the route the user was on before the redirect
   if (!authLoading && !dataLoading && firebaseUser && userData) {
-    return <Navigate to="/" replace />;
+    const from = (location.state as { from?: string })?.from || "/";
+    return <Navigate to={from} replace />;
   }
 
   // Show loading spinner while checking auth and data state

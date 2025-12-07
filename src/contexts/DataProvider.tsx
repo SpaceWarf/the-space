@@ -155,9 +155,11 @@ export function DataProvider({
    */
   useEffect(() => {
     if (firebaseUser) {
+      // Keep loading true until user data is fetched
+      setLoading(true);
       fetchUserData(firebaseUser.uid);
     } else {
-      // Clear data when user logs out
+      // Clear data when user logs out or no user exists
       setUserData(null);
       setLoading(false);
       setError(null);
