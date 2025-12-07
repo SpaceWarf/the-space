@@ -208,20 +208,43 @@ export function ListCard({ list, onEdit, onDelete, onTogglePin }: ListCardProps)
       </div>
 
       <div className="list-card__stats">
-        <div className="list-card__stat">
-          <span className="list-card__stat-value">{stats.total}</span>
-          <span className="list-card__stat-label">Items</span>
-        </div>
-        <div className="list-card__stat">
-          <span className="list-card__stat-value">{stats.completionPercentage}%</span>
-          <span className="list-card__stat-label">Complete</span>
-        </div>
-        {stats.notInLibrary > 0 && (
-          <div className="list-card__stat list-card__stat--warning">
-            <span className="list-card__stat-value">{stats.notInLibrary}</span>
-            <span className="list-card__stat-label">Not in Library</span>
+        <div className="list-card__stats-main">
+          <div className="list-card__completion">
+            <div className="list-card__completion-bar">
+              <div
+                className="list-card__completion-fill"
+                style={{ width: `${stats.completionPercentage}%` }}
+              />
+            </div>
+            <span className="list-card__completion-text">
+              {stats.completionPercentage}%
+            </span>
           </div>
-        )}
+        </div>
+        <div className="list-card__stats-details">
+          <span className="list-card__stat-item">
+            <i className="fas fa-list" />
+            {stats.total}
+          </span>
+          {stats.watched > 0 && (
+            <span className="list-card__stat-item list-card__stat-item--watched">
+              <i className="fas fa-check" />
+              {stats.watched}
+            </span>
+          )}
+          {stats.watching > 0 && (
+            <span className="list-card__stat-item list-card__stat-item--watching">
+              <i className="fas fa-play" />
+              {stats.watching}
+            </span>
+          )}
+          {stats.notInLibrary > 0 && (
+            <span className="list-card__stat-item list-card__stat-item--warning">
+              <i className="fas fa-exclamation-triangle" />
+              {stats.notInLibrary}
+            </span>
+          )}
+        </div>
       </div>
     </div>
   );
