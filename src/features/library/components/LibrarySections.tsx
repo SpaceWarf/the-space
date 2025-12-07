@@ -1,4 +1,5 @@
 import type { Item, ItemStatus } from "../../../state/item";
+import type { List } from "../../../state/list";
 import { Poster } from "../../../components/poster";
 import { CollapsibleSection } from "../../../components/collapsible-section";
 import "../styles/library-sections.scss";
@@ -13,6 +14,12 @@ type LibrarySectionsProps = {
   onStatusChange?: (itemId: string, newStatus: ItemStatus) => void;
   /** Handler for item deletion */
   onDelete: (itemId: string) => void;
+  /** Lists for adding item to list modal */
+  lists?: List[];
+  /** Whether lists are loading */
+  listsLoading?: boolean;
+  /** Handler for adding item to a list */
+  onAddToList?: (listId: string, tmdbId: number) => Promise<void>;
   /** Status to expand (if provided, only this section will be expanded) */
   expandedStatus?: ItemStatus | null;
 };
@@ -25,6 +32,9 @@ export function LibrarySections({
   itemsByStatus,
   onStatusChange,
   onDelete,
+  lists,
+  listsLoading,
+  onAddToList,
   expandedStatus,
 }: LibrarySectionsProps) {
   return (
@@ -43,6 +53,9 @@ export function LibrarySections({
                 item={item}
                 onStatusChange={onStatusChange}
                 onDelete={onDelete}
+                lists={lists}
+                listsLoading={listsLoading}
+                onAddToList={onAddToList}
               />
             ))}
           </div>
@@ -65,6 +78,9 @@ export function LibrarySections({
                 item={item}
                 onStatusChange={onStatusChange}
                 onDelete={onDelete}
+                lists={lists}
+                listsLoading={listsLoading}
+                onAddToList={onAddToList}
               />
             ))}
           </div>
@@ -89,6 +105,9 @@ export function LibrarySections({
                 item={item}
                 onStatusChange={onStatusChange}
                 onDelete={onDelete}
+                lists={lists}
+                listsLoading={listsLoading}
+                onAddToList={onAddToList}
               />
             ))}
           </div>

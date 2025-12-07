@@ -21,6 +21,7 @@ import {
   useLibraryGroups,
   useLibraryItems,
 } from "../../features/library";
+import { useLists } from "../../features/lists";
 import { FirestoreService } from "../../services/firestore";
 import { RadarrService } from "../../services/radarr";
 import { SonarrService } from "../../services/sonarr";
@@ -36,6 +37,7 @@ import { PageWrapper } from "../page-wrapper";
 export function Library() {
   const { user } = useContext(AuthContext);
   const { items, loading, refreshItems } = useLibraryItems();
+  const { lists, loading: listsLoading, refreshLists } = useLists();
   const { radarrMovies, sonarrSeries, refreshRadarrSonarr } =
     useContext(DataContext);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -292,6 +294,28 @@ export function Library() {
   };
 
   /**
+   * Handles adding item to a list
+   */
+  const handleAddToList = async (listId: string, tmdbId: number) => {
+    if (!user) {
+      throw new Error("User not authenticated");
+    }
+
+    const list = lists.find((l) => l.id === listId);
+    if (!list) {
+      throw new Error("List not found");
+    }
+
+    // Add item to list
+    await FirestoreService.updateList(listId, {
+      tmdbIds: [...list.tmdbIds, tmdbId],
+    });
+
+    // Refresh lists
+    await refreshLists();
+  };
+
+  /**
    * Handles delete button click - opens confirmation modal
    */
   const handleDeleteClick = (itemId: string) => {
@@ -541,6 +565,9 @@ export function Library() {
           itemsByStatus={itemsByStatus}
           onStatusChange={handleStatusChange}
           onDelete={handleDeleteClick}
+          lists={lists}
+          listsLoading={listsLoading}
+          onAddToList={handleAddToList}
           expandedStatus={statusFilterFromUrl}
         />
 
