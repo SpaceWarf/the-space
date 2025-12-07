@@ -103,14 +103,14 @@ export function Lists() {
     <PageWrapper>
       <div className="lists">
         <div className="lists__header">
-          <h1 className="lists__title">Lists</h1>
+          <h1 className="lists__title">Collections</h1>
           <button
             type="button"
             className="lists__create-button"
             onClick={() => setIsCreateModalOpen(true)}
           >
             <i className="fas fa-plus" />
-            <span>Create List</span>
+            <span>Create Collection</span>
           </button>
         </div>
 
@@ -137,9 +137,9 @@ export function Lists() {
         ) : (
           <div className="lists__empty">
             <i className="fas fa-list lists__empty-icon" />
-            <p className="lists__empty-text">No lists yet</p>
+            <p className="lists__empty-text">No collections yet</p>
             <p className="lists__empty-subtext">
-              Create your first list to start organizing your library
+              Create your first collection to start organizing your library
             </p>
           </div>
         )}
@@ -160,7 +160,7 @@ export function Lists() {
 
         <DeleteListModal
           isOpen={deleteListId !== null}
-          listName={getDeleteList()?.name || "this list"}
+          listName={getDeleteList()?.name || "this collection"}
           onClose={() => setDeleteListId(null)}
           onDelete={handleDeleteList}
           isDeleting={isDeleting}

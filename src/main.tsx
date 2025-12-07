@@ -95,8 +95,8 @@ function App() {
           <Route path="profile" element={<Profile />} />
           <Route path="library" element={<Library />} />
           <Route path="library/:tmdbId" element={<ItemDetail />} />
-          <Route path="lists" element={<Lists />} />
-          <Route path="lists/:listId" element={<ListDetail />} />
+          <Route path="collections" element={<Lists />} />
+          <Route path="collections/:listId" element={<ListDetail />} />
           <Route path="rankings" element={<Rankings />} />
         </Route>
         <Route path="*" element={<NotFound />} />

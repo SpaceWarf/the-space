@@ -32,7 +32,7 @@ export function CreateListModal({
     setError(null);
 
     if (!name.trim()) {
-      setError("List name cannot be empty");
+      setError("Collection name cannot be empty");
       return;
     }
 
@@ -43,7 +43,7 @@ export function CreateListModal({
       onClose();
     } catch (err) {
       const errorMessage =
-        err instanceof Error ? err.message : "Failed to save list";
+        err instanceof Error ? err.message : "Failed to save collection";
       setError(errorMessage);
     } finally {
       setIsCreating(false);
@@ -73,7 +73,7 @@ export function CreateListModal({
       >
         <div className="create-list-modal__header">
           <h2 className="create-list-modal__title">
-            {isEditing ? "Edit List" : "Create New List"}
+            {isEditing ? "Edit Collection" : "Create New Collection"}
           </h2>
           <button
             type="button"
@@ -89,7 +89,7 @@ export function CreateListModal({
         <form onSubmit={handleSubmit} className="create-list-modal__form">
           <div className="create-list-modal__field">
             <label htmlFor="list-name" className="create-list-modal__label">
-              List Name
+              Collection Name
             </label>
             <input
               id="list-name"
@@ -97,7 +97,7 @@ export function CreateListModal({
               className="create-list-modal__input input-primary"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Enter list name..."
+              placeholder="Enter collection name..."
               disabled={isCreating}
               autoFocus
             />

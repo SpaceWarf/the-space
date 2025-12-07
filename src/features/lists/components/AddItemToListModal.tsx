@@ -142,7 +142,7 @@ export function AddItemToListModal({
     }
 
     if (isAlreadyInList) {
-      setError("Item is already in the list");
+      setError("Item is already in the collection");
       return;
     }
 
@@ -167,7 +167,7 @@ export function AddItemToListModal({
       handleClose();
     } catch (err) {
       const errorMessage =
-        err instanceof Error ? err.message : "Failed to add item to list";
+        err instanceof Error ? err.message : "Failed to add item to collection";
       setError(errorMessage);
     } finally {
       setIsAdding(false);
@@ -251,7 +251,7 @@ export function AddItemToListModal({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="add-item-to-list-modal__header">
-          <h2 className="add-item-to-list-modal__title">Add Item to List</h2>
+          <h2 className="add-item-to-list-modal__title">Add Item to Collection</h2>
           <button
             type="button"
             className="add-item-to-list-modal__close"
@@ -274,14 +274,14 @@ export function AddItemToListModal({
           {/* Already in list message */}
           {isAlreadyInList && selectedItem && (
             <div className="add-item-to-list-modal__success" role="status">
-              This {selectedItem.mediaType === "movie" ? "movie" : "TV series"} is already in the list
+              This {selectedItem.mediaType === "movie" ? "movie" : "TV series"} is already in the collection
             </div>
           )}
 
           {/* Not in library message */}
           {!isInLibrary && !isAlreadyInList && selectedItem && (
             <div className="add-item-to-list-modal__success" role="status">
-              This item is not in your library. Adding it to the list will also add it to your library.
+              This item is not in your library. Adding it to the collection will also add it to your library.
             </div>
           )}
 
@@ -825,9 +825,9 @@ export function AddItemToListModal({
                   <span>Adding...</span>
                 </>
               ) : isInLibrary ? (
-                "Add to List"
+                "Add to Collection"
               ) : (
-                "Add to List & Library"
+                "Add to Collection & Library"
               )}
             </button>
           </div>

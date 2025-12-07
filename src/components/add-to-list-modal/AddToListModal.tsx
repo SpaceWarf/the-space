@@ -128,7 +128,7 @@ export function AddToListModal({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="add-to-list-modal__header">
-          <h2 className="add-to-list-modal__title">Add to List</h2>
+          <h2 className="add-to-list-modal__title">Add to Collection</h2>
           <button
             type="button"
             className="add-to-list-modal__close"
@@ -153,11 +153,11 @@ export function AddToListModal({
 
           {loading ? (
             <div className="add-to-list-modal__loading">
-              <Spinner size="small" text="Loading lists..." />
+              <Spinner size="small" text="Loading collections..." />
             </div>
           ) : lists.length === 0 ? (
             <div className="add-to-list-modal__empty">
-              <p>No lists available. Create a list first.</p>
+              <p>No collections available. Create a collection first.</p>
             </div>
           ) : (
             <div className="add-to-list-modal__lists">
@@ -230,7 +230,7 @@ export function AddToListModal({
                           {list.tmdbIds.length} item{list.tmdbIds.length !== 1 ? "s" : ""}
                         </span>
                         <span className="add-to-list-modal__already-in">
-                          Already in list
+                          Already in collection
                         </span>
                       </div>
                     </label>
@@ -256,7 +256,7 @@ export function AddToListModal({
             onClick={handleAdd}
             disabled={!selectedListId || isAdding || loading}
           >
-            {isAdding ? "Adding..." : "Add to List"}
+            {isAdding ? "Adding..." : "Add to Collection"}
           </button>
         </div>
       </div>
