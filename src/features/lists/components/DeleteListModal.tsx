@@ -1,4 +1,3 @@
-import { useState } from "react";
 import "../styles/delete-list-modal.scss";
 
 type DeleteListModalProps = {
@@ -20,8 +19,6 @@ export function DeleteListModal({
   onDelete,
   isDeleting = false,
 }: DeleteListModalProps) {
-  const [selectedOption, setSelectedOption] = useState<"delete">("delete");
-
   if (!isOpen) {
     return null;
   }
@@ -54,20 +51,6 @@ export function DeleteListModal({
             Are you sure you want to delete <strong>{listName}</strong>? This
             action cannot be undone.
           </p>
-
-          <div className="delete-list-modal__options">
-            <label className="delete-list-modal__option">
-              <input
-                type="radio"
-                name="deleteOption"
-                value="delete"
-                checked={selectedOption === "delete"}
-                onChange={() => setSelectedOption("delete")}
-                disabled={isDeleting}
-              />
-              <span>Delete collection</span>
-            </label>
-          </div>
         </div>
 
         <div className="delete-list-modal__actions">
