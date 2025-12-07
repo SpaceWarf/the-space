@@ -38,7 +38,7 @@ export function RemoveItemFromListModal({
       >
         <div className="remove-item-from-list-modal__header">
           <h2 className="remove-item-from-list-modal__title">
-            Remove Item from List
+            Remove Item from Collection
           </h2>
           <button
             type="button"
@@ -54,7 +54,7 @@ export function RemoveItemFromListModal({
         <div className="remove-item-from-list-modal__body">
           <p className="remove-item-from-list-modal__message">
             Are you sure you want to remove <strong>{itemTitle}</strong> from
-            this list? This action cannot be undone.
+            this collection? This action cannot be undone.
           </p>
         </div>
 

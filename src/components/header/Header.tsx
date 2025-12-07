@@ -126,7 +126,7 @@ export function Header() {
             <span>Library</span>
           </NavLink>
           <NavLink
-            to="/lists"
+            to="/collections"
             className={({ isActive }) =>
               `header__nav-button ${
                 isActive ? "header__nav-button--active" : ""
@@ -134,7 +134,7 @@ export function Header() {
             }
           >
             <i className="fas fa-list" />
-            <span>Lists</span>
+            <span>Collections</span>
           </NavLink>
           <NavLink
             to="/rankings"

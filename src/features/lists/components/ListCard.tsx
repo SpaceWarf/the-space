@@ -91,7 +91,7 @@ export function ListCard({ list, onEdit, onDelete, onTogglePin }: ListCardProps)
    * Handles clicking on the list card
    */
   const handleClick = () => {
-    navigate(`/lists/${list.id}`);
+    navigate(`/collections/${list.id}`);
   };
 
   /**

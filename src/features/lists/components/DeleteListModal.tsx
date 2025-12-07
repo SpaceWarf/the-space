@@ -37,7 +37,7 @@ export function DeleteListModal({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="delete-list-modal__header">
-          <h2 className="delete-list-modal__title">Delete List</h2>
+          <h2 className="delete-list-modal__title">Delete Collection</h2>
           <button
             type="button"
             className="delete-list-modal__close"
@@ -65,7 +65,7 @@ export function DeleteListModal({
                 onChange={() => setSelectedOption("delete")}
                 disabled={isDeleting}
               />
-              <span>Delete list</span>
+              <span>Delete collection</span>
             </label>
           </div>
         </div>

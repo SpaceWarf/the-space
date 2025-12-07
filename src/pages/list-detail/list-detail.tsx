@@ -551,7 +551,7 @@ export function ListDetail() {
     try {
       setIsDeleting(true);
       await FirestoreService.deleteList(list.id);
-      navigate("/lists");
+      navigate("/collections");
     } catch (error) {
       console.error("Failed to delete list:", error);
       throw error;
@@ -591,9 +591,9 @@ export function ListDetail() {
             <button
               type="button"
               className="list-detail__back-button"
-              onClick={() => navigate("/lists")}
-              aria-label="Back to lists"
-              title="Back to lists"
+              onClick={() => navigate("/collections")}
+              aria-label="Back to collections"
+              title="Back to collections"
             >
               <i className="fas fa-arrow-left" />
             </button>
@@ -603,8 +603,8 @@ export function ListDetail() {
                 type="button"
                 className="list-detail__edit-button"
                 onClick={() => setIsEditModalOpen(true)}
-                aria-label="Edit list name"
-                title="Edit list name"
+                aria-label="Edit collection name"
+                title="Edit collection name"
               >
                 <i className="fas fa-pen" />
               </button>
