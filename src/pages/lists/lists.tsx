@@ -1,4 +1,4 @@
-import { useContext, useState } from "react";
+import { useContext, useMemo, useState } from "react";
 import { Button } from "../../components/button";
 import { Spinner } from "../../components/spinner/spinner";
 import { AuthContext } from "../../contexts/AuthContext";
@@ -24,6 +24,7 @@ export function Lists() {
   const [editingList, setEditingList] = useState<List | null>(null);
   const [deleteListId, setDeleteListId] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
 
   /**
    * Handles creating a new list
@@ -90,6 +91,33 @@ export function Lists() {
     return lists.find((list) => list.id === deleteListId) ?? null;
   };
 
+  /**
+   * Filters and sorts lists
+   */
+  const filteredAndSortedLists = useMemo(() => {
+    return lists
+      .filter((list) => {
+        // Filter out deleted lists
+        if (list.deleted) {
+          return false;
+        }
+        // Filter by search query
+        if (searchQuery.trim()) {
+          return list.name
+            .toLowerCase()
+            .includes(searchQuery.toLowerCase().trim());
+        }
+        return true;
+      })
+      .sort((a, b) => {
+        // Pinned lists first
+        if (a.pinned && !b.pinned) return -1;
+        if (!a.pinned && b.pinned) return 1;
+        // Then sort by name
+        return a.name.localeCompare(b.name);
+      });
+  }, [lists, searchQuery]);
+
   if (loading) {
     return (
       <PageWrapper>
@@ -105,26 +133,40 @@ export function Lists() {
       <div className="lists">
         <div className="lists__header">
           <h1 className="lists__title">Collections</h1>
-          <Button
-            variant="primary"
-            onClick={() => setIsCreateModalOpen(true)}
-            icon={<i className="fas fa-plus" />}
-          >
-            Create Collection
-          </Button>
+          <div className="lists__header-actions">
+            <div className="lists__search">
+              <i className="fas fa-search lists__search-icon" />
+              <input
+                type="text"
+                className="lists__search-input"
+                placeholder="Search collections..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  className="lists__search-clear"
+                  onClick={() => setSearchQuery("")}
+                  aria-label="Clear search"
+                >
+                  <i className="fas fa-times" />
+                </button>
+              )}
+            </div>
+            <Button
+              variant="primary"
+              onClick={() => setIsCreateModalOpen(true)}
+              icon={<i className="fas fa-plus" />}
+            >
+              Create Collection
+            </Button>
+          </div>
         </div>
 
-        {lists.length > 0 ? (
+        {filteredAndSortedLists.length > 0 ? (
           <div className="lists__masonry">
-            {lists
-              .sort((a, b) => {
-                // Pinned lists first
-                if (a.pinned && !b.pinned) return -1;
-                if (!a.pinned && b.pinned) return 1;
-                // Then sort by name
-                return a.name.localeCompare(b.name);
-              })
-              .map((list) => (
+            {filteredAndSortedLists.map((list) => (
                 <ListCard
                   key={list.id}
                   list={list}
@@ -137,9 +179,13 @@ export function Lists() {
         ) : (
           <div className="lists__empty">
             <i className="fas fa-list lists__empty-icon" />
-            <p className="lists__empty-text">No collections yet</p>
+            <p className="lists__empty-text">
+              {searchQuery ? "No collections found" : "No collections yet"}
+            </p>
             <p className="lists__empty-subtext">
-              Create your first collection to start organizing your library
+              {searchQuery
+                ? "Try adjusting your search query"
+                : "Create your first collection to start organizing your library"}
             </p>
           </div>
         )}
