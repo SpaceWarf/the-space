@@ -28,28 +28,15 @@ export function CollapsibleSection({
   icon,
   children,
 }: CollapsibleSectionProps) {
-  // Auto-collapse if count is 0, otherwise use defaultExpanded
-  const [isExpanded, setIsExpanded] = useState(
-    count > 0 ? defaultExpanded : false
-  );
-
-  /**
-   * Auto-collapse when count becomes 0
-   */
-  useEffect(() => {
-    if (count === 0) {
-      setIsExpanded(false);
-    }
-  }, [count]);
+  // Use defaultExpanded value, regardless of count
+  const [isExpanded, setIsExpanded] = useState(defaultExpanded);
 
   /**
    * Update expanded state when defaultExpanded changes
    */
   useEffect(() => {
-    if (count > 0) {
-      setIsExpanded(defaultExpanded);
-    }
-  }, [defaultExpanded, count]);
+    setIsExpanded(defaultExpanded);
+  }, [defaultExpanded]);
 
   return (
     <div className="collapsible-section">

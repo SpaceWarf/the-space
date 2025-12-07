@@ -5,10 +5,15 @@
 // ============================================================================
 
 .home-sections {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
   gap: $spacing-lg;
   margin-top: 0;
+
+  @include respond-to-max("md") {
+    grid-template-columns: 1fr;
+    gap: $spacing-md;
+  }
 }
 
 // ============================================================================
@@ -37,9 +42,32 @@
 // ============================================================================
 
 .home-sections__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   text-align: center;
   padding: $spacing-2xl;
-  color: $text-secondary;
+  gap: $spacing-md;
+}
+
+.home-sections__empty-icon {
+  font-size: 3rem;
+  color: $text-tertiary;
+  margin-bottom: $spacing-sm;
+}
+
+.home-sections__empty-text {
+  font-size: $font-size-lg;
+  font-weight: $font-weight-semibold;
+  color: $text-primary;
+  margin: 0;
+}
+
+.home-sections__empty-description {
   font-size: $font-size-base;
+  color: $text-secondary;
+  margin: 0;
+  max-width: 400px;
 }
 

@@ -4,6 +4,7 @@ import { Spinner } from "../../components/spinner/spinner";
 import { DataContext, type DataContextProps } from "../../contexts/DataContext";
 import { HomeSections, HomeStats } from "../../features/home";
 import { useLibraryItems } from "../../features/library";
+import { useLists } from "../../features/lists";
 import { FirestoreService } from "../../services/firestore";
 import { RadarrService } from "../../services/radarr";
 import { SonarrService } from "../../services/sonarr";
@@ -19,6 +20,7 @@ import { PageWrapper } from "../page-wrapper";
  */
 export function Home() {
   const { items, loading, refreshItems } = useLibraryItems();
+  const { lists } = useLists();
   const { radarrMovies, sonarrSeries, refreshRadarrSonarr } = useContext(
     DataContext
   ) as DataContextProps;
@@ -230,6 +232,8 @@ export function Home() {
         <HomeSections
           currentlyWatching={currentlyWatching}
           recentlyAdded={recentlyAdded}
+          collections={lists}
+          items={items}
           onStatusChange={handleStatusChange}
           onDelete={handleDeleteClick}
         />
