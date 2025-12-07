@@ -1,8 +1,8 @@
 import { useContext } from "react";
 import { Navigate } from "react-router";
-import { Spinner } from "../components/spinner/spinner";
-import { AuthContext } from "../contexts/AuthContext";
-import { LoginForm } from "../features/login";
+import { Spinner } from "../../components/spinner/spinner";
+import { AuthContext } from "../../contexts/AuthContext";
+import { LoginForm } from "../../features/login";
 
 /**
  * Login page component

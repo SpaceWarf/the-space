@@ -1,9 +1,9 @@
 import { useContext } from "react";
 import { Navigate } from "react-router";
-import { Spinner } from "../components/spinner/spinner";
-import { AuthContext } from "../contexts/AuthContext";
-import { DataContext } from "../contexts/DataContext";
-import { SignupForm } from "../features/signup";
+import { Spinner } from "../../components/spinner/spinner";
+import { AuthContext } from "../../contexts/AuthContext";
+import { DataContext } from "../../contexts/DataContext";
+import { SignupForm } from "../../features/signup";
 
 /**
  * Signup page component

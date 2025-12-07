@@ -11,6 +11,8 @@ import type { User } from "../state/user";
 export interface DataContextProps {
   /** Current user data from Firestore */
   userData: User | null;
+  /** All users from Firestore */
+  allUsers: User[];
   /** Radarr movies */
   radarrMovies: RadarrMovie[];
   /** Sonarr series */
@@ -27,10 +29,13 @@ export interface DataContextProps {
   refreshRadarrSonarr: () => Promise<void>;
   /** Function to refresh Plex data */
   refreshPlex: () => Promise<void>;
+  /** Function to refresh all users data */
+  refreshAllUsers: () => Promise<void>;
 }
 
 export const DataContext = createContext<DataContextProps>({
   userData: null,
+  allUsers: [],
   radarrMovies: [],
   sonarrSeries: [],
   plexLibraryItems: [],
@@ -39,5 +44,6 @@ export const DataContext = createContext<DataContextProps>({
   refreshUserData: () => Promise.resolve(undefined),
   refreshRadarrSonarr: () => Promise.resolve(undefined),
   refreshPlex: () => Promise.resolve(undefined),
+  refreshAllUsers: () => Promise.resolve(undefined),
 });
 

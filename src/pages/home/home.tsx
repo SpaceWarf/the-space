@@ -1,17 +1,17 @@
 import { useContext, useMemo, useState } from "react";
-import { DeleteConfirmModal } from "../components/delete-confirm-modal";
-import { Spinner } from "../components/spinner/spinner";
-import { DataContext, type DataContextProps } from "../contexts/DataContext";
-import { HomeSections, HomeStats } from "../features/home";
-import { useLibraryItems } from "../features/library";
-import { FirestoreService } from "../services/firestore";
-import { RadarrService } from "../services/radarr";
-import { SonarrService } from "../services/sonarr";
-import type { ItemStatus } from "../state/item";
-import type { RadarrMovie } from "../state/radarr";
-import type { SonarrSeries } from "../state/sonarr";
+import { DeleteConfirmModal } from "../../components/delete-confirm-modal";
+import { Spinner } from "../../components/spinner/spinner";
+import { DataContext, type DataContextProps } from "../../contexts/DataContext";
+import { HomeSections, HomeStats } from "../../features/home";
+import { useLibraryItems } from "../../features/library";
+import { FirestoreService } from "../../services/firestore";
+import { RadarrService } from "../../services/radarr";
+import { SonarrService } from "../../services/sonarr";
+import type { ItemStatus } from "../../state/item";
+import type { RadarrMovie } from "../../state/radarr";
+import type { SonarrSeries } from "../../state/sonarr";
 import "./home.scss";
-import { PageWrapper } from "./page-wrapper";
+import { PageWrapper } from "../page-wrapper";
 
 /**
  * Home page component

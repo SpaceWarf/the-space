@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import "../styles/filters.scss";
+import "./filters.scss";
 
 /**
  * Sort options

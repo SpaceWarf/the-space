@@ -1,31 +1,33 @@
 import { useContext, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
-import { DeleteConfirmModal } from "../components/delete-confirm-modal";
-import { Spinner } from "../components/spinner/spinner";
-import { AuthContext } from "../contexts/AuthContext";
-import { DataContext } from "../contexts/DataContext";
+import { DeleteConfirmModal } from "../../components/delete-confirm-modal";
+import { Spinner } from "../../components/spinner/spinner";
+import { AuthContext } from "../../contexts/AuthContext";
+import { DataContext } from "../../contexts/DataContext";
+import { Filters } from "../../components/filters";
+import type {
+  DownloadStatusFilter,
+  LengthInterval,
+  MediaTypeFilter,
+  RatingFilter,
+  SortOption,
+  YearInterval,
+} from "../../components/filters";
 import {
   AddItemModal,
-  Filters,
   LibraryHeader,
   LibrarySections,
   useLibraryFilters,
   useLibraryGroups,
   useLibraryItems,
-  type DownloadStatusFilter,
-  type LengthInterval,
-  type MediaTypeFilter,
-  type RatingFilter,
-  type SortOption,
-  type YearInterval,
-} from "../features/library";
-import { FirestoreService } from "../services/firestore";
-import { RadarrService } from "../services/radarr";
-import { SonarrService } from "../services/sonarr";
-import type { ItemStatus } from "../state/item";
-import type { TmdbEnrichedItem } from "../state/tmdb";
+} from "../../features/library";
+import { FirestoreService } from "../../services/firestore";
+import { RadarrService } from "../../services/radarr";
+import { SonarrService } from "../../services/sonarr";
+import type { ItemStatus } from "../../state/item";
+import type { TmdbEnrichedItem } from "../../state/tmdb";
 import "./library.scss";
-import { PageWrapper } from "./page-wrapper";
+import { PageWrapper } from "../page-wrapper";
 
 /**
  * Library page component

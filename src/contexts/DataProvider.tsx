@@ -28,6 +28,7 @@ export function DataProvider({
   firebaseUser,
 }: DataProviderProps) {
   const [userData, setUserData] = useState<User | null>(null);
+  const [allUsers, setAllUsers] = useState<User[]>([]);
   const [radarrMovies, setRadarrMovies] = useState<RadarrMovie[]>([]);
   const [sonarrSeries, setSonarrSeries] = useState<SonarrSeries[]>([]);
   const [plexLibraryItems, setPlexLibraryItems] = useState<PlexLibraryItem[]>([]);
@@ -126,6 +127,30 @@ export function DataProvider({
   };
 
   /**
+   * Fetches all users from Firestore
+   */
+  const fetchAllUsers = async (): Promise<void> => {
+    try {
+      const users = await FirestoreService.getUsers().catch((err) => {
+        console.error("Failed to fetch all users:", err);
+        return [];
+      });
+
+      setAllUsers(users);
+    } catch (err) {
+      console.error("Error fetching all users:", err);
+      // Don't set error state for user list failures, just log
+    }
+  };
+
+  /**
+   * Refreshes all users data
+   */
+  const refreshAllUsers = async (): Promise<void> => {
+    await fetchAllUsers();
+  };
+
+  /**
    * Fetches user data when Firebase user changes
    */
   useEffect(() => {
@@ -140,17 +165,19 @@ export function DataProvider({
   }, [firebaseUser]);
 
   /**
-   * Fetches Radarr, Sonarr, and Plex data on app load
+   * Fetches Radarr, Sonarr, Plex, and all users data on app load
    */
   useEffect(() => {
     fetchRadarrSonarr();
     fetchPlex();
+    fetchAllUsers();
   }, []);
 
   return (
     <DataContext.Provider
       value={{
         userData,
+        allUsers,
         radarrMovies,
         sonarrSeries,
         plexLibraryItems,
@@ -159,6 +186,7 @@ export function DataProvider({
         refreshUserData,
         refreshRadarrSonarr,
         refreshPlex,
+        refreshAllUsers,
       }}
     >
       {children}
