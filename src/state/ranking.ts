@@ -15,5 +15,7 @@ export interface Ranking extends DbItem {
   unrankedTmdbIds?: number[];
   /** Whether the ranking is pinned (shown at the top) */
   pinned?: boolean;
+  /** ID of the list this ranking is linked to (optional) */
+  listId?: string;
 }
 

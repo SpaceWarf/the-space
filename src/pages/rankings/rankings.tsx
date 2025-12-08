@@ -2,6 +2,7 @@ import { useContext, useMemo, useState } from "react";
 import { Button } from "../../components/button";
 import { Spinner } from "../../components/spinner/spinner";
 import { AuthContext } from "../../contexts/AuthContext";
+import { useLists } from "../../features/lists";
 import {
   CreateRankingModal,
   DeleteRankingModal,
@@ -20,6 +21,7 @@ import { PageWrapper } from "../page-wrapper";
 export function Rankings() {
   const { user } = useContext(AuthContext);
   const { rankings, loading, refreshRankings } = useRankings();
+  const { lists: collections } = useLists();
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [editingRanking, setEditingRanking] = useState<Ranking | null>(null);
   const [deleteRankingId, setDeleteRankingId] = useState<string | null>(null);
@@ -29,14 +31,25 @@ export function Rankings() {
   /**
    * Handles creating a new ranking
    */
-  const handleCreateRanking = async (name: string) => {
+  const handleCreateRanking = async (name: string, listId?: string) => {
     if (!user) {
       throw new Error("User not logged in");
     }
+
+    let unrankedTmdbIds: number[] = [];
+    if (listId) {
+      // Get collection and populate unranked items
+      const collection = await FirestoreService.getList(listId);
+      if (collection) {
+        unrankedTmdbIds = [...collection.tmdbIds];
+      }
+    }
+
     await FirestoreService.createRanking(user.uid, {
       name,
       tmdbIds: [],
-      unrankedTmdbIds: [],
+      unrankedTmdbIds,
+      listId,
     });
     await refreshRankings();
   };
@@ -194,11 +207,12 @@ export function Rankings() {
           </div>
         )}
 
-        <CreateRankingModal
-          isOpen={isCreateModalOpen}
-          onClose={() => setIsCreateModalOpen(false)}
-          onCreate={handleCreateRanking}
-        />
+            <CreateRankingModal
+              isOpen={isCreateModalOpen}
+              onClose={() => setIsCreateModalOpen(false)}
+              onCreate={handleCreateRanking}
+              collections={collections}
+            />
 
         <CreateRankingModal
           isOpen={editingRanking !== null}

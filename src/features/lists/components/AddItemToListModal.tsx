@@ -163,6 +163,12 @@ export function AddItemToListModal({
         tmdbIds: [...list.tmdbIds, selectedItem.tmdbId],
       });
 
+      // Sync to linked rankings
+      await FirestoreService.syncCollectionToRankings(
+        list.id,
+        selectedItem.tmdbId
+      );
+
       await onItemAdded();
       handleClose();
     } catch (err) {

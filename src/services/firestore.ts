@@ -684,4 +684,68 @@ export class FirestoreService {
       throw error;
     }
   }
+
+  /**
+   * Syncs collection changes to linked rankings
+   * When an item is added to a collection, add it to linked rankings' unranked items
+   * When an item is removed from a collection, remove it from linked rankings' unranked items only
+   */
+  static async syncCollectionToRankings(
+    listId: string,
+    addedTmdbId?: number,
+    removedTmdbId?: number
+  ): Promise<void> {
+    try {
+      // Find all rankings linked to this collection
+      const rankingsQuery = query(
+        collection(db, DbTable.RANKINGS),
+        where("listId", "==", listId),
+        where("deleted", "==", false)
+      );
+
+      const rankingsSnapshot = await getDocs(rankingsQuery);
+
+      // Update each linked ranking
+      const updatePromises = rankingsSnapshot.docs.map(async (doc) => {
+        const ranking = doc.data() as Ranking;
+        const rankingId = doc.id;
+
+        let updatedUnrankedTmdbIds = [...(ranking.unrankedTmdbIds || [])];
+
+        // Add item to unranked if it was added to collection
+        if (addedTmdbId !== undefined) {
+          // Only add if not already in ranking (ranked or unranked)
+          if (
+            !ranking.tmdbIds.includes(addedTmdbId) &&
+            !updatedUnrankedTmdbIds.includes(addedTmdbId)
+          ) {
+            updatedUnrankedTmdbIds.push(addedTmdbId);
+          }
+        }
+
+        // Remove item from unranked if it was removed from collection
+        if (removedTmdbId !== undefined) {
+          updatedUnrankedTmdbIds = updatedUnrankedTmdbIds.filter(
+            (id) => id !== removedTmdbId
+          );
+        }
+
+        // Update ranking if unranked items changed
+        if (
+          JSON.stringify(updatedUnrankedTmdbIds.sort()) !==
+          JSON.stringify((ranking.unrankedTmdbIds || []).sort())
+        ) {
+          await this.updateDocument<Ranking>(DbTable.RANKINGS, rankingId, {
+            unrankedTmdbIds: updatedUnrankedTmdbIds,
+            updatedAt: new Date(),
+          });
+        }
+      });
+
+      await Promise.all(updatePromises);
+    } catch (error) {
+      console.error("Error syncing collection to rankings:", error);
+      // Don't throw - this is a background sync operation
+    }
+  }
 }

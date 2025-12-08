@@ -23,8 +23,10 @@ import {
   useLibraryItems,
 } from "../../features/library";
 import { FirestoreService } from "../../services/firestore";
+import { where } from "firebase/firestore";
 import type { ItemStatus } from "../../state/item";
 import type { List } from "../../state/list";
+import type { Ranking } from "../../state/ranking";
 import { PageWrapper } from "../page-wrapper";
 import "./list-detail.scss";
 
@@ -39,6 +41,7 @@ export function ListDetail() {
   const { items, refreshItems } = useLibraryItems();
   const [list, setList] = useState<List | null>(null);
   const [loading, setLoading] = useState(true);
+  const [linkedRanking, setLinkedRanking] = useState<Ranking | null>(null);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -147,6 +150,33 @@ export function ListDetail() {
     };
 
     fetchList();
+  }, [listId, user]);
+
+  /**
+   * Fetches linked ranking for this collection
+   */
+  useEffect(() => {
+    const fetchLinkedRanking = async () => {
+      if (!listId || !user) {
+        setLinkedRanking(null);
+        return;
+      }
+
+      try {
+        // Find rankings linked to this collection
+        const rankings = await FirestoreService.getRankings(
+          user.uid,
+          where("listId", "==", listId)
+        );
+        // Take the first linked ranking (there should typically be only one)
+        setLinkedRanking(rankings.length > 0 ? rankings[0] : null);
+      } catch (error) {
+        console.error("Failed to fetch linked ranking:", error);
+        setLinkedRanking(null);
+      }
+    };
+
+    fetchLinkedRanking();
   }, [listId, user]);
 
   /**
@@ -483,6 +513,13 @@ export function ListDetail() {
         tmdbIds: list.tmdbIds.filter((id) => id !== item.tmdbId),
       });
 
+      // Sync to linked rankings (only remove from unranked)
+      await FirestoreService.syncCollectionToRankings(
+        list.id,
+        undefined,
+        item.tmdbId
+      );
+
       // Refresh list data
       const updatedList = await FirestoreService.getList(list.id);
       if (updatedList) {
@@ -619,6 +656,16 @@ export function ListDetail() {
               <i className="fas fa-plus" />
               <span>Add Item</span>
             </button>
+            {linkedRanking && (
+              <button
+                type="button"
+                className="list-detail__ranking-button"
+                onClick={() => navigate(`/rankings/${linkedRanking.id}`)}
+              >
+                <i className="fas fa-ranking-star" />
+                <span>View Ranking</span>
+              </button>
+            )}
             <button
               type="button"
               className="list-detail__delete-button"

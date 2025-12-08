@@ -85,6 +85,7 @@ export function RankingDetail() {
 
   /**
    * Gets unranked items (items in the ranking but not yet ranked)
+   * Sorted alphabetically by title
    */
   const unrankedItems = useMemo(() => {
     if (!ranking) {
@@ -93,12 +94,15 @@ export function RankingDetail() {
 
     const unrankedTmdbIds = ranking.unrankedTmdbIds || [];
     const itemMap = new Map(items.map((item) => [item.tmdbId, item]));
-    return unrankedTmdbIds
+    const unranked = unrankedTmdbIds
       .map((tmdbId) => {
         const item = itemMap.get(tmdbId);
         return item || null;
       })
       .filter((item): item is (typeof items)[0] => item !== null);
+
+    // Sort alphabetically by title
+    return unranked.sort((a, b) => a.title.localeCompare(b.title));
   }, [items, ranking]);
 
   /**
@@ -566,6 +570,16 @@ export function RankingDetail() {
               <i className="fas fa-plus" />
               <span>Add Item</span>
             </button>
+            {ranking.listId && (
+              <button
+                type="button"
+                className="ranking-detail__collection-button"
+                onClick={() => navigate(`/collections/${ranking.listId}`)}
+              >
+                <i className="fas fa-list" />
+                <span>View Collection</span>
+              </button>
+            )}
             <button
               type="button"
               className="ranking-detail__delete-button"
