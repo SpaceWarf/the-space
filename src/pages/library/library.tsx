@@ -311,6 +311,9 @@ export function Library() {
       tmdbIds: [...list.tmdbIds, tmdbId],
     });
 
+    // Sync to linked rankings
+    await FirestoreService.syncCollectionToRankings(listId, tmdbId);
+
     // Refresh lists
     await refreshLists();
   };

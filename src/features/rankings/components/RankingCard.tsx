@@ -60,6 +60,24 @@ export function RankingCard({
   }, [items, ranking.tmdbIds]);
 
   /**
+   * Gets unranked items (items in the ranking but not yet ranked)
+   * Sorted alphabetically by title
+   */
+  const unrankedItems = useMemo(() => {
+    const unrankedTmdbIds = ranking.unrankedTmdbIds || [];
+    const itemMap = new Map(items.map((item) => [item.tmdbId, item]));
+    const unranked = unrankedTmdbIds
+      .map((tmdbId) => {
+        const item = itemMap.get(tmdbId);
+        return item || null;
+      })
+      .filter((item): item is (typeof items)[0] => item !== null);
+
+    // Sort alphabetically by title
+    return unranked.sort((a, b) => a.title.localeCompare(b.title));
+  }, [items, ranking.unrankedTmdbIds]);
+
+  /**
    * Gets total items count for preview display
    */
   const totalItems = useMemo(() => {
@@ -78,17 +96,38 @@ export function RankingCard({
   }, [ranking.tmdbIds.length, ranking.unrankedTmdbIds]);
 
   /**
-   * Gets preview items (first 6 items with posters, in ranking order)
+   * Gets preview items (ranked items first, then unranked items if needed)
+   * Shows up to 6 items with posters
    */
   const previewItems = useMemo(() => {
-    return rankedItems
-      .filter((item) => item.posterPath)
-      .slice(0, 6)
-      .map((item) => ({
-        ...item,
-        posterUrl: TmdbService.getImageUrl(item.posterPath),
-      }));
-  }, [rankedItems]);
+    const rankedWithPosters = rankedItems.filter((item) => item.posterPath);
+    const unrankedWithPosters = unrankedItems.filter((item) => item.posterPath);
+
+    // Take ranked items first (up to 6)
+    const preview: Array<{
+      item: typeof items[0];
+      posterUrl: string;
+      rank?: number;
+    }> = rankedWithPosters.slice(0, 6).map((item, index) => ({
+      item,
+      posterUrl: TmdbService.getImageUrl(item.posterPath!),
+      rank: index + 1,
+    }));
+
+    // If we have fewer than 6 ranked items, fill with unranked items
+    if (preview.length < 6) {
+      const remainingSlots = 6 - preview.length;
+      const unrankedToAdd = unrankedWithPosters
+        .slice(0, remainingSlots)
+        .map((item) => ({
+          item,
+          posterUrl: TmdbService.getImageUrl(item.posterPath!),
+        }));
+      preview.push(...unrankedToAdd);
+    }
+
+    return preview;
+  }, [rankedItems, unrankedItems]);
 
   /**
    * Handles clicking on the ranking card
@@ -182,14 +221,18 @@ export function RankingCard({
       <div className="ranking-card__preview">
         {previewItems.length > 0 ? (
           <div className="ranking-card__preview-grid">
-            {previewItems.map((item, index) => (
-              <div key={item.id} className="ranking-card__preview-item">
+            {previewItems.map((previewItem) => (
+              <div key={previewItem.item.id} className="ranking-card__preview-item">
                 <img
-                  src={item.posterUrl}
-                  alt={item.title}
+                  src={previewItem.posterUrl}
+                  alt={previewItem.item.title}
                   className="ranking-card__preview-image"
                 />
-                <div className="ranking-card__preview-rank">{index + 1}</div>
+                {previewItem.rank !== undefined && (
+                  <div className="ranking-card__preview-rank">
+                    {previewItem.rank}
+                  </div>
+                )}
               </div>
             ))}
             {totalItems > 6 && (
