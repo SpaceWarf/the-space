@@ -141,8 +141,8 @@
 .ranking-item__info {
   display: flex;
   flex-direction: column;
-  gap: $spacing-xs;
-  padding: $spacing-xs $spacing-sm;
+  gap: $spacing-sm;
+  padding: $spacing-sm;
   padding-top: 0;
 }
 
@@ -153,18 +153,18 @@
   margin: 0;
   @include truncate;
   line-height: $line-height-tight;
+  margin-top: $spacing-xs;
   margin-bottom: 2px;
 }
 
 .ranking-item__metadata {
   display: flex;
   align-items: center;
-  gap: 4px;
-  font-size: 10px;
+  gap: $spacing-xs;
+  font-size: $font-size-xs;
   color: $text-secondary;
   flex-wrap: wrap;
-  margin-top: -$spacing-xs;
-  line-height: 1.2;
+  margin-top: -$spacing-sm;
 }
 
 .ranking-item__type,
