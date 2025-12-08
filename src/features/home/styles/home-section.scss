@@ -56,16 +56,16 @@
 
 .home-section__content {
   padding: 0 $spacing-md $spacing-md $spacing-md;
-  max-height: 500px;
+  max-height: 450px;
   overflow-y: auto;
   overflow-x: hidden;
 
   @include respond-to-max("md") {
-    max-height: 450px;
+    max-height: 400px;
   }
 
   @include respond-to-max("sm") {
-    max-height: 400px;
+    max-height: 350px;
   }
 
   // Custom scrollbar styling
