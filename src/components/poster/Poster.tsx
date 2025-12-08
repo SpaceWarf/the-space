@@ -365,8 +365,12 @@ export function Poster({
           </span>
           <span className="poster__separator">•</span>
           <span className="poster__year">{formatDate(item.releaseDate)}</span>
-          <span className="poster__separator">•</span>
-          <span className="poster__runtime">{formatRuntime()}</span>
+          {item.mediaType === "movie" && (
+            <>
+              <span className="poster__separator">•</span>
+              <span className="poster__runtime">{formatRuntime()}</span>
+            </>
+          )}
         </div>
         {item.genres && item.genres.length > 0 && (
           <div className="poster__genres">
