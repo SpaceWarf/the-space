@@ -17,4 +17,6 @@ export interface Item extends DbItem, TmdbEnrichedItem {
   userId: string;
   /** Current status of the item */
   status: ItemStatus;
+  /** Season number (only for TV shows, undefined for movies) */
+  seasonNumber?: number;
 }

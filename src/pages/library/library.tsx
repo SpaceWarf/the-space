@@ -266,7 +266,10 @@ export function Library() {
   /**
    * Handles adding a new item
    */
-  const handleAddItem = async (enrichedItem: TmdbEnrichedItem) => {
+  const handleAddItem = async (
+    enrichedItem: TmdbEnrichedItem,
+    seasonNumber?: number
+  ) => {
     if (!user) {
       throw new Error("User not authenticated");
     }
@@ -275,6 +278,7 @@ export function Library() {
     const itemData = {
       ...enrichedItem,
       status: "to_watch" as const,
+      seasonNumber,
     };
 
     await FirestoreService.createItem(user.uid, itemData);

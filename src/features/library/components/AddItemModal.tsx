@@ -1,13 +1,14 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Spinner } from "../../../components/spinner/spinner";
+import { TmdbService } from "../../../services/tmdb";
+import type { Item } from "../../../state/item";
 import type {
   TmdbEnrichedItem,
   TmdbMovieDetailsResponse,
   TmdbMultiSearchResult,
+  TmdbSeason,
   TmdbTvSeriesDetailsResponse,
 } from "../../../state/tmdb";
-import type { Item } from "../../../state/item";
-import { TmdbService } from "../../../services/tmdb";
 import { formatLanguage } from "../../../utils/language";
 import "../styles/add-item-modal.scss";
 
@@ -20,7 +21,7 @@ type AddItemModalProps = {
   /** Close handler */
   onClose: () => void;
   /** Handler when item is added */
-  onAddItem: (item: TmdbEnrichedItem) => Promise<void>;
+  onAddItem: (item: TmdbEnrichedItem, seasonNumber?: number) => Promise<void>;
   /** Existing items in the library to check for duplicates */
   existingItems: Item[];
 };
@@ -36,9 +37,13 @@ export function AddItemModal({
   existingItems,
 }: AddItemModalProps) {
   const [searchQuery, setSearchQuery] = useState("");
-  const [searchResults, setSearchResults] = useState<TmdbMultiSearchResult[]>([]);
+  const [searchResults, setSearchResults] = useState<TmdbMultiSearchResult[]>(
+    []
+  );
   const [isSearching, setIsSearching] = useState(false);
-  const [selectedItem, setSelectedItem] = useState<TmdbEnrichedItem | null>(null);
+  const [selectedItem, setSelectedItem] = useState<TmdbEnrichedItem | null>(
+    null
+  );
   const [fullDetails, setFullDetails] = useState<
     TmdbMovieDetailsResponse | TmdbTvSeriesDetailsResponse | null
   >(null);
@@ -46,6 +51,27 @@ export function AddItemModal({
   const [isAdding, setIsAdding] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isDuplicate, setIsDuplicate] = useState(false);
+  const [seasons, setSeasons] = useState<TmdbSeason[]>([]);
+  const [selectedSeasons, setSelectedSeasons] = useState<number[]>([]);
+
+  /**
+   * Gets existing seasons for the selected TV show
+   */
+  const existingSeasons = useMemo(() => {
+    if (!selectedItem || selectedItem.mediaType !== "tv") {
+      return new Set<number>();
+    }
+    return new Set(
+      existingItems
+        .filter(
+          (item) =>
+            item.tmdbId === selectedItem.tmdbId &&
+            item.mediaType === "tv" &&
+            item.seasonNumber !== undefined
+        )
+        .map((item) => item.seasonNumber!)
+    );
+  }, [selectedItem, existingItems]);
 
   /**
    * Handles search with debounce
@@ -81,20 +107,27 @@ export function AddItemModal({
   }, [searchQuery]);
 
   /**
-   * Check if selected item is a duplicate
+   * Check if selected item is a duplicate (for movies) or has all seasons (for TV)
    */
   useEffect(() => {
     if (selectedItem) {
-      const duplicate = existingItems.find(
-        (item) =>
-          item.tmdbId === selectedItem.tmdbId &&
-          item.mediaType === selectedItem.mediaType
-      );
-      setIsDuplicate(!!duplicate);
+      if (selectedItem.mediaType === "movie") {
+        const duplicate = existingItems.find(
+          (item) =>
+            item.tmdbId === selectedItem.tmdbId && item.mediaType === "movie"
+        );
+        setIsDuplicate(!!duplicate);
+      } else {
+        // For TV shows, check if all seasons are already in library
+        const allSeasonsAdded =
+          seasons.length > 0 &&
+          seasons.every((season) => existingSeasons.has(season.season_number));
+        setIsDuplicate(allSeasonsAdded);
+      }
     } else {
       setIsDuplicate(false);
     }
-  }, [selectedItem, existingItems]);
+  }, [selectedItem, existingItems, seasons, existingSeasons]);
 
   /**
    * Handles item selection
@@ -103,6 +136,8 @@ export function AddItemModal({
     setIsLoadingDetails(true);
     setError(null);
     setIsDuplicate(false);
+    setSelectedSeasons([]);
+    setSeasons([]);
     try {
       const enriched = await TmdbService.enrichItem(result);
       setSelectedItem(enriched);
@@ -114,6 +149,29 @@ export function AddItemModal({
       } else if (result.media_type === "tv") {
         const tvDetails = await TmdbService.getTvDetails(result.id);
         setFullDetails(tvDetails);
+        // Load seasons for TV shows
+        const tvSeasons = await TmdbService.getTvSeasons(result.id);
+        // Filter out season 0 (specials) and only show seasons with episodes
+        const validSeasons = tvSeasons.filter(
+          (season) => season.season_number > 0 && season.episode_count > 0
+        );
+        setSeasons(validSeasons);
+        // Pre-select seasons that aren't already in library
+        // Calculate existing seasons for this TV show
+        const existingSeasonsForShow = new Set(
+          existingItems
+            .filter(
+              (item) =>
+                item.tmdbId === result.id &&
+                item.mediaType === "tv" &&
+                item.seasonNumber !== undefined
+            )
+            .map((item) => item.seasonNumber!)
+        );
+        const availableSeasons = validSeasons
+          .filter((season) => !existingSeasonsForShow.has(season.season_number))
+          .map((season) => season.season_number);
+        setSelectedSeasons(availableSeasons);
       }
     } catch (err) {
       const errorMessage =
@@ -132,10 +190,24 @@ export function AddItemModal({
       return;
     }
 
+    // For TV shows, require at least one season selected
+    if (selectedItem.mediaType === "tv" && selectedSeasons.length === 0) {
+      setError("Please select at least one season to add");
+      return;
+    }
+
     setIsAdding(true);
     setError(null);
     try {
-      await onAddItem(selectedItem);
+      if (selectedItem.mediaType === "movie") {
+        // For movies, add as single item
+        await onAddItem(selectedItem);
+      } else {
+        // For TV shows, add one item per selected season
+        for (const seasonNumber of selectedSeasons) {
+          await onAddItem(selectedItem, seasonNumber);
+        }
+      }
       handleClose();
     } catch (err) {
       const errorMessage =
@@ -156,7 +228,37 @@ export function AddItemModal({
     setFullDetails(null);
     setError(null);
     setIsDuplicate(false);
+    setSeasons([]);
+    setSelectedSeasons([]);
     onClose();
+  };
+
+  /**
+   * Handles season selection toggle
+   */
+  const handleSeasonToggle = (seasonNumber: number) => {
+    setSelectedSeasons((prev) =>
+      prev.includes(seasonNumber)
+        ? prev.filter((n) => n !== seasonNumber)
+        : [...prev, seasonNumber]
+    );
+  };
+
+  /**
+   * Handles select all available seasons
+   */
+  const handleSelectAllSeasons = () => {
+    const availableSeasons = seasons
+      .filter((season) => !existingSeasons.has(season.season_number))
+      .map((season) => season.season_number);
+    setSelectedSeasons(availableSeasons);
+  };
+
+  /**
+   * Handles deselect all seasons
+   */
+  const handleDeselectAllSeasons = () => {
+    setSelectedSeasons([]);
   };
 
   /**
@@ -241,7 +343,9 @@ export function AddItemModal({
           {/* Duplicate message - Display at top */}
           {isDuplicate && selectedItem && (
             <div className="add-item-modal__success" role="status">
-              This {selectedItem.mediaType === "movie" ? "movie" : "TV series"} is already in your library
+              {selectedItem.mediaType === "movie"
+                ? "This movie is already in your library"
+                : "All seasons of this TV series are already in your library"}
             </div>
           )}
 
@@ -290,13 +394,19 @@ export function AddItemModal({
                           {result.title || result.name}
                         </div>
                         <div className="add-item-modal__result-meta">
-                          <span>{result.media_type === "movie" ? "Movie" : "TV Series"}</span>
+                          <span>
+                            {result.media_type === "movie"
+                              ? "Movie"
+                              : "TV Series"}
+                          </span>
                           {(result.release_date || result.first_air_date) && (
                             <>
                               <span>•</span>
                               <span>
                                 {new Date(
-                                  result.release_date || result.first_air_date || ""
+                                  result.release_date ||
+                                    result.first_air_date ||
+                                    ""
                                 ).getFullYear()}
                               </span>
                             </>
@@ -308,11 +418,13 @@ export function AddItemModal({
                 </div>
               )}
 
-              {!isSearching && searchQuery.trim() && searchResults.length === 0 && (
-                <div className="add-item-modal__empty">
-                  No results found. Try a different search term.
-                </div>
-              )}
+              {!isSearching &&
+                searchQuery.trim() &&
+                searchResults.length === 0 && (
+                  <div className="add-item-modal__empty">
+                    No results found. Try a different search term.
+                  </div>
+                )}
             </>
           ) : (
             <>
@@ -326,7 +438,10 @@ export function AddItemModal({
                 <>
                   <div className="add-item-modal__selected">
                     <a
-                      href={TmdbService.getTmdbUrl(selectedItem.tmdbId, selectedItem.mediaType)}
+                      href={TmdbService.getTmdbUrl(
+                        selectedItem.tmdbId,
+                        selectedItem.mediaType
+                      )}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="add-item-modal__selected-poster-link"
@@ -344,16 +459,18 @@ export function AddItemModal({
                       <h3 className="add-item-modal__selected-title">
                         {selectedItem.title}
                       </h3>
-                      {selectedItem.mediaType === "movie" && selectedItem.director && (
-                        <p className="add-item-modal__selected-director">
-                          Directed by {selectedItem.director}
-                        </p>
-                      )}
-                      {selectedItem.mediaType === "tv" && selectedItem.creator && (
-                        <p className="add-item-modal__selected-director">
-                          Created by {selectedItem.creator}
-                        </p>
-                      )}
+                      {selectedItem.mediaType === "movie" &&
+                        selectedItem.director && (
+                          <p className="add-item-modal__selected-director">
+                            Directed by {selectedItem.director}
+                          </p>
+                        )}
+                      {selectedItem.mediaType === "tv" &&
+                        selectedItem.creator && (
+                          <p className="add-item-modal__selected-director">
+                            Created by {selectedItem.creator}
+                          </p>
+                        )}
                       {selectedItem.tagline && (
                         <p className="add-item-modal__selected-tagline">
                           {selectedItem.tagline}
@@ -365,10 +482,120 @@ export function AddItemModal({
                     </div>
                   </div>
 
+                  {/* Season Selection for TV Shows */}
+                  {selectedItem.mediaType === "tv" && seasons.length > 0 && (
+                    <div className="add-item-modal__seasons">
+                      <div className="add-item-modal__seasons-header">
+                        <h4 className="add-item-modal__seasons-title">
+                          Select Seasons to Add
+                        </h4>
+                        <div className="add-item-modal__seasons-actions">
+                          <button
+                            type="button"
+                            className="add-item-modal__seasons-action"
+                            onClick={handleSelectAllSeasons}
+                            disabled={
+                              !seasons.some(
+                                (season) =>
+                                  !existingSeasons.has(season.season_number)
+                              ) ||
+                              seasons
+                                .filter(
+                                  (season) =>
+                                    !existingSeasons.has(season.season_number)
+                                )
+                                .every((season) =>
+                                  selectedSeasons.includes(season.season_number)
+                                )
+                            }
+                          >
+                            Select All Available
+                          </button>
+                          <button
+                            type="button"
+                            className="add-item-modal__seasons-action"
+                            onClick={handleDeselectAllSeasons}
+                            disabled={selectedSeasons.length === 0}
+                          >
+                            Deselect All
+                          </button>
+                        </div>
+                      </div>
+                      <div className="add-item-modal__seasons-grid">
+                        {seasons.map((season) => {
+                          const isExisting = existingSeasons.has(
+                            season.season_number
+                          );
+                          const isSelected = selectedSeasons.includes(
+                            season.season_number
+                          );
+                          return (
+                            <label
+                              key={season.id}
+                              className={`add-item-modal__season-item ${
+                                isExisting
+                                  ? "add-item-modal__season-item--existing"
+                                  : ""
+                              } ${
+                                isSelected
+                                  ? "add-item-modal__season-item--selected"
+                                  : ""
+                              }`}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={isSelected}
+                                onChange={() =>
+                                  handleSeasonToggle(season.season_number)
+                                }
+                                disabled={isExisting}
+                              />
+                              <div className="add-item-modal__season-info">
+                                <div className="add-item-modal__season-name">
+                                  {season.name ||
+                                    `Season ${season.season_number}`}
+                                </div>
+                                <div className="add-item-modal__season-meta">
+                                  <span>
+                                    {season.episode_count} episode
+                                    {season.episode_count !== 1 ? "s" : ""}
+                                  </span>
+                                  {season.air_date && (
+                                    <>
+                                      <span>•</span>
+                                      <span>
+                                        {new Date(
+                                          season.air_date
+                                        ).getFullYear()}
+                                      </span>
+                                    </>
+                                  )}
+                                </div>
+                                {isExisting && (
+                                  <div className="add-item-modal__season-existing">
+                                    Already in library
+                                  </div>
+                                )}
+                              </div>
+                            </label>
+                          );
+                        })}
+                      </div>
+                      {selectedSeasons.length > 0 && (
+                        <div className="add-item-modal__seasons-selected">
+                          {selectedSeasons.length} season
+                          {selectedSeasons.length !== 1 ? "s" : ""} selected
+                        </div>
+                      )}
+                    </div>
+                  )}
+
                   {/* Full Metadata Display */}
                   {fullDetails && (
                     <div className="add-item-modal__metadata">
-                      <h4 className="add-item-modal__metadata-title">Details</h4>
+                      <h4 className="add-item-modal__metadata-title">
+                        Details
+                      </h4>
                       <div className="add-item-modal__metadata-grid">
                         {/* Basic Info */}
                         <div className="add-item-modal__metadata-section">
@@ -462,7 +689,9 @@ export function AddItemModal({
                                   <i className="fas fa-star" />
                                 </>
                               ) : (
-                                <span className="add-item-modal__metadata-value">N/A</span>
+                                <span className="add-item-modal__metadata-value">
+                                  N/A
+                                </span>
                               )}
                             </div>
                           </div>
@@ -550,23 +779,26 @@ export function AddItemModal({
                         </div>
 
                         {/* Genres */}
-                        {selectedItem.genres && selectedItem.genres.length > 0 && (
-                          <div className="add-item-modal__metadata-section">
-                            <h5 className="add-item-modal__metadata-section-title">
-                              Genres
-                            </h5>
-                            <div className="add-item-modal__metadata-genres">
-                              {selectedItem.genres.map((genre: { id: number; name: string }) => (
-                                <span
-                                  key={genre.id}
-                                  className="add-item-modal__metadata-genre"
-                                >
-                                  {genre.name}
-                                </span>
-                              ))}
+                        {selectedItem.genres &&
+                          selectedItem.genres.length > 0 && (
+                            <div className="add-item-modal__metadata-section">
+                              <h5 className="add-item-modal__metadata-section-title">
+                                Genres
+                              </h5>
+                              <div className="add-item-modal__metadata-genres">
+                                {selectedItem.genres.map(
+                                  (genre: { id: number; name: string }) => (
+                                    <span
+                                      key={genre.id}
+                                      className="add-item-modal__metadata-genre"
+                                    >
+                                      {genre.name}
+                                    </span>
+                                  )
+                                )}
+                              </div>
                             </div>
-                          </div>
-                        )}
+                          )}
 
                         {/* Production Companies */}
                         {fullDetails &&
@@ -596,7 +828,10 @@ export function AddItemModal({
                               </h5>
                               <div className="add-item-modal__metadata-list">
                                 {fullDetails.production_countries.map(
-                                  (country: { iso_3166_1: string; name: string }) => (
+                                  (country: {
+                                    iso_3166_1: string;
+                                    name: string;
+                                  }) => (
                                     <span
                                       key={country.iso_3166_1}
                                       className="add-item-modal__metadata-list-item"
@@ -749,11 +984,9 @@ export function AddItemModal({
                               </div>
                             </div>
                           )}
-
                       </div>
                     </div>
                   )}
-
                 </>
               )}
             </>
@@ -778,13 +1011,22 @@ export function AddItemModal({
               type="button"
               className="add-item-modal__add btn-primary"
               onClick={handleAddItem}
-              disabled={isAdding || isDuplicate}
+              disabled={
+                isAdding ||
+                isDuplicate ||
+                (selectedItem.mediaType === "tv" &&
+                  selectedSeasons.length === 0)
+              }
             >
               {isAdding ? (
                 <>
                   <Spinner size="small" variant="dots" />
                   <span>Adding...</span>
                 </>
+              ) : selectedItem.mediaType === "tv" ? (
+                `Add ${selectedSeasons.length} Season${
+                  selectedSeasons.length !== 1 ? "s" : ""
+                }`
               ) : (
                 "Add to Library"
               )}
@@ -795,4 +1037,3 @@ export function AddItemModal({
     </div>
   );
 }
-

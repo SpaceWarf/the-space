@@ -72,7 +72,7 @@ export function HomeSections({
         icon="fa-play-circle"
       >
         {currentlyWatching.length > 0 ? (
-          <div className="home-sections__grid">
+          <div className="home-sections__grid home-sections__grid--small">
             {currentlyWatching.map((item) => (
               <Poster
                 key={item.id}
