@@ -80,5 +80,37 @@
 
 .collapsible-section__content {
   padding: 0 $spacing-md $spacing-md $spacing-md;
+  max-height: 500px;
+  overflow-y: auto;
+  overflow-x: hidden;
+
+  @include respond-to-max("md") {
+    max-height: 450px;
+  }
+
+  @include respond-to-max("sm") {
+    max-height: 400px;
+  }
+
+  // Custom scrollbar styling
+  scrollbar-width: thin;
+  scrollbar-color: $border-primary transparent;
+
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background-color: $border-primary;
+    border-radius: $radius-sm;
+
+    &:hover {
+      background-color: $text-tertiary;
+    }
+  }
 }
 

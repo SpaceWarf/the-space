@@ -1,9 +1,11 @@
-import { CollapsibleSection } from "../../../components/collapsible-section";
 import { Poster } from "../../../components/poster";
 import type { Item, ItemStatus } from "../../../state/item";
 import type { List } from "../../../state/list";
+import type { Ranking } from "../../../state/ranking";
 import "../styles/home-sections.scss";
 import { AlmostCompletedCollections } from "./AlmostCompletedCollections";
+import { HomeSection } from "./HomeSection";
+import { PinnedItems } from "./PinnedItems";
 
 /**
  * Home sections props
@@ -17,10 +19,26 @@ type HomeSectionsProps = {
   collections?: List[];
   /** All library items (for calculating collection completion) */
   items: Item[];
+  /** Pinned collections */
+  pinnedCollections?: List[];
+  /** Pinned rankings */
+  pinnedRankings?: Ranking[];
   /** Handler for status change */
   onStatusChange?: (itemId: string, newStatus: ItemStatus) => Promise<void>;
   /** Handler for item deletion */
   onDelete?: (itemId: string) => void;
+  /** Handler for editing a collection */
+  onEditCollection?: (list: List) => void;
+  /** Handler for deleting a collection */
+  onDeleteCollection?: (listId: string) => void;
+  /** Handler for toggling pin status of a collection */
+  onTogglePinCollection?: (listId: string, pinned: boolean) => void;
+  /** Handler for editing a ranking */
+  onEditRanking?: (ranking: Ranking) => void;
+  /** Handler for deleting a ranking */
+  onDeleteRanking?: (rankingId: string) => void;
+  /** Handler for toggling pin status of a ranking */
+  onTogglePinRanking?: (rankingId: string, pinned: boolean) => void;
 };
 
 /**
@@ -32,16 +50,23 @@ export function HomeSections({
   recentlyAdded,
   collections,
   items,
+  pinnedCollections = [],
+  pinnedRankings = [],
   onStatusChange,
   onDelete,
+  onEditCollection,
+  onDeleteCollection,
+  onTogglePinCollection,
+  onEditRanking,
+  onDeleteRanking,
+  onTogglePinRanking,
 }: HomeSectionsProps) {
   return (
     <div className="home-sections">
       {/* Currently Watching Section */}
-      <CollapsibleSection
+      <HomeSection
         title="Currently Watching"
         count={currentlyWatching.length}
-        defaultExpanded={true}
         icon="fa-play-circle"
       >
         {currentlyWatching.length > 0 ? (
@@ -66,7 +91,21 @@ export function HomeSections({
             </p>
           </div>
         )}
-      </CollapsibleSection>
+      </HomeSection>
+
+      {/* Pinned Items Section */}
+      {(pinnedCollections.length > 0 || pinnedRankings.length > 0) && (
+        <PinnedItems
+          pinnedCollections={pinnedCollections}
+          pinnedRankings={pinnedRankings}
+          onEditCollection={onEditCollection}
+          onDeleteCollection={onDeleteCollection}
+          onTogglePinCollection={onTogglePinCollection}
+          onEditRanking={onEditRanking}
+          onDeleteRanking={onDeleteRanking}
+          onTogglePinRanking={onTogglePinRanking}
+        />
+      )}
 
       {/* Almost Completed Collections Section */}
       {collections && (
@@ -74,10 +113,9 @@ export function HomeSections({
       )}
 
       {/* Recently Added Section */}
-      <CollapsibleSection
+      <HomeSection
         title="Recently Added"
         count={recentlyAdded.length}
-        defaultExpanded={true}
         icon="fa-plus-circle"
       >
         {recentlyAdded.length > 0 ? (
@@ -102,7 +140,7 @@ export function HomeSections({
             </p>
           </div>
         )}
-      </CollapsibleSection>
+      </HomeSection>
     </div>
   );
 }
