@@ -107,7 +107,7 @@ export function RankingItem({
             aria-label="Remove from ranking"
             title="Remove from ranking"
           >
-            <i className="fas fa-times" />
+            <i className="fas fa-trash" />
           </button>
         )}
       </div>
@@ -121,8 +121,12 @@ export function RankingItem({
           </span>
           <span className="ranking-item__separator">•</span>
           <span className="ranking-item__year">{formatDate(item.releaseDate)}</span>
-          <span className="ranking-item__separator">•</span>
-          <span className="ranking-item__runtime">{formatRuntime()}</span>
+          {item.mediaType === "movie" && (
+            <>
+              <span className="ranking-item__separator">•</span>
+              <span className="ranking-item__runtime">{formatRuntime()}</span>
+            </>
+          )}
         </div>
         {item.genres && item.genres.length > 0 && (
           <div className="ranking-item__genres">
