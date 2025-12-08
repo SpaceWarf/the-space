@@ -35,6 +35,21 @@
     grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
     gap: $spacing-sm;
   }
+
+  &--small {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: $spacing-md;
+
+    @include respond-to-max("md") {
+      grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+      gap: $spacing-sm;
+    }
+
+    @include respond-to-max("sm") {
+      grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+      gap: $spacing-xs;
+    }
+  }
 }
 
 // ============================================================================

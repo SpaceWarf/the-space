@@ -1,9 +1,9 @@
-import { Poster } from "../../../components/poster";
 import { CollapsibleSection } from "../../../components/collapsible-section";
+import { Poster } from "../../../components/poster";
 import type { Item, ItemStatus } from "../../../state/item";
 import type { List } from "../../../state/list";
-import { AlmostCompletedCollections } from "./AlmostCompletedCollections";
 import "../styles/home-sections.scss";
+import { AlmostCompletedCollections } from "./AlmostCompletedCollections";
 
 /**
  * Home sections props
@@ -81,7 +81,7 @@ export function HomeSections({
         icon="fa-plus-circle"
       >
         {recentlyAdded.length > 0 ? (
-          <div className="home-sections__grid">
+          <div className="home-sections__grid home-sections__grid--small">
             {recentlyAdded.map((item) => (
               <Poster
                 key={item.id}
