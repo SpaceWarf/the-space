@@ -1,3 +1,4 @@
+import { PinnedItems } from "../../../components/pinned-items";
 import { Poster } from "../../../components/poster";
 import type { Item, ItemStatus } from "../../../state/item";
 import type { List } from "../../../state/list";
@@ -5,7 +6,6 @@ import type { Ranking } from "../../../state/ranking";
 import "../styles/home-sections.scss";
 import { AlmostCompletedCollections } from "./AlmostCompletedCollections";
 import { HomeSection } from "./HomeSection";
-import { PinnedItems } from "./PinnedItems";
 
 /**
  * Home sections props

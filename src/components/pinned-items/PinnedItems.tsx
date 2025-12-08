@@ -1,9 +1,9 @@
-import { ListCard } from "../../lists/components/ListCard";
-import { RankingCard } from "../../rankings/components/RankingCard";
-import type { List } from "../../../state/list";
-import type { Ranking } from "../../../state/ranking";
-import { HomeSection } from "./HomeSection";
-import "../styles/pinned-items.scss";
+import { ListCard } from "../../features/lists/components/ListCard";
+import { RankingCard } from "../../features/rankings/components/RankingCard";
+import type { List } from "../../state/list";
+import type { Ranking } from "../../state/ranking";
+import { HomeSection } from "../../features/home/components/HomeSection";
+import "./pinned-items.scss";
 
 /**
  * Pinned items props
