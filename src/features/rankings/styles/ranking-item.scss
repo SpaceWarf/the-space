@@ -1,0 +1,205 @@
+@use "../../../styles/theme" as *;
+
+// ============================================================================
+// RANKING ITEM
+// ============================================================================
+
+.ranking-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  position: relative;
+  background-color: $bg-primary;
+  border-radius: $radius-md;
+  border: 1px solid $border-primary;
+  overflow: hidden;
+  transition: transform $transition-base, box-shadow $transition-base;
+}
+
+.ranking-item__rank {
+  position: absolute;
+  top: $spacing-xs;
+  left: $spacing-xs;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  background-color: $brand-red;
+  color: $text-primary;
+  font-size: $font-size-xs;
+  font-weight: $font-weight-bold;
+  border-radius: $radius-full;
+  border: 2px solid $bg-secondary;
+  box-shadow: $shadow-sm;
+}
+
+.ranking-item__poster-container {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  border-radius: $radius-md $radius-md 0 0;
+  overflow: hidden;
+  background-color: $bg-tertiary;
+}
+
+.ranking-item__poster {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.ranking-item__placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: $bg-tertiary;
+  border: 1px solid $border-primary;
+}
+
+.ranking-item__placeholder-text {
+  color: $text-tertiary;
+  font-size: $font-size-sm;
+  text-align: center;
+}
+
+.ranking-item__rating {
+  position: absolute;
+  bottom: $spacing-xs;
+  right: $spacing-xs;
+  background-color: rgba(0, 0, 0, 0.8);
+  border-radius: $radius-full;
+  padding: $spacing-xs $spacing-sm;
+  display: flex;
+  align-items: center;
+  gap: $spacing-xs;
+  z-index: 5;
+}
+
+.ranking-item__rating-value {
+  color: $text-primary;
+  font-size: $font-size-xs;
+  font-weight: $font-weight-semibold;
+}
+
+.ranking-item__rating i {
+  color: $text-primary;
+  font-size: $font-size-xs;
+}
+
+.ranking-item__delete {
+  position: absolute;
+  top: $spacing-xs;
+  right: $spacing-xs;
+  width: 28px;
+  height: 28px;
+  background-color: rgba(229, 9, 20, 0.9);
+  border: none;
+  border-radius: $radius-full;
+  color: #fff;
+  font-size: $font-size-sm;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity $transition-base, background-color $transition-base,
+    transform $transition-base;
+  z-index: 10;
+  pointer-events: none;
+
+  .ranking-item:hover & {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  &:hover {
+    background-color: rgba(229, 9, 20, 1);
+    transform: scale(1.1);
+  }
+
+  &:active {
+    transform: scale(0.95);
+  }
+
+  &:focus-visible {
+    opacity: 1;
+    pointer-events: auto;
+    outline: 2px solid $border-focus;
+    outline-offset: 2px;
+  }
+
+  i {
+    color: #fff;
+  }
+}
+
+.ranking-item__info {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-xs;
+  padding: $spacing-xs $spacing-sm;
+  padding-top: 0;
+}
+
+.ranking-item__title {
+  font-size: $font-size-sm;
+  font-weight: $font-weight-medium;
+  color: $text-primary;
+  margin: 0;
+  @include truncate;
+  line-height: $line-height-tight;
+  margin-bottom: 2px;
+}
+
+.ranking-item__metadata {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  color: $text-secondary;
+  flex-wrap: wrap;
+  margin-top: -$spacing-xs;
+  line-height: 1.2;
+}
+
+.ranking-item__type,
+.ranking-item__year,
+.ranking-item__runtime {
+  color: $text-secondary;
+}
+
+.ranking-item__separator {
+  color: $text-tertiary;
+}
+
+.ranking-item__genres {
+  display: flex;
+  gap: $spacing-xs;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* IE and Edge */
+  -webkit-overflow-scrolling: touch;
+
+  &::-webkit-scrollbar {
+    display: none; /* Chrome, Safari, Opera */
+  }
+}
+
+.ranking-item__genre {
+  padding: 2px $spacing-xs;
+  background-color: $bg-tertiary;
+  border: 1px solid $border-primary;
+  border-radius: $radius-sm;
+  font-size: 10px;
+  color: $text-primary;
+  white-space: nowrap;
+  flex-shrink: 0;
+  line-height: 1.2;
+}
+
