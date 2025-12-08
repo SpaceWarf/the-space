@@ -40,6 +40,9 @@ const ListDetail = lazy(() =>
 const Rankings = lazy(() =>
   import("./pages/rankings/rankings").then((module) => ({ default: module.Rankings }))
 );
+const RankingDetail = lazy(() =>
+  import("./pages/ranking-detail/ranking-detail").then((module) => ({ default: module.RankingDetail }))
+);
 const ItemDetail = lazy(() =>
   import("./pages/item-detail/item-detail").then((module) => ({ default: module.ItemDetail }))
 );
@@ -98,6 +101,7 @@ function App() {
           <Route path="collections" element={<Lists />} />
           <Route path="collections/:listId" element={<ListDetail />} />
           <Route path="rankings" element={<Rankings />} />
+          <Route path="rankings/:rankingId" element={<RankingDetail />} />
         </Route>
         <Route path="*" element={<NotFound />} />
       </Routes>

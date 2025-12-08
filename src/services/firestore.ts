@@ -15,6 +15,7 @@ import { db } from "../config/firebase";
 import { DbTable } from "../state/db";
 import type { Item } from "../state/item";
 import type { List } from "../state/list";
+import type { Ranking } from "../state/ranking";
 import type { User } from "../state/user";
 import { generateFollowCode } from "../utils/codeGenerator";
 
@@ -549,6 +550,137 @@ export class FirestoreService {
       });
     } catch (error) {
       console.error("Error deleting list:", error);
+      throw error;
+    }
+  }
+
+  // ============================================================================
+  // RANKINGS
+  // ============================================================================
+
+  /**
+   * Gets all rankings for a user (with optional filters)
+   */
+  static async getRankings(
+    userId: string,
+    ...queryConstraints: QueryConstraint[]
+  ): Promise<Ranking[]> {
+    try {
+      const baseQuery = query(
+        collection(db, DbTable.RANKINGS),
+        where("userId", "==", userId),
+        where("deleted", "==", false),
+        ...queryConstraints
+      );
+
+      const querySnapshot = await getDocs(baseQuery);
+      const rankings: Ranking[] = [];
+
+      querySnapshot.forEach((doc) => {
+        const data = doc.data();
+        rankings.push({
+          id: doc.id,
+          ...data,
+          createdAt: this.timestampToDate(data.createdAt),
+          updatedAt: this.timestampToDate(data.updatedAt),
+        } as Ranking);
+      });
+
+      return rankings;
+    } catch (error) {
+      console.error("Error getting rankings:", error);
+      throw error;
+    }
+  }
+
+  /**
+   * Gets a single ranking by ID
+   */
+  static async getRanking(rankingId: string): Promise<Ranking | null> {
+    try {
+      const rankingData = await this.getDocument<Ranking>(
+        DbTable.RANKINGS,
+        rankingId
+      );
+
+      if (rankingData && !rankingData.deleted) {
+        return {
+          ...rankingData,
+          createdAt: this.timestampToDate(rankingData.createdAt),
+          updatedAt: this.timestampToDate(rankingData.updatedAt),
+        };
+      }
+      return null;
+    } catch (error) {
+      console.error("Error getting ranking:", error);
+      throw error;
+    }
+  }
+
+  /**
+   * Creates a new ranking
+   */
+  static async createRanking(
+    userId: string,
+    rankingData: Omit<
+      Ranking,
+      "id" | "userId" | "createdAt" | "updatedAt" | "deleted"
+    >
+  ): Promise<Ranking> {
+    try {
+      const now = new Date();
+      const newRanking: Omit<Ranking, "id"> = {
+        ...rankingData,
+        userId,
+        pinned: rankingData.pinned ?? false,
+        unrankedTmdbIds: rankingData.unrankedTmdbIds ?? [],
+        createdAt: now,
+        updatedAt: now,
+        deleted: false,
+      };
+
+      const docRef = doc(collection(db, DbTable.RANKINGS));
+      await setDoc(docRef, this.convertDatesToTimestamps(newRanking));
+
+      return {
+        id: docRef.id,
+        ...newRanking,
+      };
+    } catch (error) {
+      console.error("Error creating ranking:", error);
+      throw error;
+    }
+  }
+
+  /**
+   * Updates a ranking
+   */
+  static async updateRanking(
+    rankingId: string,
+    rankingData: Partial<Ranking>
+  ): Promise<void> {
+    try {
+      await this.updateDocument<Ranking>(DbTable.RANKINGS, rankingId, {
+        ...rankingData,
+        updatedAt: new Date(),
+      });
+    } catch (error) {
+      console.error("Error updating ranking:", error);
+      throw error;
+    }
+  }
+
+  /**
+   * Deletes a ranking (soft delete)
+   */
+  static async deleteRanking(rankingId: string): Promise<void> {
+    try {
+      await this.updateDocument<Ranking>(DbTable.RANKINGS, rankingId, {
+        deleted: true,
+        updatedAt: new Date(),
+      });
+    } catch (error) {
+      console.error("Error deleting ranking:", error);
       throw error;
     }
   }

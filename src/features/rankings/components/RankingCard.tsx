@@ -1,0 +1,227 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router";
+import { useLibraryItems } from "../../library";
+import { TmdbService } from "../../../services/tmdb";
+import type { Ranking } from "../../../state/ranking";
+import "../styles/ranking-card.scss";
+
+type RankingCardProps = {
+  ranking: Ranking;
+  onEdit: (ranking: Ranking) => void;
+  onDelete: (rankingId: string) => void;
+  onTogglePin: (rankingId: string, pinned: boolean) => void;
+};
+
+/**
+ * RankingCard component
+ * Displays a simplified view of a ranking in the masonry layout
+ */
+export function RankingCard({
+  ranking,
+  onEdit,
+  onDelete,
+  onTogglePin,
+}: RankingCardProps) {
+  const navigate = useNavigate();
+  const { items } = useLibraryItems();
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  /**
+   * Closes menu when clicking outside
+   */
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        menuRef.current &&
+        !menuRef.current.contains(event.target as Node)
+      ) {
+        setIsMenuOpen(false);
+      }
+    };
+
+    if (isMenuOpen) {
+      document.addEventListener("mousedown", handleClickOutside);
+    }
+
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [isMenuOpen]);
+
+  /**
+   * Gets items from library that match the ranking's TMDB IDs (in order)
+   */
+  const rankedItems = useMemo(() => {
+    const itemMap = new Map(items.map((item) => [item.tmdbId, item]));
+    return ranking.tmdbIds
+      .map((tmdbId) => itemMap.get(tmdbId))
+      .filter((item): item is typeof items[0] => item !== undefined);
+  }, [items, ranking.tmdbIds]);
+
+  /**
+   * Gets total items count for preview display
+   */
+  const totalItems = useMemo(() => {
+    return ranking.tmdbIds.length + (ranking.unrankedTmdbIds?.length || 0);
+  }, [ranking.tmdbIds.length, ranking.unrankedTmdbIds]);
+
+  /**
+   * Gets ranked and unranked counts
+   */
+  const stats = useMemo(() => {
+    return {
+      total: ranking.tmdbIds.length + (ranking.unrankedTmdbIds?.length || 0),
+      ranked: ranking.tmdbIds.length,
+      unranked: ranking.unrankedTmdbIds?.length || 0,
+    };
+  }, [ranking.tmdbIds.length, ranking.unrankedTmdbIds]);
+
+  /**
+   * Gets preview items (first 6 items with posters, in ranking order)
+   */
+  const previewItems = useMemo(() => {
+    return rankedItems
+      .filter((item) => item.posterPath)
+      .slice(0, 6)
+      .map((item) => ({
+        ...item,
+        posterUrl: TmdbService.getImageUrl(item.posterPath),
+      }));
+  }, [rankedItems]);
+
+  /**
+   * Handles clicking on the ranking card
+   */
+  const handleClick = () => {
+    navigate(`/rankings/${ranking.id}`);
+  };
+
+  /**
+   * Handles edit action
+   */
+  const handleEdit = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setIsMenuOpen(false);
+    onEdit(ranking);
+  };
+
+  /**
+   * Handles delete action
+   */
+  const handleDelete = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setIsMenuOpen(false);
+    onDelete(ranking.id);
+  };
+
+  /**
+   * Handles pin/unpin action
+   */
+  const handleTogglePin = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setIsMenuOpen(false);
+    onTogglePin(ranking.id, !ranking.pinned);
+  };
+
+  return (
+    <div className="ranking-card" onClick={handleClick}>
+      <div className="ranking-card__header">
+        <div className="ranking-card__title-group">
+          {ranking.pinned && (
+            <i className="fas fa-thumbtack ranking-card__pin-icon" />
+          )}
+          <h3 className="ranking-card__title">{ranking.name}</h3>
+        </div>
+        <div className="ranking-card__menu" ref={menuRef}>
+          <button
+            type="button"
+            className="ranking-card__menu-button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setIsMenuOpen(!isMenuOpen);
+            }}
+            aria-label="Ranking options"
+            title="Ranking options"
+          >
+            <i className="fas fa-ellipsis-v" />
+          </button>
+          {isMenuOpen && (
+            <div className="ranking-card__menu-dropdown">
+              <button
+                type="button"
+                className="ranking-card__menu-item"
+                onClick={handleTogglePin}
+              >
+                <i
+                  className={ranking.pinned ? "fas fa-thumbtack" : "far fa-thumbtack"}
+                />
+                <span>{ranking.pinned ? "Unpin" : "Pin"}</span>
+              </button>
+              <button
+                type="button"
+                className="ranking-card__menu-item"
+                onClick={handleEdit}
+              >
+                <i className="fas fa-pen" />
+                <span>Edit</span>
+              </button>
+              <button
+                type="button"
+                className="ranking-card__menu-item ranking-card__menu-item--danger"
+                onClick={handleDelete}
+              >
+                <i className="fas fa-trash" />
+                <span>Delete</span>
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="ranking-card__preview">
+        {previewItems.length > 0 ? (
+          <div className="ranking-card__preview-grid">
+            {previewItems.map((item, index) => (
+              <div key={item.id} className="ranking-card__preview-item">
+                <img
+                  src={item.posterUrl}
+                  alt={item.title}
+                  className="ranking-card__preview-image"
+                />
+                <div className="ranking-card__preview-rank">{index + 1}</div>
+              </div>
+            ))}
+            {totalItems > 6 && (
+              <div className="ranking-card__preview-more">+{totalItems - 6}</div>
+            )}
+          </div>
+        ) : (
+          <div className="ranking-card__preview-empty">No items yet</div>
+        )}
+      </div>
+
+      <div className="ranking-card__stats">
+        <div className="ranking-card__stats-details">
+          <span className="ranking-card__stat-item">
+            <i className="fas fa-list" />
+            {stats.total}
+          </span>
+          {stats.ranked > 0 && (
+            <span className="ranking-card__stat-item">
+              <i className="fas fa-sort-numeric-down" />
+              {stats.ranked} Ranked
+            </span>
+          )}
+          {stats.unranked > 0 && (
+            <span className="ranking-card__stat-item">
+              <i className="fas fa-grip-lines" />
+              {stats.unranked} Unranked
+            </span>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
