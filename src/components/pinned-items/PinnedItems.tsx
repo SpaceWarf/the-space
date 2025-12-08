@@ -1,9 +1,36 @@
-import { ListCard } from "../../features/lists/components/ListCard";
-import { RankingCard } from "../../features/rankings/components/RankingCard";
 import type { List } from "../../state/list";
 import type { Ranking } from "../../state/ranking";
-import { HomeSection } from "../../features/home/components/HomeSection";
 import "./pinned-items.scss";
+
+/**
+ * ListCard component props type
+ */
+type ListCardProps = {
+  list: List;
+  onEdit: (list: List) => void;
+  onDelete: (listId: string) => void;
+  onTogglePin: (listId: string, pinned: boolean) => void;
+};
+
+/**
+ * RankingCard component props type
+ */
+type RankingCardProps = {
+  ranking: Ranking;
+  onEdit: (ranking: Ranking) => void;
+  onDelete: (rankingId: string) => void;
+  onTogglePin: (rankingId: string, pinned: boolean) => void;
+};
+
+/**
+ * HomeSection component props type
+ */
+type HomeSectionProps = {
+  title: string;
+  count: number;
+  icon?: string;
+  children: React.ReactNode;
+};
 
 /**
  * Pinned items props
@@ -13,6 +40,12 @@ type PinnedItemsProps = {
   pinnedCollections: List[];
   /** Pinned rankings */
   pinnedRankings: Ranking[];
+  /** ListCard component */
+  ListCard: React.ComponentType<ListCardProps>;
+  /** RankingCard component */
+  RankingCard: React.ComponentType<RankingCardProps>;
+  /** HomeSection component */
+  HomeSection: React.ComponentType<HomeSectionProps>;
   /** Handler for editing a collection */
   onEditCollection?: (list: List) => void;
   /** Handler for deleting a collection */
@@ -34,6 +67,9 @@ type PinnedItemsProps = {
 export function PinnedItems({
   pinnedCollections,
   pinnedRankings,
+  ListCard,
+  RankingCard,
+  HomeSection,
   onEditCollection,
   onDeleteCollection,
   onTogglePinCollection,

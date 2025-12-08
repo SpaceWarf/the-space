@@ -3,6 +3,8 @@ import { Poster } from "../../../components/poster";
 import type { Item, ItemStatus } from "../../../state/item";
 import type { List } from "../../../state/list";
 import type { Ranking } from "../../../state/ranking";
+import { ListCard } from "../../lists/components/ListCard";
+import { RankingCard } from "../../rankings/components/RankingCard";
 import "../styles/home-sections.scss";
 import { AlmostCompletedCollections } from "./AlmostCompletedCollections";
 import { HomeSection } from "./HomeSection";
@@ -98,6 +100,9 @@ export function HomeSections({
         <PinnedItems
           pinnedCollections={pinnedCollections}
           pinnedRankings={pinnedRankings}
+          ListCard={ListCard}
+          RankingCard={RankingCard}
+          HomeSection={HomeSection}
           onEditCollection={onEditCollection}
           onDeleteCollection={onDeleteCollection}
           onTogglePinCollection={onTogglePinCollection}
