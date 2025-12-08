@@ -4,12 +4,19 @@ import { Spinner } from "../../components/spinner/spinner";
 import { DataContext, type DataContextProps } from "../../contexts/DataContext";
 import { HomeSections, HomeStats } from "../../features/home";
 import { useLibraryItems } from "../../features/library";
-import { useLists } from "../../features/lists";
+import { CreateListModal, DeleteListModal, useLists } from "../../features/lists";
+import {
+  CreateRankingModal,
+  DeleteRankingModal,
+  useRankings,
+} from "../../features/rankings";
 import { FirestoreService } from "../../services/firestore";
 import { RadarrService } from "../../services/radarr";
 import { SonarrService } from "../../services/sonarr";
 import type { ItemStatus } from "../../state/item";
+import type { List } from "../../state/list";
 import type { RadarrMovie } from "../../state/radarr";
+import type { Ranking } from "../../state/ranking";
 import type { SonarrSeries } from "../../state/sonarr";
 import "./home.scss";
 import { PageWrapper } from "../page-wrapper";
@@ -20,12 +27,19 @@ import { PageWrapper } from "../page-wrapper";
  */
 export function Home() {
   const { items, loading, refreshItems } = useLibraryItems();
-  const { lists } = useLists();
+  const { lists, refreshLists } = useLists();
+  const { rankings, refreshRankings } = useRankings();
   const { radarrMovies, sonarrSeries, refreshRadarrSonarr } = useContext(
     DataContext
   ) as DataContextProps;
   const [deleteItemId, setDeleteItemId] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [editingCollection, setEditingCollection] = useState<List | null>(null);
+  const [deleteCollectionId, setDeleteCollectionId] = useState<string | null>(null);
+  const [isDeletingCollection, setIsDeletingCollection] = useState(false);
+  const [editingRanking, setEditingRanking] = useState<Ranking | null>(null);
+  const [deleteRankingId, setDeleteRankingId] = useState<string | null>(null);
+  const [isDeletingRanking, setIsDeletingRanking] = useState(false);
 
   /**
    * Gets currently watching items (TV series only)
@@ -47,6 +61,20 @@ export function Home() {
       .filter((item) => item.createdAt.getTime() >= oneWeekAgo.getTime())
       .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
   }, [items]);
+
+  /**
+   * Gets pinned collections
+   */
+  const pinnedCollections = useMemo(() => {
+    return lists.filter((list) => list.pinned && !list.deleted);
+  }, [lists]);
+
+  /**
+   * Gets pinned rankings
+   */
+  const pinnedRankings = useMemo(() => {
+    return rankings.filter((ranking) => ranking.pinned && !ranking.deleted);
+  }, [rankings]);
 
   /**
    * Handles status change for an item
@@ -214,6 +242,94 @@ export function Home() {
     return item?.title ?? "Unknown";
   };
 
+  /**
+   * Handles editing a collection name
+   */
+  const handleEditCollection = async (name: string) => {
+    if (!editingCollection) {
+      return;
+    }
+    await FirestoreService.updateList(editingCollection.id, { name });
+    await refreshLists();
+    setEditingCollection(null);
+  };
+
+  /**
+   * Handles deleting a collection
+   */
+  const handleDeleteCollection = async () => {
+    if (!deleteCollectionId) {
+      return;
+    }
+    try {
+      setIsDeletingCollection(true);
+      await FirestoreService.deleteList(deleteCollectionId);
+      await refreshLists();
+      setDeleteCollectionId(null);
+    } catch (error) {
+      console.error("Failed to delete collection:", error);
+      throw error;
+    } finally {
+      setIsDeletingCollection(false);
+    }
+  };
+
+  /**
+   * Handles toggling pin status of a collection
+   */
+  const handleTogglePinCollection = async (listId: string, pinned: boolean) => {
+    try {
+      await FirestoreService.updateList(listId, { pinned });
+      await refreshLists();
+    } catch (error) {
+      console.error("Failed to toggle pin:", error);
+    }
+  };
+
+  /**
+   * Handles editing a ranking name
+   */
+  const handleEditRanking = async (name: string) => {
+    if (!editingRanking) {
+      return;
+    }
+    await FirestoreService.updateRanking(editingRanking.id, { name });
+    await refreshRankings();
+    setEditingRanking(null);
+  };
+
+  /**
+   * Handles deleting a ranking
+   */
+  const handleDeleteRanking = async () => {
+    if (!deleteRankingId) {
+      return;
+    }
+    try {
+      setIsDeletingRanking(true);
+      await FirestoreService.deleteRanking(deleteRankingId);
+      await refreshRankings();
+      setDeleteRankingId(null);
+    } catch (error) {
+      console.error("Failed to delete ranking:", error);
+      throw error;
+    } finally {
+      setIsDeletingRanking(false);
+    }
+  };
+
+  /**
+   * Handles toggling pin status of a ranking
+   */
+  const handleTogglePinRanking = async (rankingId: string, pinned: boolean) => {
+    try {
+      await FirestoreService.updateRanking(rankingId, { pinned });
+      await refreshRankings();
+    } catch (error) {
+      console.error("Failed to toggle pin:", error);
+    }
+  };
+
   if (loading) {
     return (
       <PageWrapper>
@@ -234,8 +350,16 @@ export function Home() {
           recentlyAdded={recentlyAdded}
           collections={lists}
           items={items}
+          pinnedCollections={pinnedCollections}
+          pinnedRankings={pinnedRankings}
           onStatusChange={handleStatusChange}
           onDelete={handleDeleteClick}
+          onEditCollection={setEditingCollection}
+          onDeleteCollection={setDeleteCollectionId}
+          onTogglePinCollection={handleTogglePinCollection}
+          onEditRanking={setEditingRanking}
+          onDeleteRanking={setDeleteRankingId}
+          onTogglePinRanking={handleTogglePinRanking}
         />
         <DeleteConfirmModal
           isOpen={deleteItemId !== null}
@@ -246,6 +370,44 @@ export function Home() {
           onDeleteFromLibrary={handleDeleteFromLibrary}
           onDeleteBoth={handleDeleteBoth}
           isDeleting={isDeleting}
+        />
+
+        <CreateListModal
+          isOpen={editingCollection !== null}
+          onClose={() => setEditingCollection(null)}
+          onCreate={handleEditCollection}
+          initialName={editingCollection?.name || ""}
+          isEditing={true}
+        />
+
+        <DeleteListModal
+          isOpen={deleteCollectionId !== null}
+          listName={
+            lists.find((list) => list.id === deleteCollectionId)?.name ||
+            "this collection"
+          }
+          onClose={() => setDeleteCollectionId(null)}
+          onDelete={handleDeleteCollection}
+          isDeleting={isDeletingCollection}
+        />
+
+        <CreateRankingModal
+          isOpen={editingRanking !== null}
+          onClose={() => setEditingRanking(null)}
+          onCreate={handleEditRanking}
+          initialName={editingRanking?.name || ""}
+          isEditing={true}
+        />
+
+        <DeleteRankingModal
+          isOpen={deleteRankingId !== null}
+          rankingName={
+            rankings.find((ranking) => ranking.id === deleteRankingId)?.name ||
+            "this ranking"
+          }
+          onClose={() => setDeleteRankingId(null)}
+          onDelete={handleDeleteRanking}
+          isDeleting={isDeletingRanking}
         />
       </div>
     </PageWrapper>

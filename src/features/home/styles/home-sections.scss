@@ -64,6 +64,19 @@
   text-align: center;
   padding: $spacing-2xl;
   gap: $spacing-md;
+  height: calc(500px - #{$spacing-md});
+  max-height: calc(500px - #{$spacing-md});
+  box-sizing: border-box;
+
+  @include respond-to-max("md") {
+    height: calc(450px - #{$spacing-md});
+    max-height: calc(450px - #{$spacing-md});
+  }
+
+  @include respond-to-max("sm") {
+    height: calc(400px - #{$spacing-md});
+    max-height: calc(400px - #{$spacing-md});
+  }
 }
 
 .home-sections__empty-icon {

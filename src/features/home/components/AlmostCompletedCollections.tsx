@@ -1,8 +1,8 @@
 import { useMemo } from "react";
 import { useNavigate } from "react-router";
-import { CollapsibleSection } from "../../../components/collapsible-section";
 import type { Item } from "../../../state/item";
 import type { List } from "../../../state/list";
+import { HomeSection } from "./HomeSection";
 import "../styles/almost-completed-collections.scss";
 
 /**
@@ -87,10 +87,9 @@ export function AlmostCompletedCollections({
   };
 
   return (
-    <CollapsibleSection
+    <HomeSection
       title="Almost Completed Collections"
       count={almostCompletedCollections.length}
-      defaultExpanded={true}
       icon="fa-check-circle"
     >
       {almostCompletedCollections.length > 0 ? (
@@ -141,7 +140,7 @@ export function AlmostCompletedCollections({
           </p>
         </div>
       )}
-    </CollapsibleSection>
+    </HomeSection>
   );
 }
 

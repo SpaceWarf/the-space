@@ -8,6 +8,7 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   gap: $spacing-lg;
+  padding: $spacing-md 0;
 
   @include respond-to-max("md") {
     grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
@@ -100,6 +101,19 @@
   text-align: center;
   padding: $spacing-2xl;
   gap: $spacing-md;
+  height: calc(500px - #{$spacing-md});
+  max-height: calc(500px - #{$spacing-md});
+  box-sizing: border-box;
+
+  @include respond-to-max("md") {
+    height: calc(450px - #{$spacing-md});
+    max-height: calc(450px - #{$spacing-md});
+  }
+
+  @include respond-to-max("sm") {
+    height: calc(400px - #{$spacing-md});
+    max-height: calc(400px - #{$spacing-md});
+  }
 }
 
 .almost-completed-collections__empty-icon {
