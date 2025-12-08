@@ -6,7 +6,10 @@ A personal media library management application for tracking movies and TV serie
 
 - **Library Management**: Organize your movies and TV series in a personal library
 - **Status Tracking**: Track items as "To Watch", "Watching", or "Watched"
-- **Search & Filter**: Search by name, filter by media type, length, and status
+- **Collections**: Create and manage collections of items with completion tracking
+- **Rankings**: Create ranked lists of items with drag-and-drop ordering
+- **Pinned Items**: Pin collections and rankings for quick access on the homepage
+- **Search & Filter**: Search by name, filter by media type, length, status, and more
 - **Item Details**: View comprehensive details for each item including metadata from TMDB
 - **Statistics**: View library statistics on the homepage
 - **User Profiles**: Manage your profile with a unique follow code
@@ -77,20 +80,31 @@ A personal media library management application for tracking movies and TV serie
 ```
 src/
 ├── components/          # Reusable components (Header, Poster, Spinner, etc.)
+│   ├── pinned-items/  # Pinned items component (shared across features)
+│   └── ...
 ├── config/             # Configuration files (Firebase)
 ├── contexts/           # React contexts (Auth, Data)
-├── features/           # Feature-based modules
+├── features/           # Feature-based modules (no cross-feature imports)
 │   ├── home/          # Homepage feature
 │   ├── library/       # Library feature
+│   ├── lists/         # Collections feature
+│   ├── rankings/      # Rankings feature
 │   ├── login/         # Login feature
 │   ├── profile/       # Profile feature
 │   └── signup/        # Signup feature
-├── pages/              # Page components
-├── services/           # API services (Firestore, TMDB)
+├── pages/              # Page components (can import from features)
+├── services/           # API services (Firestore, TMDB, Radarr, Sonarr, Plex)
 ├── state/              # TypeScript type definitions
 ├── styles/             # Global styles and theme
 └── utils/              # Utility functions
 ```
+
+### Architecture Rules
+
+- **No cross-feature imports**: Features cannot import from other features
+- **Pages can import from features**: Pages are allowed to import from any feature
+- **Components are shared**: Components in `src/components/` can be used by any feature or page
+- **Feature isolation**: Each feature is self-contained with its own components, hooks, and styles
 
 ## Features in Detail
 
@@ -99,21 +113,46 @@ src/
 - Filter by media type (Movies, TV Series, All)
 - Filter by length (Less than 1h30, 1h30-2h, More than 2h)
 - Filter by status (To Watch, Watching, Watched)
+- Filter by download status, rating, and year
 - Search by item name
 - Sort by various criteria (title, release date, rating, added date)
 - Collapsible sections for each status
+- Quick add to collection action
+
+### Collections
+
+- Create, edit, and delete collections
+- Add items to collections (automatically adds to library if not present)
+- Remove items from collections
+- View collection details with filters and sorting
+- Pin collections for quick access
+- Track completion percentage
+- Search collections by name
+
+### Rankings
+
+- Create rankings with drag-and-drop ordering
+- Link rankings to collections for automatic syncing
+- Rank and unrank items
+- View ranking details with ranked and unranked sections
+- Pin rankings for quick access
+- Search rankings by name
 
 ### Homepage
 
 - Library statistics dashboard
 - Currently watching section
+- Pinned items section (collections and rankings)
+- Almost completed collections (2 or fewer unwatched items or >90% complete)
 - Recently added items (last 7 days)
+- Fixed-height scrollable sections
 
 ### Item Detail Page
 
 - Full item metadata
 - Status change actions
 - Delete functionality
+- Add to collection action
 
 ## Environment Variables
 
