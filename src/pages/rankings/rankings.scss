@@ -136,27 +136,20 @@
 }
 
 .rankings__masonry {
-  column-count: 4;
-  column-gap: $spacing-lg;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: $spacing-lg;
   width: 100%;
 
-  @include respond-to-max("lg") {
-    column-count: 3;
-  }
-
   @include respond-to-max("md") {
-    column-count: 2;
-    column-gap: $spacing-md;
+    gap: $spacing-md;
   }
 
   @include respond-to-max("sm") {
-    column-count: 1;
+    grid-template-columns: 1fr;
   }
 
   .ranking-card {
-    break-inside: avoid;
-    margin-bottom: $spacing-lg;
-    display: inline-block;
     width: 100%;
   }
 }

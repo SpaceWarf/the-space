@@ -123,6 +123,31 @@
   align-items: center;
   gap: $spacing-xs;
 
+  // Reserve space for bold text to prevent layout shift
+  span {
+    display: inline-block;
+    position: relative;
+    font-weight: $font-weight-normal;
+    transition: font-weight $transition-base;
+
+    // Transparent bold version to reserve space (always present)
+    // This ensures the span always has the width of the bold text
+    &::before {
+      content: attr(data-text);
+      font-weight: $font-weight-medium;
+      display: block;
+      height: 0;
+      line-height: 0;
+      visibility: hidden;
+      overflow: hidden;
+      user-select: none;
+      pointer-events: none;
+      white-space: nowrap;
+      margin: 0;
+      padding: 0;
+    }
+  }
+
   i {
     font-size: $font-size-sm;
     transition: color $transition-base;
@@ -171,7 +196,10 @@
   &--active,
   &[aria-current="page"] {
     color: $text-primary;
-    font-weight: $font-weight-medium;
+
+    span {
+      font-weight: $font-weight-medium;
+    }
 
     i {
       color: $text-primary;

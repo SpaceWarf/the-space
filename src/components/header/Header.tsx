@@ -112,7 +112,7 @@ export function Header() {
             }
           >
             <i className="fas fa-home" />
-            <span>Home</span>
+            <span data-text="Home">Home</span>
           </NavLink>
           <NavLink
             to="/library"
@@ -123,7 +123,7 @@ export function Header() {
             }
           >
             <i className="fas fa-bookmark" />
-            <span>Library</span>
+            <span data-text="Library">Library</span>
           </NavLink>
           <NavLink
             to="/collections"
@@ -134,7 +134,7 @@ export function Header() {
             }
           >
             <i className="fas fa-list" />
-            <span>Collections</span>
+            <span data-text="Collections">Collections</span>
           </NavLink>
           <NavLink
             to="/rankings"
@@ -145,7 +145,7 @@ export function Header() {
             }
           >
             <i className="fas fa-ranking-star" />
-            <span>Rankings</span>
+            <span data-text="Rankings">Rankings</span>
           </NavLink>
         </nav>
 
