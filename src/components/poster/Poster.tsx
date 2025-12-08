@@ -339,14 +339,21 @@ export function Poster({
             <i className="fas fa-trash" />
           </button>
         )}
-        {item.voteAverage && item.voteAverage > 0 && (
-          <div className="poster__rating">
-            <span className="poster__rating-value">
-              {item.voteAverage.toFixed(1)}
+        <div className="poster__rating-container">
+          {item.mediaType === "tv" && item.seasonNumber !== undefined && (
+            <span className="poster__season-badge">
+              S{item.seasonNumber}
             </span>
-            <i className="fas fa-star" />
-          </div>
-        )}
+          )}
+          {item.voteAverage && item.voteAverage > 0 && (
+            <div className="poster__rating">
+              <span className="poster__rating-value">
+                {item.voteAverage.toFixed(1)}
+              </span>
+              <i className="fas fa-star" />
+            </div>
+          )}
+        </div>
       </div>
       <div className="poster__info">
         <h3 className="poster__title" title={item.title}>
