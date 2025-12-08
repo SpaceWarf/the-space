@@ -184,13 +184,6 @@ export function AddToListModal({
                         <span className="add-to-list-modal__list-name">
                           {list.name}
                         </span>
-                        {list.pinned && (
-                          <i
-                            className="fas fa-thumbtack"
-                            title="Pinned"
-                            aria-label="Pinned"
-                          />
-                        )}
                         <span className="add-to-list-modal__list-count">
                           {list.tmdbIds.length} item{list.tmdbIds.length !== 1 ? "s" : ""}
                         </span>
