@@ -128,7 +128,9 @@ export function ListCard({ list, onEdit, onDelete, onTogglePin }: ListCardProps)
           {list.pinned && (
             <i className="fas fa-thumbtack list-card__pin-icon" />
           )}
-          <h3 className="list-card__title">{list.name}</h3>
+          <h3 className="list-card__title" title={list.name}>
+            {list.name}
+          </h3>
         </div>
         <div className="list-card__menu" ref={menuRef}>
           <button

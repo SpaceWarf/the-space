@@ -5,38 +5,46 @@
 // ============================================================================
 
 .pinned-items {
-  padding: $spacing-md 0;
+  padding: 2px 0 0 0;
 }
 
 .pinned-items__masonry {
-  column-count: 3;
-  column-gap: $spacing-lg;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(254px, 1fr));
+  gap: $spacing-md;
   width: 100%;
 
   @include respond-to-max("lg") {
-    column-count: 2;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: $spacing-sm;
   }
 
   @include respond-to-max("md") {
-    column-count: 2;
-    column-gap: $spacing-md;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: $spacing-sm;
   }
 
   @include respond-to-max("sm") {
-    column-count: 1;
+    grid-template-columns: 1fr;
+    gap: $spacing-xs;
   }
 }
 
 .pinned-items__item {
-  break-inside: avoid;
-  margin-bottom: $spacing-lg;
-  display: inline-block;
   width: 100%;
 
   .list-card,
   .ranking-card {
     padding: $spacing-sm;
     gap: $spacing-sm;
+    width: 100%;
+
+    // Make preview posters smaller
+    .list-card__preview,
+    .ranking-card__preview {
+      max-width: 240px;
+      margin: 0 auto;
+    }
   }
 }
 
