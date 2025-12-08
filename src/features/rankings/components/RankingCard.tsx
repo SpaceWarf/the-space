@@ -170,7 +170,9 @@ export function RankingCard({
           {ranking.pinned && (
             <i className="fas fa-thumbtack ranking-card__pin-icon" />
           )}
-          <h3 className="ranking-card__title">{ranking.name}</h3>
+          <h3 className="ranking-card__title" title={ranking.name}>
+            {ranking.name}
+          </h3>
         </div>
         <div className="ranking-card__menu" ref={menuRef}>
           <button

@@ -49,7 +49,7 @@ export function Rankings() {
       name,
       tmdbIds: [],
       unrankedTmdbIds,
-      listId,
+      ...(listId && { listId }),
     });
     await refreshRankings();
   };
