@@ -38,8 +38,21 @@ export function Library() {
   const { user } = useContext(AuthContext);
   const { items, loading, refreshItems } = useLibraryItems();
   const { lists, loading: listsLoading, refreshLists } = useLists();
-  const { radarrMovies, sonarrSeries, refreshRadarrSonarr } =
-    useContext(DataContext);
+  const {
+    radarrMovies,
+    sonarrSeries,
+    radarrSonarrLoaded,
+    refreshRadarrSonarr,
+  } = useContext(DataContext);
+
+  /**
+   * Loads Radarr/Sonarr data if not already loaded
+   */
+  useEffect(() => {
+    if (!radarrSonarrLoaded) {
+      refreshRadarrSonarr();
+    }
+  }, [radarrSonarrLoaded, refreshRadarrSonarr]);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [deleteItemId, setDeleteItemId] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -501,41 +514,38 @@ export function Library() {
               isFiltersExpanded ? "library__filters-header--expanded" : ""
             }`}
           >
-            <button
-              type="button"
-              className="library__filters-toggle"
-              onClick={() => setIsFiltersExpanded(!isFiltersExpanded)}
-              aria-expanded={isFiltersExpanded}
-            >
-              <div className="library__filters-title-group">
-                <i className="fas fa-filter library__filters-icon" />
-                <h2 className="library__filters-title">Filters</h2>
-              </div>
-              <div className="library__filters-actions">
-                <button
-                  type="button"
-                  className="library__filters-reset"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleResetFilters();
-                  }}
-                  aria-label="Reset all filters"
-                  title="Reset all filters"
-                  style={{
-                    visibility: hasActiveFilters ? "visible" : "hidden",
-                    opacity: hasActiveFilters ? 1 : 0,
-                    pointerEvents: hasActiveFilters ? "auto" : "none",
-                  }}
-                >
-                  <i className="fas fa-times" />
-                </button>
+            <div className="library__filters-header-content">
+              <button
+                type="button"
+                className="library__filters-toggle"
+                onClick={() => setIsFiltersExpanded(!isFiltersExpanded)}
+                aria-expanded={isFiltersExpanded}
+              >
+                <div className="library__filters-title-group">
+                  <i className="fas fa-filter library__filters-icon" />
+                  <h2 className="library__filters-title">Filters</h2>
+                </div>
                 <i
                   className={`fas fa-chevron-down library__filters-arrow ${
                     isFiltersExpanded ? "library__filters-arrow--expanded" : ""
                   }`}
                 />
-              </div>
-            </button>
+              </button>
+              <button
+                type="button"
+                className="library__filters-reset"
+                onClick={handleResetFilters}
+                aria-label="Reset all filters"
+                title="Reset all filters"
+                style={{
+                  visibility: hasActiveFilters ? "visible" : "hidden",
+                  opacity: hasActiveFilters ? 1 : 0,
+                  pointerEvents: hasActiveFilters ? "auto" : "none",
+                }}
+              >
+                <i className="fas fa-times" />
+              </button>
+            </div>
           </div>
           {isFiltersExpanded && (
             <div className="library__filters-content">

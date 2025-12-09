@@ -1,5 +1,4 @@
-import { useContext, useEffect, useState } from "react";
-import type { Unsubscribe } from "firebase/firestore";
+import { useContext, useEffect, useMemo, useState } from "react";
 import { Spinner } from "../../../components/spinner/spinner";
 import { AuthContext } from "../../../contexts/AuthContext";
 import { DataContext } from "../../../contexts/DataContext";
@@ -14,11 +13,22 @@ import "../styles/friends-section.scss";
  */
 export function FriendsSection() {
   const { user: firebaseUser } = useContext(AuthContext);
-  const { allUsers } = useContext(DataContext);
-  const [friendships, setFriendships] = useState<FriendRequest[]>([]);
-  const [pendingRequests, setPendingRequests] = useState<FriendRequest[]>([]);
-  const [loading, setLoading] = useState(true);
+  const {
+    allUsers,
+    friendRequests,
+    friendRequestsLoaded,
+    refreshAllUsers,
+  } = useContext(DataContext);
   const [error, setError] = useState<string | null>(null);
+
+  /**
+   * Loads all users if not already loaded (needed to display friend names)
+   */
+  useEffect(() => {
+    if (allUsers.length === 0) {
+      refreshAllUsers();
+    }
+  }, [allUsers.length, refreshAllUsers]);
   const [removingFriendId, setRemovingFriendId] = useState<string | null>(null);
   const [cancelingRequestId, setCancelingRequestId] = useState<string | null>(
     null
@@ -180,50 +190,36 @@ export function FriendsSection() {
   };
 
   /**
-   * Sets up real-time listeners for friendships and friend requests
+   * Gets friendships (accepted friend requests) from cached friend requests
+   * Only includes requests where the current user is involved
    */
-  useEffect(() => {
+  const friendships = useMemo(() => {
     if (!firebaseUser) {
-      setFriendships([]);
-      setPendingRequests([]);
-      setLoading(false);
-      return;
+      return [];
     }
-
-    setLoading(true);
-    setError(null);
-
-    const unsubscribeFunctions: Unsubscribe[] = [];
-
-    // Set up real-time listener for friendships (accepted friend requests)
-    const friendshipsUnsubscribe = FirestoreService.subscribeToFriendships(
-      firebaseUser.uid,
-      (newFriendships: FriendRequest[]) => {
-        setFriendships(newFriendships);
-        setLoading(false);
-      }
+    return friendRequests.filter(
+      (req) =>
+        req.status === "accepted" &&
+        (req.fromUserId === firebaseUser.uid || req.toUserId === firebaseUser.uid)
     );
-    unsubscribeFunctions.push(friendshipsUnsubscribe);
+  }, [friendRequests, firebaseUser]);
 
-    // Set up real-time listener for friend requests
-    const requestsUnsubscribe = FirestoreService.subscribeToFriendRequests(
-      firebaseUser.uid,
-      (allRequests: FriendRequest[]) => {
-        // Filter to only pending requests
-        const pending = allRequests.filter(
-          (req) => req.status === "pending"
-        );
-        setPendingRequests(pending);
-        setLoading(false);
-      }
+  /**
+   * Gets pending friend requests from cached friend requests
+   * Only includes requests where the current user is involved
+   */
+  const pendingRequests = useMemo(() => {
+    if (!firebaseUser) {
+      return [];
+    }
+    return friendRequests.filter(
+      (req) =>
+        req.status === "pending" &&
+        (req.fromUserId === firebaseUser.uid || req.toUserId === firebaseUser.uid)
     );
-    unsubscribeFunctions.push(requestsUnsubscribe);
+  }, [friendRequests, firebaseUser]);
 
-    // Cleanup: unsubscribe when component unmounts or user changes
-    return () => {
-      unsubscribeFunctions.forEach((unsub) => unsub());
-    };
-  }, [firebaseUser]);
+  const loading = !friendRequestsLoaded;
 
   if (loading) {
     return (

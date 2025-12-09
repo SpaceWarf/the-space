@@ -22,7 +22,22 @@ export function ItemDetail() {
   const { tmdbId } = useParams<{ tmdbId: string }>();
   const navigate = useNavigate();
   const { items, loading, refreshItems } = useLibraryItems();
-  const { radarrMovies, sonarrSeries, plexLibraryItems, refreshRadarrSonarr } = useContext(DataContext);
+  const {
+    radarrMovies,
+    sonarrSeries,
+    radarrSonarrLoaded,
+    plexLibraryItems,
+    refreshRadarrSonarr,
+  } = useContext(DataContext);
+
+  /**
+   * Loads Radarr/Sonarr data if not already loaded
+   */
+  useEffect(() => {
+    if (!radarrSonarrLoaded) {
+      refreshRadarrSonarr();
+    }
+  }, [radarrSonarrLoaded, refreshRadarrSonarr]);
   const [item, setItem] = useState<Item | null>(null);
   const [deleteItemId, setDeleteItemId] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);

@@ -1,7 +1,8 @@
-import { useContext, useMemo, useState } from "react";
+import { useContext, useEffect, useMemo, useState } from "react";
 import { Button } from "../../components/button";
 import { Spinner } from "../../components/spinner/spinner";
 import { AuthContext } from "../../contexts/AuthContext";
+import { DataContext } from "../../contexts/DataContext";
 import {
   CreateListModal,
   DeleteListModal,
@@ -20,6 +21,16 @@ import { PageWrapper } from "../page-wrapper";
 export function Lists() {
   const { user } = useContext(AuthContext);
   const { lists, loading, refreshLists } = useLists();
+  const { radarrSonarrLoaded, refreshRadarrSonarr } = useContext(DataContext);
+
+  /**
+   * Loads Radarr/Sonarr data if not already loaded
+   */
+  useEffect(() => {
+    if (!radarrSonarrLoaded) {
+      refreshRadarrSonarr();
+    }
+  }, [radarrSonarrLoaded, refreshRadarrSonarr]);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [editingList, setEditingList] = useState<List | null>(null);
   const [deleteListId, setDeleteListId] = useState<string | null>(null);
