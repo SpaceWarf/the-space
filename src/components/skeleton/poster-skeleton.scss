@@ -1,0 +1,15 @@
+@use "../../styles/theme" as *;
+
+.poster-skeleton {
+  aspect-ratio: 2 / 3;
+  border-radius: $radius-md;
+  overflow: hidden;
+  width: 100%;
+
+  &__image {
+    width: 100%;
+    height: 100%;
+    border-radius: $radius-md;
+  }
+}
+

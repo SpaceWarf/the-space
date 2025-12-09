@@ -135,7 +135,9 @@ export function DeleteConfirmModal({
         </div>
         <div className="delete-confirm-modal__body">
           <p className="delete-confirm-modal__message">
-            Choose how you want to delete <strong>"{itemTitle}"</strong>:
+            Choose how you want to delete <strong>"{itemTitle}"</strong>.
+            <br />
+            Please select an option below:
           </p>
           <div className="delete-confirm-modal__options">
             {hasDownloadedFiles && (

@@ -8,7 +8,10 @@ import {
   Routes,
   useLocation,
 } from "react-router";
+import { ErrorBoundary } from "./components/error-boundary";
 import { Spinner } from "./components/spinner/spinner";
+import { ToastContainer } from "./components/toast";
+import { ROUTES } from "./constants";
 import { AuthContext } from "./contexts/AuthContext";
 import { AuthProvider } from "./contexts/AuthProvider";
 import { DataContext } from "./contexts/DataContext";
@@ -80,14 +83,16 @@ export function ProtectedRoute() {
 
   // Redirect to login if not authenticated
   if (!user) {
-    return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+    return (
+      <Navigate to={ROUTES.LOGIN} replace state={{ from: location.pathname }} />
+    );
   }
 
   // Redirect to signup if authenticated but no user profile exists
   // Preserve the current location so we can redirect back after signup
   if (!userData) {
     return (
-      <Navigate to="/signup" replace state={{ from: location.pathname }} />
+      <Navigate to={ROUTES.SIGNUP} replace state={{ from: location.pathname }} />
     );
   }
 
@@ -105,9 +110,9 @@ function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/login" element={<Login />} />
-        <Route path="/signup" element={<Signup />} />
-        <Route path="/" element={<ProtectedRoute />}>
+        <Route path={ROUTES.LOGIN} element={<Login />} />
+        <Route path={ROUTES.SIGNUP} element={<Signup />} />
+        <Route path={ROUTES.HOME} element={<ProtectedRoute />}>
           <Route index element={<Home />} />
           <Route path="profile" element={<Profile />} />
           <Route path="library" element={<Library />} />
@@ -133,12 +138,15 @@ function AppWithData() {
   return (
     <DataProvider firebaseUser={user}>
       <App />
+      <ToastContainer />
     </DataProvider>
   );
 }
 
 createRoot(document.getElementById("root")!).render(
-  <AuthProvider>
-    <AppWithData />
-  </AuthProvider>
+  <ErrorBoundary>
+    <AuthProvider>
+      <AppWithData />
+    </AuthProvider>
+  </ErrorBoundary>
 );

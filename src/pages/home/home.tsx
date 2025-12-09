@@ -1,7 +1,7 @@
-import { useContext, useEffect, useMemo, useState } from "react";
+import { useContext, useMemo, useState } from "react";
 import { DeleteConfirmModal } from "../../components/delete-confirm-modal";
 import { Spinner } from "../../components/spinner/spinner";
-import { DataContext, type DataContextProps } from "../../contexts/DataContext";
+import { DataContext } from "../../contexts/DataContext";
 import { HomeSections, HomeStats } from "../../features/home";
 import { useLibraryItems } from "../../features/library";
 import { CreateListModal, DeleteListModal, useLists } from "../../features/lists";
@@ -10,6 +10,7 @@ import {
   DeleteRankingModal,
   useRankings,
 } from "../../features/rankings";
+import { useToast } from "../../hooks";
 import { FirestoreService } from "../../services/firestore";
 import { RadarrService } from "../../services/radarr";
 import { SonarrService } from "../../services/sonarr";
@@ -18,6 +19,7 @@ import type { List } from "../../state/list";
 import type { RadarrMovie } from "../../state/radarr";
 import type { Ranking } from "../../state/ranking";
 import type { SonarrSeries } from "../../state/sonarr";
+import { ErrorHandler } from "../../utils/errorHandler";
 import "./home.scss";
 import { PageWrapper } from "../page-wrapper";
 
@@ -29,21 +31,12 @@ export function Home() {
   const { items, loading, refreshItems } = useLibraryItems();
   const { lists, refreshLists } = useLists();
   const { rankings, refreshRankings } = useRankings();
+  const toast = useToast();
   const {
     radarrMovies,
     sonarrSeries,
-    radarrSonarrLoaded,
     refreshRadarrSonarr,
-  } = useContext(DataContext) as DataContextProps;
-
-  /**
-   * Loads Radarr/Sonarr data if not already loaded
-   */
-  useEffect(() => {
-    if (!radarrSonarrLoaded) {
-      refreshRadarrSonarr();
-    }
-  }, [radarrSonarrLoaded, refreshRadarrSonarr]);
+  } = useContext(DataContext);
   const [deleteItemId, setDeleteItemId] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [editingCollection, setEditingCollection] = useState<List | null>(null);
@@ -96,7 +89,8 @@ export function Home() {
       await FirestoreService.updateItem(itemId, { status: newStatus });
       await refreshItems();
     } catch (error) {
-      console.error("Failed to update item status:", error);
+      const errorMessage = ErrorHandler.handle(error, "Update Item Status");
+      toast(errorMessage, "error");
     }
   };
 
@@ -184,7 +178,8 @@ export function Home() {
       await refreshItems();
       setDeleteItemId(null);
     } catch (error) {
-      console.error("Failed to delete files:", error);
+      const errorMessage = ErrorHandler.handle(error, "Delete Files");
+      toast(errorMessage, "error");
       throw error;
     } finally {
       setIsDeleting(false);
@@ -205,7 +200,8 @@ export function Home() {
       await refreshItems();
       setDeleteItemId(null);
     } catch (error) {
-      console.error("Failed to delete item:", error);
+      const errorMessage = ErrorHandler.handle(error, "Delete Item");
+      toast(errorMessage, "error");
       throw error;
     } finally {
       setIsDeleting(false);
@@ -239,7 +235,8 @@ export function Home() {
       await refreshItems();
       setDeleteItemId(null);
     } catch (error) {
-      console.error("Failed to delete item and files:", error);
+      const errorMessage = ErrorHandler.handle(error, "Delete Item and Files");
+      toast(errorMessage, "error");
       throw error;
     } finally {
       setIsDeleting(false);
@@ -279,7 +276,8 @@ export function Home() {
       await refreshLists();
       setDeleteCollectionId(null);
     } catch (error) {
-      console.error("Failed to delete collection:", error);
+      const errorMessage = ErrorHandler.handle(error, "Delete Collection");
+      toast(errorMessage, "error");
       throw error;
     } finally {
       setIsDeletingCollection(false);
@@ -294,7 +292,8 @@ export function Home() {
       await FirestoreService.updateList(listId, { pinned });
       await refreshLists();
     } catch (error) {
-      console.error("Failed to toggle pin:", error);
+      const errorMessage = ErrorHandler.handle(error, "Toggle Collection Pin");
+      toast(errorMessage, "error");
     }
   };
 
@@ -323,7 +322,8 @@ export function Home() {
       await refreshRankings();
       setDeleteRankingId(null);
     } catch (error) {
-      console.error("Failed to delete ranking:", error);
+      const errorMessage = ErrorHandler.handle(error, "Delete Ranking");
+      toast(errorMessage, "error");
       throw error;
     } finally {
       setIsDeletingRanking(false);
@@ -338,7 +338,8 @@ export function Home() {
       await FirestoreService.updateRanking(rankingId, { pinned });
       await refreshRankings();
     } catch (error) {
-      console.error("Failed to toggle pin:", error);
+      const errorMessage = ErrorHandler.handle(error, "Toggle Ranking Pin");
+      toast(errorMessage, "error");
     }
   };
 

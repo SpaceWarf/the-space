@@ -1,11 +1,14 @@
-import { useContext, useState } from "react";
+import React, { useContext, useState, useCallback, useMemo } from "react";
 import { DataContext } from "../../contexts/DataContext";
+import { ITEM_STATUS } from "../../constants";
+import { useToast } from "../../hooks";
 import { PlexService } from "../../services/plex";
 import { RadarrService } from "../../services/radarr";
 import { SonarrService } from "../../services/sonarr";
 import { TmdbService } from "../../services/tmdb";
 import type { Item, ItemStatus } from "../../state/item";
 import type { List } from "../../state/list";
+import { ErrorHandler } from "../../utils/errorHandler";
 import { AddToListModal } from "../add-to-list-modal";
 import { ItemActions } from "../item-actions";
 import "./poster.scss";
@@ -34,7 +37,7 @@ type PosterProps = {
  * Poster component
  * Displays a movie or TV series poster with metadata
  */
-export function Poster({
+const PosterComponent = function Poster({
   item,
   onClick,
   onStatusChange,
@@ -47,23 +50,12 @@ export function Poster({
     useContext(DataContext);
   const [isDownloading, setIsDownloading] = useState(false);
   const [isAddToListModalOpen, setIsAddToListModalOpen] = useState(false);
-
-  /**
-   * Handles click to navigate to TMDB page
-   */
-  const handleClick = () => {
-    if (onClick) {
-      onClick();
-    } else {
-      const tmdbUrl = TmdbService.getTmdbUrl(item.tmdbId, item.mediaType);
-      window.open(tmdbUrl, "_blank", "noopener,noreferrer");
-    }
-  };
+  const toast = useToast();
 
   /**
    * Formats runtime for display
    */
-  const formatRuntime = (): string => {
+  const formattedRuntime = useMemo((): string => {
     if (item.mediaType === "movie" && item.runtime) {
       const hours = Math.floor(item.runtime / 60);
       const minutes = item.runtime % 60;
@@ -81,30 +73,33 @@ export function Poster({
       return `${avgRuntime}m`;
     }
     return "N/A";
-  };
+  }, [item.mediaType, item.runtime, item.episodeRunTime]);
 
   /**
    * Formats release date for display
    */
-  const formatDate = (dateString: string | null | undefined): string => {
-    if (!dateString) {
+  const formattedYear = useMemo((): string => {
+    if (!item.releaseDate) {
       return "N/A";
     }
     try {
-      const date = new Date(dateString);
+      const date = new Date(item.releaseDate);
       return date.getFullYear().toString();
     } catch {
       return "N/A";
     }
-  };
+  }, [item.releaseDate]);
 
-  const posterUrl = TmdbService.getImageUrl(item.posterPath);
+  const posterUrl = useMemo(
+    () => TmdbService.getImageUrl(item.posterPath),
+    [item.posterPath]
+  );
   const hasPoster = Boolean(item.posterPath);
 
   /**
    * Determines download status for the item
    */
-  const getDownloadStatus = (): "fetching" | "downloaded" | null => {
+  const downloadStatus = useMemo((): "fetching" | "downloaded" | null => {
     if (item.mediaType === "movie") {
       const radarrMovie = radarrMovies.find(
         (movie) => movie.tmdbId === item.tmdbId
@@ -127,47 +122,14 @@ export function Poster({
       }
     }
     return null;
-  };
+  }, [item.mediaType, item.tmdbId, radarrMovies, sonarrSeries]);
 
-  const downloadStatus = getDownloadStatus();
   const isInDownloader = downloadStatus !== null;
-
-  /**
-   * Handles download button click
-   */
-  const handleDownloadClick = async (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (isDownloading || isInDownloader) {
-      return;
-    }
-
-    try {
-      setIsDownloading(true);
-      if (item.mediaType === "movie") {
-        await RadarrService.addMovie({
-          title: item.title,
-          tmdbId: item.tmdbId,
-        });
-      } else {
-        await SonarrService.addSeries({
-          title: item.title,
-          tmdbId: item.tmdbId,
-        });
-      }
-      // Refresh Radarr/Sonarr data to update the UI
-      await refreshRadarrSonarr();
-    } catch (error) {
-      console.error("Failed to add item for download:", error);
-      // TODO: Show error message to user
-    } finally {
-      setIsDownloading(false);
-    }
-  };
 
   /**
    * Finds matching Plex item by tmdbId first, then by title, then by radarr/sonarr title
    */
-  const findMatchingPlexItem = () => {
+  const matchingPlexItem = useMemo(() => {
     // First try to match by tmdbId
     if (item.tmdbId) {
       const matchByTmdbId = plexLibraryItems.find(
@@ -225,43 +187,96 @@ export function Poster({
     }
 
     return undefined;
-  };
+  }, [item.tmdbId, item.title, item.mediaType, plexLibraryItems, radarrMovies, sonarrSeries]);
 
-  const matchingPlexItem = findMatchingPlexItem();
   const canPlay =
     downloadStatus === "downloaded" && matchingPlexItem !== undefined;
 
   /**
+   * Handles click to navigate to TMDB page
+   */
+  const handleClick = useCallback(() => {
+    if (onClick) {
+      onClick();
+    } else {
+      const tmdbUrl = TmdbService.getTmdbUrl(item.tmdbId, item.mediaType);
+      window.open(tmdbUrl, "_blank", "noopener,noreferrer");
+    }
+  }, [onClick, item.tmdbId, item.mediaType]);
+
+  /**
+   * Handles download button click
+   */
+  const handleDownloadClick = useCallback(
+    async (e: React.MouseEvent) => {
+      e.stopPropagation();
+      if (isDownloading || isInDownloader) {
+        return;
+      }
+
+      try {
+        setIsDownloading(true);
+        if (item.mediaType === "movie") {
+          await RadarrService.addMovie({
+            title: item.title,
+            tmdbId: item.tmdbId,
+          });
+        } else {
+          await SonarrService.addSeries({
+            title: item.title,
+            tmdbId: item.tmdbId,
+          });
+        }
+        // Refresh Radarr/Sonarr data to update the UI
+        await refreshRadarrSonarr();
+        toast("Item added to download queue", "success");
+      } catch (error) {
+        const errorMessage = ErrorHandler.getUserMessage(error);
+        toast(`Failed to add item: ${errorMessage}`, "error");
+      } finally {
+        setIsDownloading(false);
+      }
+    },
+    [isDownloading, isInDownloader, item.mediaType, item.title, item.tmdbId, refreshRadarrSonarr, toast]
+  );
+
+  /**
    * Handles play button click
    */
-  const handlePlayClick = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (matchingPlexItem) {
-      PlexService.openForPlayback(matchingPlexItem);
-    }
-  };
+  const handlePlayClick = useCallback(
+    (e: React.MouseEvent) => {
+      e.stopPropagation();
+      if (matchingPlexItem) {
+        PlexService.openForPlayback(matchingPlexItem);
+      }
+    },
+    [matchingPlexItem]
+  );
 
   /**
    * Handles delete button click
    */
-  const handleDeleteClick = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (onDelete) {
-      onDelete(item.id);
-    }
-  };
+  const handleDeleteClick = useCallback(
+    (e: React.MouseEvent) => {
+      e.stopPropagation();
+      if (onDelete) {
+        onDelete(item.id);
+      }
+    },
+    [onDelete, item.id]
+  );
 
   /**
    * Handles add to list button click
    */
-  const handleAddToListClick = (e: React.MouseEvent) => {
+  const handleAddToListClick = useCallback((e: React.MouseEvent) => {
     e.stopPropagation();
     setIsAddToListModalOpen(true);
-  };
+  }, []);
 
   return (
     <div
-      className={`poster ${item.status === "watched" ? "poster--watched" : ""}`}
+      className={`poster ${item.status === ITEM_STATUS.WATCHED ? "poster--watched" : ""}`}
       onClick={handleClick}
       role="button"
       tabIndex={0}
@@ -364,11 +379,11 @@ export function Poster({
             {item.mediaType === "movie" ? "Movie" : "TV Series"}
           </span>
           <span className="poster__separator">•</span>
-          <span className="poster__year">{formatDate(item.releaseDate)}</span>
+          <span className="poster__year">{formattedYear}</span>
           {item.mediaType === "movie" && (
             <>
               <span className="poster__separator">•</span>
-              <span className="poster__runtime">{formatRuntime()}</span>
+              <span className="poster__runtime">{formattedRuntime}</span>
             </>
           )}
         </div>
@@ -398,4 +413,9 @@ export function Poster({
       )}
     </div>
   );
-}
+};
+
+/**
+ * Memoized Poster component to prevent unnecessary re-renders
+ */
+export const Poster = React.memo(PosterComponent);

@@ -1,7 +1,8 @@
-import { useContext, useEffect, useMemo, useState } from "react";
+import { useContext, useMemo, useState } from "react";
 import { Spinner } from "../../../components/spinner/spinner";
 import { AuthContext } from "../../../contexts/AuthContext";
 import { DataContext } from "../../../contexts/DataContext";
+import { FRIEND_REQUEST_STATUS } from "../../../constants";
 import { FirestoreService } from "../../../services/firestore";
 import type { FriendRequest } from "../../../state/friend-request";
 import type { User } from "../../../state/user";
@@ -17,18 +18,8 @@ export function FriendsSection() {
     allUsers,
     friendRequests,
     friendRequestsLoaded,
-    refreshAllUsers,
   } = useContext(DataContext);
   const [error, setError] = useState<string | null>(null);
-
-  /**
-   * Loads all users if not already loaded (needed to display friend names)
-   */
-  useEffect(() => {
-    if (allUsers.length === 0) {
-      refreshAllUsers();
-    }
-  }, [allUsers.length, refreshAllUsers]);
   const [removingFriendId, setRemovingFriendId] = useState<string | null>(null);
   const [cancelingRequestId, setCancelingRequestId] = useState<string | null>(
     null
@@ -199,7 +190,7 @@ export function FriendsSection() {
     }
     return friendRequests.filter(
       (req) =>
-        req.status === "accepted" &&
+        req.status === FRIEND_REQUEST_STATUS.ACCEPTED &&
         (req.fromUserId === firebaseUser.uid || req.toUserId === firebaseUser.uid)
     );
   }, [friendRequests, firebaseUser]);
@@ -214,7 +205,7 @@ export function FriendsSection() {
     }
     return friendRequests.filter(
       (req) =>
-        req.status === "pending" &&
+        req.status === FRIEND_REQUEST_STATUS.PENDING &&
         (req.fromUserId === firebaseUser.uid || req.toUserId === firebaseUser.uid)
     );
   }, [friendRequests, firebaseUser]);

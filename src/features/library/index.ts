@@ -1,5 +1,5 @@
 // Components
-export { AddItemModal } from "./components/AddItemModal";
+export { AddItemModal } from "./components/AddItemModal/AddItemModal";
 export { LibraryHeader } from "./components/LibraryHeader";
 export { LibrarySections } from "./components/LibrarySections";
 

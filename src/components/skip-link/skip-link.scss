@@ -1,0 +1,22 @@
+@use "../../styles/theme" as *;
+
+.skip-link {
+  position: absolute;
+  top: -100px;
+  left: $spacing-md;
+  z-index: $z-index-tooltip;
+  padding: $spacing-sm $spacing-md;
+  background-color: $bg-secondary;
+  color: $text-primary;
+  text-decoration: none;
+  border-radius: $radius-md;
+  border: 2px solid $border-focus;
+  font-weight: $font-weight-medium;
+  transition: top $transition-base;
+
+  &:focus {
+    top: $spacing-md;
+    outline: none;
+  }
+}
+

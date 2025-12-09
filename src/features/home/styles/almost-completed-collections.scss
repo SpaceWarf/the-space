@@ -3,136 +3,47 @@
 // ============================================================================
 // ALMOST COMPLETED COLLECTIONS
 // ============================================================================
+// Uses the same grid layout as pinned items
 
-.almost-completed-collections__grid {
+.almost-completed-collections {
+  padding: 2px 0 0 0;
+}
+
+.almost-completed-collections__masonry {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: $spacing-lg;
-  padding: $spacing-md 0;
+  grid-template-columns: repeat(auto-fill, minmax(254px, 1fr));
+  gap: $spacing-md;
+  width: 100%;
+
+  @include respond-to-max("lg") {
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: $spacing-sm;
+  }
 
   @include respond-to-max("md") {
-    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-    gap: $spacing-md;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: $spacing-sm;
   }
 
   @include respond-to-max("sm") {
     grid-template-columns: 1fr;
+    gap: $spacing-xs;
   }
 }
 
-.almost-completed-collections__card {
-  background-color: $bg-secondary;
-  border: 1px solid $border-primary;
-  border-radius: $radius-lg;
-  padding: $spacing-md;
-  cursor: pointer;
-  transition: transform $transition-base, box-shadow $transition-base,
-    border-color $transition-base;
-
-  &:hover {
-    transform: translateY(-2px);
-    box-shadow: $shadow-md;
-    border-color: $border-focus;
-  }
-}
-
-.almost-completed-collections__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: $spacing-md;
-  gap: $spacing-sm;
-}
-
-.almost-completed-collections__title {
-  font-size: $font-size-lg;
-  font-weight: $font-weight-semibold;
-  color: $text-primary;
-  margin: 0;
-  flex: 1;
-  @include truncate;
-}
-
-.almost-completed-collections__pin-icon {
-  font-size: $font-size-sm;
-  color: $text-secondary;
-  flex-shrink: 0;
-}
-
-.almost-completed-collections__progress {
-  display: flex;
-  flex-direction: column;
-  gap: $spacing-sm;
-}
-
-.almost-completed-collections__progress-bar {
+.almost-completed-collections__item {
   width: 100%;
-  height: 8px;
-  background-color: $bg-tertiary;
-  border-radius: $radius-full;
-  overflow: hidden;
-  position: relative;
-}
 
-.almost-completed-collections__progress-fill {
-  height: 100%;
-  background: linear-gradient(90deg, $brand-red 0%, $brand-red-light 100%);
-  border-radius: $radius-full;
-  transition: width $transition-base;
-}
+  .list-card {
+    padding: $spacing-sm;
+    gap: $spacing-sm;
+    width: 100%;
 
-.almost-completed-collections__stats {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: $font-size-sm;
-  color: $text-secondary;
-}
-
-.almost-completed-collections__stat {
-  font-weight: $font-weight-medium;
-}
-
-.almost-completed-collections__empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  padding: $spacing-2xl;
-  gap: $spacing-md;
-  height: calc(450px - #{$spacing-md});
-  max-height: calc(450px - #{$spacing-md});
-  box-sizing: border-box;
-
-  @include respond-to-max("md") {
-    height: calc(400px - #{$spacing-md});
-    max-height: calc(400px - #{$spacing-md});
+    // Make preview posters smaller
+    .list-card__preview {
+      max-width: 240px;
+      margin: 0 auto;
+    }
   }
-
-  @include respond-to-max("sm") {
-    height: calc(350px - #{$spacing-md});
-    max-height: calc(350px - #{$spacing-md});
-  }
-}
-
-.almost-completed-collections__empty-icon {
-  font-size: 3rem;
-  color: $text-tertiary;
-  margin-bottom: $spacing-sm;
-}
-
-.almost-completed-collections__empty-text {
-  font-size: $font-size-lg;
-  font-weight: $font-weight-semibold;
-  color: $text-primary;
-  margin: 0;
-}
-
-.almost-completed-collections__empty-description {
-  font-size: $font-size-base;
-  color: $text-secondary;
-  margin: 0;
-  max-width: 400px;
 }
 

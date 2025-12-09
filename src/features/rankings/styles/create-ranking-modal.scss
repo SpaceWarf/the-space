@@ -100,6 +100,7 @@
 .create-ranking-modal__dropdown-container {
   position: relative;
   width: 100%;
+  z-index: 1; // Create stacking context
 }
 
 .create-ranking-modal__dropdown-button {
@@ -173,20 +174,16 @@
 }
 
 .create-ranking-modal__dropdown {
-  position: absolute;
-  top: calc(100% + $spacing-xs);
-  left: 0;
-  right: 0;
+  position: fixed; // Use fixed positioning to escape modal scroll container
   background-color: $bg-secondary;
   border: 1px solid $border-primary;
   border-radius: $radius-md;
   box-shadow: $shadow-lg;
-  z-index: 1001;
+  z-index: $z-index-popover; // Higher than modal z-index
   padding: $spacing-sm;
   display: flex;
   flex-direction: column;
   gap: $spacing-xs;
-  margin-top: $spacing-xs;
   max-height: 300px;
   overflow-y: auto;
   overflow-x: hidden;

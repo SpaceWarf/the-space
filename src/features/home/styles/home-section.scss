@@ -59,6 +59,7 @@
   max-height: 450px;
   overflow-y: auto;
   overflow-x: hidden;
+  min-height: 200px;
 
   @include respond-to-max("md") {
     max-height: 400px;
@@ -86,6 +87,24 @@
 
     &:hover {
       background-color: $text-tertiary;
+    }
+  }
+
+  // When content is an empty state, make it fill and center
+  > .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: calc(450px - #{$spacing-md});
+    margin: 0;
+
+    @include respond-to-max("md") {
+      min-height: calc(400px - #{$spacing-md});
+    }
+
+    @include respond-to-max("sm") {
+      min-height: calc(350px - #{$spacing-md});
     }
   }
 }

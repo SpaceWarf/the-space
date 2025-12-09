@@ -13,6 +13,7 @@ import {
   type QueryConstraint,
   type Unsubscribe,
 } from "firebase/firestore";
+import { FRIEND_REQUEST_STATUS } from "../constants";
 import { db } from "../config/firebase";
 import { DbTable } from "../state/db";
 import type { FriendRequest } from "../state/friend-request";
@@ -21,6 +22,7 @@ import type { List } from "../state/list";
 import type { Ranking } from "../state/ranking";
 import type { User } from "../state/user";
 import { generateFollowCode } from "../utils/codeGenerator";
+import { ErrorHandler } from "../utils/errorHandler";
 
 /**
  * Firestore service for accessing database operations
@@ -89,7 +91,7 @@ export class FirestoreService {
       }
       return null;
     } catch (error) {
-      console.error(`Error getting document from ${collectionName}:`, error);
+      ErrorHandler.handle(error, `Get Document from ${collectionName}`);
       throw error;
     }
   }
@@ -112,7 +114,7 @@ export class FirestoreService {
         (doc) => ({ id: doc.id, ...doc.data() } as unknown as T)
       );
     } catch (error) {
-      console.error(`Error getting collection ${collectionName}:`, error);
+      ErrorHandler.handle(error, `Get Collection ${collectionName}`);
       throw error;
     }
   }
@@ -133,7 +135,7 @@ export class FirestoreService {
       );
       await setDoc(docRef, convertedData, { merge: true });
     } catch (error) {
-      console.error(`Error setting document in ${collectionName}:`, error);
+      ErrorHandler.handle(error, `Set Document in ${collectionName}`);
       throw error;
     }
   }
@@ -154,7 +156,7 @@ export class FirestoreService {
       );
       await updateDoc(docRef, convertedData as DocumentData);
     } catch (error) {
-      console.error(`Error updating document in ${collectionName}:`, error);
+      ErrorHandler.handle(error, `Update Document in ${collectionName}`);
       throw error;
     }
   }
@@ -190,7 +192,7 @@ export class FirestoreService {
       }
       return null;
     } catch (error) {
-      console.error("Error getting user:", error);
+      ErrorHandler.handle(error, "Get User");
       throw error;
     }
   }
@@ -205,7 +207,7 @@ export class FirestoreService {
         updatedAt: new Date(),
       });
     } catch (error) {
-      console.error("Error setting user:", error);
+      ErrorHandler.handle(error, "Set User");
       throw error;
     }
   }
@@ -219,7 +221,7 @@ export class FirestoreService {
     try {
       return await this.getCollection<User>(DbTable.USERS, ...queryConstraints);
     } catch (error) {
-      console.error("Error getting users:", error);
+      ErrorHandler.handle(error, "Get Users");
       throw error;
     }
   }
@@ -234,7 +236,7 @@ export class FirestoreService {
     try {
       return await this.getUsers(where(field as string, "==", value));
     } catch (error) {
-      console.error("Error getting users by field:", error);
+      ErrorHandler.handle(error, "Error getting users by field");
       throw error;
     }
   }
@@ -251,7 +253,7 @@ export class FirestoreService {
       const activeUsersWithCode = existingUsers.filter((user) => !user.deleted);
       return activeUsersWithCode.length === 0;
     } catch (error) {
-      console.error("Error validating friend code uniqueness:", error);
+      ErrorHandler.handle(error, "Validate Friend Code Uniqueness");
       throw error;
     }
   }
@@ -326,7 +328,7 @@ export class FirestoreService {
         ...userData,
       };
     } catch (error) {
-      console.error("Error creating user:", error);
+      ErrorHandler.handle(error, "Create User");
       throw error;
     }
   }
@@ -376,7 +378,7 @@ export class FirestoreService {
         };
       });
     } catch (error) {
-      console.error("Error getting items:", error);
+      ErrorHandler.handle(error, "Get Items");
       throw error;
     }
   }
@@ -398,9 +400,25 @@ export class FirestoreService {
       }
       return null;
     } catch (error) {
-      console.error("Error getting item:", error);
+      ErrorHandler.handle(error, "Get Item");
       throw error;
     }
+  }
+
+  /**
+   * Removes undefined values from an object
+   * Firestore doesn't accept undefined values
+   */
+  private static removeUndefinedValues<T extends Record<string, unknown>>(
+    data: T
+  ): Partial<T> {
+    const cleaned: Partial<T> = {};
+    for (const [key, value] of Object.entries(data)) {
+      if (value !== undefined) {
+        cleaned[key as keyof T] = value as T[keyof T];
+      }
+    }
+    return cleaned;
   }
 
   /**
@@ -423,15 +441,22 @@ export class FirestoreService {
         deleted: false,
       };
 
+      // Remove undefined values before saving to Firestore
+      const cleanedData = this.removeUndefinedValues(
+        fullItemData as Record<string, unknown>
+      );
+
       const docRef = doc(collection(db, DbTable.ITEMS));
-      await setDoc(docRef, fullItemData);
+      // Convert dates to timestamps and remove undefined values
+      const convertedData = this.convertDatesToTimestamps(cleanedData);
+      await setDoc(docRef, convertedData);
 
       return {
         id: docRef.id,
         ...fullItemData,
       };
     } catch (error) {
-      console.error("Error creating item:", error);
+      ErrorHandler.handle(error, "Create Item");
       throw error;
     }
   }
@@ -444,12 +469,15 @@ export class FirestoreService {
     itemData: Partial<Item>
   ): Promise<void> {
     try {
-      await this.updateDocument<Item>(DbTable.ITEMS, itemId, {
+      // Remove undefined values before saving to Firestore
+      const cleanedData = this.removeUndefinedValues({
         ...itemData,
         updatedAt: new Date(),
-      });
+      } as Record<string, unknown>);
+
+      await this.updateDocument<Item>(DbTable.ITEMS, itemId, cleanedData as Partial<Item>);
     } catch (error) {
-      console.error("Error updating item:", error);
+      ErrorHandler.handle(error, "Update Item");
       throw error;
     }
   }
@@ -464,7 +492,7 @@ export class FirestoreService {
         updatedAt: new Date(),
       });
     } catch (error) {
-      console.error("Error deleting item:", error);
+      ErrorHandler.handle(error, "Delete Item");
       throw error;
     }
   }
@@ -503,7 +531,7 @@ export class FirestoreService {
 
       return lists;
     } catch (error) {
-      console.error("Error getting lists:", error);
+      ErrorHandler.handle(error, "Get Lists");
       throw error;
     }
   }
@@ -525,7 +553,7 @@ export class FirestoreService {
       }
       return null;
     } catch (error) {
-      console.error("Error getting list:", error);
+      ErrorHandler.handle(error, "Get List");
       throw error;
     }
   }
@@ -556,7 +584,7 @@ export class FirestoreService {
         ...newList,
       };
     } catch (error) {
-      console.error("Error creating list:", error);
+      ErrorHandler.handle(error, "Create List");
       throw error;
     }
   }
@@ -574,7 +602,7 @@ export class FirestoreService {
         updatedAt: new Date(),
       });
     } catch (error) {
-      console.error("Error updating list:", error);
+      ErrorHandler.handle(error, "Update List");
       throw error;
     }
   }
@@ -589,7 +617,7 @@ export class FirestoreService {
         updatedAt: new Date(),
       });
     } catch (error) {
-      console.error("Error deleting list:", error);
+      ErrorHandler.handle(error, "Delete List");
       throw error;
     }
   }
@@ -628,7 +656,7 @@ export class FirestoreService {
 
       return rankings;
     } catch (error) {
-      console.error("Error getting rankings:", error);
+      ErrorHandler.handle(error, "Get Rankings");
       throw error;
     }
   }
@@ -652,7 +680,7 @@ export class FirestoreService {
       }
       return null;
     } catch (error) {
-      console.error("Error getting ranking:", error);
+      ErrorHandler.handle(error, "Get Ranking");
       throw error;
     }
   }
@@ -687,7 +715,7 @@ export class FirestoreService {
         ...newRanking,
       };
     } catch (error) {
-      console.error("Error creating ranking:", error);
+      ErrorHandler.handle(error, "Create Ranking");
       throw error;
     }
   }
@@ -705,7 +733,7 @@ export class FirestoreService {
         updatedAt: new Date(),
       });
     } catch (error) {
-      console.error("Error updating ranking:", error);
+      ErrorHandler.handle(error, "Update Ranking");
       throw error;
     }
   }
@@ -720,7 +748,7 @@ export class FirestoreService {
         updatedAt: new Date(),
       });
     } catch (error) {
-      console.error("Error deleting ranking:", error);
+      ErrorHandler.handle(error, "Delete Ranking");
       throw error;
     }
   }
@@ -784,7 +812,7 @@ export class FirestoreService {
 
       await Promise.all(updatePromises);
     } catch (error) {
-      console.error("Error syncing collection to rankings:", error);
+      ErrorHandler.handle(error, "Sync Collection to Rankings");
       // Don't throw - this is a background sync operation
     }
   }
@@ -812,13 +840,13 @@ export class FirestoreService {
 
       // Check if there's already a pending request
       const existingRequest = await this.getFriendRequest(fromUserId, toUserId);
-      if (existingRequest && existingRequest.status === "pending") {
+      if (existingRequest && existingRequest.status === FRIEND_REQUEST_STATUS.PENDING) {
         throw new Error("Friend request already exists");
       }
 
       // Check if there's a reverse pending request
       const reverseRequest = await this.getFriendRequest(toUserId, fromUserId);
-      if (reverseRequest && reverseRequest.status === "pending") {
+      if (reverseRequest && reverseRequest.status === FRIEND_REQUEST_STATUS.PENDING) {
         throw new Error("This user has already sent you a friend request");
       }
 
@@ -826,7 +854,7 @@ export class FirestoreService {
       const requestData: Omit<FriendRequest, "id"> = {
         fromUserId,
         toUserId,
-        status: "pending",
+        status: FRIEND_REQUEST_STATUS.PENDING,
         createdAt: now,
         updatedAt: now,
         deleted: false,
@@ -840,7 +868,7 @@ export class FirestoreService {
         ...requestData,
       };
     } catch (error) {
-      console.error("Error creating friend request:", error);
+      ErrorHandler.handle(error, "Create Friend Request");
       throw error;
     }
   }
@@ -884,7 +912,7 @@ export class FirestoreService {
               ).toDate(),
       };
     } catch (error) {
-      console.error("Error getting friend request:", error);
+      ErrorHandler.handle(error, "Get Friend Request");
       throw error;
     }
   }
@@ -941,7 +969,7 @@ export class FirestoreService {
               ).toDate(),
       }));
     } catch (error) {
-      console.error("Error getting friend requests:", error);
+      ErrorHandler.handle(error, "Get Friend Requests");
       throw error;
     }
   }
@@ -963,12 +991,12 @@ export class FirestoreService {
         DbTable.FRIEND_REQUESTS,
         requestId,
         {
-          status: "accepted",
+          status: FRIEND_REQUEST_STATUS.ACCEPTED,
           updatedAt: new Date(),
         }
       );
     } catch (error) {
-      console.error("Error accepting friend request:", error);
+      ErrorHandler.handle(error, "Accept Friend Request");
       throw error;
     }
   }
@@ -989,12 +1017,12 @@ export class FirestoreService {
         DbTable.FRIEND_REQUESTS,
         requestId,
         {
-          status: "denied",
+          status: FRIEND_REQUEST_STATUS.DENIED,
           updatedAt: new Date(),
         }
       );
     } catch (error) {
-      console.error("Error denying friend request:", error);
+      ErrorHandler.handle(error, "Deny Friend Request");
       throw error;
     }
   }
@@ -1014,7 +1042,7 @@ export class FirestoreService {
         }
       );
     } catch (error) {
-      console.error("Error canceling friend request:", error);
+      ErrorHandler.handle(error, "Cancel Friend Request");
       throw error;
     }
   }
@@ -1037,19 +1065,19 @@ export class FirestoreService {
       // Check both directions since friend requests are directional
       // Check if userId1 sent a request to userId2
       const request1 = await this.getFriendRequest(userId1, userId2);
-      if (request1 && request1.status === "accepted" && !request1.deleted) {
+      if (request1 && request1.status === FRIEND_REQUEST_STATUS.ACCEPTED && !request1.deleted) {
         return request1;
       }
 
       // Check if userId2 sent a request to userId1
       const request2 = await this.getFriendRequest(userId2, userId1);
-      if (request2 && request2.status === "accepted" && !request2.deleted) {
+      if (request2 && request2.status === FRIEND_REQUEST_STATUS.ACCEPTED && !request2.deleted) {
         return request2;
       }
 
       return null;
     } catch (error) {
-      console.error("Error getting friendship:", error);
+      ErrorHandler.handle(error, "Get Friendship");
       throw error;
     }
   }
@@ -1066,12 +1094,12 @@ export class FirestoreService {
 
       // Filter to only accepted requests
       const acceptedRequests = allRequests.filter(
-        (req) => req.status === "accepted"
+        (req) => req.status === FRIEND_REQUEST_STATUS.ACCEPTED
       );
 
       return acceptedRequests;
     } catch (error) {
-      console.error("Error getting friendships:", error);
+      ErrorHandler.handle(error, "Get Friendships");
       throw error;
     }
   }
@@ -1103,7 +1131,7 @@ export class FirestoreService {
         }
       );
     } catch (error) {
-      console.error("Error removing friendship:", error);
+      ErrorHandler.handle(error, "Remove Friendship");
       throw error;
     }
   }
@@ -1119,7 +1147,7 @@ export class FirestoreService {
       const user = users.find((u) => !u.deleted);
       return user || null;
     } catch (error) {
-      console.error("Error getting user by code:", error);
+      ErrorHandler.handle(error, "Get User by Code");
       throw error;
     }
   }
@@ -1138,7 +1166,7 @@ export class FirestoreService {
       const requestsQuery = query(
         collection(db, DbTable.FRIEND_REQUESTS),
         where("toUserId", "==", userId),
-        where("status", "==", "pending"),
+        where("status", "==", FRIEND_REQUEST_STATUS.PENDING),
         where("deleted", "==", false)
       );
 
@@ -1149,14 +1177,14 @@ export class FirestoreService {
           callback(count);
         },
         (error) => {
-          console.error("Error in friend request count snapshot:", error);
+          ErrorHandler.handle(error, "Friend Request Count Snapshot");
           callback(0);
         }
       );
 
       return unsubscribe;
     } catch (error) {
-      console.error("Error setting up friend request count listener:", error);
+      ErrorHandler.handle(error, "Setup Friend Request Count Listener");
       callback(0);
       // Return a no-op unsubscribe function
       return () => {};
@@ -1225,7 +1253,7 @@ export class FirestoreService {
           updateRequests();
         },
         (error) => {
-          console.error("Error in sent friend requests snapshot:", error);
+          ErrorHandler.handle(error, "Sent Friend Requests Snapshot");
         }
       );
 
@@ -1272,7 +1300,7 @@ export class FirestoreService {
           updateRequests();
         },
         (error) => {
-          console.error("Error in received friend requests snapshot:", error);
+          ErrorHandler.handle(error, "Received Friend Requests Snapshot");
         }
       );
 
@@ -1283,7 +1311,7 @@ export class FirestoreService {
         unsubscribeFunctions.forEach((unsub) => unsub());
       };
     } catch (error) {
-      console.error("Error setting up friend requests listener:", error);
+      ErrorHandler.handle(error, "Setup Friend Requests Listener");
       callback([]);
       return () => {};
     }
@@ -1309,7 +1337,7 @@ export class FirestoreService {
       const updateFriendships = () => {
         // Filter to only accepted requests
         const accepted = allAcceptedRequests.filter(
-          (req) => req.status === "accepted"
+          (req) => req.status === FRIEND_REQUEST_STATUS.ACCEPTED
         );
         callback(accepted);
       };
@@ -1318,7 +1346,7 @@ export class FirestoreService {
       const sentAcceptedQuery = query(
         collection(db, DbTable.FRIEND_REQUESTS),
         where("fromUserId", "==", userId),
-        where("status", "==", "accepted"),
+        where("status", "==", FRIEND_REQUEST_STATUS.ACCEPTED),
         where("deleted", "==", false)
       );
 
@@ -1356,7 +1384,7 @@ export class FirestoreService {
           updateFriendships();
         },
         (error) => {
-          console.error("Error in sent accepted requests snapshot:", error);
+          ErrorHandler.handle(error, "Sent Accepted Requests Snapshot");
         }
       );
 
@@ -1366,7 +1394,7 @@ export class FirestoreService {
       const receivedAcceptedQuery = query(
         collection(db, DbTable.FRIEND_REQUESTS),
         where("toUserId", "==", userId),
-        where("status", "==", "accepted"),
+        where("status", "==", FRIEND_REQUEST_STATUS.ACCEPTED),
         where("deleted", "==", false)
       );
 
@@ -1404,7 +1432,7 @@ export class FirestoreService {
           updateFriendships();
         },
         (error) => {
-          console.error("Error in received accepted requests snapshot:", error);
+          ErrorHandler.handle(error, "Received Accepted Requests Snapshot");
         }
       );
 
@@ -1415,7 +1443,7 @@ export class FirestoreService {
         unsubscribeFunctions.forEach((unsub) => unsub());
       };
     } catch (error) {
-      console.error("Error setting up friendships listener:", error);
+      ErrorHandler.handle(error, "Setup Friendships Listener");
       callback([]);
       return () => {};
     }

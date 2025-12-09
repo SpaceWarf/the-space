@@ -1,7 +1,9 @@
 import { useMemo } from "react";
-import { useNavigate } from "react-router";
+import { ITEM_STATUS } from "../../../constants";
+import { EmptyState } from "../../../components/empty-state";
 import type { Item } from "../../../state/item";
 import type { List } from "../../../state/list";
+import { ListCard } from "../../lists/components/ListCard";
 import { HomeSection } from "./HomeSection";
 import "../styles/almost-completed-collections.scss";
 
@@ -13,6 +15,12 @@ type AlmostCompletedCollectionsProps = {
   collections: List[];
   /** All library items */
   items: Item[];
+  /** Handler for editing a collection */
+  onEditCollection?: (list: List) => void;
+  /** Handler for deleting a collection */
+  onDeleteCollection?: (listId: string) => void;
+  /** Handler for toggling pin status of a collection */
+  onTogglePinCollection?: (listId: string, pinned: boolean) => void;
 };
 
 /**
@@ -22,9 +30,10 @@ type AlmostCompletedCollectionsProps = {
 export function AlmostCompletedCollections({
   collections,
   items,
+  onEditCollection,
+  onDeleteCollection,
+  onTogglePinCollection,
 }: AlmostCompletedCollectionsProps) {
-  const navigate = useNavigate();
-
   /**
    * Calculates almost completed collections
    * A collection is almost completed if:
@@ -41,14 +50,14 @@ export function AlmostCompletedCollections({
 
         // Count watched items
         const watched = collectionItems.filter(
-          (item) => item.status === "watched"
+          (item) => item.status === ITEM_STATUS.WATCHED
         ).length;
 
         // Count unwatched items:
         // - Items in library with status "to_watch" or "watching"
         // - Items not in library at all
         const unwatchedInLibrary = collectionItems.filter(
-          (item) => item.status === "to_watch" || item.status === "watching"
+          (item) => item.status === ITEM_STATUS.TO_WATCH || item.status === ITEM_STATUS.WATCHING
         ).length;
         const notInLibrary = collection.tmdbIds.length - collectionItems.length;
         const unwatched = unwatchedInLibrary + notInLibrary;
@@ -79,13 +88,6 @@ export function AlmostCompletedCollections({
       });
   }, [collections, items]);
 
-  /**
-   * Handles clicking on a collection card
-   */
-  const handleCollectionClick = (collectionId: string) => {
-    navigate(`/collections/${collectionId}`);
-  };
-
   return (
     <HomeSection
       title="Almost Completed Collections"
@@ -93,52 +95,26 @@ export function AlmostCompletedCollections({
       icon="fa-check-circle"
     >
       {almostCompletedCollections.length > 0 ? (
-        <div className="almost-completed-collections__grid">
-          {almostCompletedCollections.map(
-            ({ collection, unwatched, completionPercentage }) => (
-              <div
-                key={collection.id}
-                className="almost-completed-collections__card"
-                onClick={() => handleCollectionClick(collection.id)}
-              >
-                <div className="almost-completed-collections__header">
-                  <h3 className="almost-completed-collections__title">
-                    {collection.name}
-                  </h3>
-                  {collection.pinned && (
-                    <i className="fas fa-thumbtack almost-completed-collections__pin-icon" />
-                  )}
-                </div>
-                <div className="almost-completed-collections__progress">
-                  <div className="almost-completed-collections__progress-bar">
-                    <div
-                      className="almost-completed-collections__progress-fill"
-                      style={{ width: `${completionPercentage}%` }}
-                    />
-                  </div>
-                  <div className="almost-completed-collections__stats">
-                    <span className="almost-completed-collections__stat">
-                      {completionPercentage}% Complete
-                    </span>
-                    <span className="almost-completed-collections__stat">
-                      {unwatched} left
-                    </span>
-                  </div>
-                </div>
+        <div className="almost-completed-collections">
+          <div className="almost-completed-collections__masonry">
+            {almostCompletedCollections.map(({ collection }) => (
+              <div key={collection.id} className="almost-completed-collections__item">
+                <ListCard
+                  list={collection}
+                  onEdit={onEditCollection || (() => {})}
+                  onDelete={onDeleteCollection || (() => {})}
+                  onTogglePin={onTogglePinCollection || (() => {})}
+                />
               </div>
-            )
-          )}
+            ))}
+          </div>
         </div>
       ) : (
-        <div className="almost-completed-collections__empty">
-          <i className="fas fa-check-circle almost-completed-collections__empty-icon" />
-          <p className="almost-completed-collections__empty-text">
-            No collections are almost completed yet
-          </p>
-          <p className="almost-completed-collections__empty-description">
-            Collections with 2 or fewer unwatched items or over 90% completion will appear here
-          </p>
-        </div>
+        <EmptyState
+          icon="fa-check-circle"
+          title="No collections are almost completed yet"
+          description="Collections with 2 or fewer unwatched items or over 90% completion will appear here"
+        />
       )}
     </HomeSection>
   );

@@ -6,5 +6,4 @@ export type {
   RatingFilter,
   SortOption,
   YearInterval,
-} from "./Filters";
-
+} from "./types";

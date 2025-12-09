@@ -3,90 +3,11 @@
 // ============================================================================
 // ADD ITEM MODAL
 // ============================================================================
-
-.add-item-modal {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: $bg-overlay;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: $z-index-modal;
-  padding: $spacing-lg;
-  overflow-y: auto;
-}
-
-.add-item-modal__content {
-  background-color: $bg-secondary;
-  border-radius: $radius-xl;
-  border: 1px solid $border-primary;
-  box-shadow: $shadow-xl;
-  width: 100%;
-  max-width: 800px;
-  max-height: 90vh;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-
-// ============================================================================
-// HEADER
-// ============================================================================
-
-.add-item-modal__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: $spacing-xl;
-  border-bottom: 1px solid $border-primary;
-}
-
-.add-item-modal__title {
-  font-size: $font-size-2xl;
-  font-weight: $font-weight-bold;
-  color: $text-primary;
-  margin: 0;
-}
-
-.add-item-modal__close {
-  width: 32px;
-  height: 32px;
-  border: none;
-  background-color: transparent;
-  color: $text-secondary;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: $font-size-2xl;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: $radius-md;
-  transition: background-color $transition-base, color $transition-base;
-
-  &:hover {
-    background-color: $bg-tertiary;
-    color: $text-primary;
-  }
-
-  &:focus-visible {
-    @include focus-ring;
-  }
-}
-
-// ============================================================================
-// BODY
-// ============================================================================
+// Note: This modal now uses BaseModal, so header/content/close styles
+// are handled by BaseModal. Only body and content-specific styles remain.
 
 .add-item-modal__body {
-  padding: $spacing-xl;
-  overflow-y: auto;
-  flex: 1;
-  @include custom-scrollbar;
+  // BaseModal already provides padding, but we can override if needed
 }
 
 // ============================================================================
@@ -489,16 +410,10 @@
 // ============================================================================
 
 .add-item-modal__actions {
-  position: sticky;
-  bottom: 0;
   display: flex;
   gap: $spacing-md;
   justify-content: flex-end;
-  padding: $spacing-lg $spacing-xl;
-  background-color: $bg-secondary;
-  border-top: 1px solid $border-primary;
-  z-index: 10;
-  box-shadow: 0 -4px 6px -1px rgba(0, 0, 0, 0.6);
+  width: 100%;
 }
 
 .add-item-modal__cancel,
@@ -688,23 +603,8 @@
 // ============================================================================
 
 @include respond-to-max("md") {
-  .add-item-modal {
-    padding: $spacing-md;
-  }
-
-  .add-item-modal__header,
   .add-item-modal__body {
     padding: $spacing-lg;
-  }
-
-  .add-item-modal__body {
-    padding-bottom: calc(
-      $spacing-xs + 80px
-    ); // Extra padding for sticky actions
-  }
-
-  .add-item-modal__actions {
-    padding: $spacing-md $spacing-lg;
   }
 
   .add-item-modal__selected {

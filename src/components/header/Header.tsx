@@ -2,6 +2,7 @@ import { useContext, useEffect, useRef, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router";
 import logoImage from "../../assets/logo.webp";
 import tmdbLogo from "../../assets/tmdb.svg";
+import { UI_CONSTANTS } from "../../constants/ui";
 import { AuthContext } from "../../contexts/AuthContext";
 import { DataContext } from "../../contexts/DataContext";
 import { useFriendRequestCount } from "../../features/profile";
@@ -27,7 +28,8 @@ export function Header() {
       await logout();
       navigate("/login");
     } catch (error) {
-      console.error("Logout failed:", error);
+      // ErrorHandler will be called by AuthContext
+      // This is just a fallback
     }
   };
 
@@ -92,7 +94,7 @@ export function Header() {
     <header className="header">
       <div className="header__container">
         {/* Logo and App Name */}
-        <Link to="/" className="header__brand">
+        <Link to="/" className="header__brand" aria-label="Go to home page">
           <img src={logoImage} alt="The Space" className="header__logo" />
           <div className="header__brand-text">
             <span className="header__app-name">THE SPACE</span>
@@ -104,49 +106,53 @@ export function Header() {
         </Link>
 
         {/* Navigation Menu */}
-        <nav className="header__nav">
+        <nav className="header__nav" aria-label="Main navigation">
           <NavLink
             to="/"
-            className={({ isActive }) =>
+            className={({ isActive }: { isActive: boolean }) =>
               `header__nav-button ${
                 isActive ? "header__nav-button--active" : ""
               }`
             }
+            aria-label="Home"
           >
-            <i className="fas fa-home" />
+            <i className="fas fa-home" aria-hidden="true" />
             <span data-text="Home">Home</span>
           </NavLink>
           <NavLink
             to="/library"
-            className={({ isActive }) =>
+            className={({ isActive }: { isActive: boolean }) =>
               `header__nav-button ${
                 isActive ? "header__nav-button--active" : ""
               }`
             }
+            aria-label="Library"
           >
-            <i className="fas fa-bookmark" />
+            <i className="fas fa-bookmark" aria-hidden="true" />
             <span data-text="Library">Library</span>
           </NavLink>
           <NavLink
             to="/collections"
-            className={({ isActive }) =>
+            className={({ isActive }: { isActive: boolean }) =>
               `header__nav-button ${
                 isActive ? "header__nav-button--active" : ""
               }`
             }
+            aria-label="Collections"
           >
-            <i className="fas fa-list" />
+            <i className="fas fa-list" aria-hidden="true" />
             <span data-text="Collections">Collections</span>
           </NavLink>
           <NavLink
             to="/rankings"
-            className={({ isActive }) =>
+            className={({ isActive }: { isActive: boolean }) =>
               `header__nav-button ${
                 isActive ? "header__nav-button--active" : ""
               }`
             }
+            aria-label="Rankings"
           >
-            <i className="fas fa-ranking-star" />
+            <i className="fas fa-ranking-star" aria-hidden="true" />
             <span data-text="Rankings">Rankings</span>
           </NavLink>
         </nav>
@@ -159,29 +165,32 @@ export function Header() {
             onClick={() => setIsDropdownOpen(!isDropdownOpen)}
             aria-expanded={isDropdownOpen}
             aria-haspopup="true"
+            aria-label={`User menu${friendRequestCount > 0 ? `, ${friendRequestCount} friend request${friendRequestCount !== 1 ? "s" : ""} pending` : ""}`}
           >
-            <span className="header__profile-initials">
+            <span className="header__profile-initials" aria-hidden="true">
               {getUserInitials()}
             </span>
             {friendRequestCount > 0 && (
-              <span className="header__profile-badge">
-                {friendRequestCount > 99 ? "99+" : friendRequestCount}
+              <span className="header__profile-badge" aria-label={`${friendRequestCount} friend request${friendRequestCount !== 1 ? "s" : ""} pending`}>
+                {friendRequestCount > UI_CONSTANTS.BADGE_MAX_COUNT ? `${UI_CONSTANTS.BADGE_MAX_COUNT}+` : friendRequestCount}
               </span>
             )}
           </button>
 
           {isDropdownOpen && (
-            <div className="header__dropdown">
+            <div className="header__dropdown" role="menu" aria-label="User menu">
               <button
                 type="button"
                 className="header__dropdown-item header__dropdown-item--profile"
                 onClick={handleProfile}
+                role="menuitem"
+                aria-label={`Profile${friendRequestCount > 0 ? `, ${friendRequestCount} friend request${friendRequestCount !== 1 ? "s" : ""} pending` : ""}`}
               >
-                <i className="fas fa-user" />
+                <i className="fas fa-user" aria-hidden="true" />
                 <span>Profile</span>
                 {friendRequestCount > 0 && (
-                  <span className="header__dropdown-badge">
-                    {friendRequestCount > 99 ? "99+" : friendRequestCount}
+                  <span className="header__dropdown-badge" aria-label={`${friendRequestCount} friend request${friendRequestCount !== 1 ? "s" : ""} pending`}>
+                    {friendRequestCount > UI_CONSTANTS.BADGE_MAX_COUNT ? `${UI_CONSTANTS.BADGE_MAX_COUNT}+` : friendRequestCount}
                   </span>
                 )}
               </button>
@@ -189,8 +198,10 @@ export function Header() {
                 type="button"
                 className="header__dropdown-item"
                 onClick={handleLogout}
+                role="menuitem"
+                aria-label="Logout"
               >
-                <i className="fas fa-sign-out-alt" />
+                <i className="fas fa-sign-out-alt" aria-hidden="true" />
                 <span>Logout</span>
               </button>
             </div>

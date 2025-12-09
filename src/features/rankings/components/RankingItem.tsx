@@ -1,3 +1,4 @@
+import React from "react";
 import { TmdbService } from "../../../services/tmdb";
 import type { Item } from "../../../state/item";
 import "../styles/ranking-item.scss";
@@ -16,7 +17,7 @@ type RankingItemProps = {
  * Visual representation of an item in a ranking with metadata
  * Displays poster, metadata, and allows deletion (no navigation or download)
  */
-export function RankingItem({
+const RankingItemComponent = function RankingItem({
   item,
   onDelete,
   rank,
@@ -104,10 +105,10 @@ export function RankingItem({
             type="button"
             className="ranking-item__delete"
             onClick={handleDelete}
-            aria-label="Remove from ranking"
+            aria-label={`Delete ${item.title} from ranking`}
             title="Remove from ranking"
           >
-            <i className="fas fa-trash" />
+            <i className="fas fa-trash" aria-hidden="true" />
           </button>
         )}
       </div>
@@ -119,11 +120,11 @@ export function RankingItem({
           <span className="ranking-item__type">
             {item.mediaType === "movie" ? "Movie" : "TV Series"}
           </span>
-          <span className="ranking-item__separator">•</span>
+          <span className="ranking-item__separator" aria-hidden="true">•</span>
           <span className="ranking-item__year">{formatDate(item.releaseDate)}</span>
           {item.mediaType === "movie" && (
             <>
-              <span className="ranking-item__separator">•</span>
+              <span className="ranking-item__separator" aria-hidden="true">•</span>
               <span className="ranking-item__runtime">{formatRuntime()}</span>
             </>
           )}
@@ -140,5 +141,10 @@ export function RankingItem({
       </div>
     </div>
   );
-}
+};
+
+/**
+ * Memoized RankingItem component to prevent unnecessary re-renders
+ */
+export const RankingItem = React.memo(RankingItemComponent);
 

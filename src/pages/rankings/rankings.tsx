@@ -1,7 +1,9 @@
 import { useContext, useMemo, useState } from "react";
 import { Button } from "../../components/button";
-import { Spinner } from "../../components/spinner/spinner";
-import { AuthContext } from "../../contexts/AuthContext";
+import { ListCardSkeleton } from "../../components/skeleton";
+import { EmptyState } from "../../components/empty-state";
+import { UI_CONSTANTS } from "../../constants/ui";
+import { DataContext } from "../../contexts/DataContext";
 import { useLists } from "../../features/lists";
 import {
   CreateRankingModal,
@@ -19,7 +21,7 @@ import { PageWrapper } from "../page-wrapper";
  * Displays user's rankings in a masonry layout
  */
 export function Rankings() {
-  const { user } = useContext(AuthContext);
+  const { userData } = useContext(DataContext);
   const { rankings, loading, refreshRankings } = useRankings();
   const { lists: collections } = useLists();
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
@@ -32,20 +34,20 @@ export function Rankings() {
    * Handles creating a new ranking
    */
   const handleCreateRanking = async (name: string, listId?: string) => {
-    if (!user) {
+    if (!userData) {
       throw new Error("User not logged in");
     }
 
     let unrankedTmdbIds: number[] = [];
     if (listId) {
-      // Get collection and populate unranked items
-      const collection = await FirestoreService.getList(listId);
+      // Get collection from cache and populate unranked items
+      const collection = collections.find((l) => l.id === listId);
       if (collection) {
         unrankedTmdbIds = [...collection.tmdbIds];
       }
     }
 
-    await FirestoreService.createRanking(user.uid, {
+    await FirestoreService.createRanking(userData.id, {
       name,
       tmdbIds: [],
       unrankedTmdbIds,
@@ -135,16 +137,6 @@ export function Rankings() {
       });
   }, [rankings, searchQuery]);
 
-  if (loading) {
-    return (
-      <PageWrapper>
-        <div className="rankings-loading">
-          <Spinner size="large" text="Loading rankings..." centered />
-        </div>
-      </PageWrapper>
-    );
-  }
-
   return (
     <PageWrapper>
       <div className="rankings">
@@ -152,13 +144,14 @@ export function Rankings() {
           <h1 className="rankings__title">Rankings</h1>
           <div className="rankings__header-actions">
             <div className="rankings__search">
-              <i className="fas fa-search rankings__search-icon" />
+              <i className="fas fa-search rankings__search-icon" aria-hidden="true" />
               <input
                 type="text"
                 className="rankings__search-input"
                 placeholder="Search rankings..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
+                aria-label="Search rankings"
               />
               {searchQuery && (
                 <button
@@ -167,7 +160,7 @@ export function Rankings() {
                   onClick={() => setSearchQuery("")}
                   aria-label="Clear search"
                 >
-                  <i className="fas fa-times" />
+                  <i className="fas fa-times" aria-hidden="true" />
                 </button>
               )}
             </div>
@@ -175,13 +168,20 @@ export function Rankings() {
               variant="primary"
               onClick={() => setIsCreateModalOpen(true)}
               icon={<i className="fas fa-plus" />}
+              aria-label="Create new ranking"
             >
               Create Ranking
             </Button>
           </div>
         </div>
 
-        {filteredAndSortedRankings.length > 0 ? (
+        {loading ? (
+          <div className="rankings__masonry" aria-label="Loading rankings">
+            {Array.from({ length: UI_CONSTANTS.SKELETON_LOADER_COUNT }).map((_, index) => (
+              <ListCardSkeleton key={index} />
+            ))}
+          </div>
+        ) : filteredAndSortedRankings.length > 0 ? (
           <div className="rankings__masonry">
             {filteredAndSortedRankings.map((ranking) => (
               <RankingCard
@@ -194,17 +194,28 @@ export function Rankings() {
             ))}
           </div>
         ) : (
-          <div className="rankings__empty">
-            <i className="fas fa-trophy rankings__empty-icon" />
-            <p className="rankings__empty-text">
-              {searchQuery ? "No rankings match your search" : "No rankings yet"}
-            </p>
-            {!searchQuery && (
-              <p className="rankings__empty-subtext">
-                Create your first ranking to start ordering your favorite items
-              </p>
-            )}
-          </div>
+          <EmptyState
+            icon="fa-ranking-star"
+            title={
+              searchQuery ? "No rankings match your search" : "No rankings yet"
+            }
+            description={
+              !searchQuery
+                ? "Create your first ranking to start ordering your favorite items"
+                : "Try adjusting your search query"
+            }
+            action={
+              !searchQuery ? (
+                <Button
+                  onClick={() => setIsCreateModalOpen(true)}
+                  variant="primary"
+                >
+                  <i className="fas fa-plus" aria-hidden="true" />
+                  <span>Create Ranking</span>
+                </Button>
+              ) : undefined
+            }
+          />
         )}
 
             <CreateRankingModal

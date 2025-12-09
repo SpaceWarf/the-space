@@ -531,16 +531,10 @@
 // ============================================================================
 
 .add-item-to-list-modal__actions {
-  position: sticky;
-  bottom: 0;
   display: flex;
   gap: $spacing-md;
   justify-content: flex-end;
-  padding: $spacing-lg $spacing-xl;
-  background-color: $bg-secondary;
-  border-top: 1px solid $border-primary;
-  z-index: 10;
-  box-shadow: 0 -4px 6px -1px rgba(0, 0, 0, 0.6);
+  width: 100%;
 }
 
 .add-item-to-list-modal__cancel,

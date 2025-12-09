@@ -1,8 +1,10 @@
 import { useContext, useEffect, useState } from "react";
 import { Spinner } from "../../../components/spinner/spinner";
+import { UI_CONSTANTS } from "../../../constants/ui";
 import { AuthContext } from "../../../contexts/AuthContext";
 import { DataContext } from "../../../contexts/DataContext";
 import { FirestoreService } from "../../../services/firestore";
+import { ErrorHandler } from "../../../utils/errorHandler";
 import { AddFriendSection } from "./AddFriendSection";
 import { FriendsSection } from "./FriendsSection";
 import "../styles/profile.scss";
@@ -96,9 +98,9 @@ export function ProfileForm() {
       setCopied(true);
       setTimeout(() => {
         setCopied(false);
-      }, 2000);
+      }, UI_CONSTANTS.SUCCESS_MESSAGE_DURATION);
     } catch (err) {
-      console.error("Failed to copy code to clipboard:", err);
+      ErrorHandler.handle(err, "Copy Friend Code");
       setError("Failed to copy code to clipboard");
     }
   };
@@ -160,7 +162,12 @@ export function ProfileForm() {
                 disabled={isSubmitting}
                 minLength={1}
                 maxLength={50}
+                aria-required="true"
+                aria-describedby="username-description"
               />
+              <span id="username-description" className="sr-only">
+                Username must be between 1 and 50 characters
+              </span>
             </div>
 
             {/* Friend Code Display (Read-only) */}
@@ -172,9 +179,10 @@ export function ProfileForm() {
                   type="button"
                   className="profile-form__copy"
                   onClick={handleCopyCode}
+                  aria-label={copied ? "Copied!" : "Copy friend code"}
                   title={copied ? "Copied!" : "Copy friend code"}
                 >
-                  <i className={copied ? "fas fa-check" : "fas fa-copy"} />
+                  <i className={copied ? "fas fa-check" : "fas fa-copy"} aria-hidden="true" />
                 </button>
               </div>
               <p className="profile-form__code-description">
@@ -190,6 +198,7 @@ export function ProfileForm() {
                   className="profile-form__cancel btn-secondary"
                   onClick={handleCancel}
                   disabled={isSubmitting}
+                  aria-label="Cancel changes"
                 >
                   Cancel
                 </button>
@@ -198,6 +207,7 @@ export function ProfileForm() {
                 type="submit"
                 className="profile-form__submit btn-primary"
                 disabled={isSubmitting || !hasChanges}
+                aria-label="Save profile changes"
               >
                 {isSubmitting ? (
                   <span className="profile-form__submit-content">

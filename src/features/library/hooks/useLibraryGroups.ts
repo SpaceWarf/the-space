@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { ITEM_STATUS } from "../../../constants";
 import type { Item, ItemStatus } from "../../../state/item";
 
 /**
@@ -10,9 +11,9 @@ export function useLibraryGroups(items: Item[]) {
    */
   const itemsByStatus = useMemo(() => {
     const grouped: Record<ItemStatus, Item[]> = {
-      to_watch: [],
-      watching: [],
-      watched: [],
+      [ITEM_STATUS.TO_WATCH]: [],
+      [ITEM_STATUS.WATCHING]: [],
+      [ITEM_STATUS.WATCHED]: [],
     };
 
     items.forEach((item) => {
