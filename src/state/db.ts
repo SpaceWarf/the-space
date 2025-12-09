@@ -15,5 +15,4 @@ export const DbTable = {
   LISTS: "lists",
   RANKINGS: "rankings",
   FRIEND_REQUESTS: "friend_requests",
-  FRIENDSHIPS: "friendships",
 } as const;

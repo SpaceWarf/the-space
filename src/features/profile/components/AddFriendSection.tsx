@@ -4,7 +4,6 @@ import { AuthContext } from "../../../contexts/AuthContext";
 import { DataContext } from "../../../contexts/DataContext";
 import { FirestoreService } from "../../../services/firestore";
 import type { FriendRequest } from "../../../state/friend-request";
-import type { Friendship } from "../../../state/friendship";
 import type { User } from "../../../state/user";
 import "../styles/add-friend-section.scss";
 
@@ -20,7 +19,7 @@ export function AddFriendSection() {
   const [friendRequest, setFriendRequest] = useState<FriendRequest | null>(
     null
   );
-  const [friendship, setFriendship] = useState<Friendship | null>(null);
+  const [friendship, setFriendship] = useState<FriendRequest | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [isSearching, setIsSearching] = useState(false);
