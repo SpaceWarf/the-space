@@ -687,27 +687,32 @@ export function ListDetail() {
               isFiltersExpanded ? "list-detail__filters-header--expanded" : ""
             }`}
           >
-            <div className="list-detail__filters-header-content">
-              <button
-                type="button"
-                className="list-detail__filters-toggle"
-                onClick={() => setIsFiltersExpanded(!isFiltersExpanded)}
-                aria-expanded={isFiltersExpanded}
-              >
+            <div
+              className="list-detail__filters-header-content"
+              onClick={() => setIsFiltersExpanded(!isFiltersExpanded)}
+              role="button"
+              tabIndex={0}
+              aria-expanded={isFiltersExpanded}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  setIsFiltersExpanded(!isFiltersExpanded);
+                }
+              }}
+            >
+              <div className="list-detail__filters-toggle">
                 <div className="list-detail__filters-title-group">
                   <i className="fas fa-filter list-detail__filters-icon" />
                   <h2 className="list-detail__filters-title">Filters</h2>
                 </div>
-                <i
-                  className={`fas fa-chevron-down list-detail__filters-arrow ${
-                    isFiltersExpanded ? "list-detail__filters-arrow--expanded" : ""
-                  }`}
-                />
-              </button>
+              </div>
               <button
                 type="button"
                 className="list-detail__filters-reset"
-                onClick={handleResetFilters}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleResetFilters();
+                }}
                 aria-label="Reset all filters"
                 title="Reset all filters"
                 style={{
@@ -718,6 +723,11 @@ export function ListDetail() {
               >
                 <i className="fas fa-times" />
               </button>
+              <i
+                className={`fas fa-chevron-down list-detail__filters-arrow ${
+                  isFiltersExpanded ? "list-detail__filters-arrow--expanded" : ""
+                }`}
+              />
             </div>
           </div>
           {isFiltersExpanded && (

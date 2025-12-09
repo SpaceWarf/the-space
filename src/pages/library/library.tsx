@@ -514,27 +514,32 @@ export function Library() {
               isFiltersExpanded ? "library__filters-header--expanded" : ""
             }`}
           >
-            <div className="library__filters-header-content">
-              <button
-                type="button"
-                className="library__filters-toggle"
-                onClick={() => setIsFiltersExpanded(!isFiltersExpanded)}
-                aria-expanded={isFiltersExpanded}
-              >
+            <div
+              className="library__filters-header-content"
+              onClick={() => setIsFiltersExpanded(!isFiltersExpanded)}
+              role="button"
+              tabIndex={0}
+              aria-expanded={isFiltersExpanded}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  setIsFiltersExpanded(!isFiltersExpanded);
+                }
+              }}
+            >
+              <div className="library__filters-toggle">
                 <div className="library__filters-title-group">
                   <i className="fas fa-filter library__filters-icon" />
                   <h2 className="library__filters-title">Filters</h2>
                 </div>
-                <i
-                  className={`fas fa-chevron-down library__filters-arrow ${
-                    isFiltersExpanded ? "library__filters-arrow--expanded" : ""
-                  }`}
-                />
-              </button>
+              </div>
               <button
                 type="button"
                 className="library__filters-reset"
-                onClick={handleResetFilters}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleResetFilters();
+                }}
                 aria-label="Reset all filters"
                 title="Reset all filters"
                 style={{
@@ -545,6 +550,11 @@ export function Library() {
               >
                 <i className="fas fa-times" />
               </button>
+              <i
+                className={`fas fa-chevron-down library__filters-arrow ${
+                  isFiltersExpanded ? "library__filters-arrow--expanded" : ""
+                }`}
+              />
             </div>
           </div>
           {isFiltersExpanded && (
