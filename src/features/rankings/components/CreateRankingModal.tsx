@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { BaseModal } from "../../../components/modal";
+import { Spinner } from "../../../components/spinner/spinner";
 import type { List } from "../../../state/list";
 import "../styles/create-ranking-modal.scss";
 
@@ -30,6 +32,8 @@ export function CreateRankingModal({
   const [isCreating, setIsCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const collectionDropdownRef = useRef<HTMLDivElement>(null);
+  const dropdownButtonRef = useRef<HTMLButtonElement>(null);
+  const dropdownRef = useRef<HTMLDivElement>(null);
   const lastPopulatedCollectionIdRef = useRef<string | null>(null);
 
   /**
@@ -110,6 +114,21 @@ export function CreateRankingModal({
   }, [collections, collectionSearchQuery]);
 
   /**
+   * Calculates and sets dropdown position when it opens
+   */
+  useEffect(() => {
+    if (isCollectionDropdownOpen && dropdownButtonRef.current && dropdownRef.current) {
+      const buttonRect = dropdownButtonRef.current.getBoundingClientRect();
+      const dropdown = dropdownRef.current;
+      
+      // Set position relative to viewport
+      dropdown.style.top = `${buttonRect.bottom + 4}px`; // 4px = $spacing-xs
+      dropdown.style.left = `${buttonRect.left}px`;
+      dropdown.style.width = `${buttonRect.width}px`;
+    }
+  }, [isCollectionDropdownOpen]);
+
+  /**
    * Closes dropdown when clicking outside
    */
   useEffect(() => {
@@ -133,6 +152,20 @@ export function CreateRankingModal({
   }, [isCollectionDropdownOpen]);
 
   /**
+   * Resets form when modal opens/closes or initialName changes
+   */
+  useEffect(() => {
+    if (isOpen) {
+      setName(initialName);
+      setSelectedCollectionId("");
+      setCollectionSearchQuery("");
+      setIsCollectionDropdownOpen(false);
+      setError(null);
+      lastPopulatedCollectionIdRef.current = null;
+    }
+  }, [isOpen, initialName]);
+
+  /**
    * Handles modal close
    */
   const handleClose = () => {
@@ -147,32 +180,51 @@ export function CreateRankingModal({
     }
   };
 
-  if (!isOpen) {
-    return null;
-  }
+  const footer = (
+    <>
+      <button
+        type="button"
+        className="create-ranking-modal__button create-ranking-modal__button--secondary"
+        onClick={handleClose}
+        disabled={isCreating}
+        aria-label="Cancel"
+      >
+        Cancel
+      </button>
+      <button
+        type="submit"
+        form="create-ranking-form"
+        className="create-ranking-modal__button create-ranking-modal__button--primary"
+        disabled={isCreating || !name.trim()}
+        aria-label={isEditing ? "Save ranking" : "Create ranking"}
+      >
+        {isCreating ? (
+          <>
+            <Spinner size="small" variant="dots" />
+            <span>{isEditing ? "Saving..." : "Creating..."}</span>
+          </>
+        ) : isEditing ? (
+          "Save"
+        ) : (
+          "Create"
+        )}
+      </button>
+    </>
+  );
 
   return (
-    <div className="create-ranking-modal" onClick={handleClose}>
-      <div
-        className="create-ranking-modal__content"
-        onClick={(e) => e.stopPropagation()}
+    <BaseModal
+      isOpen={isOpen}
+      onClose={handleClose}
+      title={isEditing ? "Edit Ranking" : "Create New Ranking"}
+      footer={footer}
+      className="create-ranking-modal"
+    >
+      <form
+        id="create-ranking-form"
+        onSubmit={handleSubmit}
+        className="create-ranking-modal__form"
       >
-        <div className="create-ranking-modal__header">
-          <h2 className="create-ranking-modal__title">
-            {isEditing ? "Edit Ranking" : "Create New Ranking"}
-          </h2>
-          <button
-            type="button"
-            className="create-ranking-modal__close"
-            onClick={handleClose}
-            disabled={isCreating}
-            aria-label="Close"
-          >
-            <i className="fas fa-times" />
-          </button>
-        </div>
-
-        <form onSubmit={handleSubmit} className="create-ranking-modal__form">
           <div className="create-ranking-modal__field">
             <label htmlFor="ranking-name" className="create-ranking-modal__label">
               Ranking Name
@@ -186,9 +238,14 @@ export function CreateRankingModal({
               placeholder="Enter ranking name..."
               disabled={isCreating}
               autoFocus
+              aria-required="true"
+              aria-invalid={error !== null}
+              aria-describedby={error ? "ranking-name-error" : undefined}
             />
             {error && (
-              <div className="create-ranking-modal__error">{error}</div>
+              <div id="ranking-name-error" className="create-ranking-modal__error" role="alert">
+                {error}
+              </div>
             )}
           </div>
 
@@ -202,6 +259,7 @@ export function CreateRankingModal({
                 ref={collectionDropdownRef}
               >
                 <button
+                  ref={dropdownButtonRef}
                   type="button"
                   className="create-ranking-modal__dropdown-button"
                   onClick={() =>
@@ -209,6 +267,8 @@ export function CreateRankingModal({
                   }
                   disabled={isCreating}
                   aria-expanded={isCollectionDropdownOpen}
+                  aria-label="Select collection"
+                  aria-haspopup="listbox"
                 >
                   <span className="create-ranking-modal__dropdown-button-text">
                     {selectedCollection
@@ -234,7 +294,10 @@ export function CreateRankingModal({
                   </div>
                 </button>
                 {isCollectionDropdownOpen && (
-                  <div className="create-ranking-modal__dropdown create-ranking-modal__dropdown--searchable">
+                  <div
+                    ref={dropdownRef}
+                    className="create-ranking-modal__dropdown create-ranking-modal__dropdown--searchable"
+                  >
                     <div className="create-ranking-modal__dropdown-search">
                       <input
                         type="text"
@@ -244,6 +307,7 @@ export function CreateRankingModal({
                         onChange={(e) => setCollectionSearchQuery(e.target.value)}
                         onClick={(e) => e.stopPropagation()}
                         autoFocus
+                        aria-label="Search collections"
                       />
                     </div>
                     <button
@@ -298,32 +362,8 @@ export function CreateRankingModal({
             </div>
           )}
 
-          <div className="create-ranking-modal__actions">
-            <button
-              type="button"
-              className="create-ranking-modal__button create-ranking-modal__button--secondary"
-              onClick={handleClose}
-              disabled={isCreating}
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="create-ranking-modal__button create-ranking-modal__button--primary"
-              disabled={isCreating || !name.trim()}
-            >
-              {isCreating
-                ? isEditing
-                  ? "Saving..."
-                  : "Creating..."
-                : isEditing
-                ? "Save"
-                : "Create"}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+      </form>
+    </BaseModal>
   );
 }
 

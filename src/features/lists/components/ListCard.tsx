@@ -1,5 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router";
+import { ITEM_STATUS } from "../../../constants";
+import { UI_CONSTANTS } from "../../../constants/ui";
 import { useLibraryItems } from "../../library";
 import { TmdbService } from "../../../services/tmdb";
 import type { List } from "../../../state/list";
@@ -16,7 +18,7 @@ type ListCardProps = {
  * ListCard component
  * Displays a simplified view of a list in the masonry layout
  */
-export function ListCard({ list, onEdit, onDelete, onTogglePin }: ListCardProps) {
+const ListCardComponent = function ListCard({ list, onEdit, onDelete, onTogglePin }: ListCardProps) {
   const navigate = useNavigate();
   const { items } = useLibraryItems();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -55,9 +57,9 @@ export function ListCard({ list, onEdit, onDelete, onTogglePin }: ListCardProps)
    * Gets watch state statistics
    */
   const stats = useMemo(() => {
-    const watched = listItems.filter((item) => item.status === "watched").length;
-    const watching = listItems.filter((item) => item.status === "watching").length;
-    const toWatch = listItems.filter((item) => item.status === "to_watch").length;
+    const watched = listItems.filter((item) => item.status === ITEM_STATUS.WATCHED).length;
+    const watching = listItems.filter((item) => item.status === ITEM_STATUS.WATCHING).length;
+    const toWatch = listItems.filter((item) => item.status === ITEM_STATUS.TO_WATCH).length;
     const completionPercentage =
       list.tmdbIds.length > 0
         ? Math.round((watched / list.tmdbIds.length) * 100)
@@ -74,17 +76,21 @@ export function ListCard({ list, onEdit, onDelete, onTogglePin }: ListCardProps)
   }, [listItems, list.tmdbIds.length]);
 
   /**
-   * Gets preview items (first 6 items with posters, sorted alphabetically)
+   * Gets preview items (first N items with posters, sorted alphabetically)
    */
   const previewItems = useMemo(() => {
     return listItems
-      .filter((item) => item.posterPath)
+      .filter((item) => item.posterPath != null && item.posterPath.trim() !== "")
       .sort((a, b) => a.title.localeCompare(b.title))
-      .slice(0, 6)
-      .map((item) => ({
-        ...item,
-        posterUrl: TmdbService.getImageUrl(item.posterPath),
-      }));
+      .slice(0, UI_CONSTANTS.PREVIEW_ITEMS_COUNT)
+      .map((item) => {
+        const posterUrl = TmdbService.getImageUrl(item.posterPath);
+        return {
+          ...item,
+          posterUrl,
+        };
+      })
+      .filter((item) => item.posterUrl && item.posterUrl.trim() !== "");
   }, [listItems]);
 
   /**
@@ -186,21 +192,21 @@ export function ListCard({ list, onEdit, onDelete, onTogglePin }: ListCardProps)
                   alt={item.title}
                   className="list-card__preview-image"
                 />
-                {item.status === "watched" && (
+                {item.status === ITEM_STATUS.WATCHED && (
                   <div className="list-card__preview-badge list-card__preview-badge--watched">
                     <i className="fas fa-check" />
                   </div>
                 )}
-                {item.status === "watching" && (
+                {item.status === ITEM_STATUS.WATCHING && (
                   <div className="list-card__preview-badge list-card__preview-badge--watching">
                     <i className="fas fa-play" />
                   </div>
                 )}
               </div>
             ))}
-            {list.tmdbIds.length > 6 && (
+            {list.tmdbIds.length > UI_CONSTANTS.PREVIEW_ITEMS_COUNT && (
               <div className="list-card__preview-more">
-                +{list.tmdbIds.length - 6}
+                +{list.tmdbIds.length - UI_CONSTANTS.PREVIEW_ITEMS_COUNT}
               </div>
             )}
           </div>
@@ -250,5 +256,10 @@ export function ListCard({ list, onEdit, onDelete, onTogglePin }: ListCardProps)
       </div>
     </div>
   );
-}
+};
+
+/**
+ * Memoized ListCard component to prevent unnecessary re-renders
+ */
+export const ListCard = React.memo(ListCardComponent);
 

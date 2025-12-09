@@ -1,4 +1,5 @@
 import type { SonarrSeries } from "../state/sonarr";
+import { ErrorHandler } from "../utils/errorHandler";
 import { serverSideDelete, serverSideGet, serverSidePost } from "./functions";
 
 /**
@@ -57,7 +58,7 @@ export class SonarrService {
       const response = await serverSideGet<SonarrSeries[]>(url);
       return response.data;
     } catch (error) {
-      console.error("Failed to fetch Sonarr series:", error);
+      ErrorHandler.handle(error, "Fetch Sonarr Series");
       throw error;
     }
   }
@@ -87,7 +88,7 @@ export class SonarrService {
       const response = await serverSidePost<SonarrSeries>(url, payload);
       return response.data;
     } catch (error) {
-      console.error("Failed to add series to Sonarr:", error);
+      ErrorHandler.handle(error, "Add Series to Sonarr");
       throw error;
     }
   }
@@ -105,7 +106,7 @@ export class SonarrService {
       );
       await serverSideDelete<void>(url);
     } catch (error) {
-      console.error("Failed to delete series from Sonarr:", error);
+      ErrorHandler.handle(error, "Delete Series from Sonarr");
       throw error;
     }
   }

@@ -45,10 +45,11 @@ export function CollapsibleSection({
         className="collapsible-section__header"
         onClick={() => setIsExpanded(!isExpanded)}
         aria-expanded={isExpanded}
+        aria-label={`${isExpanded ? "Collapse" : "Expand"} ${title} section`}
       >
         <div className="collapsible-section__title-group">
           {icon && (
-            <i className={`fas ${icon} collapsible-section__icon`} />
+            <i className={`fas ${icon} collapsible-section__icon`} aria-hidden="true" />
           )}
           <h2 className="collapsible-section__title">{title}</h2>
           <span className="collapsible-section__badge">{count}</span>
@@ -57,6 +58,7 @@ export function CollapsibleSection({
           className={`fas fa-chevron-down collapsible-section__arrow ${
             isExpanded ? "collapsible-section__arrow--expanded" : ""
           }`}
+          aria-hidden="true"
         />
       </button>
       {isExpanded && (

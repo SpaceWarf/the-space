@@ -12,6 +12,7 @@ import type { RadarrMovie } from "../state/radarr";
 import type { Ranking } from "../state/ranking";
 import type { SonarrSeries } from "../state/sonarr";
 import type { User } from "../state/user";
+import { ErrorHandler } from "../utils/errorHandler";
 import { DataContext } from "./DataContext";
 
 /**
@@ -66,11 +67,9 @@ export function DataProvider({
         setUserData(null);
       }
     } catch (err) {
-      const errorMessage =
-        err instanceof Error ? err.message : "Failed to fetch user data";
+      const errorMessage = ErrorHandler.handle(err, "User Data Fetching");
       setError(errorMessage);
       setUserData(null);
-      console.error("Error fetching user data:", err);
     } finally {
       setLoading(false);
     }
@@ -92,15 +91,15 @@ export function DataProvider({
     try {
       const [movies, series, plexItems] = await Promise.all([
         RadarrService.getMovies().catch((err) => {
-          console.error("Failed to fetch Radarr movies:", err);
+          ErrorHandler.handle(err, "Radarr Movies Fetching");
           return [];
         }),
         SonarrService.getSeries().catch((err) => {
-          console.error("Failed to fetch Sonarr series:", err);
+          ErrorHandler.handle(err, "Sonarr Series Fetching");
           return [];
         }),
         PlexService.getAllLibraryMetadata().catch((err) => {
-          console.error("Failed to fetch Plex library metadata:", err);
+          ErrorHandler.handle(err, "Plex Library Metadata Fetching");
           return [];
         }),
       ]);
@@ -111,7 +110,7 @@ export function DataProvider({
       setRadarrSonarrLoaded(true);
       setPlexLoaded(true);
     } catch (err) {
-      console.error("Error fetching Radarr/Sonarr/Plex data:", err);
+      ErrorHandler.handle(err, "Radarr/Sonarr/Plex Data Fetching");
       setRadarrSonarrLoaded(true); // Mark as loaded even on error to prevent infinite retries
       setPlexLoaded(true);
     }
@@ -130,14 +129,14 @@ export function DataProvider({
   const fetchPlex = useCallback(async (): Promise<void> => {
     try {
       const items = await PlexService.getAllLibraryMetadata().catch((err) => {
-        console.error("Failed to fetch Plex library metadata:", err);
+        ErrorHandler.handle(err, "Plex Library Metadata Fetching");
         return [];
       });
 
       setPlexLibraryItems(items);
       setPlexLoaded(true);
     } catch (err) {
-      console.error("Error fetching Plex data:", err);
+      ErrorHandler.handle(err, "Plex Data Fetching");
       setPlexLoaded(true); // Mark as loaded even on error to prevent infinite retries
     }
   }, []);
@@ -155,13 +154,13 @@ export function DataProvider({
   const fetchAllUsers = useCallback(async (): Promise<void> => {
     try {
       const users = await FirestoreService.getUsers().catch((err) => {
-        console.error("Failed to fetch all users:", err);
+        ErrorHandler.handle(err, "All Users Fetching");
         return [];
       });
 
       setAllUsers(users);
     } catch (err) {
-      console.error("Error fetching all users:", err);
+      ErrorHandler.handle(err, "All Users Fetching");
       // Don't set error state for user list failures, just log
     }
   }, []);
@@ -182,7 +181,7 @@ export function DataProvider({
       setItems(userItems);
       setItemsLoaded(true);
     } catch (err) {
-      console.error("Error fetching items:", err);
+      ErrorHandler.handle(err, "Items Fetching");
       setItemsLoaded(true); // Mark as loaded even on error to prevent infinite retries
     }
   }, []);
@@ -205,7 +204,7 @@ export function DataProvider({
       setLists(userLists);
       setListsLoaded(true);
     } catch (err) {
-      console.error("Error fetching lists:", err);
+      ErrorHandler.handle(err, "Lists Fetching");
       setListsLoaded(true); // Mark as loaded even on error to prevent infinite retries
     }
   }, []);
@@ -228,7 +227,7 @@ export function DataProvider({
       setRankings(userRankings);
       setRankingsLoaded(true);
     } catch (err) {
-      console.error("Error fetching rankings:", err);
+      ErrorHandler.handle(err, "Rankings Fetching");
       setRankingsLoaded(true); // Mark as loaded even on error to prevent infinite retries
     }
   }, []);
@@ -269,13 +268,34 @@ export function DataProvider({
   }, [firebaseUser]);
 
   /**
-   * Fetches user data when Firebase user changes
+   * Loads all app data when Firebase user is authenticated
+   * This ensures all data is available upfront, eliminating the need for lazy loading
    */
   useEffect(() => {
     if (firebaseUser) {
-      // Keep loading true until user data is fetched
-      setLoading(true);
-      fetchUserData(firebaseUser.uid);
+      const loadAllData = async () => {
+        try {
+          setLoading(true);
+          setError(null);
+
+          // Load all data in parallel for better performance
+          await Promise.all([
+            fetchUserData(firebaseUser.uid),
+            fetchItems(firebaseUser.uid),
+            fetchLists(firebaseUser.uid),
+            fetchRankings(firebaseUser.uid),
+            fetchAllUsers(),
+            fetchRadarrSonarr(),
+          ]);
+        } catch (err) {
+          const errorMessage = ErrorHandler.handle(err, "Initial Data Loading");
+          setError(errorMessage);
+        } finally {
+          setLoading(false);
+        }
+      };
+
+      loadAllData();
     } else {
       // Clear data when user logs out or no user exists
       setUserData(null);
@@ -287,10 +307,16 @@ export function DataProvider({
       setRankingsLoaded(false);
       setFriendRequests([]);
       setFriendRequestsLoaded(false);
+      setAllUsers([]);
+      setRadarrMovies([]);
+      setRadarrSonarrLoaded(false);
+      setSonarrSeries([]);
+      setPlexLibraryItems([]);
+      setPlexLoaded(false);
       setLoading(false);
       setError(null);
     }
-  }, [firebaseUser]);
+  }, [firebaseUser, fetchItems, fetchLists, fetchRankings, fetchAllUsers, fetchRadarrSonarr]);
 
   return (
     <DataContext.Provider

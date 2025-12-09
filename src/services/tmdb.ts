@@ -7,6 +7,7 @@ import type {
   TmdbSeason,
   TmdbTvSeriesDetailsResponse,
 } from "../state/tmdb";
+import { ErrorHandler } from "../utils/errorHandler";
 
 /**
  * TMDB API base URL
@@ -97,7 +98,7 @@ export class TmdbService {
       }>(buildUrl("/search/multi", { query, page }), getAuthConfig());
       return response.data;
     } catch (error) {
-      console.error("Failed to search TMDB:", error);
+      ErrorHandler.handle(error, "Failed to search TMDB");
       throw error;
     }
   }
@@ -115,7 +116,7 @@ export class TmdbService {
       );
       return response.data;
     } catch (error) {
-      console.error("Failed to fetch movie details:", error);
+      ErrorHandler.handle(error, "Fetch TMDB Movie Details");
       throw error;
     }
   }
@@ -133,7 +134,7 @@ export class TmdbService {
       );
       return response.data;
     } catch (error) {
-      console.error("Failed to fetch TV details:", error);
+      ErrorHandler.handle(error, "Fetch TMDB TV Details");
       throw error;
     }
   }
@@ -146,7 +147,7 @@ export class TmdbService {
       const tvDetails = await this.getTvDetails(tmdbId);
       return tvDetails.seasons || [];
     } catch (error) {
-      console.error("Failed to fetch TV seasons:", error);
+      ErrorHandler.handle(error, "Fetch TMDB TV Seasons");
       throw error;
     }
   }
@@ -166,7 +167,7 @@ export class TmdbService {
       );
       return response.data;
     } catch (error) {
-      console.error("Failed to fetch credits:", error);
+      ErrorHandler.handle(error, "Fetch TMDB Credits");
       throw error;
     }
   }
@@ -267,7 +268,7 @@ export class TmdbService {
         throw new Error(`Unsupported media type: ${result.media_type}`);
       }
     } catch (error) {
-      console.error("Failed to enrich item:", error);
+      ErrorHandler.handle(error, "Enrich TMDB Item");
       throw error;
     }
   }

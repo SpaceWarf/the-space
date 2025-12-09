@@ -1,0 +1,69 @@
+@use "../../styles/theme" as *;
+
+.confirm-modal {
+  &__message {
+    color: $text-primary;
+    font-size: $font-size-base;
+    line-height: 1.5;
+  }
+
+  &__button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: $spacing-sm;
+    padding: $spacing-sm $spacing-md;
+    border-radius: $radius-md;
+    border: none;
+    font-size: $font-size-base;
+    font-weight: $font-weight-medium;
+    cursor: pointer;
+    transition: all $transition-base;
+    min-width: 100px;
+
+    &:disabled {
+      opacity: var(--disabled-opacity, 0.6);
+      cursor: not-allowed;
+    }
+
+    &--secondary {
+      background-color: $bg-tertiary;
+      color: $text-primary;
+
+      &:hover:not(:disabled) {
+        background-color: $bg-hover;
+      }
+
+      &:focus-visible {
+        @include focus-ring;
+      }
+    }
+
+    &--primary {
+      background-color: $brand-red;
+      color: $text-primary;
+
+      &:hover:not(:disabled) {
+        background-color: $brand-red-dark;
+      }
+
+      &:focus-visible {
+        @include focus-ring;
+      }
+    }
+
+    &--danger {
+      background-color: $error;
+      color: $text-primary;
+
+      &:hover:not(:disabled) {
+        background-color: $brand-red-dark;
+      }
+
+      &:focus-visible {
+        @include focus-ring;
+      }
+    }
+  }
+}
+

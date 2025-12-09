@@ -81,6 +81,9 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
                 required
                 autoComplete="email"
                 disabled={isSubmitting}
+                autoFocus
+                aria-required="true"
+                aria-invalid={error !== null}
               />
             </div>
 
@@ -98,6 +101,8 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
                 required
                 autoComplete="current-password"
                 disabled={isSubmitting}
+                aria-required="true"
+                aria-invalid={error !== null}
               />
             </div>
 
@@ -105,6 +110,7 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
               type="submit"
               className="login-form__submit btn-primary"
               disabled={isSubmitting || !email || !password}
+              aria-label="Sign in to your account"
             >
               {isSubmitting ? (
                 <span className="login-form__submit-content">

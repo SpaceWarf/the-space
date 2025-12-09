@@ -1,7 +1,10 @@
+import React, { useCallback } from "react";
+import { ITEM_STATUS } from "../../../constants";
 import type { Item, ItemStatus } from "../../../state/item";
 import type { List } from "../../../state/list";
 import { Poster } from "../../../components/poster";
 import { CollapsibleSection } from "../../../components/collapsible-section";
+import { EmptyState } from "../../../components/empty-state";
 import "../styles/library-sections.scss";
 
 /**
@@ -28,7 +31,7 @@ type LibrarySectionsProps = {
  * Library sections component
  * Displays items grouped by status in collapsible sections
  */
-export function LibrarySections({
+const LibrarySectionsComponent = function LibrarySections({
   itemsByStatus,
   onStatusChange,
   onDelete,
@@ -37,12 +40,32 @@ export function LibrarySections({
   onAddToList,
   expandedStatus,
 }: LibrarySectionsProps) {
+  /**
+   * Memoized delete handler to prevent unnecessary re-renders
+   */
+  const handleDelete = useCallback(
+    (itemId: string) => {
+      onDelete(itemId);
+    },
+    [onDelete]
+  );
+
+  /**
+   * Memoized status change handler to prevent unnecessary re-renders
+   */
+  const handleStatusChange = useCallback(
+    (itemId: string, newStatus: ItemStatus) => {
+      onStatusChange?.(itemId, newStatus);
+    },
+    [onStatusChange]
+  );
+
   return (
     <div className="library-sections">
       <CollapsibleSection
         title="To Watch"
         count={itemsByStatus.to_watch.length}
-        defaultExpanded={expandedStatus ? expandedStatus === "to_watch" : true}
+        defaultExpanded={expandedStatus ? expandedStatus === ITEM_STATUS.TO_WATCH : true}
         icon="fa-clock"
       >
         {itemsByStatus.to_watch.length > 0 ? (
@@ -51,8 +74,8 @@ export function LibrarySections({
               <Poster
                 key={item.id}
                 item={item}
-                onStatusChange={onStatusChange}
-                onDelete={onDelete}
+                onStatusChange={handleStatusChange}
+                onDelete={handleDelete}
                 lists={lists}
                 listsLoading={listsLoading}
                 onAddToList={onAddToList}
@@ -60,14 +83,18 @@ export function LibrarySections({
             ))}
           </div>
         ) : (
-          <div className="library-sections__empty">No items to watch</div>
+          <EmptyState
+            icon="fa-clock"
+            title="No items to watch"
+            description="Add movies or TV series to your library to get started"
+          />
         )}
       </CollapsibleSection>
 
       <CollapsibleSection
         title="Watching"
         count={itemsByStatus.watching.length}
-        defaultExpanded={expandedStatus ? expandedStatus === "watching" : true}
+        defaultExpanded={expandedStatus ? expandedStatus === ITEM_STATUS.WATCHING : true}
         icon="fa-play-circle"
       >
         {itemsByStatus.watching.length > 0 ? (
@@ -76,8 +103,8 @@ export function LibrarySections({
               <Poster
                 key={item.id}
                 item={item}
-                onStatusChange={onStatusChange}
-                onDelete={onDelete}
+                onStatusChange={handleStatusChange}
+                onDelete={handleDelete}
                 lists={lists}
                 listsLoading={listsLoading}
                 onAddToList={onAddToList}
@@ -85,16 +112,18 @@ export function LibrarySections({
             ))}
           </div>
         ) : (
-          <div className="library-sections__empty">
-            No items currently watching
-          </div>
+          <EmptyState
+            icon="fa-play-circle"
+            title="No items currently watching"
+            description="Start watching a TV series to see it here"
+          />
         )}
       </CollapsibleSection>
 
       <CollapsibleSection
         title="Watched"
         count={itemsByStatus.watched.length}
-        defaultExpanded={expandedStatus ? expandedStatus === "watched" : true}
+        defaultExpanded={expandedStatus ? expandedStatus === ITEM_STATUS.WATCHED : true}
         icon="fa-check-circle"
       >
         {itemsByStatus.watched.length > 0 ? (
@@ -103,8 +132,8 @@ export function LibrarySections({
               <Poster
                 key={item.id}
                 item={item}
-                onStatusChange={onStatusChange}
-                onDelete={onDelete}
+                onStatusChange={handleStatusChange}
+                onDelete={handleDelete}
                 lists={lists}
                 listsLoading={listsLoading}
                 onAddToList={onAddToList}
@@ -112,9 +141,18 @@ export function LibrarySections({
             ))}
           </div>
         ) : (
-          <div className="library-sections__empty">No watched items</div>
+          <EmptyState
+            icon="fa-check-circle"
+            title="No watched items"
+            description="Mark items as watched to see them here"
+          />
         )}
       </CollapsibleSection>
     </div>
   );
-}
+};
+
+/**
+ * Memoized LibrarySections component to prevent unnecessary re-renders
+ */
+export const LibrarySections = React.memo(LibrarySectionsComponent);

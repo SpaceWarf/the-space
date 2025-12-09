@@ -127,7 +127,13 @@ export function SignupForm() {
                 disabled={isSubmitting || isGeneratingCode}
                 minLength={1}
                 maxLength={50}
+                autoFocus
+                aria-required="true"
+                aria-describedby="username-description"
               />
+              <span id="username-description" className="sr-only">
+                Username must be between 1 and 50 characters
+              </span>
             </div>
 
             <div className="signup-form__field">
@@ -147,9 +153,10 @@ export function SignupForm() {
                         className="signup-form__regenerate"
                         onClick={generateCode}
                         disabled={isSubmitting}
+                        aria-label="Generate new friend code"
                         title="Generate new friend code"
                       >
-                        <i className="fas fa-sync-alt" />
+                        <i className="fas fa-sync-alt" aria-hidden="true" />
                       </button>
                     )}
                   </>
@@ -169,6 +176,7 @@ export function SignupForm() {
                 !username.trim() ||
                 !friendCode
               }
+              aria-label="Complete sign up and create account"
             >
               {isSubmitting ? (
                 <span className="signup-form__submit-content">

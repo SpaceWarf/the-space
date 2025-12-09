@@ -1,5 +1,6 @@
 import { PinnedItems } from "../../../components/pinned-items";
 import { Poster } from "../../../components/poster";
+import { EmptyState } from "../../../components/empty-state";
 import type { Item, ItemStatus } from "../../../state/item";
 import type { List } from "../../../state/list";
 import type { Ranking } from "../../../state/ranking";
@@ -83,39 +84,37 @@ export function HomeSections({
             ))}
           </div>
         ) : (
-          <div className="home-sections__empty">
-            <i className="fas fa-play-circle home-sections__empty-icon" />
-            <p className="home-sections__empty-text">
-              No TV series currently being watched
-            </p>
-            <p className="home-sections__empty-description">
-              Start watching a TV series to see it here
-            </p>
-          </div>
+          <EmptyState
+            icon="fa-play-circle"
+            title="No TV series currently being watched"
+            description="Start watching a TV series to see it here"
+          />
         )}
       </HomeSection>
 
       {/* Pinned Items Section */}
-      {(pinnedCollections.length > 0 || pinnedRankings.length > 0) && (
-        <PinnedItems
-          pinnedCollections={pinnedCollections}
-          pinnedRankings={pinnedRankings}
-          ListCard={ListCard}
-          RankingCard={RankingCard}
-          HomeSection={HomeSection}
-          onEditCollection={onEditCollection}
-          onDeleteCollection={onDeleteCollection}
-          onTogglePinCollection={onTogglePinCollection}
-          onEditRanking={onEditRanking}
-          onDeleteRanking={onDeleteRanking}
-          onTogglePinRanking={onTogglePinRanking}
-        />
-      )}
+      <PinnedItems
+        pinnedCollections={pinnedCollections}
+        pinnedRankings={pinnedRankings}
+        ListCard={ListCard}
+        RankingCard={RankingCard}
+        HomeSection={HomeSection}
+        onEditCollection={onEditCollection}
+        onDeleteCollection={onDeleteCollection}
+        onTogglePinCollection={onTogglePinCollection}
+        onEditRanking={onEditRanking}
+        onDeleteRanking={onDeleteRanking}
+        onTogglePinRanking={onTogglePinRanking}
+      />
 
       {/* Almost Completed Collections Section */}
-      {collections && (
-        <AlmostCompletedCollections collections={collections} items={items} />
-      )}
+      <AlmostCompletedCollections
+        collections={collections || []}
+        items={items}
+        onEditCollection={onEditCollection}
+        onDeleteCollection={onDeleteCollection}
+        onTogglePinCollection={onTogglePinCollection}
+      />
 
       {/* Recently Added Section */}
       <HomeSection
@@ -135,15 +134,11 @@ export function HomeSections({
             ))}
           </div>
         ) : (
-          <div className="home-sections__empty">
-            <i className="fas fa-plus-circle home-sections__empty-icon" />
-            <p className="home-sections__empty-text">
-              No items added in the last week
-            </p>
-            <p className="home-sections__empty-description">
-              Add new movies or TV series to your library to see them here
-            </p>
-          </div>
+          <EmptyState
+            icon="fa-plus-circle"
+            title="No items added in the last week"
+            description="Add new movies or TV series to your library to see them here"
+          />
         )}
       </HomeSection>
     </div>

@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router";
+import { UI_CONSTANTS } from "../../../constants/ui";
 import { useLibraryItems } from "../../library";
 import { TmdbService } from "../../../services/tmdb";
 import type { Ranking } from "../../../state/ranking";
@@ -16,7 +17,7 @@ type RankingCardProps = {
  * RankingCard component
  * Displays a simplified view of a ranking in the masonry layout
  */
-export function RankingCard({
+const RankingCardComponent = function RankingCard({
   ranking,
   onEdit,
   onDelete,
@@ -100,29 +101,43 @@ export function RankingCard({
    * Shows up to 6 items with posters
    */
   const previewItems = useMemo(() => {
-    const rankedWithPosters = rankedItems.filter((item) => item.posterPath);
-    const unrankedWithPosters = unrankedItems.filter((item) => item.posterPath);
+    const rankedWithPosters = rankedItems.filter(
+      (item) => item.posterPath != null && item.posterPath.trim() !== ""
+    );
+    const unrankedWithPosters = unrankedItems.filter(
+      (item) => item.posterPath != null && item.posterPath.trim() !== ""
+    );
 
-    // Take ranked items first (up to 6)
+    // Take ranked items first (up to PREVIEW_ITEMS_COUNT)
     const preview: Array<{
       item: typeof items[0];
       posterUrl: string;
       rank?: number;
-    }> = rankedWithPosters.slice(0, 6).map((item, index) => ({
-      item,
-      posterUrl: TmdbService.getImageUrl(item.posterPath!),
-      rank: index + 1,
-    }));
+    }> = rankedWithPosters
+      .slice(0, UI_CONSTANTS.PREVIEW_ITEMS_COUNT)
+      .map((item, index) => {
+        const posterUrl = TmdbService.getImageUrl(item.posterPath);
+        return {
+          item,
+          posterUrl,
+          rank: index + 1,
+        };
+      })
+      .filter((previewItem) => previewItem.posterUrl && previewItem.posterUrl.trim() !== "");
 
-    // If we have fewer than 6 ranked items, fill with unranked items
-    if (preview.length < 6) {
-      const remainingSlots = 6 - preview.length;
+    // If we have fewer than PREVIEW_ITEMS_COUNT ranked items, fill with unranked items
+    if (preview.length < UI_CONSTANTS.PREVIEW_ITEMS_COUNT) {
+      const remainingSlots = UI_CONSTANTS.PREVIEW_ITEMS_COUNT - preview.length;
       const unrankedToAdd = unrankedWithPosters
         .slice(0, remainingSlots)
-        .map((item) => ({
-          item,
-          posterUrl: TmdbService.getImageUrl(item.posterPath!),
-        }));
+        .map((item) => {
+          const posterUrl = TmdbService.getImageUrl(item.posterPath);
+          return {
+            item,
+            posterUrl,
+          };
+        })
+        .filter((previewItem) => previewItem.posterUrl && previewItem.posterUrl.trim() !== "");
       preview.push(...unrankedToAdd);
     }
 
@@ -237,8 +252,8 @@ export function RankingCard({
                 )}
               </div>
             ))}
-            {totalItems > 6 && (
-              <div className="ranking-card__preview-more">+{totalItems - 6}</div>
+            {totalItems > UI_CONSTANTS.PREVIEW_ITEMS_COUNT && (
+              <div className="ranking-card__preview-more">+{totalItems - UI_CONSTANTS.PREVIEW_ITEMS_COUNT}</div>
             )}
           </div>
         ) : (
@@ -268,5 +283,10 @@ export function RankingCard({
       </div>
     </div>
   );
-}
+};
+
+/**
+ * Memoized RankingCard component to prevent unnecessary re-renders
+ */
+export const RankingCard = React.memo(RankingCardComponent);
 

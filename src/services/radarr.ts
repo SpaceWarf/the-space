@@ -1,4 +1,5 @@
 import type { RadarrMovie } from "../state/radarr";
+import { ErrorHandler } from "../utils/errorHandler";
 import { serverSideDelete, serverSideGet, serverSidePost } from "./functions";
 
 /**
@@ -57,7 +58,7 @@ export class RadarrService {
       const response = await serverSideGet<RadarrMovie[]>(url);
       return response.data;
     } catch (error) {
-      console.error("Failed to fetch Radarr movies:", error);
+      ErrorHandler.handle(error, "Fetch Radarr Movies");
       throw error;
     }
   }
@@ -87,7 +88,7 @@ export class RadarrService {
       const response = await serverSidePost<RadarrMovie>(url, payload);
       return response.data;
     } catch (error) {
-      console.error("Failed to add movie to Radarr:", error);
+      ErrorHandler.handle(error, "Add Movie to Radarr");
       throw error;
     }
   }
@@ -105,7 +106,7 @@ export class RadarrService {
       );
       await serverSideDelete<void>(url);
     } catch (error) {
-      console.error("Failed to delete movie from Radarr:", error);
+      ErrorHandler.handle(error, "Delete Movie from Radarr");
       throw error;
     }
   }

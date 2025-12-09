@@ -1,9 +1,10 @@
-import { useContext, useEffect, useState } from "react";
+import { useContext, useMemo, useState } from "react";
 import { Spinner } from "../../../components/spinner/spinner";
+import { FRIEND_REQUEST_STATUS } from "../../../constants";
+import { UI_CONSTANTS } from "../../../constants/ui";
 import { AuthContext } from "../../../contexts/AuthContext";
 import { DataContext } from "../../../contexts/DataContext";
 import { FirestoreService } from "../../../services/firestore";
-import type { FriendRequest } from "../../../state/friend-request";
 import type { User } from "../../../state/user";
 import "../styles/add-friend-section.scss";
 
@@ -13,61 +14,54 @@ import "../styles/add-friend-section.scss";
  */
 export function AddFriendSection() {
   const { user: firebaseUser } = useContext(AuthContext);
-  const { userData } = useContext(DataContext);
+  const { userData, allUsers, friendRequests } = useContext(DataContext);
   const [searchCode, setSearchCode] = useState("");
   const [searchedUser, setSearchedUser] = useState<User | null>(null);
-  const [friendRequest, setFriendRequest] = useState<FriendRequest | null>(
-    null
-  );
-  const [friendship, setFriendship] = useState<FriendRequest | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [isSearching, setIsSearching] = useState(false);
   const [isSending, setIsSending] = useState(false);
 
   /**
-   * Checks friend status when searched user changes
+   * Gets friendship from cached friend requests
    */
-  useEffect(() => {
-    const checkFriendStatus = async () => {
-      if (!searchedUser || !firebaseUser) {
-        setFriendRequest(null);
-        setFriendship(null);
-        return;
-      }
+  const getFriendship = useMemo(() => {
+    if (!searchedUser || !firebaseUser) {
+      return null;
+    }
+    return friendRequests.find(
+      (req) =>
+        req.status === FRIEND_REQUEST_STATUS.ACCEPTED &&
+        !req.deleted &&
+        ((req.fromUserId === firebaseUser.uid && req.toUserId === searchedUser.id) ||
+          (req.toUserId === firebaseUser.uid && req.fromUserId === searchedUser.id))
+    ) || null;
+  }, [searchedUser, firebaseUser, friendRequests]);
 
-      try {
-        // Check if already friends
-        const existingFriendship = await FirestoreService.getFriendship(
-          firebaseUser.uid,
-          searchedUser.id
-        );
-        setFriendship(existingFriendship);
-
-        // Check for existing friend request
-        const existingRequest = await FirestoreService.getFriendRequest(
-          firebaseUser.uid,
-          searchedUser.id
-        );
-        setFriendRequest(existingRequest);
-      } catch (err) {
-        console.error("Error checking friend status:", err);
-      }
-    };
-
-    checkFriendStatus();
-  }, [searchedUser, firebaseUser]);
+  /**
+   * Gets friend request from cached friend requests
+   */
+  const friendRequest = useMemo(() => {
+    if (!searchedUser || !firebaseUser) {
+      return null;
+    }
+    return friendRequests.find(
+      (req) =>
+        req.status === FRIEND_REQUEST_STATUS.PENDING &&
+        !req.deleted &&
+        ((req.fromUserId === firebaseUser.uid && req.toUserId === searchedUser.id) ||
+          (req.toUserId === firebaseUser.uid && req.fromUserId === searchedUser.id))
+    ) || null;
+  }, [searchedUser, firebaseUser, friendRequests]);
 
   /**
    * Handles searching for a user by code
    */
-  const handleSearch = async (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSearch = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError(null);
     setSuccess(null);
     setSearchedUser(null);
-    setFriendRequest(null);
-    setFriendship(null);
 
     if (!searchCode.trim()) {
       setError("Please enter a friend code");
@@ -86,35 +80,19 @@ export function AddFriendSection() {
 
     setIsSearching(true);
 
-    try {
-      const user = await FirestoreService.getUserByCode(searchCode.trim());
-      if (!user) {
-        setError("User not found with that friend code");
-        return;
-      }
+    // Search for user in cached allUsers
+    const user = allUsers.find(
+      (u) => u.code?.toUpperCase() === searchCode.trim().toUpperCase()
+    );
 
-      setSearchedUser(user);
-
-      // Check friend status
-      const existingFriendship = await FirestoreService.getFriendship(
-        firebaseUser.uid,
-        user.id
-      );
-      setFriendship(existingFriendship);
-
-      const existingRequest = await FirestoreService.getFriendRequest(
-        firebaseUser.uid,
-        user.id
-      );
-      setFriendRequest(existingRequest);
-    } catch (err) {
-      const errorMessage =
-        err instanceof Error ? err.message : "Failed to search for user";
-      setError(errorMessage);
-      console.error("Error searching for user:", err);
-    } finally {
+    if (!user) {
+      setError("User not found with that friend code");
       setIsSearching(false);
+      return;
     }
+
+    setSearchedUser(user);
+    setIsSearching(false);
   };
 
   /**
@@ -136,14 +114,12 @@ export function AddFriendSection() {
       );
       // Clear the search result so the request appears in the friends section
       setSearchedUser(null);
-      setFriendRequest(null);
-      setFriendship(null);
       setSearchCode("");
       setSuccess("Friend request sent successfully");
       // Clear success message after a short delay
       setTimeout(() => {
         setSuccess(null);
-      }, 2000);
+      }, UI_CONSTANTS.SUCCESS_MESSAGE_DURATION);
     } catch (err) {
       const errorMessage =
         err instanceof Error ? err.message : "Failed to send friend request";
@@ -168,8 +144,8 @@ export function AddFriendSection() {
 
     try {
       await FirestoreService.cancelFriendRequest(friendRequest.id);
-      setFriendRequest(null);
       setSuccess("Friend request canceled");
+      // Friend request will be removed from cache via snapshot listener
     } catch (err) {
       const errorMessage =
         err instanceof Error ? err.message : "Failed to cancel friend request";
@@ -263,12 +239,12 @@ export function AddFriendSection() {
               </div>
             </div>
 
-            {friendship ? (
+            {getFriendship ? (
               <div className="add-friend-section__status">
                 <i className="fas fa-check-circle" />
                 <span>Already friends</span>
               </div>
-            ) : friendRequest?.status === "pending" ? (
+            ) : friendRequest?.status === FRIEND_REQUEST_STATUS.PENDING ? (
               <div className="add-friend-section__actions">
                 <div className="add-friend-section__status">
                   <i className="fas fa-clock" />

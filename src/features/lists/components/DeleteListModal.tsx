@@ -1,4 +1,4 @@
-import "../styles/delete-list-modal.scss";
+import { ConfirmModal } from "../../../components/modal";
 
 type DeleteListModalProps = {
   isOpen: boolean;
@@ -19,60 +19,24 @@ export function DeleteListModal({
   onDelete,
   isDeleting = false,
 }: DeleteListModalProps) {
-  if (!isOpen) {
-    return null;
-  }
-
-  const handleConfirm = async () => {
-    await onDelete();
-  };
-
   return (
-    <div className="delete-list-modal" onClick={onClose}>
-      <div
-        className="delete-list-modal__content"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="delete-list-modal__header">
-          <h2 className="delete-list-modal__title">Delete Collection</h2>
-          <button
-            type="button"
-            className="delete-list-modal__close"
-            onClick={onClose}
-            disabled={isDeleting}
-            aria-label="Close"
-          >
-            <i className="fas fa-times" />
-          </button>
-        </div>
-
-        <div className="delete-list-modal__body">
-          <p className="delete-list-modal__message">
-            Are you sure you want to delete <strong>{listName}</strong>? This
-            action cannot be undone.
-          </p>
-        </div>
-
-        <div className="delete-list-modal__actions">
-          <button
-            type="button"
-            className="delete-list-modal__button delete-list-modal__button--secondary"
-            onClick={onClose}
-            disabled={isDeleting}
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            className="delete-list-modal__button delete-list-modal__button--danger"
-            onClick={handleConfirm}
-            disabled={isDeleting}
-          >
-            {isDeleting ? "Deleting..." : "Delete"}
-          </button>
-        </div>
-      </div>
-    </div>
+    <ConfirmModal
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Delete Collection"
+      message={
+        <>
+          Are you sure you want to delete <strong>{listName}</strong>?
+          <br />
+          This action cannot be undone.
+        </>
+      }
+      confirmLabel="Delete"
+      cancelLabel="Cancel"
+      isProcessing={isDeleting}
+      onConfirm={onDelete}
+      danger
+    />
   );
 }
 

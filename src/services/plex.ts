@@ -1,4 +1,5 @@
 import type { PlexLibraryItem, PlexLibraryMetadata } from "../state/plex";
+import { ErrorHandler } from "../utils/errorHandler";
 import { serverSideGet } from "./functions";
 
 /**
@@ -56,7 +57,7 @@ export class PlexService {
       const response = await serverSideGet<PlexLibraryMetadata>(url);
       return response.data.MediaContainer.Metadata;
     } catch (error) {
-      console.error("Failed to fetch Plex library metadata:", error);
+      ErrorHandler.handle(error, "Fetch Plex Library Metadata");
       throw error;
     }
   }
@@ -76,7 +77,7 @@ export class PlexService {
 
       window.open(plexWebUrl, "_blank", "noopener,noreferrer");
     } catch (error) {
-      console.error("Failed to open Plex item for playback:", error);
+      ErrorHandler.handle(error, "Open Plex Item for Playback");
       throw error;
     }
   }

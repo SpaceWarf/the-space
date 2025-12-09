@@ -1,7 +1,8 @@
-import { useContext, useEffect, useMemo, useState } from "react";
+import { useContext, useMemo, useState } from "react";
 import { Button } from "../../components/button";
-import { Spinner } from "../../components/spinner/spinner";
-import { AuthContext } from "../../contexts/AuthContext";
+import { ListCardSkeleton } from "../../components/skeleton";
+import { EmptyState } from "../../components/empty-state";
+import { UI_CONSTANTS } from "../../constants/ui";
 import { DataContext } from "../../contexts/DataContext";
 import {
   CreateListModal,
@@ -19,18 +20,8 @@ import { PageWrapper } from "../page-wrapper";
  * Displays user's lists in a masonry layout
  */
 export function Lists() {
-  const { user } = useContext(AuthContext);
+  const { userData } = useContext(DataContext);
   const { lists, loading, refreshLists } = useLists();
-  const { radarrSonarrLoaded, refreshRadarrSonarr } = useContext(DataContext);
-
-  /**
-   * Loads Radarr/Sonarr data if not already loaded
-   */
-  useEffect(() => {
-    if (!radarrSonarrLoaded) {
-      refreshRadarrSonarr();
-    }
-  }, [radarrSonarrLoaded, refreshRadarrSonarr]);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [editingList, setEditingList] = useState<List | null>(null);
   const [deleteListId, setDeleteListId] = useState<string | null>(null);
@@ -41,10 +32,10 @@ export function Lists() {
    * Handles creating a new list
    */
   const handleCreateList = async (name: string) => {
-    if (!user) {
+    if (!userData) {
       throw new Error("User not logged in");
     }
-    await FirestoreService.createList(user.uid, { name, tmdbIds: [] });
+    await FirestoreService.createList(userData.id, { name, tmdbIds: [] });
     await refreshLists();
   };
 
@@ -129,16 +120,6 @@ export function Lists() {
       });
   }, [lists, searchQuery]);
 
-  if (loading) {
-    return (
-      <PageWrapper>
-        <div className="lists-loading">
-          <Spinner size="large" text="Loading lists..." centered />
-        </div>
-      </PageWrapper>
-    );
-  }
-
   return (
     <PageWrapper>
       <div className="lists">
@@ -146,13 +127,14 @@ export function Lists() {
           <h1 className="lists__title">Collections</h1>
           <div className="lists__header-actions">
             <div className="lists__search">
-              <i className="fas fa-search lists__search-icon" />
+              <i className="fas fa-search lists__search-icon" aria-hidden="true" />
               <input
                 type="text"
                 className="lists__search-input"
                 placeholder="Search collections..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
+                aria-label="Search collections"
               />
               {searchQuery && (
                 <button
@@ -161,7 +143,7 @@ export function Lists() {
                   onClick={() => setSearchQuery("")}
                   aria-label="Clear search"
                 >
-                  <i className="fas fa-times" />
+                  <i className="fas fa-times" aria-hidden="true" />
                 </button>
               )}
             </div>
@@ -169,13 +151,20 @@ export function Lists() {
               variant="primary"
               onClick={() => setIsCreateModalOpen(true)}
               icon={<i className="fas fa-plus" />}
+              aria-label="Create new collection"
             >
               Create Collection
             </Button>
           </div>
         </div>
 
-        {filteredAndSortedLists.length > 0 ? (
+        {loading ? (
+          <div className="lists__masonry" aria-label="Loading collections">
+            {Array.from({ length: UI_CONSTANTS.SKELETON_LOADER_COUNT }).map((_, index) => (
+              <ListCardSkeleton key={index} />
+            ))}
+          </div>
+        ) : filteredAndSortedLists.length > 0 ? (
           <div className="lists__masonry">
             {filteredAndSortedLists.map((list) => (
                 <ListCard
@@ -188,17 +177,26 @@ export function Lists() {
               ))}
           </div>
         ) : (
-          <div className="lists__empty">
-            <i className="fas fa-list lists__empty-icon" />
-            <p className="lists__empty-text">
-              {searchQuery ? "No collections found" : "No collections yet"}
-            </p>
-            <p className="lists__empty-subtext">
-              {searchQuery
+          <EmptyState
+            icon="fa-list"
+            title={searchQuery ? "No collections found" : "No collections yet"}
+            description={
+              searchQuery
                 ? "Try adjusting your search query"
-                : "Create your first collection to start organizing your library"}
-            </p>
-          </div>
+                : "Create your first collection to start organizing your library"
+            }
+            action={
+              !searchQuery ? (
+                <Button
+                  onClick={() => setIsCreateModalOpen(true)}
+                  variant="primary"
+                >
+                  <i className="fas fa-plus" aria-hidden="true" />
+                  <span>Create Collection</span>
+                </Button>
+              ) : undefined
+            }
+          />
         )}
 
         <CreateListModal

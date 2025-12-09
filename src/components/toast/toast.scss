@@ -1,0 +1,100 @@
+@use "../../styles/theme" as *;
+
+.toast {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $spacing-md;
+  padding: $spacing-md $spacing-lg;
+  background-color: $bg-secondary;
+  border: 1px solid $border-primary;
+  border-radius: $radius-lg;
+  box-shadow: $shadow-lg;
+  min-width: 300px;
+  max-width: 500px;
+  opacity: 0;
+  transform: translateY(-20px);
+  transition: opacity $transition-base, transform $transition-base;
+  z-index: $z-index-tooltip;
+
+  &--visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  &--success {
+    border-left: 4px solid $success;
+  }
+
+  &--error {
+    border-left: 4px solid $error;
+  }
+
+  &--warning {
+    border-left: 4px solid $warning;
+  }
+
+  &--info {
+    border-left: 4px solid $info;
+  }
+}
+
+.toast__content {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+  flex: 1;
+}
+
+.toast__icon {
+  font-size: $font-size-lg;
+  flex-shrink: 0;
+}
+
+.toast--success .toast__icon {
+  color: $success;
+}
+
+.toast--error .toast__icon {
+  color: $error;
+}
+
+.toast--warning .toast__icon {
+  color: $warning;
+}
+
+.toast--info .toast__icon {
+  color: $info;
+}
+
+.toast__message {
+  color: $text-primary;
+  font-size: $font-size-base;
+  line-height: $line-height-normal;
+}
+
+.toast__close {
+  background: none;
+  border: none;
+  color: $text-secondary;
+  cursor: pointer;
+  padding: $spacing-xs;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: $radius-sm;
+  transition: color $transition-base, background-color $transition-base;
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+
+  &:hover {
+    color: $text-primary;
+    background-color: $bg-tertiary;
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+}
+
