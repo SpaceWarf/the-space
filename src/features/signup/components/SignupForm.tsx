@@ -9,7 +9,7 @@ import "../styles/signup.scss";
 
 /**
  * Signup form component
- * Allows users to enter their username and displays their unique follow code
+ * Allows users to enter their username and displays their unique friend code
  */
 export function SignupForm() {
   const authContext = useContext(AuthContext);
@@ -18,33 +18,37 @@ export function SignupForm() {
   const { refreshUserData } = dataContext;
   const navigate = useNavigate();
   const [username, setUsername] = useState("");
-  const [followCode, setFollowCode] = useState<string | null>(null);
+  const [friendCode, setFriendCode] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isGeneratingCode, setIsGeneratingCode] = useState(true);
 
   /**
-   * Generates and displays a follow code when component mounts
+   * Generates a new friend code
+   */
+  const generateCode = async () => {
+    if (!firebaseUser) {
+      return;
+    }
+
+    try {
+      setIsGeneratingCode(true);
+      setError(null);
+      const code = await FirestoreService.generateUniqueFollowCode();
+      setFriendCode(code);
+    } catch (err) {
+      const errorMessage =
+        err instanceof Error ? err.message : "Failed to generate friend code";
+      setError(errorMessage);
+    } finally {
+      setIsGeneratingCode(false);
+    }
+  };
+
+  /**
+   * Generates and displays a friend code when component mounts
    */
   useEffect(() => {
-    const generateCode = async () => {
-      if (!firebaseUser) {
-        return;
-      }
-
-      try {
-        setIsGeneratingCode(true);
-        const code = await FirestoreService.generateUniqueFollowCode();
-        setFollowCode(code);
-      } catch (err) {
-        const errorMessage =
-          err instanceof Error ? err.message : "Failed to generate follow code";
-        setError(errorMessage);
-      } finally {
-        setIsGeneratingCode(false);
-      }
-    };
-
     generateCode();
   }, [firebaseUser]);
 
@@ -55,7 +59,7 @@ export function SignupForm() {
     e.preventDefault();
     setError(null);
 
-    if (!firebaseUser || !followCode) {
+    if (!firebaseUser || !friendCode) {
       setError("Unable to create account. Please try again.");
       return;
     }
@@ -68,7 +72,11 @@ export function SignupForm() {
     setIsSubmitting(true);
 
     try {
-      await FirestoreService.createUser(firebaseUser.uid, username.trim());
+      await FirestoreService.createUser(
+        firebaseUser.uid,
+        username.trim(),
+        friendCode
+      );
       await refreshUserData();
       navigate("/", { replace: true });
     } catch (err) {
@@ -123,7 +131,7 @@ export function SignupForm() {
             </div>
 
             <div className="signup-form__field">
-              <label className="signup-form__label">Your Follow Code</label>
+              <label className="signup-form__label">Your Friend Code</label>
               <div className="signup-form__code-display">
                 {isGeneratingCode ? (
                   <div className="signup-form__code-loading">
@@ -131,11 +139,24 @@ export function SignupForm() {
                     <span>Generating code...</span>
                   </div>
                 ) : (
-                  <div className="signup-form__code-value">{followCode}</div>
+                  <>
+                    <div className="signup-form__code-value">{friendCode}</div>
+                    {friendCode && (
+                      <button
+                        type="button"
+                        className="signup-form__regenerate"
+                        onClick={generateCode}
+                        disabled={isSubmitting}
+                        title="Generate new friend code"
+                      >
+                        <i className="fas fa-sync-alt" />
+                      </button>
+                    )}
+                  </>
                 )}
               </div>
               <p className="signup-form__code-description">
-                Share this code with others so they can follow you
+                Share this code with others so they can add you as a friend
               </p>
             </div>
 
@@ -146,7 +167,7 @@ export function SignupForm() {
                 isSubmitting ||
                 isGeneratingCode ||
                 !username.trim() ||
-                !followCode
+                !friendCode
               }
             >
               {isSubmitting ? (

@@ -141,7 +141,7 @@
 }
 
 // ============================================================================
-// FOLLOW CODE DISPLAY
+// FRIEND CODE DISPLAY
 // ============================================================================
 
 .profile-form__code-display {
@@ -153,6 +153,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: $spacing-sm;
+  position: relative;
 }
 
 .profile-form__code-value {
@@ -161,6 +163,42 @@
   color: $text-primary;
   font-family: monospace;
   letter-spacing: 0.05em;
+  flex: 1;
+  text-align: center;
+}
+
+.profile-form__copy {
+  background-color: transparent;
+  border: none;
+  color: $text-secondary;
+  cursor: pointer;
+  padding: $spacing-xs;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: $radius-sm;
+  transition: color $transition-base, background-color $transition-base;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+
+  i {
+    font-size: $font-size-sm;
+  }
+
+  &:hover {
+    color: $text-primary;
+    background-color: $bg-tertiary;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $border-focus;
+    outline-offset: 2px;
+  }
+
+  &:active {
+    transform: scale(0.95);
+  }
 }
 
 .profile-form__code-description {

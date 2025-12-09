@@ -18,6 +18,7 @@ export function ProfileForm() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   /**
    * Syncs username state when userData changes
@@ -80,6 +81,26 @@ export function ProfileForm() {
     setSuccess(null);
   };
 
+  /**
+   * Handles copying friend code to clipboard
+   */
+  const handleCopyCode = async () => {
+    if (!userData?.code) {
+      return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(userData.code);
+      setCopied(true);
+      setTimeout(() => {
+        setCopied(false);
+      }, 2000);
+    } catch (err) {
+      console.error("Failed to copy code to clipboard:", err);
+      setError("Failed to copy code to clipboard");
+    }
+  };
+
   if (!userData || !firebaseUser) {
     return (
       <div className="profile-form">
@@ -139,14 +160,22 @@ export function ProfileForm() {
               />
             </div>
 
-            {/* Follow Code Display (Read-only) */}
+            {/* Friend Code Display (Read-only) */}
             <div className="profile-form__field">
-              <label className="profile-form__label">Follow Code</label>
+              <label className="profile-form__label">Friend Code</label>
               <div className="profile-form__code-display">
                 <div className="profile-form__code-value">{userData.code}</div>
+                <button
+                  type="button"
+                  className="profile-form__copy"
+                  onClick={handleCopyCode}
+                  title={copied ? "Copied!" : "Copy friend code"}
+                >
+                  <i className={copied ? "fas fa-check" : "fas fa-copy"} />
+                </button>
               </div>
               <p className="profile-form__code-description">
-                Share this code with others so they can follow you
+                Share this code with others so they can add you as a friend
               </p>
             </div>
 
