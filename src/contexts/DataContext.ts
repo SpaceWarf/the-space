@@ -1,6 +1,10 @@
 import { createContext } from "react";
+import type { FriendRequest } from "../state/friend-request";
+import type { Item } from "../state/item";
+import type { List } from "../state/list";
 import type { PlexLibraryItem } from "../state/plex";
 import type { RadarrMovie } from "../state/radarr";
+import type { Ranking } from "../state/ranking";
 import type { SonarrSeries } from "../state/sonarr";
 import type { User } from "../state/user";
 
@@ -13,18 +17,44 @@ export interface DataContextProps {
   userData: User | null;
   /** All users from Firestore */
   allUsers: User[];
+  /** User's library items (cached) */
+  items: Item[];
+  /** Whether items have been loaded at least once */
+  itemsLoaded: boolean;
+  /** User's lists (cached) */
+  lists: List[];
+  /** Whether lists have been loaded at least once */
+  listsLoaded: boolean;
+  /** User's rankings (cached) */
+  rankings: Ranking[];
+  /** Whether rankings have been loaded at least once */
+  rankingsLoaded: boolean;
   /** Radarr movies */
   radarrMovies: RadarrMovie[];
+  /** Whether Radarr/Sonarr data has been loaded at least once */
+  radarrSonarrLoaded: boolean;
   /** Sonarr series */
   sonarrSeries: SonarrSeries[];
   /** Plex library items */
   plexLibraryItems: PlexLibraryItem[];
+  /** Whether Plex data has been loaded at least once */
+  plexLoaded: boolean;
+  /** All friend requests for the current user (cached, real-time updated) */
+  friendRequests: FriendRequest[];
+  /** Whether friend requests listener has been set up */
+  friendRequestsLoaded: boolean;
   /** Loading state for data fetching */
   loading: boolean;
   /** Error message if data fetching fails */
   error: string | null;
   /** Function to refresh user data */
   refreshUserData: () => Promise<void>;
+  /** Function to refresh items */
+  refreshItems: () => Promise<void>;
+  /** Function to refresh lists */
+  refreshLists: () => Promise<void>;
+  /** Function to refresh rankings */
+  refreshRankings: () => Promise<void>;
   /** Function to refresh Radarr and Sonarr data */
   refreshRadarrSonarr: () => Promise<void>;
   /** Function to refresh Plex data */
@@ -36,12 +66,25 @@ export interface DataContextProps {
 export const DataContext = createContext<DataContextProps>({
   userData: null,
   allUsers: [],
+  items: [],
+  itemsLoaded: false,
+  lists: [],
+  listsLoaded: false,
+  rankings: [],
+  rankingsLoaded: false,
   radarrMovies: [],
+  radarrSonarrLoaded: false,
   sonarrSeries: [],
   plexLibraryItems: [],
+  plexLoaded: false,
+  friendRequests: [],
+  friendRequestsLoaded: false,
   loading: true,
   error: null,
   refreshUserData: () => Promise.resolve(undefined),
+  refreshItems: () => Promise.resolve(undefined),
+  refreshLists: () => Promise.resolve(undefined),
+  refreshRankings: () => Promise.resolve(undefined),
   refreshRadarrSonarr: () => Promise.resolve(undefined),
   refreshPlex: () => Promise.resolve(undefined),
   refreshAllUsers: () => Promise.resolve(undefined),

@@ -1,4 +1,4 @@
-import { useContext, useMemo, useState } from "react";
+import { useContext, useEffect, useMemo, useState } from "react";
 import { DeleteConfirmModal } from "../../components/delete-confirm-modal";
 import { Spinner } from "../../components/spinner/spinner";
 import { DataContext, type DataContextProps } from "../../contexts/DataContext";
@@ -29,9 +29,21 @@ export function Home() {
   const { items, loading, refreshItems } = useLibraryItems();
   const { lists, refreshLists } = useLists();
   const { rankings, refreshRankings } = useRankings();
-  const { radarrMovies, sonarrSeries, refreshRadarrSonarr } = useContext(
-    DataContext
-  ) as DataContextProps;
+  const {
+    radarrMovies,
+    sonarrSeries,
+    radarrSonarrLoaded,
+    refreshRadarrSonarr,
+  } = useContext(DataContext) as DataContextProps;
+
+  /**
+   * Loads Radarr/Sonarr data if not already loaded
+   */
+  useEffect(() => {
+    if (!radarrSonarrLoaded) {
+      refreshRadarrSonarr();
+    }
+  }, [radarrSonarrLoaded, refreshRadarrSonarr]);
   const [deleteItemId, setDeleteItemId] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [editingCollection, setEditingCollection] = useState<List | null>(null);

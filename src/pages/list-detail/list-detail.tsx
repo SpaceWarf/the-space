@@ -687,41 +687,38 @@ export function ListDetail() {
               isFiltersExpanded ? "list-detail__filters-header--expanded" : ""
             }`}
           >
-            <button
-              type="button"
-              className="list-detail__filters-toggle"
-              onClick={() => setIsFiltersExpanded(!isFiltersExpanded)}
-              aria-expanded={isFiltersExpanded}
-            >
-              <div className="list-detail__filters-title-group">
-                <i className="fas fa-filter list-detail__filters-icon" />
-                <h2 className="list-detail__filters-title">Filters</h2>
-              </div>
-              <div className="list-detail__filters-actions">
-                <button
-                  type="button"
-                  className="list-detail__filters-reset"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleResetFilters();
-                  }}
-                  aria-label="Reset all filters"
-                  title="Reset all filters"
-                  style={{
-                    visibility: hasActiveFilters ? "visible" : "hidden",
-                    opacity: hasActiveFilters ? 1 : 0,
-                    pointerEvents: hasActiveFilters ? "auto" : "none",
-                  }}
-                >
-                  <i className="fas fa-times" />
-                </button>
+            <div className="list-detail__filters-header-content">
+              <button
+                type="button"
+                className="list-detail__filters-toggle"
+                onClick={() => setIsFiltersExpanded(!isFiltersExpanded)}
+                aria-expanded={isFiltersExpanded}
+              >
+                <div className="list-detail__filters-title-group">
+                  <i className="fas fa-filter list-detail__filters-icon" />
+                  <h2 className="list-detail__filters-title">Filters</h2>
+                </div>
                 <i
                   className={`fas fa-chevron-down list-detail__filters-arrow ${
                     isFiltersExpanded ? "list-detail__filters-arrow--expanded" : ""
                   }`}
                 />
-              </div>
-            </button>
+              </button>
+              <button
+                type="button"
+                className="list-detail__filters-reset"
+                onClick={handleResetFilters}
+                aria-label="Reset all filters"
+                title="Reset all filters"
+                style={{
+                  visibility: hasActiveFilters ? "visible" : "hidden",
+                  opacity: hasActiveFilters ? 1 : 0,
+                  pointerEvents: hasActiveFilters ? "auto" : "none",
+                }}
+              >
+                <i className="fas fa-times" />
+              </button>
+            </div>
           </div>
           {isFiltersExpanded && (
             <div className="list-detail__filters-content">
