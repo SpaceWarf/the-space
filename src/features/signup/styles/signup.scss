@@ -137,7 +137,7 @@
 }
 
 // ============================================================================
-// FOLLOW CODE DISPLAY
+// FRIEND CODE DISPLAY
 // ============================================================================
 
 .signup-form__code-display {
@@ -149,6 +149,26 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: $spacing-sm;
+  position: relative;
+}
+
+.signup-form__regenerate {
+  display: flex;
+  align-items: center;
+  gap: $spacing-xs;
+  padding: $spacing-sm $spacing-md;
+  white-space: nowrap;
+  flex-shrink: 0;
+
+  i {
+    font-size: $font-size-xs;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
 }
 
 .signup-form__code-loading {
@@ -165,6 +185,43 @@
   color: $text-primary;
   font-family: monospace;
   letter-spacing: 0.05em;
+  flex: 1;
+  text-align: center;
+}
+
+.signup-form__regenerate {
+  background-color: transparent;
+  border: none;
+  color: $text-secondary;
+  cursor: pointer;
+  padding: $spacing-xs;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: $radius-sm;
+  transition: color $transition-base, background-color $transition-base;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+
+  i {
+    font-size: $font-size-sm;
+  }
+
+  &:hover:not(:disabled) {
+    color: $text-primary;
+    background-color: $bg-tertiary;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $border-focus;
+    outline-offset: 2px;
+  }
 }
 
 .signup-form__code-description {

@@ -237,7 +237,25 @@ export class FirestoreService {
   }
 
   /**
+   * Validates that a friend code is unique across all non-deleted users
+   * @param code The friend code to validate
+   * @returns true if the code is unique, false otherwise
+   */
+  static async isFriendCodeUnique(code: string): Promise<boolean> {
+    try {
+      const existingUsers = await this.getUsersByField("code", code);
+      // Filter out deleted users - only check against active users
+      const activeUsersWithCode = existingUsers.filter((user) => !user.deleted);
+      return activeUsersWithCode.length === 0;
+    } catch (error) {
+      console.error("Error validating friend code uniqueness:", error);
+      throw error;
+    }
+  }
+
+  /**
    * Generates a unique follow code that doesn't exist in the database
+   * Validates uniqueness by checking against all non-deleted users
    * @param maxRetries Maximum number of attempts to generate a unique code
    * @returns A unique follow code
    */
@@ -246,9 +264,10 @@ export class FirestoreService {
   ): Promise<string> {
     for (let attempt = 0; attempt < maxRetries; attempt++) {
       const code = generateFollowCode();
-      const existingUsers = await this.getUsersByField("code", code);
-
-      if (existingUsers.length === 0) {
+      
+      // Validate uniqueness using the dedicated method
+      const isUnique = await this.isFriendCodeUnique(code);
+      if (isUnique) {
         return code;
       }
     }
@@ -262,16 +281,34 @@ export class FirestoreService {
    * Creates a new user in Firestore with a unique follow code
    * @param userId Firebase authentication user ID
    * @param name Username for the user
+   * @param code Optional friend code to use (if not provided, generates a new one)
    * @returns The created user data
    */
-  static async createUser(userId: string, name: string): Promise<User> {
+  static async createUser(
+    userId: string,
+    name: string,
+    code?: string
+  ): Promise<User> {
     try {
-      const followCode = await this.generateUniqueFollowCode();
+      let friendCode: string;
+      
+      if (code) {
+        // Validate that the provided code is unique
+        const isUnique = await this.isFriendCodeUnique(code);
+        if (!isUnique) {
+          throw new Error("The provided friend code is already in use");
+        }
+        friendCode = code;
+      } else {
+        // Generate a new unique code
+        friendCode = await this.generateUniqueFollowCode();
+      }
+
       const now = new Date();
 
       const userData: Omit<User, "id"> = {
         name,
-        code: followCode,
+        code: friendCode,
         createdAt: now,
         updatedAt: now,
         deleted: false,
