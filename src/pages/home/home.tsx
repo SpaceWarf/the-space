@@ -1,6 +1,5 @@
 import { useContext, useMemo, useState } from "react";
 import { DeleteConfirmModal } from "../../components/delete-confirm-modal";
-import { Spinner } from "../../components/spinner/spinner";
 import { DataContext } from "../../contexts/DataContext";
 import { HomeSections, HomeStats } from "../../features/home";
 import { useLibraryItems } from "../../features/library";
@@ -28,7 +27,7 @@ import { PageWrapper } from "../page-wrapper";
  * Displays currently watching shows and recently added items
  */
 export function Home() {
-  const { items, loading, refreshItems } = useLibraryItems();
+  const { items, refreshItems } = useLibraryItems();
   const { lists, refreshLists } = useLists();
   const { rankings, refreshRankings } = useRankings();
   const toast = useToast();
@@ -342,16 +341,6 @@ export function Home() {
       toast(errorMessage, "error");
     }
   };
-
-  if (loading) {
-    return (
-      <PageWrapper>
-        <div className="home-loading">
-          <Spinner size="large" text="Loading..." centered />
-        </div>
-      </PageWrapper>
-    );
-  }
 
   return (
     <PageWrapper>

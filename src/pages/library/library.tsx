@@ -1,6 +1,5 @@
 import { useContext, useState } from "react";
 import { DeleteConfirmModal } from "../../components/delete-confirm-modal";
-import { Spinner } from "../../components/spinner/spinner";
 import { DataContext } from "../../contexts/DataContext";
 import {
   AddItemModal,
@@ -35,8 +34,8 @@ export function Library() {
     sonarrSeries,
     refreshRadarrSonarr,
   } = useContext(DataContext);
-  const { items, loading, refreshItems } = useLibraryItems();
-  const { lists, loading: listsLoading, refreshLists } = useLists();
+  const { items, refreshItems } = useLibraryItems();
+  const { lists, refreshLists } = useLists();
   const toast = useToast();
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [deleteItemId, setDeleteItemId] = useState<string | null>(null);
@@ -311,16 +310,6 @@ export function Library() {
     return item?.title || "this item";
   };
 
-  if (loading) {
-    return (
-      <PageWrapper>
-        <div className="library-loading">
-          <Spinner size="large" text="Loading library..." centered />
-        </div>
-      </PageWrapper>
-    );
-  }
-
   return (
     <PageWrapper>
       <div className="library">
@@ -359,7 +348,6 @@ export function Library() {
           onStatusChange={handleStatusChange}
           onDelete={handleDeleteClick}
           lists={lists}
-          listsLoading={listsLoading}
           onAddToList={handleAddToList}
           expandedStatus={statusFilterFromUrl}
         />

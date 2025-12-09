@@ -1,9 +1,9 @@
 import type { User as FirebaseUser } from "firebase/auth";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { FirestoreService } from "../services/firestore";
 import { PlexService } from "../services/plex";
 import { RadarrService } from "../services/radarr";
 import { SonarrService } from "../services/sonarr";
-import { FirestoreService } from "../services/firestore";
 import type { FriendRequest } from "../state/friend-request";
 import type { Item } from "../state/item";
 import type { List } from "../state/list";
@@ -28,61 +28,74 @@ type DataProviderProps = {
  * Data provider component
  * Fetches and manages all app data from Firestore, Radarr, and Sonarr
  */
-export function DataProvider({
-  children,
-  firebaseUser,
-}: DataProviderProps) {
-  const [userData, setUserData] = useState<User | null>(null);
+export function DataProvider({ children, firebaseUser }: DataProviderProps) {
   const [allUsers, setAllUsers] = useState<User[]>([]);
+  const [allUsersLoaded, setAllUsersLoaded] = useState<boolean>(false);
+
+  /**
+   * Derives current user data from allUsers array
+   * This eliminates the need for a separate query for the current user
+   */
+  const userData = useMemo(() => {
+    if (!firebaseUser || allUsers.length === 0) {
+      return null;
+    }
+    return allUsers.find((u) => u.id === firebaseUser.uid) || null;
+  }, [firebaseUser, allUsers]);
   const [items, setItems] = useState<Item[]>([]);
   const [itemsLoaded, setItemsLoaded] = useState<boolean>(false);
   const [lists, setLists] = useState<List[]>([]);
   const [listsLoaded, setListsLoaded] = useState<boolean>(false);
   const [rankings, setRankings] = useState<Ranking[]>([]);
   const [rankingsLoaded, setRankingsLoaded] = useState<boolean>(false);
+  // Refs to store unsubscribe functions to avoid stale closures
+  const itemsUnsubscribeRef = useRef<(() => void) | null>(null);
+  const listsUnsubscribeRef = useRef<(() => void) | null>(null);
+  const rankingsUnsubscribeRef = useRef<(() => void) | null>(null);
+  // Ref to track if initial data load has been initiated
+  const initialLoadInitiatedRef = useRef<boolean>(false);
   const [radarrMovies, setRadarrMovies] = useState<RadarrMovie[]>([]);
   const [radarrSonarrLoaded, setRadarrSonarrLoaded] = useState<boolean>(false);
   const [sonarrSeries, setSonarrSeries] = useState<SonarrSeries[]>([]);
-  const [plexLibraryItems, setPlexLibraryItems] = useState<PlexLibraryItem[]>([]);
+  const [plexLibraryItems, setPlexLibraryItems] = useState<PlexLibraryItem[]>(
+    []
+  );
   const [plexLoaded, setPlexLoaded] = useState<boolean>(false);
   const [friendRequests, setFriendRequests] = useState<FriendRequest[]>([]);
-  const [friendRequestsLoaded, setFriendRequestsLoaded] = useState<boolean>(false);
-  const [loading, setLoading] = useState<boolean>(true);
+  const [friendRequestsLoaded, setFriendRequestsLoaded] =
+    useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
   /**
-   * Fetches user data from Firestore
+   * Computes loading state based on ALL data being loaded
+   * Includes: allUsers, items, lists, rankings, friendRequests, and Plex/Radarr/Sonarr
+   * This ensures the app doesn't render until ALL data is available
    */
-  const fetchUserData = async (userId: string): Promise<void> => {
-    try {
-      setLoading(true);
-      setError(null);
-
-      const user = await FirestoreService.getUser(userId);
-
-      if (user) {
-        setUserData(user);
-      } else {
-        setError("User data not found");
-        setUserData(null);
-      }
-    } catch (err) {
-      const errorMessage = ErrorHandler.handle(err, "User Data Fetching");
-      setError(errorMessage);
-      setUserData(null);
-    } finally {
-      setLoading(false);
+  const loading = useMemo(() => {
+    // If no user is authenticated, not loading
+    if (!firebaseUser) {
+      return false;
     }
-  };
-
-  /**
-   * Refreshes user data from Firestore
-   */
-  const refreshUserData = useCallback(async (): Promise<void> => {
-    if (firebaseUser) {
-      await fetchUserData(firebaseUser.uid);
-    }
-  }, [firebaseUser]);
+    // Loading if any data hasn't been loaded yet
+    return (
+      !allUsersLoaded ||
+      !itemsLoaded ||
+      !listsLoaded ||
+      !rankingsLoaded ||
+      !friendRequestsLoaded ||
+      !radarrSonarrLoaded ||
+      !plexLoaded
+    );
+  }, [
+    firebaseUser,
+    allUsersLoaded,
+    itemsLoaded,
+    listsLoaded,
+    rankingsLoaded,
+    friendRequestsLoaded,
+    radarrSonarrLoaded,
+    plexLoaded,
+  ]);
 
   /**
    * Fetches Radarr, Sonarr, and Plex data together
@@ -159,9 +172,11 @@ export function DataProvider({
       });
 
       setAllUsers(users);
+      setAllUsersLoaded(true);
     } catch (err) {
       ErrorHandler.handle(err, "All Users Fetching");
-      // Don't set error state for user list failures, just log
+      // Mark as loaded even on error to prevent infinite retries
+      setAllUsersLoaded(true);
     }
   }, []);
 
@@ -169,77 +184,120 @@ export function DataProvider({
    * Refreshes all users data
    */
   const refreshAllUsers = useCallback(async (): Promise<void> => {
+    // Force refresh by resetting loaded state
+    setAllUsersLoaded(false);
     await fetchAllUsers();
   }, [fetchAllUsers]);
 
   /**
-   * Fetches items from Firestore
+   * Refreshes user data from Firestore (kept for backward compatibility)
+   * Note: User data is now derived from allUsers, so refreshing allUsers will update userData
    */
-  const fetchItems = useCallback(async (userId: string): Promise<void> => {
-    try {
-      const userItems = await FirestoreService.getItems(userId);
-      setItems(userItems);
-      setItemsLoaded(true);
-    } catch (err) {
-      ErrorHandler.handle(err, "Items Fetching");
-      setItemsLoaded(true); // Mark as loaded even on error to prevent infinite retries
+  const refreshUserData = useCallback(async (): Promise<void> => {
+    // User data is derived from allUsers, so refresh allUsers to update userData
+    if (firebaseUser) {
+      await fetchAllUsers();
     }
+  }, [firebaseUser, fetchAllUsers]);
+
+  /**
+   * Sets up a real-time snapshot listener for items
+   */
+  const setupItemsListener = useCallback((userId: string): void => {
+    // Clean up existing listener if any
+    if (itemsUnsubscribeRef.current) {
+      itemsUnsubscribeRef.current();
+      itemsUnsubscribeRef.current = null;
+    }
+
+    const unsubscribe = FirestoreService.subscribeToItems(
+      userId,
+      (userItems: Item[]) => {
+        setItems(userItems);
+        setItemsLoaded(true);
+      }
+    );
+
+    itemsUnsubscribeRef.current = unsubscribe;
   }, []);
 
   /**
-   * Refreshes items from Firestore
+   * Refreshes items from Firestore (kept for backward compatibility)
+   * Note: With snapshots, this is no longer needed, but kept for API compatibility
    */
   const refreshItems = useCallback(async (): Promise<void> => {
-    if (firebaseUser) {
-      await fetchItems(firebaseUser.uid);
+    // With snapshots, data updates automatically, so this is a no-op
+    // But we keep it for components that might call it
+    if (firebaseUser && !itemsLoaded) {
+      setupItemsListener(firebaseUser.uid);
     }
-  }, [firebaseUser, fetchItems]);
+  }, [firebaseUser, itemsLoaded, setupItemsListener]);
 
   /**
-   * Fetches lists from Firestore
+   * Sets up a real-time snapshot listener for lists
    */
-  const fetchLists = useCallback(async (userId: string): Promise<void> => {
-    try {
-      const userLists = await FirestoreService.getLists(userId);
-      setLists(userLists);
-      setListsLoaded(true);
-    } catch (err) {
-      ErrorHandler.handle(err, "Lists Fetching");
-      setListsLoaded(true); // Mark as loaded even on error to prevent infinite retries
+  const setupListsListener = useCallback((userId: string): void => {
+    // Clean up existing listener if any
+    if (listsUnsubscribeRef.current) {
+      listsUnsubscribeRef.current();
+      listsUnsubscribeRef.current = null;
     }
+
+    const unsubscribe = FirestoreService.subscribeToLists(
+      userId,
+      (userLists: List[]) => {
+        setLists(userLists);
+        setListsLoaded(true);
+      }
+    );
+
+    listsUnsubscribeRef.current = unsubscribe;
   }, []);
 
   /**
-   * Refreshes lists from Firestore
+   * Refreshes lists from Firestore (kept for backward compatibility)
+   * Note: With snapshots, this is no longer needed, but kept for API compatibility
    */
   const refreshLists = useCallback(async (): Promise<void> => {
-    if (firebaseUser) {
-      await fetchLists(firebaseUser.uid);
+    // With snapshots, data updates automatically, so this is a no-op
+    // But we keep it for components that might call it
+    if (firebaseUser && !listsLoaded) {
+      setupListsListener(firebaseUser.uid);
     }
-  }, [firebaseUser, fetchLists]);
+  }, [firebaseUser, listsLoaded, setupListsListener]);
 
   /**
-   * Fetches rankings from Firestore
+   * Sets up a real-time snapshot listener for rankings
    */
-  const fetchRankings = useCallback(async (userId: string): Promise<void> => {
-    try {
-      const userRankings = await FirestoreService.getRankings(userId);
-      setRankings(userRankings);
-      setRankingsLoaded(true);
-    } catch (err) {
-      ErrorHandler.handle(err, "Rankings Fetching");
-      setRankingsLoaded(true); // Mark as loaded even on error to prevent infinite retries
+  const setupRankingsListener = useCallback((userId: string): void => {
+    // Clean up existing listener if any
+    if (rankingsUnsubscribeRef.current) {
+      rankingsUnsubscribeRef.current();
+      rankingsUnsubscribeRef.current = null;
     }
+
+    const unsubscribe = FirestoreService.subscribeToRankings(
+      userId,
+      (userRankings: Ranking[]) => {
+        setRankings(userRankings);
+        setRankingsLoaded(true);
+      }
+    );
+
+    rankingsUnsubscribeRef.current = unsubscribe;
   }, []);
 
   /**
-   * Refreshes rankings from Firestore
+   * Refreshes rankings from Firestore (kept for backward compatibility)
+   * Note: With snapshots, this is no longer needed, but kept for API compatibility
    */
   const refreshRankings = useCallback(async (): Promise<void> => {
-    if (firebaseUser) {
-      await fetchRankings(firebaseUser.uid);
+    // With snapshots, data updates automatically, so this is a no-op
+    // But we keep it for components that might call it
+    if (firebaseUser && !rankingsLoaded) {
+      setupRankingsListener(firebaseUser.uid);
     }
-  }, [firebaseUser, fetchRankings]);
+  }, [firebaseUser, rankingsLoaded, setupRankingsListener]);
 
   /**
    * Sets up a single real-time listener for all friend requests
@@ -268,37 +326,53 @@ export function DataProvider({
   }, [firebaseUser]);
 
   /**
-   * Loads all app data when Firebase user is authenticated
-   * This ensures all data is available upfront, eliminating the need for lazy loading
+   * Sets up snapshot listeners for items, lists, and rankings
    */
   useEffect(() => {
-    if (firebaseUser) {
-      const loadAllData = async () => {
-        try {
-          setLoading(true);
-          setError(null);
+    if (!firebaseUser) {
+      // Clean up listeners when user logs out
+      if (itemsUnsubscribeRef.current) {
+        itemsUnsubscribeRef.current();
+        itemsUnsubscribeRef.current = null;
+      }
+      if (listsUnsubscribeRef.current) {
+        listsUnsubscribeRef.current();
+        listsUnsubscribeRef.current = null;
+      }
+      if (rankingsUnsubscribeRef.current) {
+        rankingsUnsubscribeRef.current();
+        rankingsUnsubscribeRef.current = null;
+      }
+      setItems([]);
+      setItemsLoaded(false);
+      setLists([]);
+      setListsLoaded(false);
+      setRankings([]);
+      setRankingsLoaded(false);
+      return;
+    }
 
-          // Load all data in parallel for better performance
-          await Promise.all([
-            fetchUserData(firebaseUser.uid),
-            fetchItems(firebaseUser.uid),
-            fetchLists(firebaseUser.uid),
-            fetchRankings(firebaseUser.uid),
-            fetchAllUsers(),
-            fetchRadarrSonarr(),
-          ]);
-        } catch (err) {
-          const errorMessage = ErrorHandler.handle(err, "Initial Data Loading");
-          setError(errorMessage);
-        } finally {
-          setLoading(false);
-        }
-      };
+    // Set up real-time snapshot listeners
+    setupItemsListener(firebaseUser.uid);
+    setupListsListener(firebaseUser.uid);
+    setupRankingsListener(firebaseUser.uid);
+  }, [
+    firebaseUser,
+    setupItemsListener,
+    setupListsListener,
+    setupRankingsListener,
+  ]);
 
-      loadAllData();
-    } else {
+  /**
+   * Loads ALL app data when Firebase user is authenticated
+   * Loads all data (database + Plex/Radarr/Sonarr) before allowing app to render
+   * Uses a ref to ensure it only runs once per user session
+   */
+  useEffect(() => {
+    if (!firebaseUser) {
       // Clear data when user logs out or no user exists
-      setUserData(null);
+      setAllUsers([]);
+      setAllUsersLoaded(false);
       setItems([]);
       setItemsLoaded(false);
       setLists([]);
@@ -307,16 +381,63 @@ export function DataProvider({
       setRankingsLoaded(false);
       setFriendRequests([]);
       setFriendRequestsLoaded(false);
-      setAllUsers([]);
       setRadarrMovies([]);
       setRadarrSonarrLoaded(false);
       setSonarrSeries([]);
       setPlexLibraryItems([]);
       setPlexLoaded(false);
-      setLoading(false);
       setError(null);
+      initialLoadInitiatedRef.current = false;
+      return;
     }
-  }, [firebaseUser, fetchItems, fetchLists, fetchRankings, fetchAllUsers, fetchRadarrSonarr]);
+
+    // Only load if not already initiated to prevent duplicate queries
+    if (initialLoadInitiatedRef.current) {
+      return;
+    }
+
+    // Mark as initiated immediately to prevent duplicate calls
+    initialLoadInitiatedRef.current = true;
+
+    const loadAllData = async () => {
+      try {
+        setError(null);
+
+        // Load ALL data before allowing app to render
+        // This ensures all data is available when pages load
+
+        // Step 1: Load all users (needed for userData)
+        if (!allUsersLoaded) {
+          await fetchAllUsers();
+        }
+
+        // Step 2: Load Plex, Radarr, and Sonarr data (blocking)
+        // Wait for this to complete before allowing app to render
+        if (!radarrSonarrLoaded || !plexLoaded) {
+          await fetchRadarrSonarr();
+        }
+
+        // Note: Items, lists, rankings, and friendRequests are loaded via
+        // snapshot listeners which are set up in separate useEffects
+        // The loading state will automatically become false once all
+        // snapshot listeners have received their first data AND all
+        // async fetches (users, radarr, sonarr, plex) are complete
+      } catch (err) {
+        const errorMessage = ErrorHandler.handle(err, "Initial Data Loading");
+        setError(errorMessage);
+        // Mark as loaded even on error to prevent infinite loading
+        setRadarrSonarrLoaded(true);
+        setPlexLoaded(true);
+      }
+    };
+
+    loadAllData();
+  }, [
+    firebaseUser,
+    allUsersLoaded,
+    fetchAllUsers,
+    fetchRadarrSonarr,
+  ]);
 
   return (
     <DataContext.Provider
@@ -351,4 +472,3 @@ export function DataProvider({
     </DataContext.Provider>
   );
 }
-

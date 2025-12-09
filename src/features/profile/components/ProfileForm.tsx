@@ -5,19 +5,21 @@ import { AuthContext } from "../../../contexts/AuthContext";
 import { DataContext } from "../../../contexts/DataContext";
 import { FirestoreService } from "../../../services/firestore";
 import { ErrorHandler } from "../../../utils/errorHandler";
+import "../styles/profile.scss";
 import { AddFriendSection } from "./AddFriendSection";
 import { FriendsSection } from "./FriendsSection";
-import "../styles/profile.scss";
 
 /**
  * Profile form component
  * Displays user information and allows editing username
  */
 export function ProfileForm() {
-  const authContext = useContext(AuthContext);
-  const { user: firebaseUser } = authContext;
-  const dataContext = useContext(DataContext);
-  const { userData, refreshUserData } = dataContext;
+  const {
+    userData,
+    loading: dataLoading,
+    refreshAllUsers,
+  } = useContext(DataContext);
+  const { user: firebaseUser } = useContext(AuthContext); // Keep for email display only
   const [username, setUsername] = useState(userData?.name || "");
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
@@ -41,7 +43,7 @@ export function ProfileForm() {
     setError(null);
     setSuccess(null);
 
-    if (!firebaseUser || !userData) {
+    if (!userData) {
       setError("User data not available");
       return;
     }
@@ -60,10 +62,11 @@ export function ProfileForm() {
     setIsSubmitting(true);
 
     try {
-      await FirestoreService.setUser(firebaseUser.uid, {
+      await FirestoreService.setUser(userData.id, {
         name: trimmedUsername,
       });
-      await refreshUserData();
+      // Refresh allUsers to update userData (which is derived from allUsers)
+      await refreshAllUsers();
       setSuccess("Username updated successfully");
     } catch (err) {
       const errorMessage =
@@ -105,7 +108,7 @@ export function ProfileForm() {
     }
   };
 
-  if (!userData || !firebaseUser) {
+  if (dataLoading || !userData) {
     return (
       <div className="profile-form">
         <Spinner size="large" text="Loading..." centered />
@@ -120,110 +123,115 @@ export function ProfileForm() {
       <div className="profile-form__container">
         <div className="profile-form__grid">
           <div className="profile-form__card">
-          <h2 className="profile-form__title">Profile</h2>
+            <h2 className="profile-form__title">Profile</h2>
 
-          {error && (
-            <div className="profile-form__error" role="alert">
-              <span className="profile-form__error-icon">⚠</span>
-              <span className="profile-form__error-text">{error}</span>
-            </div>
-          )}
-
-          {success && (
-            <div className="profile-form__success" role="alert">
-              <span className="profile-form__success-icon">✓</span>
-              <span className="profile-form__success-text">{success}</span>
-            </div>
-          )}
-
-          <form className="profile-form__form" onSubmit={handleSubmit}>
-            {/* Email Display (Read-only) */}
-            <div className="profile-form__field">
-              <label className="profile-form__label">Email Address</label>
-              <div className="profile-form__readonly-value">
-                {firebaseUser.email || "Not available"}
+            {error && (
+              <div className="profile-form__error" role="alert">
+                <span className="profile-form__error-icon">⚠</span>
+                <span className="profile-form__error-text">{error}</span>
               </div>
-            </div>
+            )}
 
-            {/* Username (Editable) */}
-            <div className="profile-form__field">
-              <label htmlFor="username" className="profile-form__label">
-                Username
-              </label>
-              <input
-                id="username"
-                type="text"
-                className="profile-form__input input-primary"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                placeholder="Enter your username"
-                required
-                autoComplete="username"
-                disabled={isSubmitting}
-                minLength={1}
-                maxLength={50}
-                aria-required="true"
-                aria-describedby="username-description"
-              />
-              <span id="username-description" className="sr-only">
-                Username must be between 1 and 50 characters
-              </span>
-            </div>
-
-            {/* Friend Code Display (Read-only) */}
-            <div className="profile-form__field">
-              <label className="profile-form__label">Friend Code</label>
-              <div className="profile-form__code-display">
-                <div className="profile-form__code-value">{userData.code}</div>
-                <button
-                  type="button"
-                  className="profile-form__copy"
-                  onClick={handleCopyCode}
-                  aria-label={copied ? "Copied!" : "Copy friend code"}
-                  title={copied ? "Copied!" : "Copy friend code"}
-                >
-                  <i className={copied ? "fas fa-check" : "fas fa-copy"} aria-hidden="true" />
-                </button>
+            {success && (
+              <div className="profile-form__success" role="alert">
+                <span className="profile-form__success-icon">✓</span>
+                <span className="profile-form__success-text">{success}</span>
               </div>
-              <p className="profile-form__code-description">
-                Share this code with others so they can add you as a friend
-              </p>
-            </div>
+            )}
 
-            {/* Action Buttons */}
-            <div className="profile-form__actions">
-              {hasChanges && (
-                <button
-                  type="button"
-                  className="profile-form__cancel btn-secondary"
-                  onClick={handleCancel}
+            <form className="profile-form__form" onSubmit={handleSubmit}>
+              {/* Email Display (Read-only) */}
+              <div className="profile-form__field">
+                <label className="profile-form__label">Email Address</label>
+                <div className="profile-form__readonly-value">
+                  {firebaseUser?.email || "Not available"}
+                </div>
+              </div>
+
+              {/* Username (Editable) */}
+              <div className="profile-form__field">
+                <label htmlFor="username" className="profile-form__label">
+                  Username
+                </label>
+                <input
+                  id="username"
+                  type="text"
+                  className="profile-form__input input-primary"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  placeholder="Enter your username"
+                  required
+                  autoComplete="username"
                   disabled={isSubmitting}
-                  aria-label="Cancel changes"
-                >
-                  Cancel
-                </button>
-              )}
-              <button
-                type="submit"
-                className="profile-form__submit btn-primary"
-                disabled={isSubmitting || !hasChanges}
-                aria-label="Save profile changes"
-              >
-                {isSubmitting ? (
-                  <span className="profile-form__submit-content">
-                    <Spinner
-                      size="small"
-                      variant="dots"
-                      className="profile-form__spinner"
+                  minLength={1}
+                  maxLength={50}
+                  aria-required="true"
+                  aria-describedby="username-description"
+                />
+                <span id="username-description" className="sr-only">
+                  Username must be between 1 and 50 characters
+                </span>
+              </div>
+
+              {/* Friend Code Display (Read-only) */}
+              <div className="profile-form__field">
+                <label className="profile-form__label">Friend Code</label>
+                <div className="profile-form__code-display">
+                  <div className="profile-form__code-value">
+                    {userData.code}
+                  </div>
+                  <button
+                    type="button"
+                    className="profile-form__copy"
+                    onClick={handleCopyCode}
+                    aria-label={copied ? "Copied!" : "Copy friend code"}
+                    title={copied ? "Copied!" : "Copy friend code"}
+                  >
+                    <i
+                      className={copied ? "fas fa-check" : "fas fa-copy"}
+                      aria-hidden="true"
                     />
-                    <span>Saving...</span>
-                  </span>
-                ) : (
-                  "Save Changes"
+                  </button>
+                </div>
+                <p className="profile-form__code-description">
+                  Share this code with others so they can add you as a friend
+                </p>
+              </div>
+
+              {/* Action Buttons */}
+              <div className="profile-form__actions">
+                {hasChanges && (
+                  <button
+                    type="button"
+                    className="profile-form__cancel btn-secondary"
+                    onClick={handleCancel}
+                    disabled={isSubmitting}
+                    aria-label="Cancel changes"
+                  >
+                    Cancel
+                  </button>
                 )}
-              </button>
-            </div>
-          </form>
+                <button
+                  type="submit"
+                  className="profile-form__submit btn-primary"
+                  disabled={isSubmitting || !hasChanges}
+                  aria-label="Save profile changes"
+                >
+                  {isSubmitting ? (
+                    <span className="profile-form__submit-content">
+                      <Spinner
+                        size="small"
+                        variant="dots"
+                        className="profile-form__spinner"
+                      />
+                      <span>Saving...</span>
+                    </span>
+                  ) : (
+                    "Save Changes"
+                  )}
+                </button>
+              </div>
+            </form>
           </div>
           <div className="profile-form__sidebar">
             <FriendsSection />
@@ -234,4 +242,3 @@ export function ProfileForm() {
     </div>
   );
 }
-

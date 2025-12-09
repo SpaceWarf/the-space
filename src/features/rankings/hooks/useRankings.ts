@@ -3,15 +3,14 @@ import { DataContext } from "../../../contexts/DataContext";
 
 /**
  * Hook for accessing user's rankings from cache
- * Rankings should be loaded proactively when navigating to ranking-related pages
+ * Data is always loaded when this hook is called (app waits for all data on initial load)
  * This hook only reads from the cache - no loading logic
  */
 export function useRankings() {
-  const { rankings, rankingsLoaded, refreshRankings } = useContext(DataContext);
+  const { rankings, refreshRankings } = useContext(DataContext);
 
   return {
     rankings,
-    loading: !rankingsLoaded,
     refreshRankings,
   };
 }

@@ -1,6 +1,5 @@
 import { useContext, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router";
-import { Spinner } from "../../components/spinner/spinner";
 import { ROUTES } from "../../constants";
 import { DataContext } from "../../contexts/DataContext";
 import { useLibraryItems } from "../../features/library";
@@ -30,7 +29,6 @@ export function RankingDetail() {
   const navigate = useNavigate();
   const {
     rankings: cachedRankings,
-    rankingsLoaded,
     refreshRankings,
   } = useContext(DataContext);
   const { items, refreshItems } = useLibraryItems();
@@ -47,7 +45,6 @@ export function RankingDetail() {
   }, [rankingId, cachedRankings]);
 
   const [ranking, setRanking] = useState<Ranking | null>(null);
-  const [loading, setLoading] = useState(!rankingsLoaded || !cachedRanking);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -57,30 +54,23 @@ export function RankingDetail() {
   const [isRemovingFromRanked, setIsRemovingFromRanked] = useState(true);
 
   /**
-   * Updates ranking from cache when cached ranking is found or cache is loaded
+   * Updates ranking from cache when cached ranking is found
+   * Data is always loaded when this component renders
    */
   useEffect(() => {
     if (!rankingId) {
       setRanking(null);
-      setLoading(false);
       return;
     }
 
-    // If cache is loaded, use cached ranking or set to null if not found
-    if (rankingsLoaded) {
-      if (cachedRanking) {
-        setRanking(cachedRanking);
-        setLoading(false);
-      } else {
-        // Ranking not found in cache - this shouldn't happen if rankings were loaded properly
-        setRanking(null);
-        setLoading(false);
-      }
+    // Data is always loaded, so use cached ranking or set to null if not found
+    if (cachedRanking) {
+      setRanking(cachedRanking);
     } else {
-      // Cache not loaded yet, keep loading state
-      setLoading(true);
+      // Ranking not found in cache
+      setRanking(null);
     }
-  }, [rankingId, rankingsLoaded, cachedRanking]);
+  }, [rankingId, cachedRanking]);
 
   /**
    * Gets ranking items in order
@@ -291,16 +281,6 @@ export function RankingDetail() {
       setIsDeleting(false);
     }
   };
-
-  if (loading) {
-    return (
-      <PageWrapper>
-        <div className="ranking-detail-loading">
-          <Spinner size="large" text="Loading ranking..." centered />
-        </div>
-      </PageWrapper>
-    );
-  }
 
   if (!ranking) {
     return (

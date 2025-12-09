@@ -1,6 +1,5 @@
 import { useContext, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router";
-import { Spinner } from "../../components/spinner/spinner";
 import { ROUTES } from "../../constants";
 import { DataContext } from "../../contexts/DataContext";
 import {
@@ -36,7 +35,6 @@ export function ListDetail() {
   const {
     userData,
     lists: cachedLists,
-    listsLoaded,
     rankings: cachedRankings,
     refreshLists,
   } = useContext(DataContext);
@@ -53,7 +51,6 @@ export function ListDetail() {
   }, [listId, userData, cachedLists]);
 
   const [list, setList] = useState<List | null>(null);
-  const [loading, setLoading] = useState(!listsLoaded || !cachedList);
   const [linkedRanking, setLinkedRanking] = useState<Ranking | null>(null);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
@@ -64,30 +61,23 @@ export function ListDetail() {
   const [isRemoving, setIsRemoving] = useState(false);
 
   /**
-   * Updates list from cache when cached list is found or cache is loaded
+   * Updates list from cache when cached list is found
+   * Data is always loaded when this component renders
    */
   useEffect(() => {
     if (!listId || !userData) {
       setList(null);
-      setLoading(false);
       return;
     }
 
-    // If cache is loaded, use cached list or set to null if not found
-    if (listsLoaded) {
-      if (cachedList) {
-        setList(cachedList);
-        setLoading(false);
-      } else {
-        // List not found in cache - this shouldn't happen if lists were loaded properly
-        setList(null);
-        setLoading(false);
-      }
+    // Data is always loaded, so use cached list or set to null if not found
+    if (cachedList) {
+      setList(cachedList);
     } else {
-      // Cache not loaded yet, keep loading state
-      setLoading(true);
+      // List not found in cache
+      setList(null);
     }
-  }, [listId, userData, listsLoaded, cachedList]);
+  }, [listId, userData, cachedList]);
 
   /**
    * Loads linked ranking for this collection from cache
@@ -310,16 +300,6 @@ export function ListDetail() {
       setIsDeleting(false);
     }
   };
-
-  if (loading) {
-    return (
-      <PageWrapper>
-        <div className="list-detail-loading">
-          <Spinner size="large" text="Loading list..." centered />
-        </div>
-      </PageWrapper>
-    );
-  }
 
   if (!list) {
     return (
