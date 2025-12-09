@@ -3,6 +3,8 @@ import { Spinner } from "../../../components/spinner/spinner";
 import { AuthContext } from "../../../contexts/AuthContext";
 import { DataContext } from "../../../contexts/DataContext";
 import { FirestoreService } from "../../../services/firestore";
+import { AddFriendSection } from "./AddFriendSection";
+import { FriendsSection } from "./FriendsSection";
 import "../styles/profile.scss";
 
 /**
@@ -114,7 +116,8 @@ export function ProfileForm() {
   return (
     <div className="profile-form">
       <div className="profile-form__container">
-        <div className="profile-form__card">
+        <div className="profile-form__grid">
+          <div className="profile-form__card">
           <h2 className="profile-form__title">Profile</h2>
 
           {error && (
@@ -211,6 +214,11 @@ export function ProfileForm() {
               </button>
             </div>
           </form>
+          </div>
+          <div className="profile-form__sidebar">
+            <FriendsSection />
+            <AddFriendSection />
+          </div>
         </div>
       </div>
     </div>
