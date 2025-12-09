@@ -5,7 +5,6 @@ import { AuthContext } from "../../../contexts/AuthContext";
 import { DataContext } from "../../../contexts/DataContext";
 import { FirestoreService } from "../../../services/firestore";
 import type { FriendRequest } from "../../../state/friend-request";
-import type { Friendship } from "../../../state/friendship";
 import type { User } from "../../../state/user";
 import "../styles/friends-section.scss";
 
@@ -16,7 +15,7 @@ import "../styles/friends-section.scss";
 export function FriendsSection() {
   const { user: firebaseUser } = useContext(AuthContext);
   const { allUsers } = useContext(DataContext);
-  const [friendships, setFriendships] = useState<Friendship[]>([]);
+  const [friendships, setFriendships] = useState<FriendRequest[]>([]);
   const [pendingRequests, setPendingRequests] = useState<FriendRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -29,17 +28,17 @@ export function FriendsSection() {
   );
 
   /**
-   * Gets the friend user from a friendship
+   * Gets the friend user from an accepted friend request (friendship)
    */
-  const getFriendUser = (friendship: Friendship): User | null => {
+  const getFriendUser = (friendship: FriendRequest): User | null => {
     if (!firebaseUser) {
       return null;
     }
-    // The friend is the other user in the friendship
+    // The friend is the other user in the accepted request
     const friendId =
-      friendship.userId1 === firebaseUser.uid
-        ? friendship.userId2
-        : friendship.userId1;
+      friendship.fromUserId === firebaseUser.uid
+        ? friendship.toUserId
+        : friendship.fromUserId;
     return allUsers.find((u) => u.id === friendId) || null;
   };
 
@@ -71,7 +70,7 @@ export function FriendsSection() {
   /**
    * Handles removing a friend
    */
-  const handleRemoveFriend = async (friendship: Friendship) => {
+  const handleRemoveFriend = async (friendship: FriendRequest) => {
     if (!firebaseUser || removingFriendId) {
       return;
     }
@@ -93,8 +92,8 @@ export function FriendsSection() {
       setRemovingFriendId(friendship.id);
       setError(null);
       await FirestoreService.removeFriendship(
-        friendship.userId1,
-        friendship.userId2
+        friendship.fromUserId,
+        friendship.toUserId
       );
     } catch (err) {
       const errorMessage =
@@ -196,10 +195,10 @@ export function FriendsSection() {
 
     const unsubscribeFunctions: Unsubscribe[] = [];
 
-    // Set up real-time listener for friendships
+    // Set up real-time listener for friendships (accepted friend requests)
     const friendshipsUnsubscribe = FirestoreService.subscribeToFriendships(
       firebaseUser.uid,
-      (newFriendships: Friendship[]) => {
+      (newFriendships: FriendRequest[]) => {
         setFriendships(newFriendships);
         setLoading(false);
       }
@@ -261,9 +260,7 @@ export function FriendsSection() {
           <div className="friends-section__content">
             {/* Friends Section */}
             {friendships.length > 0 && (
-              <>
-                <h3 className="friends-section__subtitle">Friends</h3>
-                <div className="friends-section__list">
+              <div className="friends-section__list">
                   {friendships.map((friendship) => {
                     const friend = getFriendUser(friendship);
                     if (!friend) {
@@ -312,7 +309,6 @@ export function FriendsSection() {
                     );
                   })}
                 </div>
-              </>
             )}
 
             {/* Pending Requests Section */}
