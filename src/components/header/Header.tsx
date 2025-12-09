@@ -4,6 +4,7 @@ import logoImage from "../../assets/logo.webp";
 import tmdbLogo from "../../assets/tmdb.svg";
 import { AuthContext } from "../../contexts/AuthContext";
 import { DataContext } from "../../contexts/DataContext";
+import { useFriendRequestCount } from "../../features/profile";
 import "./header.scss";
 
 /**
@@ -16,6 +17,7 @@ export function Header() {
   const navigate = useNavigate();
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const { count: friendRequestCount } = useFriendRequestCount();
 
   /**
    * Handles logout action
@@ -161,17 +163,27 @@ export function Header() {
             <span className="header__profile-initials">
               {getUserInitials()}
             </span>
+            {friendRequestCount > 0 && (
+              <span className="header__profile-badge">
+                {friendRequestCount > 99 ? "99+" : friendRequestCount}
+              </span>
+            )}
           </button>
 
           {isDropdownOpen && (
             <div className="header__dropdown">
               <button
                 type="button"
-                className="header__dropdown-item"
+                className="header__dropdown-item header__dropdown-item--profile"
                 onClick={handleProfile}
               >
                 <i className="fas fa-user" />
                 <span>Profile</span>
+                {friendRequestCount > 0 && (
+                  <span className="header__dropdown-badge">
+                    {friendRequestCount > 99 ? "99+" : friendRequestCount}
+                  </span>
+                )}
               </button>
               <button
                 type="button"

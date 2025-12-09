@@ -3,6 +3,7 @@ import {
   doc,
   getDoc,
   getDocs,
+  onSnapshot,
   query,
   setDoc,
   Timestamp,
@@ -10,9 +11,12 @@ import {
   where,
   type DocumentData,
   type QueryConstraint,
+  type Unsubscribe,
 } from "firebase/firestore";
 import { db } from "../config/firebase";
 import { DbTable } from "../state/db";
+import type { FriendRequest } from "../state/friend-request";
+import type { Friendship } from "../state/friendship";
 import type { Item } from "../state/item";
 import type { List } from "../state/list";
 import type { Ranking } from "../state/ranking";
@@ -783,6 +787,695 @@ export class FirestoreService {
     } catch (error) {
       console.error("Error syncing collection to rankings:", error);
       // Don't throw - this is a background sync operation
+    }
+  }
+
+  // ============================================================================
+  // FRIEND REQUEST METHODS
+  // ============================================================================
+
+  /**
+   * Creates a friend request
+   * @param fromUserId ID of the user sending the request
+   * @param toUserId ID of the user receiving the request
+   * @returns The created friend request
+   */
+  static async createFriendRequest(
+    fromUserId: string,
+    toUserId: string
+  ): Promise<FriendRequest> {
+    try {
+      // Check if users are already friends
+      const existingFriendship = await this.getFriendship(fromUserId, toUserId);
+      if (existingFriendship) {
+        throw new Error("Users are already friends");
+      }
+
+      // Check if there's already a pending request
+      const existingRequest = await this.getFriendRequest(fromUserId, toUserId);
+      if (existingRequest && existingRequest.status === "pending") {
+        throw new Error("Friend request already exists");
+      }
+
+      // Check if there's a reverse pending request
+      const reverseRequest = await this.getFriendRequest(toUserId, fromUserId);
+      if (reverseRequest && reverseRequest.status === "pending") {
+        throw new Error("This user has already sent you a friend request");
+      }
+
+      const now = new Date();
+      const requestData: Omit<FriendRequest, "id"> = {
+        fromUserId,
+        toUserId,
+        status: "pending",
+        createdAt: now,
+        updatedAt: now,
+        deleted: false,
+      };
+
+      const docRef = doc(collection(db, DbTable.FRIEND_REQUESTS));
+      await setDoc(docRef, this.convertDatesToTimestamps(requestData));
+
+      return {
+        id: docRef.id,
+        ...requestData,
+      };
+    } catch (error) {
+      console.error("Error creating friend request:", error);
+      throw error;
+    }
+  }
+
+  /**
+   * Gets a friend request between two users
+   * @param fromUserId ID of the user who sent the request
+   * @param toUserId ID of the user who received the request
+   * @returns The friend request if it exists, null otherwise
+   */
+  static async getFriendRequest(
+    fromUserId: string,
+    toUserId: string
+  ): Promise<FriendRequest | null> {
+    try {
+      const requests = await this.getCollection<FriendRequest>(
+        DbTable.FRIEND_REQUESTS,
+        where("fromUserId", "==", fromUserId),
+        where("toUserId", "==", toUserId),
+        where("deleted", "==", false)
+      );
+
+      if (requests.length === 0) {
+        return null;
+      }
+
+      const request = requests[0];
+      return {
+        ...request,
+        createdAt:
+          request.createdAt instanceof Date
+            ? request.createdAt
+            : (
+                request.createdAt as unknown as { toDate: () => Date }
+              ).toDate(),
+        updatedAt:
+          request.updatedAt instanceof Date
+            ? request.updatedAt
+            : (
+                request.updatedAt as unknown as { toDate: () => Date }
+              ).toDate(),
+      };
+    } catch (error) {
+      console.error("Error getting friend request:", error);
+      throw error;
+    }
+  }
+
+  /**
+   * Gets all friend requests for a user (sent or received)
+   * @param userId ID of the user
+   * @param status Optional status filter
+   * @returns Array of friend requests
+   */
+  static async getFriendRequests(
+    userId: string,
+    status?: FriendRequest["status"]
+  ): Promise<FriendRequest[]> {
+    try {
+      const constraints: QueryConstraint[] = [
+        where("deleted", "==", false),
+      ];
+
+      if (status) {
+        constraints.push(where("status", "==", status));
+      }
+
+      // Get requests where user is the sender
+      const sentRequests = await this.getCollection<FriendRequest>(
+        DbTable.FRIEND_REQUESTS,
+        where("fromUserId", "==", userId),
+        ...constraints
+      );
+
+      // Get requests where user is the receiver
+      const receivedRequests = await this.getCollection<FriendRequest>(
+        DbTable.FRIEND_REQUESTS,
+        where("toUserId", "==", userId),
+        ...constraints
+      );
+
+      const allRequests = [...sentRequests, ...receivedRequests];
+
+      // Convert timestamps to dates
+      return allRequests.map((request) => ({
+        ...request,
+        createdAt:
+          request.createdAt instanceof Date
+            ? request.createdAt
+            : (
+                request.createdAt as unknown as { toDate: () => Date }
+              ).toDate(),
+        updatedAt:
+          request.updatedAt instanceof Date
+            ? request.updatedAt
+            : (
+                request.updatedAt as unknown as { toDate: () => Date }
+              ).toDate(),
+      }));
+    } catch (error) {
+      console.error("Error getting friend requests:", error);
+      throw error;
+    }
+  }
+
+  /**
+   * Accepts a friend request
+   * @param requestId ID of the friend request
+   * @param fromUserId ID of the user who sent the request
+   * @param toUserId ID of the user who received the request
+   */
+  static async acceptFriendRequest(
+    requestId: string,
+    fromUserId: string,
+    toUserId: string
+  ): Promise<void> {
+    try {
+      // Update request status
+      await this.updateDocument<FriendRequest>(
+        DbTable.FRIEND_REQUESTS,
+        requestId,
+        {
+          status: "accepted",
+          updatedAt: new Date(),
+        }
+      );
+
+      // Create friendship (ensure userId1 < userId2 for consistency)
+      const userId1 = fromUserId < toUserId ? fromUserId : toUserId;
+      const userId2 = fromUserId < toUserId ? toUserId : fromUserId;
+
+      const now = new Date();
+      const friendshipData: Omit<Friendship, "id"> = {
+        userId1,
+        userId2,
+        createdAt: now,
+        updatedAt: now,
+        deleted: false,
+      };
+
+      const docRef = doc(collection(db, DbTable.FRIENDSHIPS));
+      await setDoc(docRef, this.convertDatesToTimestamps(friendshipData));
+    } catch (error) {
+      console.error("Error accepting friend request:", error);
+      throw error;
+    }
+  }
+
+  /**
+   * Denies a friend request
+   * @param requestId ID of the friend request
+   * @param fromUserId ID of the user who sent the request (unused, kept for API consistency)
+   * @param toUserId ID of the user who received the request (unused, kept for API consistency)
+   */
+  static async denyFriendRequest(
+    requestId: string,
+    _fromUserId: string,
+    _toUserId: string
+  ): Promise<void> {
+    try {
+      await this.updateDocument<FriendRequest>(
+        DbTable.FRIEND_REQUESTS,
+        requestId,
+        {
+          status: "denied",
+          updatedAt: new Date(),
+        }
+      );
+    } catch (error) {
+      console.error("Error denying friend request:", error);
+      throw error;
+    }
+  }
+
+  /**
+   * Cancels a sent friend request
+   * @param requestId ID of the friend request
+   */
+  static async cancelFriendRequest(requestId: string): Promise<void> {
+    try {
+      await this.updateDocument<FriendRequest>(
+        DbTable.FRIEND_REQUESTS,
+        requestId,
+        {
+          deleted: true,
+          updatedAt: new Date(),
+        }
+      );
+    } catch (error) {
+      console.error("Error canceling friend request:", error);
+      throw error;
+    }
+  }
+
+  // ============================================================================
+  // FRIENDSHIP METHODS
+  // ============================================================================
+
+  /**
+   * Gets a friendship between two users
+   * @param userId1 First user ID
+   * @param userId2 Second user ID
+   * @returns The friendship if it exists, null otherwise
+   */
+  static async getFriendship(
+    userId1: string,
+    userId2: string
+  ): Promise<Friendship | null> {
+    try {
+      // Ensure consistent ordering
+      const id1 = userId1 < userId2 ? userId1 : userId2;
+      const id2 = userId1 < userId2 ? userId2 : userId1;
+
+      const friendships = await this.getCollection<Friendship>(
+        DbTable.FRIENDSHIPS,
+        where("userId1", "==", id1),
+        where("userId2", "==", id2),
+        where("deleted", "==", false)
+      );
+
+      if (friendships.length === 0) {
+        return null;
+      }
+
+      const friendship = friendships[0];
+      return {
+        ...friendship,
+        createdAt:
+          friendship.createdAt instanceof Date
+            ? friendship.createdAt
+            : (
+                friendship.createdAt as unknown as { toDate: () => Date }
+              ).toDate(),
+        updatedAt:
+          friendship.updatedAt instanceof Date
+            ? friendship.updatedAt
+            : (
+                friendship.updatedAt as unknown as { toDate: () => Date }
+              ).toDate(),
+      };
+    } catch (error) {
+      console.error("Error getting friendship:", error);
+      throw error;
+    }
+  }
+
+  /**
+   * Gets all friendships for a user
+   * @param userId ID of the user
+   * @returns Array of friendships
+   */
+  static async getFriendships(userId: string): Promise<Friendship[]> {
+    try {
+      // Get friendships where user is userId1
+      const friendships1 = await this.getCollection<Friendship>(
+        DbTable.FRIENDSHIPS,
+        where("userId1", "==", userId),
+        where("deleted", "==", false)
+      );
+
+      // Get friendships where user is userId2
+      const friendships2 = await this.getCollection<Friendship>(
+        DbTable.FRIENDSHIPS,
+        where("userId2", "==", userId),
+        where("deleted", "==", false)
+      );
+
+      const allFriendships = [...friendships1, ...friendships2];
+
+      // Convert timestamps to dates
+      return allFriendships.map((friendship) => ({
+        ...friendship,
+        createdAt:
+          friendship.createdAt instanceof Date
+            ? friendship.createdAt
+            : (
+                friendship.createdAt as unknown as { toDate: () => Date }
+              ).toDate(),
+        updatedAt:
+          friendship.updatedAt instanceof Date
+            ? friendship.updatedAt
+            : (
+                friendship.updatedAt as unknown as { toDate: () => Date }
+              ).toDate(),
+      }));
+    } catch (error) {
+      console.error("Error getting friendships:", error);
+      throw error;
+    }
+  }
+
+  /**
+   * Removes a friendship
+   * @param userId1 First user ID
+   * @param userId2 Second user ID
+   */
+  static async removeFriendship(
+    userId1: string,
+    userId2: string
+  ): Promise<void> {
+    try {
+      // Ensure consistent ordering
+      const id1 = userId1 < userId2 ? userId1 : userId2;
+      const id2 = userId1 < userId2 ? userId2 : userId1;
+
+      const friendships = await this.getCollection<Friendship>(
+        DbTable.FRIENDSHIPS,
+        where("userId1", "==", id1),
+        where("userId2", "==", id2),
+        where("deleted", "==", false)
+      );
+
+      if (friendships.length === 0) {
+        throw new Error("Friendship not found");
+      }
+
+      await this.updateDocument<Friendship>(
+        DbTable.FRIENDSHIPS,
+        friendships[0].id,
+        {
+          deleted: true,
+          updatedAt: new Date(),
+        }
+      );
+    } catch (error) {
+      console.error("Error removing friendship:", error);
+      throw error;
+    }
+  }
+
+  /**
+   * Gets a user by their unique code
+   * @param code User's unique code
+   * @returns The user if found, null otherwise
+   */
+  static async getUserByCode(code: string): Promise<User | null> {
+    try {
+      const users = await this.getUsersByField("code", code);
+      const user = users.find((u) => !u.deleted);
+      return user || null;
+    } catch (error) {
+      console.error("Error getting user by code:", error);
+      throw error;
+    }
+  }
+
+  /**
+   * Sets up a real-time listener for pending friend requests received by a user
+   * @param userId ID of the user to listen for received requests
+   * @param callback Callback function that receives the count of pending requests
+   * @returns Unsubscribe function to stop listening
+   */
+  static subscribeToFriendRequestCount(
+    userId: string,
+    callback: (count: number) => void
+  ): Unsubscribe {
+    try {
+      const requestsQuery = query(
+        collection(db, DbTable.FRIEND_REQUESTS),
+        where("toUserId", "==", userId),
+        where("status", "==", "pending"),
+        where("deleted", "==", false)
+      );
+
+      const unsubscribe = onSnapshot(
+        requestsQuery,
+        (querySnapshot) => {
+          const count = querySnapshot.size;
+          callback(count);
+        },
+        (error) => {
+          console.error("Error in friend request count snapshot:", error);
+          callback(0);
+        }
+      );
+
+      return unsubscribe;
+    } catch (error) {
+      console.error("Error setting up friend request count listener:", error);
+      callback(0);
+      // Return a no-op unsubscribe function
+      return () => {};
+    }
+  }
+
+  /**
+   * Sets up a real-time listener for friend requests (sent and received)
+   * @param userId ID of the user
+   * @param callback Callback function that receives the array of friend requests
+   * @returns Unsubscribe function to stop listening
+   */
+  static subscribeToFriendRequests(
+    userId: string,
+    callback: (requests: FriendRequest[]) => void
+  ): Unsubscribe {
+    try {
+      const unsubscribeFunctions: Unsubscribe[] = [];
+      const allRequests: FriendRequest[] = [];
+
+      /**
+       * Updates the combined list of requests
+       */
+      const updateRequests = () => {
+        callback([...allRequests]);
+      };
+
+      // Listen for sent requests
+      const sentQuery = query(
+        collection(db, DbTable.FRIEND_REQUESTS),
+        where("fromUserId", "==", userId),
+        where("deleted", "==", false)
+      );
+
+      const sentUnsubscribe = onSnapshot(
+        sentQuery,
+        (querySnapshot) => {
+          // Remove old sent requests
+          const sentRequestIds = new Set(
+            querySnapshot.docs.map((doc) => doc.id)
+          );
+          const filtered = allRequests.filter(
+            (req) => req.fromUserId !== userId || sentRequestIds.has(req.id)
+          );
+
+          // Add/update sent requests
+          querySnapshot.docs.forEach((doc) => {
+            const data = doc.data();
+            const request = {
+              id: doc.id,
+              ...data,
+              createdAt: this.timestampToDate(data.createdAt),
+              updatedAt: this.timestampToDate(data.updatedAt),
+            } as FriendRequest;
+
+            const index = filtered.findIndex((r) => r.id === request.id);
+            if (index >= 0) {
+              filtered[index] = request;
+            } else {
+              filtered.push(request);
+            }
+          });
+
+          allRequests.length = 0;
+          allRequests.push(...filtered);
+          updateRequests();
+        },
+        (error) => {
+          console.error("Error in sent friend requests snapshot:", error);
+        }
+      );
+
+      unsubscribeFunctions.push(sentUnsubscribe);
+
+      // Listen for received requests
+      const receivedQuery = query(
+        collection(db, DbTable.FRIEND_REQUESTS),
+        where("toUserId", "==", userId),
+        where("deleted", "==", false)
+      );
+
+      const receivedUnsubscribe = onSnapshot(
+        receivedQuery,
+        (querySnapshot) => {
+          // Remove old received requests
+          const receivedRequestIds = new Set(
+            querySnapshot.docs.map((doc) => doc.id)
+          );
+          const filtered = allRequests.filter(
+            (req) => req.toUserId !== userId || receivedRequestIds.has(req.id)
+          );
+
+          // Add/update received requests
+          querySnapshot.docs.forEach((doc) => {
+            const data = doc.data();
+            const request = {
+              id: doc.id,
+              ...data,
+              createdAt: this.timestampToDate(data.createdAt),
+              updatedAt: this.timestampToDate(data.updatedAt),
+            } as FriendRequest;
+
+            const index = filtered.findIndex((r) => r.id === request.id);
+            if (index >= 0) {
+              filtered[index] = request;
+            } else {
+              filtered.push(request);
+            }
+          });
+
+          allRequests.length = 0;
+          allRequests.push(...filtered);
+          updateRequests();
+        },
+        (error) => {
+          console.error("Error in received friend requests snapshot:", error);
+        }
+      );
+
+      unsubscribeFunctions.push(receivedUnsubscribe);
+
+      // Return combined unsubscribe function
+      return () => {
+        unsubscribeFunctions.forEach((unsub) => unsub());
+      };
+    } catch (error) {
+      console.error("Error setting up friend requests listener:", error);
+      callback([]);
+      return () => {};
+    }
+  }
+
+  /**
+   * Sets up a real-time listener for friendships
+   * @param userId ID of the user
+   * @param callback Callback function that receives the array of friendships
+   * @returns Unsubscribe function to stop listening
+   */
+  static subscribeToFriendships(
+    userId: string,
+    callback: (friendships: Friendship[]) => void
+  ): Unsubscribe {
+    try {
+      const unsubscribeFunctions: Unsubscribe[] = [];
+      const allFriendships: Friendship[] = [];
+
+      /**
+       * Updates the combined list of friendships
+       */
+      const updateFriendships = () => {
+        callback([...allFriendships]);
+      };
+
+      // Listen for friendships where user is userId1
+      const friendships1Query = query(
+        collection(db, DbTable.FRIENDSHIPS),
+        where("userId1", "==", userId),
+        where("deleted", "==", false)
+      );
+
+      const friendships1Unsubscribe = onSnapshot(
+        friendships1Query,
+        (querySnapshot) => {
+          // Remove old userId1 friendships
+          const friendshipIds = new Set(
+            querySnapshot.docs.map((doc) => doc.id)
+          );
+          const filtered = allFriendships.filter(
+            (f) => f.userId1 !== userId || friendshipIds.has(f.id)
+          );
+
+          // Add/update userId1 friendships
+          querySnapshot.docs.forEach((doc) => {
+            const data = doc.data();
+            const friendship = {
+              id: doc.id,
+              ...data,
+              createdAt: this.timestampToDate(data.createdAt),
+              updatedAt: this.timestampToDate(data.updatedAt),
+            } as Friendship;
+
+            const index = filtered.findIndex((f) => f.id === friendship.id);
+            if (index >= 0) {
+              filtered[index] = friendship;
+            } else {
+              filtered.push(friendship);
+            }
+          });
+
+          allFriendships.length = 0;
+          allFriendships.push(...filtered);
+          updateFriendships();
+        },
+        (error) => {
+          console.error("Error in userId1 friendships snapshot:", error);
+        }
+      );
+
+      unsubscribeFunctions.push(friendships1Unsubscribe);
+
+      // Listen for friendships where user is userId2
+      const friendships2Query = query(
+        collection(db, DbTable.FRIENDSHIPS),
+        where("userId2", "==", userId),
+        where("deleted", "==", false)
+      );
+
+      const friendships2Unsubscribe = onSnapshot(
+        friendships2Query,
+        (querySnapshot) => {
+          // Remove old userId2 friendships
+          const friendshipIds = new Set(
+            querySnapshot.docs.map((doc) => doc.id)
+          );
+          const filtered = allFriendships.filter(
+            (f) => f.userId2 !== userId || friendshipIds.has(f.id)
+          );
+
+          // Add/update userId2 friendships
+          querySnapshot.docs.forEach((doc) => {
+            const data = doc.data();
+            const friendship = {
+              id: doc.id,
+              ...data,
+              createdAt: this.timestampToDate(data.createdAt),
+              updatedAt: this.timestampToDate(data.updatedAt),
+            } as Friendship;
+
+            const index = filtered.findIndex((f) => f.id === friendship.id);
+            if (index >= 0) {
+              filtered[index] = friendship;
+            } else {
+              filtered.push(friendship);
+            }
+          });
+
+          allFriendships.length = 0;
+          allFriendships.push(...filtered);
+          updateFriendships();
+        },
+        (error) => {
+          console.error("Error in userId2 friendships snapshot:", error);
+        }
+      );
+
+      unsubscribeFunctions.push(friendships2Unsubscribe);
+
+      // Return combined unsubscribe function
+      return () => {
+        unsubscribeFunctions.forEach((unsub) => unsub());
+      };
+    } catch (error) {
+      console.error("Error setting up friendships listener:", error);
+      callback([]);
+      return () => {};
     }
   }
 }

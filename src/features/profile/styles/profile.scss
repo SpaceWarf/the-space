@@ -19,7 +19,26 @@
 
 .profile-form__container {
   width: 100%;
-  max-width: 600px;
+  max-width: 1200px;
+}
+
+.profile-form__grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: $spacing-xl;
+  align-items: start;
+  align-content: start;
+
+  @include respond-to-max("lg") {
+    grid-template-columns: 1fr;
+  }
+}
+
+.profile-form__sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-xl;
+  align-items: stretch;
 }
 
 // ============================================================================
@@ -32,6 +51,7 @@
   padding: $spacing-3xl;
   box-shadow: $shadow-xl;
   border: 1px solid $border-primary;
+  align-self: start;
 
   @include respond-to-max("md") {
     padding: $spacing-xl;

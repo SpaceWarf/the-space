@@ -234,6 +234,7 @@
   align-items: center;
   justify-content: center;
   transition: transform $transition-base, box-shadow $transition-base;
+  position: relative;
 
   &:hover {
     transform: scale(1.05);
@@ -248,6 +249,23 @@
     box-shadow: $shadow-md;
     border-color: $brand-red;
   }
+}
+
+.header__profile-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  background-color: $bg-primary;
+  color: $brand-red;
+  font-size: $font-size-xs;
+  font-weight: $font-weight-bold;
+  padding: 2px 6px;
+  border-radius: $radius-full;
+  min-width: 18px;
+  text-align: center;
+  line-height: 1.2;
+  border: 2px solid $brand-red;
+  box-shadow: $shadow-sm;
 }
 
 .header__profile-initials {
@@ -328,6 +346,26 @@
   &:first-child {
     border-bottom: 1px solid $border-primary;
   }
+
+  &--profile {
+    position: relative;
+  }
+}
+
+.header__dropdown-badge {
+  position: absolute;
+  top: 50%;
+  right: $spacing-lg;
+  transform: translateY(-50%);
+  background-color: $brand-red;
+  color: #fff;
+  font-size: $font-size-xs;
+  font-weight: $font-weight-semibold;
+  padding: 2px 6px;
+  border-radius: $radius-full;
+  min-width: 18px;
+  text-align: center;
+  line-height: 1.2;
 }
 
 // ============================================================================
