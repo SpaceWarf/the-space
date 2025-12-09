@@ -1,6 +1,5 @@
 import { useContext, useMemo, useState } from "react";
 import { Spinner } from "../../../components/spinner/spinner";
-import { AuthContext } from "../../../contexts/AuthContext";
 import { DataContext } from "../../../contexts/DataContext";
 import { FRIEND_REQUEST_STATUS } from "../../../constants";
 import { FirestoreService } from "../../../services/firestore";
@@ -13,8 +12,8 @@ import "../styles/friends-section.scss";
  * Displays user's friends and pending friend requests
  */
 export function FriendsSection() {
-  const { user: firebaseUser } = useContext(AuthContext);
   const {
+    userData,
     allUsers,
     friendRequests,
     friendRequestsLoaded,
@@ -32,12 +31,12 @@ export function FriendsSection() {
    * Gets the friend user from an accepted friend request (friendship)
    */
   const getFriendUser = (friendship: FriendRequest): User | null => {
-    if (!firebaseUser) {
+    if (!userData) {
       return null;
     }
     // The friend is the other user in the accepted request
     const friendId =
-      friendship.fromUserId === firebaseUser.uid
+      friendship.fromUserId === userData.id
         ? friendship.toUserId
         : friendship.fromUserId;
     return allUsers.find((u) => u.id === friendId) || null;
@@ -47,12 +46,12 @@ export function FriendsSection() {
    * Gets the user from a friend request
    */
   const getUserForRequest = (request: FriendRequest): User | null => {
-    if (!firebaseUser) {
+    if (!userData) {
       return null;
     }
     // The other user is either the sender or receiver
     const otherUserId =
-      request.fromUserId === firebaseUser.uid
+      request.fromUserId === userData.id
         ? request.toUserId
         : request.fromUserId;
     return allUsers.find((u) => u.id === otherUserId) || null;
@@ -62,17 +61,17 @@ export function FriendsSection() {
    * Checks if a request was sent by the current user
    */
   const isSentRequest = (request: FriendRequest): boolean => {
-    if (!firebaseUser) {
+    if (!userData) {
       return false;
     }
-    return request.fromUserId === firebaseUser.uid;
+    return request.fromUserId === userData.id;
   };
 
   /**
    * Handles removing a friend
    */
   const handleRemoveFriend = async (friendship: FriendRequest) => {
-    if (!firebaseUser || removingFriendId) {
+    if (!userData || removingFriendId) {
       return;
     }
 
@@ -110,7 +109,7 @@ export function FriendsSection() {
    * Handles canceling a sent friend request
    */
   const handleCancelRequest = async (request: FriendRequest) => {
-    if (!firebaseUser || cancelingRequestId) {
+    if (!userData || cancelingRequestId) {
       return;
     }
 
@@ -132,7 +131,7 @@ export function FriendsSection() {
    * Handles accepting a friend request
    */
   const handleAcceptRequest = async (request: FriendRequest) => {
-    if (!firebaseUser || processingRequestId) {
+    if (!userData || processingRequestId) {
       return;
     }
 
@@ -158,7 +157,7 @@ export function FriendsSection() {
    * Handles denying a friend request
    */
   const handleDenyRequest = async (request: FriendRequest) => {
-    if (!firebaseUser || processingRequestId) {
+    if (!userData || processingRequestId) {
       return;
     }
 
@@ -185,30 +184,30 @@ export function FriendsSection() {
    * Only includes requests where the current user is involved
    */
   const friendships = useMemo(() => {
-    if (!firebaseUser) {
+    if (!userData) {
       return [];
     }
     return friendRequests.filter(
       (req) =>
         req.status === FRIEND_REQUEST_STATUS.ACCEPTED &&
-        (req.fromUserId === firebaseUser.uid || req.toUserId === firebaseUser.uid)
+        (req.fromUserId === userData.id || req.toUserId === userData.id)
     );
-  }, [friendRequests, firebaseUser]);
+  }, [friendRequests, userData]);
 
   /**
    * Gets pending friend requests from cached friend requests
    * Only includes requests where the current user is involved
    */
   const pendingRequests = useMemo(() => {
-    if (!firebaseUser) {
+    if (!userData) {
       return [];
     }
     return friendRequests.filter(
       (req) =>
         req.status === FRIEND_REQUEST_STATUS.PENDING &&
-        (req.fromUserId === firebaseUser.uid || req.toUserId === firebaseUser.uid)
+        (req.fromUserId === userData.id || req.toUserId === userData.id)
     );
-  }, [friendRequests, firebaseUser]);
+  }, [friendRequests, userData]);
 
   const loading = !friendRequestsLoaded;
 

@@ -1,8 +1,6 @@
 import { useContext, useMemo, useState } from "react";
 import { Button } from "../../components/button";
-import { ListCardSkeleton } from "../../components/skeleton";
 import { EmptyState } from "../../components/empty-state";
-import { UI_CONSTANTS } from "../../constants/ui";
 import { DataContext } from "../../contexts/DataContext";
 import {
   CreateListModal,
@@ -21,7 +19,7 @@ import { PageWrapper } from "../page-wrapper";
  */
 export function Lists() {
   const { userData } = useContext(DataContext);
-  const { lists, loading, refreshLists } = useLists();
+  const { lists, refreshLists } = useLists();
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [editingList, setEditingList] = useState<List | null>(null);
   const [deleteListId, setDeleteListId] = useState<string | null>(null);
@@ -158,13 +156,7 @@ export function Lists() {
           </div>
         </div>
 
-        {loading ? (
-          <div className="lists__masonry" aria-label="Loading collections">
-            {Array.from({ length: UI_CONSTANTS.SKELETON_LOADER_COUNT }).map((_, index) => (
-              <ListCardSkeleton key={index} />
-            ))}
-          </div>
-        ) : filteredAndSortedLists.length > 0 ? (
+        {filteredAndSortedLists.length > 0 ? (
           <div className="lists__masonry">
             {filteredAndSortedLists.map((list) => (
                 <ListCard

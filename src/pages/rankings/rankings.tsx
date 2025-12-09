@@ -1,8 +1,6 @@
 import { useContext, useMemo, useState } from "react";
 import { Button } from "../../components/button";
-import { ListCardSkeleton } from "../../components/skeleton";
 import { EmptyState } from "../../components/empty-state";
-import { UI_CONSTANTS } from "../../constants/ui";
 import { DataContext } from "../../contexts/DataContext";
 import { useLists } from "../../features/lists";
 import {
@@ -22,7 +20,7 @@ import { PageWrapper } from "../page-wrapper";
  */
 export function Rankings() {
   const { userData } = useContext(DataContext);
-  const { rankings, loading, refreshRankings } = useRankings();
+  const { rankings, refreshRankings } = useRankings();
   const { lists: collections } = useLists();
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [editingRanking, setEditingRanking] = useState<Ranking | null>(null);
@@ -175,13 +173,7 @@ export function Rankings() {
           </div>
         </div>
 
-        {loading ? (
-          <div className="rankings__masonry" aria-label="Loading rankings">
-            {Array.from({ length: UI_CONSTANTS.SKELETON_LOADER_COUNT }).map((_, index) => (
-              <ListCardSkeleton key={index} />
-            ))}
-          </div>
-        ) : filteredAndSortedRankings.length > 0 ? (
+        {filteredAndSortedRankings.length > 0 ? (
           <div className="rankings__masonry">
             {filteredAndSortedRankings.map((ranking) => (
               <RankingCard

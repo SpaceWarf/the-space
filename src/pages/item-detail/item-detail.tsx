@@ -1,7 +1,6 @@
 import { useContext, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { DeleteConfirmModal } from "../../components/delete-confirm-modal";
-import { Spinner } from "../../components/spinner/spinner";
 import { ROUTES } from "../../constants";
 import { DataContext } from "../../contexts/DataContext";
 import { useLibraryItems } from "../../features/library";
@@ -27,7 +26,7 @@ import "./item-detail.scss";
 export function ItemDetail() {
   const { tmdbId } = useParams<{ tmdbId: string }>();
   const navigate = useNavigate();
-  const { items, loading, refreshItems } = useLibraryItems();
+  const { items, refreshItems } = useLibraryItems();
   const toast = useToast();
   const { radarrMovies, sonarrSeries, plexLibraryItems, refreshRadarrSonarr } =
     useContext(DataContext);
@@ -195,16 +194,6 @@ export function ItemDetail() {
       setIsDeleting(false);
     }
   };
-
-  if (loading) {
-    return (
-      <PageWrapper>
-        <div className="item-detail-loading">
-          <Spinner size="large" text="Loading..." centered />
-        </div>
-      </PageWrapper>
-    );
-  }
 
   if (!item) {
     return (

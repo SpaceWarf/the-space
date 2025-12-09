@@ -2,7 +2,6 @@ import { useContext, useMemo, useState } from "react";
 import { Spinner } from "../../../components/spinner/spinner";
 import { FRIEND_REQUEST_STATUS } from "../../../constants";
 import { UI_CONSTANTS } from "../../../constants/ui";
-import { AuthContext } from "../../../contexts/AuthContext";
 import { DataContext } from "../../../contexts/DataContext";
 import { FirestoreService } from "../../../services/firestore";
 import type { User } from "../../../state/user";
@@ -13,7 +12,6 @@ import "../styles/add-friend-section.scss";
  * Allows users to search for other users by code and send friend requests
  */
 export function AddFriendSection() {
-  const { user: firebaseUser } = useContext(AuthContext);
   const { userData, allUsers, friendRequests } = useContext(DataContext);
   const [searchCode, setSearchCode] = useState("");
   const [searchedUser, setSearchedUser] = useState<User | null>(null);
@@ -26,33 +24,33 @@ export function AddFriendSection() {
    * Gets friendship from cached friend requests
    */
   const getFriendship = useMemo(() => {
-    if (!searchedUser || !firebaseUser) {
+    if (!searchedUser || !userData) {
       return null;
     }
     return friendRequests.find(
       (req) =>
         req.status === FRIEND_REQUEST_STATUS.ACCEPTED &&
         !req.deleted &&
-        ((req.fromUserId === firebaseUser.uid && req.toUserId === searchedUser.id) ||
-          (req.toUserId === firebaseUser.uid && req.fromUserId === searchedUser.id))
+        ((req.fromUserId === userData.id && req.toUserId === searchedUser.id) ||
+          (req.toUserId === userData.id && req.fromUserId === searchedUser.id))
     ) || null;
-  }, [searchedUser, firebaseUser, friendRequests]);
+  }, [searchedUser, userData, friendRequests]);
 
   /**
    * Gets friend request from cached friend requests
    */
   const friendRequest = useMemo(() => {
-    if (!searchedUser || !firebaseUser) {
+    if (!searchedUser || !userData) {
       return null;
     }
     return friendRequests.find(
       (req) =>
         req.status === FRIEND_REQUEST_STATUS.PENDING &&
         !req.deleted &&
-        ((req.fromUserId === firebaseUser.uid && req.toUserId === searchedUser.id) ||
-          (req.toUserId === firebaseUser.uid && req.fromUserId === searchedUser.id))
+        ((req.fromUserId === userData.id && req.toUserId === searchedUser.id) ||
+          (req.toUserId === userData.id && req.fromUserId === searchedUser.id))
     ) || null;
-  }, [searchedUser, firebaseUser, friendRequests]);
+  }, [searchedUser, userData, friendRequests]);
 
   /**
    * Handles searching for a user by code
@@ -68,12 +66,12 @@ export function AddFriendSection() {
       return;
     }
 
-    if (!firebaseUser) {
-      setError("User not authenticated");
+    if (!userData) {
+      setError("User data not available");
       return;
     }
 
-    if (searchCode.trim() === userData?.code) {
+    if (searchCode.trim() === userData.code) {
       setError("You cannot add yourself as a friend");
       return;
     }
@@ -99,7 +97,7 @@ export function AddFriendSection() {
    * Handles sending a friend request
    */
   const handleSendRequest = async () => {
-    if (!firebaseUser || !searchedUser || isSending) {
+    if (!userData || !searchedUser || isSending) {
       return;
     }
 
@@ -109,7 +107,7 @@ export function AddFriendSection() {
 
     try {
       await FirestoreService.createFriendRequest(
-        firebaseUser.uid,
+        userData.id,
         searchedUser.id
       );
       // Clear the search result so the request appears in the friends section

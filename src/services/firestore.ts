@@ -198,6 +198,63 @@ export class FirestoreService {
   }
 
   /**
+   * Sets up a real-time listener for user data
+   * @param userId ID of the user
+   * @param callback Callback function that receives the user data or null
+   * @returns Unsubscribe function to stop listening
+   */
+  static subscribeToUser(
+    userId: string,
+    callback: (user: User | null) => void
+  ): Unsubscribe {
+    try {
+      const userDocRef = doc(db, DbTable.USERS, userId);
+
+      const unsubscribe = onSnapshot(
+        userDocRef,
+        (docSnapshot) => {
+          if (docSnapshot.exists()) {
+            const data = docSnapshot.data();
+            const user = { id: docSnapshot.id, ...data } as unknown as User;
+
+            // Convert Firestore timestamps to Date objects
+            const userData: User = {
+              ...user,
+              createdAt:
+                user.createdAt instanceof Date
+                  ? user.createdAt
+                  : (
+                      user.createdAt as unknown as { toDate: () => Date }
+                    ).toDate(),
+              updatedAt:
+                user.updatedAt instanceof Date
+                  ? user.updatedAt
+                  : (
+                      user.updatedAt as unknown as { toDate: () => Date }
+                    ).toDate(),
+            };
+
+            callback(userData);
+          } else {
+            callback(null);
+          }
+        },
+        (error) => {
+          ErrorHandler.handle(error, "User Snapshot");
+          callback(null);
+        }
+      );
+
+      return unsubscribe;
+    } catch (error) {
+      ErrorHandler.handle(error, "Setup User Listener");
+      callback(null);
+      // Return a no-op unsubscribe function
+      return () => {};
+    }
+  }
+
+  /**
    * Creates or updates user data in Firestore
    */
   static async setUser(userId: string, userData: Partial<User>): Promise<void> {
@@ -384,6 +441,55 @@ export class FirestoreService {
   }
 
   /**
+   * Sets up a real-time listener for all items for a user
+   * @param userId ID of the user
+   * @param callback Callback function that receives the items array
+   * @returns Unsubscribe function to stop listening
+   */
+  static subscribeToItems(
+    userId: string,
+    callback: (items: Item[]) => void
+  ): Unsubscribe {
+    try {
+      const itemsQuery = query(
+        collection(db, DbTable.ITEMS),
+        where("userId", "==", userId),
+        where("deleted", "==", false)
+      );
+
+      const unsubscribe = onSnapshot(
+        itemsQuery,
+        (querySnapshot) => {
+          const items: Item[] = querySnapshot.docs.map((doc) => {
+            const data = doc.data();
+            const item = { id: doc.id, ...data } as unknown as Item;
+
+            // Convert Firestore timestamps to Date objects
+            return {
+              ...item,
+              createdAt: this.timestampToDate(item.createdAt),
+              updatedAt: this.timestampToDate(item.updatedAt),
+            };
+          });
+
+          callback(items);
+        },
+        (error) => {
+          ErrorHandler.handle(error, "Items Snapshot");
+          callback([]);
+        }
+      );
+
+      return unsubscribe;
+    } catch (error) {
+      ErrorHandler.handle(error, "Setup Items Listener");
+      callback([]);
+      // Return a no-op unsubscribe function
+      return () => {};
+    }
+  }
+
+  /**
    * Gets a single item by ID
    */
   static async getItem(itemId: string): Promise<Item | null> {
@@ -537,6 +643,53 @@ export class FirestoreService {
   }
 
   /**
+   * Sets up a real-time listener for all lists for a user
+   * @param userId ID of the user
+   * @param callback Callback function that receives the lists array
+   * @returns Unsubscribe function to stop listening
+   */
+  static subscribeToLists(
+    userId: string,
+    callback: (lists: List[]) => void
+  ): Unsubscribe {
+    try {
+      const listsQuery = query(
+        collection(db, DbTable.LISTS),
+        where("userId", "==", userId),
+        where("deleted", "==", false)
+      );
+
+      const unsubscribe = onSnapshot(
+        listsQuery,
+        (querySnapshot) => {
+          const lists: List[] = querySnapshot.docs.map((doc) => {
+            const data = doc.data();
+            return {
+              id: doc.id,
+              ...data,
+              createdAt: this.timestampToDate(data.createdAt),
+              updatedAt: this.timestampToDate(data.updatedAt),
+            } as List;
+          });
+
+          callback(lists);
+        },
+        (error) => {
+          ErrorHandler.handle(error, "Lists Snapshot");
+          callback([]);
+        }
+      );
+
+      return unsubscribe;
+    } catch (error) {
+      ErrorHandler.handle(error, "Setup Lists Listener");
+      callback([]);
+      // Return a no-op unsubscribe function
+      return () => {};
+    }
+  }
+
+  /**
    * Gets a single list by ID
    */
   static async getList(listId: string): Promise<List | null> {
@@ -658,6 +811,53 @@ export class FirestoreService {
     } catch (error) {
       ErrorHandler.handle(error, "Get Rankings");
       throw error;
+    }
+  }
+
+  /**
+   * Sets up a real-time listener for all rankings for a user
+   * @param userId ID of the user
+   * @param callback Callback function that receives the rankings array
+   * @returns Unsubscribe function to stop listening
+   */
+  static subscribeToRankings(
+    userId: string,
+    callback: (rankings: Ranking[]) => void
+  ): Unsubscribe {
+    try {
+      const rankingsQuery = query(
+        collection(db, DbTable.RANKINGS),
+        where("userId", "==", userId),
+        where("deleted", "==", false)
+      );
+
+      const unsubscribe = onSnapshot(
+        rankingsQuery,
+        (querySnapshot) => {
+          const rankings: Ranking[] = querySnapshot.docs.map((doc) => {
+            const data = doc.data();
+            return {
+              id: doc.id,
+              ...data,
+              createdAt: this.timestampToDate(data.createdAt),
+              updatedAt: this.timestampToDate(data.updatedAt),
+            } as Ranking;
+          });
+
+          callback(rankings);
+        },
+        (error) => {
+          ErrorHandler.handle(error, "Rankings Snapshot");
+          callback([]);
+        }
+      );
+
+      return unsubscribe;
+    } catch (error) {
+      ErrorHandler.handle(error, "Setup Rankings Listener");
+      callback([]);
+      // Return a no-op unsubscribe function
+      return () => {};
     }
   }
 
