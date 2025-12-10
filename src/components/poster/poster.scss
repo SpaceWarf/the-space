@@ -223,6 +223,24 @@
   }
 }
 
+.poster__shared-badge {
+  position: absolute;
+  top: $spacing-xs;
+  right: $spacing-xs;
+  width: 28px;
+  height: 28px;
+  border-radius: $radius-full;
+  background-color: $brand-red;
+  color: #fff;
+  font-size: $font-size-xs;
+  font-weight: $font-weight-semibold;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+  line-height: 1;
+}
+
 .poster__add-to-list {
   position: absolute;
   top: $spacing-xs;
@@ -265,6 +283,60 @@
     pointer-events: auto;
     outline: 2px solid $border-focus;
     outline-offset: 2px;
+  }
+
+  i {
+    color: $text-primary;
+  }
+}
+
+.poster__add-to-library {
+  position: absolute;
+  top: $spacing-xs;
+  right: calc($spacing-xs + 40px);
+  background-color: rgba(0, 0, 0, 0.8);
+  border: 1px solid $border-primary;
+  border-radius: $radius-full;
+  padding: $spacing-xs;
+  color: $text-primary;
+  font-size: $font-size-sm;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  transition: background-color $transition-base, transform $transition-base,
+    opacity $transition-base, border-color $transition-base;
+  z-index: 10;
+  opacity: 0;
+  pointer-events: none;
+
+  .poster:hover & {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  &:hover:not(:disabled) {
+    background-color: rgba(0, 0, 0, 0.95);
+    border-color: $border-focus;
+    transform: scale(1.1);
+  }
+
+  &:active:not(:disabled) {
+    transform: scale(0.95);
+  }
+
+  &:focus-visible {
+    opacity: 1;
+    pointer-events: auto;
+    outline: 2px solid $border-focus;
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
   }
 
   i {

@@ -1,15 +1,35 @@
-import React from "react";
+import React, { useCallback, useState } from "react";
+import { useToast } from "../../../hooks";
 import { TmdbService } from "../../../services/tmdb";
 import type { Item } from "../../../state/item";
 import "../styles/ranking-item.scss";
 
+type DisplayItem = Pick<
+  Item,
+  | "id"
+  | "tmdbId"
+  | "title"
+  | "posterPath"
+  | "mediaType"
+  | "releaseDate"
+  | "runtime"
+  | "episodeRunTime"
+  | "genres"
+  | "status"
+> &
+  Partial<Pick<Item, "voteAverage">>;
+
 type RankingItemProps = {
   /** The item to display */
-  item: Item;
+  item: DisplayItem;
   /** Handler for item deletion */
   onDelete?: (itemId: string) => void;
   /** Optional rank number to display */
   rank?: number;
+  /** Whether this is a shared ranking (view-only) */
+  isShared?: boolean;
+  /** Handler for adding item to library (for items not in library) */
+  onAddToLibrary?: (tmdbId: number, mediaType: "movie" | "tv") => Promise<void>;
 };
 
 /**
@@ -21,7 +41,12 @@ const RankingItemComponent = function RankingItem({
   item,
   onDelete,
   rank,
+  isShared = false,
+  onAddToLibrary,
 }: RankingItemProps) {
+  const toast = useToast();
+  const [isAddingToLibrary, setIsAddingToLibrary] = useState(false);
+
   /**
    * Handles delete button click
    */
@@ -33,27 +58,30 @@ const RankingItemComponent = function RankingItem({
   };
 
   /**
-   * Formats runtime for display
+   * Handles add to library button click
    */
-  const formatRuntime = (): string => {
-    if (item.mediaType === "movie" && item.runtime) {
-      const hours = Math.floor(item.runtime / 60);
-      const minutes = item.runtime % 60;
-      if (hours > 0) {
-        return `${hours}h ${minutes}m`;
+  const handleAddToLibraryClick = useCallback(
+    async (e: React.MouseEvent) => {
+      e.stopPropagation();
+      if (!onAddToLibrary) {
+        return;
       }
-      return `${minutes}m`;
-    }
-    if (
-      item.mediaType === "tv" &&
-      item.episodeRunTime &&
-      item.episodeRunTime.length > 0
-    ) {
-      const avgRuntime = item.episodeRunTime[0];
-      return `${avgRuntime}m`;
-    }
-    return "N/A";
-  };
+      try {
+        setIsAddingToLibrary(true);
+        await onAddToLibrary(item.tmdbId, item.mediaType);
+        toast("Item added to library", "success");
+      } catch (error) {
+        const errorMessage =
+          error instanceof Error
+            ? error.message
+            : "Failed to add item to library";
+        toast(errorMessage, "error");
+      } finally {
+        setIsAddingToLibrary(false);
+      }
+    },
+    [onAddToLibrary, item.tmdbId, item.mediaType, toast]
+  );
 
   /**
    * Formats release date for display
@@ -75,10 +103,8 @@ const RankingItemComponent = function RankingItem({
     : null;
 
   return (
-    <div className="ranking-item">
-      {rank !== undefined && (
-        <div className="ranking-item__rank">{rank}</div>
-      )}
+    <div className={`ranking-item ${isShared ? "ranking-item--shared" : ""}`}>
+      {rank !== undefined && <div className="ranking-item__rank">{rank}</div>}
       <div className="ranking-item__poster-container">
         {posterUrl ? (
           <img
@@ -120,22 +146,34 @@ const RankingItemComponent = function RankingItem({
           <span className="ranking-item__type">
             {item.mediaType === "movie" ? "Movie" : "TV Series"}
           </span>
-          <span className="ranking-item__separator" aria-hidden="true">•</span>
-          <span className="ranking-item__year">{formatDate(item.releaseDate)}</span>
-          {item.mediaType === "movie" && (
-            <>
-              <span className="ranking-item__separator" aria-hidden="true">•</span>
-              <span className="ranking-item__runtime">{formatRuntime()}</span>
-            </>
-          )}
+          <span className="ranking-item__separator" aria-hidden="true">
+            •
+          </span>
+          <span className="ranking-item__year">
+            {formatDate(item.releaseDate)}
+          </span>
         </div>
-        {item.genres && item.genres.length > 0 && (
-          <div className="ranking-item__genres">
-            {item.genres.slice(0, 2).map((genre) => (
-              <span key={genre.id} className="ranking-item__genre">
-                {genre.name}
-              </span>
-            ))}
+        {onAddToLibrary && !onDelete && (
+          <div className="item-actions" onClick={(e) => e.stopPropagation()}>
+            <button
+              type="button"
+              className="item-actions__button btn-secondary"
+              onClick={handleAddToLibraryClick}
+              disabled={isAddingToLibrary}
+              aria-label="Add to library"
+            >
+              {isAddingToLibrary ? (
+                <>
+                  <i className="fas fa-spinner fa-spin" aria-hidden="true" />
+                  <span>Adding...</span>
+                </>
+              ) : (
+                <>
+                  <i className="fas fa-plus" aria-hidden="true" />
+                  <span>Add to Library</span>
+                </>
+              )}
+            </button>
           </div>
         )}
       </div>
@@ -147,4 +185,3 @@ const RankingItemComponent = function RankingItem({
  * Memoized RankingItem component to prevent unnecessary re-renders
  */
 export const RankingItem = React.memo(RankingItemComponent);
-

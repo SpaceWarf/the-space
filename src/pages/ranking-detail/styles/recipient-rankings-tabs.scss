@@ -1,0 +1,129 @@
+@use "../../../styles/theme" as *;
+
+.recipient-rankings-tabs {
+  display: flex;
+  flex-direction: column;
+
+  &__tabs {
+    flex-shrink: 0;
+    display: flex;
+    gap: 0;
+    overflow-x: auto;
+    border-bottom: 2px solid $border-primary;
+    margin-bottom: $spacing-xl;
+
+    &::-webkit-scrollbar {
+      height: 4px;
+    }
+
+    &::-webkit-scrollbar-track {
+      background: $bg-secondary;
+    }
+
+    &::-webkit-scrollbar-thumb {
+      background: $border-primary;
+      border-radius: $radius-sm;
+    }
+  }
+
+  &__tab {
+    display: flex;
+    align-items: center;
+    gap: $spacing-xs;
+    padding: $spacing-md $spacing-lg;
+    background: transparent;
+    border: none;
+    border-bottom: 3px solid transparent;
+    border-radius: 0;
+    color: $text-secondary;
+    font-size: $font-size-sm;
+    font-weight: $font-weight-medium;
+    cursor: pointer;
+    transition: all $transition-base;
+    white-space: nowrap;
+    flex-shrink: 0;
+    position: relative;
+
+    &:hover {
+      background-color: $bg-tertiary;
+      color: $text-primary;
+    }
+
+    &--active {
+      color: $text-primary;
+      border-bottom-color: $brand-red;
+      background-color: $bg-tertiary;
+    }
+
+    &:focus-visible {
+      outline: 2px solid $border-focus;
+      outline-offset: -2px;
+    }
+  }
+
+  &__tab-avatar {
+    width: 20px;
+    height: 20px;
+    border-radius: $radius-full;
+    background-color: $brand-red;
+    color: #fff;
+    font-size: 10px;
+    font-weight: $font-weight-semibold;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    line-height: 1;
+  }
+
+  &__tab-name {
+    @include truncate;
+    max-width: 150px;
+  }
+
+  &__content {
+    display: flex;
+    flex-direction: column;
+  }
+
+  &__empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: $spacing-3xl $spacing-xl;
+    text-align: center;
+    min-height: 300px;
+  }
+
+  &__empty-icon {
+    width: 64px;
+    height: 64px;
+    border-radius: $radius-full;
+    background-color: rgba($brand-red, 0.1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: $spacing-lg;
+
+    i {
+      font-size: $font-size-2xl;
+      color: $brand-red;
+    }
+  }
+
+  &__empty-title {
+    font-size: $font-size-lg;
+    font-weight: $font-weight-semibold;
+    color: $text-primary;
+    margin: 0 0 $spacing-sm 0;
+  }
+
+  &__empty-description {
+    font-size: $font-size-base;
+    color: $text-secondary;
+    margin: 0;
+    max-width: 400px;
+    line-height: $line-height-relaxed;
+  }
+}

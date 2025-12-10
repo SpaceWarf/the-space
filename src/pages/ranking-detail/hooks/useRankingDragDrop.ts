@@ -3,6 +3,7 @@ import { useToast } from "../../../hooks";
 import { FirestoreService } from "../../../services/firestore";
 import type { Ranking } from "../../../state/ranking";
 import type { Item } from "../../../state/item";
+import type { ListItemMetadata } from "../../../state/list";
 import { ErrorHandler } from "../../../utils/errorHandler";
 
 type RankingItem = {
@@ -14,7 +15,7 @@ type RankingItem = {
 type UseRankingDragDropProps = {
   ranking: Ranking | null;
   rankingItems: RankingItem[];
-  unrankedItems: Item[];
+  unrankedItems: RankingItem[];
   items: Item[];
   onRankingUpdate: (ranking: Ranking) => void;
 };
@@ -99,11 +100,17 @@ export function useRankingDragDrop({
     }
 
     try {
+      // Find metadata for the dragged item from unranked items
+      const draggedMetadata = ranking.unrankedItems?.find((m) => m.tmdbId === draggedItem.tmdbId);
+      if (!draggedMetadata) {
+        throw new Error("Item metadata not found in unranked items");
+      }
+
       // Add to end of ranked items
       await FirestoreService.updateRanking(ranking.id, {
-        tmdbIds: [...ranking.tmdbIds, draggedItem.tmdbId],
-        unrankedTmdbIds: (ranking.unrankedTmdbIds || []).filter(
-          (id) => id !== draggedItem.tmdbId
+        items: [...ranking.items, draggedMetadata],
+        unrankedItems: (ranking.unrankedItems || []).filter(
+          (m) => m.tmdbId !== draggedItem.tmdbId
         ),
       });
 
@@ -145,14 +152,20 @@ export function useRankingDragDrop({
       }
 
       try {
+        // Find metadata for the dragged item from unranked items
+        const draggedMetadata = ranking.unrankedItems?.find((m) => m.tmdbId === draggedItem.tmdbId);
+        if (!draggedMetadata) {
+          throw new Error("Item metadata not found in unranked items");
+        }
+
         // Insert at the drop index
-        const newTmdbIds = [...ranking.tmdbIds];
-        newTmdbIds.splice(dropIndex, 0, draggedItem.tmdbId);
+        const newItems = [...ranking.items];
+        newItems.splice(dropIndex, 0, draggedMetadata);
 
         await FirestoreService.updateRanking(ranking.id, {
-          tmdbIds: newTmdbIds,
-          unrankedTmdbIds: (ranking.unrankedTmdbIds || []).filter(
-            (id) => id !== draggedItem.tmdbId
+          items: newItems,
+          unrankedItems: (ranking.unrankedItems || []).filter(
+            (m) => m.tmdbId !== draggedItem.tmdbId
           ),
         });
 
@@ -188,15 +201,44 @@ export function useRankingDragDrop({
       return;
     }
 
-    // Reorder items
+    // Reorder items - find metadata for each item in the new order
     const newRankingItems = [...rankingItems];
     newRankingItems.splice(currentIndex, 1);
     newRankingItems.splice(dropIndex, 0, draggedItem);
-    const newTmdbIds = newRankingItems.map((item) => item.tmdbId);
+    const newItems: ListItemMetadata[] = newRankingItems.map((item) => {
+      // Find metadata from ranking.items
+      const metadata = ranking.items.find((m) => m.tmdbId === item.tmdbId);
+      if (metadata) {
+        return metadata;
+      }
+      // If not found, create minimal metadata from item (shouldn't happen, but fallback)
+      const libraryItem = items.find((i) => i.tmdbId === item.tmdbId);
+      if (libraryItem) {
+        return {
+          tmdbId: libraryItem.tmdbId,
+          posterPath: libraryItem.posterPath,
+          title: libraryItem.title,
+          mediaType: libraryItem.mediaType,
+          releaseDate: libraryItem.releaseDate,
+          genres: libraryItem.genres,
+          ...(libraryItem.runtime !== undefined && { runtime: libraryItem.runtime }),
+          ...(libraryItem.episodeRunTime !== undefined && { episodeRunTime: libraryItem.episodeRunTime }),
+        };
+      }
+      // Last resort - create minimal metadata
+      return {
+        tmdbId: item.tmdbId,
+        posterPath: null,
+        title: item.title,
+        mediaType: "movie",
+        releaseDate: null,
+        genres: [],
+      };
+    });
 
     try {
       await FirestoreService.updateRanking(ranking.id, {
-        tmdbIds: newTmdbIds,
+        items: newItems,
       });
 
       // Refresh ranking data
@@ -235,11 +277,17 @@ export function useRankingDragDrop({
     }
 
     try {
+      // Find metadata for the dragged item
+      const draggedMetadata = ranking.items.find((m) => m.tmdbId === draggedItem.tmdbId);
+      if (!draggedMetadata) {
+        throw new Error("Item metadata not found");
+      }
+
       await FirestoreService.updateRanking(ranking.id, {
-        tmdbIds: ranking.tmdbIds.filter((id) => id !== draggedItem.tmdbId),
-        unrankedTmdbIds: [
-          ...(ranking.unrankedTmdbIds || []),
-          draggedItem.tmdbId,
+        items: ranking.items.filter((m) => m.tmdbId !== draggedItem.tmdbId),
+        unrankedItems: [
+          ...(ranking.unrankedItems || []),
+          draggedMetadata,
         ],
       });
 
@@ -275,20 +323,22 @@ export function useRankingDragDrop({
       return;
     }
 
-    const item = items.find((i) => i.id === itemId);
-    if (!item) {
+    // Find the unranked item by ID (works for both library items and synthetic IDs)
+    const unrankedItem = unrankedItems.find((item) => item.id === itemId);
+    if (!unrankedItem) {
       return;
     }
 
-    const unrankedTmdbIds = ranking.unrankedTmdbIds || [];
-    if (!unrankedTmdbIds.includes(item.tmdbId)) {
+    const unrankedMetadata = ranking.unrankedItems || [];
+    const itemMetadata = unrankedMetadata.find((m) => m.tmdbId === unrankedItem.tmdbId);
+    if (!itemMetadata) {
       return;
     }
 
     try {
       await FirestoreService.updateRanking(ranking.id, {
-        tmdbIds: [...ranking.tmdbIds, item.tmdbId],
-        unrankedTmdbIds: unrankedTmdbIds.filter((id) => id !== item.tmdbId),
+        items: [...ranking.items, itemMetadata],
+        unrankedItems: unrankedMetadata.filter((m) => m.tmdbId !== unrankedItem.tmdbId),
       });
 
       // Refresh ranking data

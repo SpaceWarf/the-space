@@ -31,6 +31,8 @@ type PosterProps = {
   listsLoading?: boolean;
   /** Handler for adding item to a list */
   onAddToList?: (listId: string, tmdbId: number) => Promise<void>;
+  /** Handler for adding item to library (for items not in library) */
+  onAddToLibrary?: (tmdbId: number, mediaType: "movie" | "tv") => Promise<void>;
 };
 
 /**
@@ -45,12 +47,16 @@ const PosterComponent = function Poster({
   lists,
   listsLoading,
   onAddToList,
+  onAddToLibrary,
 }: PosterProps) {
   const { radarrMovies, sonarrSeries, plexLibraryItems, refreshRadarrSonarr } =
     useContext(DataContext);
   const [isDownloading, setIsDownloading] = useState(false);
   const [isAddToListModalOpen, setIsAddToListModalOpen] = useState(false);
+  const [isAddingToLibrary, setIsAddingToLibrary] = useState(false);
   const toast = useToast();
+
+
 
   /**
    * Formats runtime for display
@@ -274,6 +280,32 @@ const PosterComponent = function Poster({
     setIsAddToListModalOpen(true);
   }, []);
 
+  /**
+   * Handles add to library button click
+   */
+  const handleAddToLibraryClick = useCallback(
+    async (e: React.MouseEvent) => {
+      e.stopPropagation();
+      if (!onAddToLibrary) {
+        return;
+      }
+      try {
+        setIsAddingToLibrary(true);
+        await onAddToLibrary(item.tmdbId, item.mediaType);
+        toast("Item added to library", "success");
+      } catch (error) {
+        const errorMessage =
+          error instanceof Error ? error.message : "Failed to add item to library";
+        toast(errorMessage, "error");
+      } finally {
+        setIsAddingToLibrary(false);
+      }
+    },
+    [onAddToLibrary, item.tmdbId, item.mediaType, toast]
+  );
+
+
+
   return (
     <div
       className={`poster ${item.status === ITEM_STATUS.WATCHED ? "poster--watched" : ""}`}
@@ -398,6 +430,29 @@ const PosterComponent = function Poster({
         )}
         {onStatusChange && (
           <ItemActions item={item} onStatusChange={onStatusChange} />
+        )}
+        {onAddToLibrary && !onStatusChange && (
+          <div className="item-actions" onClick={(e) => e.stopPropagation()}>
+            <button
+              type="button"
+              className="item-actions__button btn-secondary"
+              onClick={handleAddToLibraryClick}
+              disabled={isAddingToLibrary}
+              aria-label="Add to library"
+            >
+              {isAddingToLibrary ? (
+                <>
+                  <i className="fas fa-spinner fa-spin" aria-hidden="true" />
+                  <span>Adding...</span>
+                </>
+              ) : (
+                <>
+                  <i className="fas fa-plus" aria-hidden="true" />
+                  <span>Add to Library</span>
+                </>
+              )}
+            </button>
+          </div>
         )}
       </div>
 

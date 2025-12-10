@@ -17,6 +17,7 @@ import { RadarrService } from "../../services/radarr";
 import { SonarrService } from "../../services/sonarr";
 import type { Item, ItemStatus } from "../../state/item";
 import type { TmdbEnrichedItem } from "../../state/tmdb";
+import { extractListItemMetadata } from "../../state/list";
 import { ErrorHandler } from "../../utils/errorHandler";
 import { LibraryFilters } from "./components/LibraryFilters";
 import { useLibraryFilterState } from "./hooks/useLibraryFilterState";
@@ -40,6 +41,7 @@ export function Library() {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [deleteItemId, setDeleteItemId] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+
 
   // Use filter state hook
   const {
@@ -141,13 +143,20 @@ export function Library() {
       throw new Error("List not found");
     }
 
-    // Add item to list
+    // Find the item in library to get metadata
+    const item = items.find((i) => i.tmdbId === tmdbId);
+    if (!item) {
+      throw new Error("Item not found in library");
+    }
+
+    // Extract metadata and add item to list
+    const itemMetadata = extractListItemMetadata(item);
     await FirestoreService.updateList(listId, {
-      tmdbIds: [...list.tmdbIds, tmdbId],
+      items: [...list.items, itemMetadata],
     });
 
     // Sync to linked rankings
-    await FirestoreService.syncCollectionToRankings(listId, tmdbId);
+    await FirestoreService.syncCollectionToRankings(listId, itemMetadata);
 
     // Refresh lists
     await refreshLists();

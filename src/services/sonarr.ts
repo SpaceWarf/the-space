@@ -1,6 +1,6 @@
 import type { SonarrSeries } from "../state/sonarr";
 import { ErrorHandler } from "../utils/errorHandler";
-import { serverSideDelete, serverSideGet, serverSidePost } from "./functions";
+import { serverSideDelete, serverSidePost } from "./functions";
 
 /**
  * Service for interacting with Sonarr API
@@ -49,18 +49,8 @@ export class SonarrService {
     return `${baseUrl}${endpoint}${separator}apikey=${apiKey}`;
   }
 
-  /**
-   * Gets all series from Sonarr
-   */
-  static async getSeries(): Promise<SonarrSeries[]> {
-    try {
-      const url = this.buildUrl("series");
-      const response = await serverSideGet<SonarrSeries[]>(url);
-      return response.data;
-    } catch (error) {
-      ErrorHandler.handle(error, "Fetch Sonarr Series");
-      throw error;
-    }
+  static getSeriesUrl(): string {
+    return this.buildUrl("series");
   }
 
   /**

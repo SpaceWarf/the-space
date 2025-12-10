@@ -1,147 +1,50 @@
 @use "../../../styles/theme" as *;
 
-// ============================================================================
-// DELETE RANKING MODAL
-// ============================================================================
+.delete-ranking-modal__message {
+  margin-bottom: $spacing-md;
+}
 
-.delete-ranking-modal {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: rgba(0, 0, 0, 0.7);
+.delete-ranking-modal__shared-list {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
+  flex-direction: column;
+  gap: $spacing-sm;
+  margin: $spacing-md 0;
   padding: $spacing-md;
-  backdrop-filter: blur(4px);
-}
-
-.delete-ranking-modal__content {
-  background-color: $bg-secondary;
-  border-radius: $radius-lg;
+  background-color: $bg-primary;
+  border-radius: $radius-md;
   border: 1px solid $border-primary;
-  width: 100%;
-  max-width: 500px;
-  box-shadow: $shadow-xl;
+  max-height: 200px;
+  overflow-y: auto;
 }
 
-.delete-ranking-modal__header {
+.delete-ranking-modal__shared-item {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  padding: $spacing-lg;
-  border-bottom: 1px solid $border-primary;
-}
-
-.delete-ranking-modal__title {
-  font-size: $font-size-2xl;
-  font-weight: $font-weight-bold;
-  color: $text-primary;
-  margin: 0;
-}
-
-.delete-ranking-modal__close {
-  background: none;
-  border: none;
-  color: $text-secondary;
-  font-size: $font-size-lg;
-  cursor: pointer;
+  gap: $spacing-md;
   padding: $spacing-xs;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: $radius-sm;
-  transition: color $transition-base, background-color $transition-base;
+}
+
+.delete-ranking-modal__shared-avatar {
   width: 32px;
   height: 32px;
-
-  &:hover:not(:disabled) {
-    color: $text-primary;
-    background-color: $bg-tertiary;
-  }
-
-  &:focus-visible {
-    outline: 2px solid $border-focus;
-    outline-offset: 2px;
-  }
-
-  &:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
-}
-
-.delete-ranking-modal__body {
-  padding: $spacing-lg;
-}
-
-.delete-ranking-modal__message {
-  color: $text-secondary;
-  font-size: $font-size-base;
-  margin: 0;
-  line-height: $line-height-relaxed;
-
-  strong {
-    color: $text-primary;
-    font-weight: $font-weight-semibold;
-  }
-}
-
-.delete-ranking-modal__actions {
+  border-radius: 50%;
+  background-color: $brand-red;
+  color: $text-primary;
   display: flex;
-  gap: $spacing-md;
-  justify-content: flex-end;
-  padding: $spacing-lg;
-  border-top: 1px solid $border-primary;
+  align-items: center;
+  justify-content: center;
+  font-size: $font-size-sm;
+  font-weight: $font-weight-semibold;
+  flex-shrink: 0;
 }
 
-.delete-ranking-modal__button {
-  padding: $spacing-sm $spacing-lg;
-  border-radius: $radius-md;
+.delete-ranking-modal__shared-name {
+  color: $text-primary;
   font-size: $font-size-base;
-  font-weight: $font-weight-medium;
-  cursor: pointer;
-  transition: all $transition-base;
-  border: 1px solid transparent;
-
-  &:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
-
-  &--secondary {
-    background-color: transparent;
-    color: $text-secondary;
-    border-color: $border-primary;
-
-    &:hover:not(:disabled) {
-      background-color: $bg-tertiary;
-      color: $text-primary;
-    }
-
-    &:focus-visible {
-      outline: 2px solid $border-focus;
-      outline-offset: 2px;
-    }
-  }
-
-  &--danger {
-    background-color: $brand-red;
-    color: $text-primary;
-    border-color: $brand-red;
-
-    &:hover:not(:disabled) {
-      background-color: $brand-red-light;
-      border-color: $brand-red-light;
-    }
-
-    &:focus-visible {
-      outline: 2px solid $border-focus;
-      outline-offset: 2px;
-    }
-  }
 }
 
+.delete-ranking-modal__warning {
+  margin-top: $spacing-md;
+  color: $text-secondary;
+  font-size: $font-size-sm;
+}

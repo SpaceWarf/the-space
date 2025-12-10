@@ -1,0 +1,267 @@
+@use "../../../styles/theme" as *;
+
+// ============================================================================
+// UNFRIEND MODAL
+// ============================================================================
+
+.unfriend-modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: $spacing-md;
+  backdrop-filter: blur(4px);
+}
+
+.unfriend-modal__content {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-lg;
+}
+
+.unfriend-modal__error {
+  color: $brand-red;
+  font-size: $font-size-sm;
+  padding: $spacing-sm $spacing-md;
+  background-color: rgba($brand-red, 0.1);
+  border: 1px solid rgba($brand-red, 0.3);
+  border-radius: $radius-md;
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+  animation: slideIn 0.3s ease-out;
+
+  &::before {
+    content: "⚠";
+    font-size: $font-size-base;
+    flex-shrink: 0;
+  }
+}
+
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.unfriend-modal__message {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-md;
+  color: $text-primary;
+  font-size: $font-size-base;
+  line-height: $line-height-relaxed;
+
+  p {
+    margin: 0;
+  }
+
+  strong {
+    color: $text-primary;
+    font-weight: $font-weight-semibold;
+  }
+}
+
+.unfriend-modal__loading {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+  color: $text-secondary;
+  font-size: $font-size-sm;
+  padding: $spacing-sm 0;
+}
+
+.unfriend-modal__shared-info {
+  margin-top: $spacing-sm;
+}
+
+.unfriend-modal__shared-counts {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-sm;
+}
+
+.unfriend-modal__shared-count {
+  display: flex;
+  align-items: flex-start;
+  gap: $spacing-sm;
+  padding: $spacing-md;
+  background-color: rgba($brand-red, 0.1);
+  border: 1px solid rgba($brand-red, 0.3);
+  border-radius: $radius-md;
+  color: $text-primary;
+  font-size: $font-size-sm;
+  line-height: $line-height-relaxed;
+  margin: 0;
+
+  i {
+    color: $brand-red;
+    font-size: $font-size-base;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  strong {
+    color: $text-primary;
+    font-weight: $font-weight-semibold;
+  }
+
+  &--none {
+    background-color: $bg-tertiary;
+    border-color: $border-primary;
+    color: $text-secondary;
+
+    i {
+      display: none;
+    }
+  }
+}
+
+.unfriend-modal__shared-warning {
+  padding: $spacing-sm $spacing-md;
+  background-color: rgba($brand-red, 0.15);
+  border-left: 3px solid $brand-red;
+  border-radius: $radius-sm;
+  color: $text-primary;
+  font-size: $font-size-sm;
+  font-weight: $font-weight-medium;
+  margin: $spacing-xs 0 0 0;
+  display: flex;
+  align-items: center;
+  gap: $spacing-xs;
+
+  i {
+    color: $brand-red;
+    flex-shrink: 0;
+  }
+}
+
+.unfriend-modal__shared-list {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-sm;
+  margin-top: $spacing-sm;
+}
+
+.unfriend-modal__shared-items {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-xs;
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.unfriend-modal__shared-item {
+  padding: $spacing-sm $spacing-md;
+  background-color: $bg-secondary;
+  border: 1px solid $border-primary;
+  border-radius: $radius-md;
+}
+
+.unfriend-modal__shared-item-content {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $spacing-md;
+}
+
+.unfriend-modal__shared-item-name {
+  font-size: $font-size-sm;
+  font-weight: $font-weight-medium;
+  color: $text-primary;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.unfriend-modal__shared-item-badges {
+  display: flex;
+  align-items: center;
+  gap: $spacing-xs;
+  flex-shrink: 0;
+}
+
+.unfriend-modal__shared-item-badge {
+  padding: $spacing-xs $spacing-sm;
+  background-color: $bg-tertiary;
+  border: 1px solid $border-primary;
+  border-radius: $radius-sm;
+  font-size: $font-size-xs;
+  font-weight: $font-weight-medium;
+  color: $text-secondary;
+  white-space: nowrap;
+
+  &--pending {
+    background-color: rgba($warning, 0.1);
+    border-color: rgba($warning, 0.3);
+    color: $warning;
+  }
+}
+
+.unfriend-modal__button {
+  padding: $spacing-sm $spacing-lg;
+  border-radius: $radius-md;
+  font-size: $font-size-base;
+  font-weight: $font-weight-medium;
+  cursor: pointer;
+  transition: all $transition-base;
+  border: 1px solid transparent;
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+  justify-content: center;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  &--secondary {
+    background-color: transparent;
+    color: $text-secondary;
+    border-color: $border-primary;
+
+    &:hover:not(:disabled) {
+      background-color: $bg-tertiary;
+      color: $text-primary;
+    }
+
+    &:focus-visible {
+      outline: 2px solid $border-focus;
+      outline-offset: 2px;
+    }
+  }
+
+  &--danger {
+    background-color: $brand-red;
+    color: $text-primary;
+    border-color: $brand-red;
+
+    &:hover:not(:disabled) {
+      background-color: $brand-red-light;
+      border-color: $brand-red-light;
+    }
+
+    &:focus-visible {
+      outline: 2px solid $border-focus;
+      outline-offset: 2px;
+    }
+  }
+}
+

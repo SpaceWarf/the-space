@@ -4,6 +4,7 @@ export { CreateListModal } from "./components/CreateListModal";
 export { DeleteListModal } from "./components/DeleteListModal";
 export { ListCard } from "./components/ListCard";
 export { RemoveItemFromListModal } from "./components/RemoveItemFromListModal";
+export { ShareListModal } from "./components/ShareListModal";
 
 // Hooks
 export { useLists } from "./hooks/useLists";

@@ -1,16 +1,21 @@
 import { RankingItem } from "../../../features/rankings";
 import type { Item } from "../../../state/item";
 
+type DisplayItem = Pick<Item, "id" | "tmdbId" | "title" | "posterPath" | "mediaType" | "releaseDate" | "runtime" | "episodeRunTime" | "genres" | "status"> & Partial<Pick<Item, "voteAverage">>;
+
 type UnrankedSectionProps = {
-  unrankedItems: Item[];
+  unrankedItems: DisplayItem[];
   isDragging: boolean;
   isDraggedFromUnranked: boolean;
-  onDragStart: (e: React.DragEvent, itemId: string, fromUnranked: boolean) => void;
-  onDragOver: (e: React.DragEvent) => void;
-  onDrop: (e: React.DragEvent) => void;
-  onDragEnd: () => void;
-  onItemClick: (itemId: string) => void;
-  onDelete: (itemId: string) => void;
+  isShared?: boolean;
+  libraryItemsMap?: Map<number, Item>;
+  onDragStart?: (e: React.DragEvent, itemId: string, fromUnranked: boolean) => void;
+  onDragOver?: (e: React.DragEvent) => void;
+  onDrop?: (e: React.DragEvent) => void;
+  onDragEnd?: () => void;
+  onItemClick?: (itemId: string) => void;
+  onDelete?: (itemId: string) => void;
+  onAddToLibrary?: (tmdbId: number, mediaType: "movie" | "tv") => Promise<void>;
   unrankedDropZoneRef: React.RefObject<HTMLDivElement | null>;
 };
 
@@ -22,12 +27,15 @@ export function UnrankedSection({
   unrankedItems,
   isDragging,
   isDraggedFromUnranked,
+  isShared = false,
+  libraryItemsMap,
   onDragStart,
   onDragOver,
   onDrop,
   onDragEnd,
   onItemClick,
   onDelete,
+  onAddToLibrary,
   unrankedDropZoneRef,
 }: UnrankedSectionProps) {
   return (
@@ -38,13 +46,13 @@ export function UnrankedSection({
           : ""
       }`}
       ref={unrankedDropZoneRef}
-      onDragOver={onDragOver}
-      onDrop={onDrop}
+      onDragOver={isShared ? undefined : onDragOver}
+      onDrop={isShared ? undefined : onDrop}
       onDragLeave={() => {}}
     >
       <h2 className="ranking-detail__section-title">
         <span>Unranked Items</span>
-        {unrankedItems.length > 0 && (
+        {!isShared && unrankedItems.length > 0 && (
           <span className="ranking-detail__section-hint">
             (Click or drag to add)
           </span>
@@ -55,28 +63,41 @@ export function UnrankedSection({
           {unrankedItems.map((item) => (
             <div
               key={item.id}
-              className="ranking-detail__unranked-item"
-              draggable
-              onDragStart={(e) => onDragStart(e, item.id, true)}
-              onDragEnd={onDragEnd}
-              onClick={() => onItemClick(item.id)}
+              className={`ranking-detail__unranked-item ${
+                isShared ? "ranking-detail__unranked-item--shared" : ""
+              }`}
+              draggable={!isShared}
+              onDragStart={isShared || !onDragStart ? undefined : (e) => onDragStart(e, item.id, true)}
+              onDragEnd={isShared || !onDragEnd ? undefined : onDragEnd}
+              onClick={isShared || !onItemClick ? undefined : () => onItemClick(item.id)}
             >
               <RankingItem
                 item={item}
-                onDelete={() => onDelete(item.id)}
+                onDelete={isShared || !onDelete ? undefined : () => onDelete(item.id)}
+                isShared={isShared}
+                onAddToLibrary={
+                  onAddToLibrary &&
+                  libraryItemsMap &&
+                  !libraryItemsMap.has(item.tmdbId)
+                    ? onAddToLibrary
+                    : undefined
+                }
               />
             </div>
           ))}
         </div>
       ) : (
         <>
-          <div className="ranking-detail__unranked-section-empty">
-            Drop items here to unrank them
-          </div>
+          {!isShared && (
+            <div className="ranking-detail__unranked-section-empty">
+              Drop items here to unrank them
+            </div>
+          )}
           <div className="ranking-detail__empty">
             <p>
-              No unranked items. Add items to the ranking to see them
-              here, or drag ranked items here to unrank them.
+              {isShared
+                ? "No unranked items."
+                : "No unranked items. Add items to the ranking to see them here, or drag ranked items here to unrank them."}
             </p>
           </div>
         </>
