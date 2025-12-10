@@ -356,20 +356,16 @@ export function useRankingDragDrop({
    * Handles drag over on ranked item
    */
   const handleRankedItemDragOver = (index: number) => {
-    // Only set drag over if not dragging from unranked
-    if (!isDraggedFromUnranked) {
-      setDragOverIndex(index);
-    }
+    // Set drag over index for both ranked-to-ranked and unranked-to-ranked drags
+    setDragOverIndex(index);
   };
 
   /**
    * Handles drag leave on ranked item
    */
   const handleRankedItemDragLeave = () => {
-    // Only clear drag over if not dragging from unranked
-    if (!isDraggedFromUnranked) {
-      setDragOverIndex(null);
-    }
+    // Clear drag over index when leaving a ranked item
+    setDragOverIndex(null);
   };
 
   /**
