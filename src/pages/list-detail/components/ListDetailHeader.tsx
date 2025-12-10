@@ -89,40 +89,15 @@ export function ListDetailHeader({
       </div>
       <div className="list-detail__header-actions">
         {isOwned && onAddItem && (
-          <>
-            <button
-              type="button"
-              className="list-detail__add-button"
-              onClick={onAddItem}
-              aria-label="Add item to collection"
-            >
-              <i className="fas fa-plus" aria-hidden="true" />
-              <span>Add Item</span>
-            </button>
-            {onShare && (
-              <button
-                type="button"
-                className="list-detail__share-button"
-                onClick={onShare}
-                aria-label="Share collection"
-              >
-                <i className="fas fa-share" aria-hidden="true" />
-                <span>Share</span>
-                {shareCount > 0 && (
-                  <span
-                    className="list-detail__share-badge"
-                    aria-label={`Shared with ${shareCount} user${
-                      shareCount !== 1 ? "s" : ""
-                    }`}
-                  >
-                    {shareCount > UI_CONSTANTS.BADGE_MAX_COUNT
-                      ? `${UI_CONSTANTS.BADGE_MAX_COUNT}+`
-                      : shareCount}
-                  </span>
-                )}
-              </button>
-            )}
-          </>
+          <button
+            type="button"
+            className="list-detail__add-button"
+            onClick={onAddItem}
+            aria-label="Add item to collection"
+          >
+            <i className="fas fa-plus" aria-hidden="true" />
+            <span>Add Item</span>
+          </button>
         )}
         {linkedRanking && !isShared && (
           <button
@@ -133,6 +108,29 @@ export function ListDetailHeader({
           >
             <i className="fas fa-ranking-star" aria-hidden="true" />
             <span>View Ranking</span>
+          </button>
+        )}
+        {isOwned && onShare && (
+          <button
+            type="button"
+            className="list-detail__share-button"
+            onClick={onShare}
+            aria-label="Share collection"
+          >
+            <i className="fas fa-share" aria-hidden="true" />
+            <span>Share</span>
+            {shareCount > 0 && (
+              <span
+                className="list-detail__share-badge"
+                aria-label={`Shared with ${shareCount} user${
+                  shareCount !== 1 ? "s" : ""
+                }`}
+              >
+                {shareCount > UI_CONSTANTS.BADGE_MAX_COUNT
+                  ? `${UI_CONSTANTS.BADGE_MAX_COUNT}+`
+                  : shareCount}
+              </span>
+            )}
           </button>
         )}
         {isOwned && onDelete && (
