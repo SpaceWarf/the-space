@@ -1,6 +1,6 @@
 import type { SonarrSeries } from "../state/sonarr";
 import { ErrorHandler } from "../utils/errorHandler";
-import { serverSideDelete, serverSideGet, serverSidePost } from "./functions";
+import { serverSideDelete, serverSidePost } from "./functions";
 
 /**
  * Service for interacting with Sonarr API
@@ -51,22 +51,6 @@ export class SonarrService {
 
   static getSeriesUrl(): string {
     return this.buildUrl("series");
-  }
-
-  /**
-   * Gets all series from Sonarr
-   * @deprecated Use `getMediaData()` from `services/functions` instead for better performance.
-   * This method queries Sonarr individually. `getMediaData()` queries all three services (Plex, Radarr, Sonarr) in parallel.
-   */
-  static async getSeries(): Promise<SonarrSeries[]> {
-    try {
-      const url = this.buildUrl("series");
-      const response = await serverSideGet<SonarrSeries[]>(url);
-      return response.data;
-    } catch (error) {
-      ErrorHandler.handle(error, "Fetch Sonarr Series");
-      throw error;
-    }
   }
 
   /**

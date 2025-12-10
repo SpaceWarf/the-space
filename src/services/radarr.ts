@@ -1,6 +1,6 @@
 import type { RadarrMovie } from "../state/radarr";
 import { ErrorHandler } from "../utils/errorHandler";
-import { serverSideDelete, serverSideGet, serverSidePost } from "./functions";
+import { serverSideDelete, serverSidePost } from "./functions";
 
 /**
  * Service for interacting with Radarr API
@@ -51,22 +51,6 @@ export class RadarrService {
 
   static getMoviesUrl(): string {
     return this.buildUrl("movie");
-  }
-
-  /**
-   * Gets all movies from Radarr
-   * @deprecated Use `getMediaData()` from `services/functions` instead for better performance.
-   * This method queries Radarr individually. `getMediaData()` queries all three services (Plex, Radarr, Sonarr) in parallel.
-   */
-  static async getMovies(): Promise<RadarrMovie[]> {
-    try {
-      const url = this.buildUrl("movie");
-      const response = await serverSideGet<RadarrMovie[]>(url);
-      return response.data;
-    } catch (error) {
-      ErrorHandler.handle(error, "Fetch Radarr Movies");
-      throw error;
-    }
   }
 
   /**
