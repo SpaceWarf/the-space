@@ -185,7 +185,10 @@ const ListCardComponent = function ListCard({
    */
   const handleShare = (e: React.MouseEvent) => {
     e.stopPropagation();
-    setIsMenuOpen(false);
+    // Only close menu if it was open (when called from menu item)
+    if (isMenuOpen) {
+      setIsMenuOpen(false);
+    }
     if (onShare) {
       onShare(list);
     }
@@ -218,19 +221,41 @@ const ListCardComponent = function ListCard({
             </div>
           )}
         </div>
-        <div className="list-card__menu" ref={menuRef}>
-          <button
-            type="button"
-            className="list-card__menu-button"
-            onClick={(e) => {
-              e.stopPropagation();
-              setIsMenuOpen(!isMenuOpen);
-            }}
-            aria-label="List options"
-            title="List options"
-          >
-            <i className="fas fa-ellipsis-v" />
-          </button>
+        <div className="list-card__actions">
+          {isOwned && onShare && (
+            <button
+              type="button"
+              className="list-card__share-button"
+              onClick={(e) => {
+                e.stopPropagation();
+                handleShare(e);
+              }}
+              aria-label={`Share collection${shareCount > 0 ? ` (shared with ${shareCount} user${shareCount !== 1 ? "s" : ""})` : ""}`}
+              title={`Share collection${shareCount > 0 ? ` (shared with ${shareCount} user${shareCount !== 1 ? "s" : ""})` : ""}`}
+            >
+              <i className="fas fa-share" />
+              {shareCount > 0 && (
+                <span className="list-card__share-count" aria-label={`Shared with ${shareCount} user${shareCount !== 1 ? "s" : ""}`}>
+                  {shareCount > UI_CONSTANTS.BADGE_MAX_COUNT
+                    ? `${UI_CONSTANTS.BADGE_MAX_COUNT}+`
+                    : shareCount}
+                </span>
+              )}
+            </button>
+          )}
+          <div className="list-card__menu" ref={menuRef}>
+            <button
+              type="button"
+              className="list-card__menu-button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setIsMenuOpen(!isMenuOpen);
+              }}
+              aria-label="List options"
+              title="List options"
+            >
+              <i className="fas fa-ellipsis-v" />
+            </button>
           {isMenuOpen && (
             <div className="list-card__menu-dropdown">
               {isOwned && (
@@ -290,6 +315,7 @@ const ListCardComponent = function ListCard({
               )}
             </div>
           )}
+          </div>
         </div>
       </div>
 

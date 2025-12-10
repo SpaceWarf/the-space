@@ -294,6 +294,17 @@
       color: $warning;
     }
   }
+
+  &--cancel {
+    color: $text-secondary;
+    border-color: $border-primary;
+
+    &:hover:not(:disabled) {
+      background-color: $bg-tertiary;
+      border-color: $border-secondary;
+      color: $text-primary;
+    }
+  }
 }
 
 .share-list-modal__empty {

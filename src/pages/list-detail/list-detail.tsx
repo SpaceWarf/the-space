@@ -176,15 +176,36 @@ export function ListDetail() {
   }, [listId, userData, cachedRankings]);
 
   /**
+   * Creates a map of tmdbId to library item for quick lookup
+   * Used to merge library items with list metadata
+   */
+  const libraryItemsMap = useMemo(() => {
+    const map = new Map<number, Item>();
+    items.forEach((item) => {
+      map.set(item.tmdbId, item);
+    });
+    return map;
+  }, [items]);
+
+  /**
    * Converts list items metadata to displayable format
-   * Uses metadata from the list itself, not from the library
+   * If an item exists in the user's library, uses the library item data instead of metadata
    */
   const listItems = useMemo(() => {
     if (!list) {
       return [];
     }
-    return list.items.map(listItemMetadataToDisplayItem);
-  }, [list]);
+    return list.items.map((metadata) => {
+      // Check if item exists in library
+      const libraryItem = libraryItemsMap.get(metadata.tmdbId);
+      if (libraryItem) {
+        // Use library item data (full Item object)
+        return libraryItem;
+      }
+      // Fall back to metadata-derived display item
+      return listItemMetadataToDisplayItem(metadata);
+    });
+  }, [list, libraryItemsMap]);
 
   /**
    * Use filter hook for all filter state and logic
@@ -220,18 +241,6 @@ export function ListDetail() {
    * Groups filtered and sorted items by status
    */
   const itemsByStatus = useLibraryGroups(filteredAndSortedItems);
-
-  /**
-   * Creates a map of tmdbId to library item for quick lookup
-   * Used to determine if items in shared collections exist in the user's library
-   */
-  const libraryItemsMap = useMemo(() => {
-    const map = new Map<number, Item>();
-    items.forEach((item) => {
-      map.set(item.tmdbId, item);
-    });
-    return map;
-  }, [items]);
 
 
   /**
@@ -532,7 +541,7 @@ export function ListDetail() {
 
         <LibrarySections
           itemsByStatus={itemsByStatus}
-          onStatusChange={isShared ? handleStatusChange : undefined}
+          onStatusChange={isOwned ? handleStatusChange : undefined}
           onDelete={isOwned && !isShared ? handleRemoveItemClick : undefined}
           onAddToLibrary={isShared ? handleAddToLibrary : undefined}
           libraryItemsMap={isShared ? libraryItemsMap : undefined}

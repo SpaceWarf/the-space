@@ -250,7 +250,10 @@ const RankingCardComponent = function RankingCard({
    */
   const handleShare = (e: React.MouseEvent) => {
     e.stopPropagation();
-    setIsMenuOpen(false);
+    // Only close menu if it was open (when called from menu item)
+    if (isMenuOpen) {
+      setIsMenuOpen(false);
+    }
     if (onShare) {
       onShare(ranking);
     }
@@ -283,19 +286,41 @@ const RankingCardComponent = function RankingCard({
             </div>
           )}
         </div>
-        <div className="ranking-card__menu" ref={menuRef}>
-          <button
-            type="button"
-            className="ranking-card__menu-button"
-            onClick={(e) => {
-              e.stopPropagation();
-              setIsMenuOpen(!isMenuOpen);
-            }}
-            aria-label="Ranking options"
-            title="Ranking options"
-          >
-            <i className="fas fa-ellipsis-v" />
-          </button>
+        <div className="ranking-card__actions">
+          {isOwned && onShare && (
+            <button
+              type="button"
+              className="ranking-card__share-button"
+              onClick={(e) => {
+                e.stopPropagation();
+                handleShare(e);
+              }}
+              aria-label={`Share ranking${shareCount > 0 ? ` (shared with ${shareCount} user${shareCount !== 1 ? "s" : ""})` : ""}`}
+              title={`Share ranking${shareCount > 0 ? ` (shared with ${shareCount} user${shareCount !== 1 ? "s" : ""})` : ""}`}
+            >
+              <i className="fas fa-share" />
+              {shareCount > 0 && (
+                <span className="ranking-card__share-count" aria-label={`Shared with ${shareCount} user${shareCount !== 1 ? "s" : ""}`}>
+                  {shareCount > UI_CONSTANTS.BADGE_MAX_COUNT
+                    ? `${UI_CONSTANTS.BADGE_MAX_COUNT}+`
+                    : shareCount}
+                </span>
+              )}
+            </button>
+          )}
+          <div className="ranking-card__menu" ref={menuRef}>
+            <button
+              type="button"
+              className="ranking-card__menu-button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setIsMenuOpen(!isMenuOpen);
+              }}
+              aria-label="Ranking options"
+              title="Ranking options"
+            >
+              <i className="fas fa-ellipsis-v" />
+            </button>
           {isMenuOpen && (
             <div className="ranking-card__menu-dropdown">
               {isOwned && (
@@ -361,6 +386,7 @@ const RankingCardComponent = function RankingCard({
               )}
             </div>
           )}
+          </div>
         </div>
       </div>
 
