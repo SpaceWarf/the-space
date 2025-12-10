@@ -41,7 +41,7 @@ export function Rankings() {
       // Get collection from cache and populate unranked items
       const collection = collections.find((l) => l.id === listId);
       if (collection) {
-        unrankedTmdbIds = [...collection.tmdbIds];
+        unrankedTmdbIds = collection.items.map((item) => item.tmdbId);
       }
     }
 

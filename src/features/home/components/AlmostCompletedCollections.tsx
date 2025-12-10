@@ -3,16 +3,26 @@ import { ITEM_STATUS } from "../../../constants";
 import { EmptyState } from "../../../components/empty-state";
 import type { Item } from "../../../state/item";
 import type { List } from "../../../state/list";
+import type { User } from "../../../state/user";
 import { ListCard } from "../../lists/components/ListCard";
 import { HomeSection } from "./HomeSection";
 import "../styles/almost-completed-collections.scss";
+
+/**
+ * List with share information
+ */
+type ListWithShareInfo = List & {
+  isShared?: boolean;
+  sharedBy?: User | null;
+  shareCount?: number;
+};
 
 /**
  * Almost completed collections props
  */
 type AlmostCompletedCollectionsProps = {
   /** All collections */
-  collections: List[];
+  collections: ListWithShareInfo[];
   /** All library items */
   items: Item[];
   /** Handler for editing a collection */
@@ -21,6 +31,10 @@ type AlmostCompletedCollectionsProps = {
   onDeleteCollection?: (listId: string) => void;
   /** Handler for toggling pin status of a collection */
   onTogglePinCollection?: (listId: string, pinned: boolean) => void;
+  /** Handler for sharing a collection */
+  onShareCollection?: (list: List) => void;
+  /** Handler for removing a shared collection */
+  onRemoveSharedCollection?: (listId: string) => void;
 };
 
 /**
@@ -33,6 +47,8 @@ export function AlmostCompletedCollections({
   onEditCollection,
   onDeleteCollection,
   onTogglePinCollection,
+  onShareCollection,
+  onRemoveSharedCollection,
 }: AlmostCompletedCollectionsProps) {
   /**
    * Calculates almost completed collections
@@ -43,9 +59,10 @@ export function AlmostCompletedCollections({
   const almostCompletedCollections = useMemo(() => {
     return collections
       .map((collection) => {
-        // Get items from library that match the collection's TMDB IDs
+        // Get items from library that match the collection's items
+        const collectionTmdbIds = new Set(collection.items.map((item) => item.tmdbId));
         const collectionItems = items.filter((item) =>
-          collection.tmdbIds.includes(item.tmdbId)
+          collectionTmdbIds.has(item.tmdbId)
         );
 
         // Count watched items
@@ -59,11 +76,11 @@ export function AlmostCompletedCollections({
         const unwatchedInLibrary = collectionItems.filter(
           (item) => item.status === ITEM_STATUS.TO_WATCH || item.status === ITEM_STATUS.WATCHING
         ).length;
-        const notInLibrary = collection.tmdbIds.length - collectionItems.length;
+        const notInLibrary = collection.items.length - collectionItems.length;
         const unwatched = unwatchedInLibrary + notInLibrary;
 
         // Calculate completion percentage
-        const totalItems = collection.tmdbIds.length;
+        const totalItems = collection.items.length;
         const completionPercentage =
           totalItems > 0 ? Math.round((watched / totalItems) * 100) : 0;
 
@@ -101,9 +118,14 @@ export function AlmostCompletedCollections({
               <div key={collection.id} className="almost-completed-collections__item">
                 <ListCard
                   list={collection}
-                  onEdit={onEditCollection || (() => {})}
-                  onDelete={onDeleteCollection || (() => {})}
-                  onTogglePin={onTogglePinCollection || (() => {})}
+                  onEdit={onEditCollection}
+                  onDelete={onDeleteCollection}
+                  onTogglePin={onTogglePinCollection}
+                  onShare={onShareCollection}
+                  onRemoveShared={onRemoveSharedCollection}
+                  isShared={collection.isShared}
+                  sharedBy={collection.sharedBy}
+                  shareCount={collection.shareCount}
                 />
               </div>
             ))}

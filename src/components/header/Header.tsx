@@ -1,11 +1,11 @@
-import { useContext, useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router";
 import logoImage from "../../assets/logo.webp";
 import tmdbLogo from "../../assets/tmdb.svg";
 import { UI_CONSTANTS } from "../../constants/ui";
 import { AuthContext } from "../../contexts/AuthContext";
 import { DataContext } from "../../contexts/DataContext";
-import { useFriendRequestCount } from "../../features/profile";
+import { NotificationsDropdown } from "../notifications";
 import "./header.scss";
 
 /**
@@ -14,11 +14,34 @@ import "./header.scss";
  */
 export function Header() {
   const { logout } = useContext(AuthContext);
-  const { userData } = useContext(DataContext);
+  const { userData, shareRequests, friendRequests } = useContext(DataContext);
   const navigate = useNavigate();
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
-  const { count: friendRequestCount } = useFriendRequestCount();
+  const notificationsRef = useRef<HTMLDivElement>(null);
+
+  /**
+   * Gets pending notifications count (share requests + friend requests)
+   */
+  const pendingNotificationCount = useMemo(() => {
+    if (!userData) {
+      return 0;
+    }
+    const pendingShareRequests = shareRequests.filter(
+      (req) =>
+        req.status === "pending" &&
+        req.toUserId === userData.id &&
+        !req.deleted
+    ).length;
+    const pendingFriendRequests = friendRequests.filter(
+      (req) =>
+        req.status === "pending" &&
+        req.toUserId === userData.id &&
+        !req.deleted
+    ).length;
+    return pendingShareRequests + pendingFriendRequests;
+  }, [shareRequests, friendRequests, userData]);
 
   /**
    * Handles logout action
@@ -42,7 +65,7 @@ export function Header() {
   };
 
   /**
-   * Closes dropdown when clicking outside
+   * Closes dropdowns when clicking outside
    */
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -52,16 +75,22 @@ export function Header() {
       ) {
         setIsDropdownOpen(false);
       }
+      if (
+        notificationsRef.current &&
+        !notificationsRef.current.contains(event.target as Node)
+      ) {
+        setIsNotificationsOpen(false);
+      }
     };
 
-    if (isDropdownOpen) {
+    if (isDropdownOpen || isNotificationsOpen) {
       document.addEventListener("mousedown", handleClickOutside);
     }
 
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
     };
-  }, [isDropdownOpen]);
+  }, [isDropdownOpen, isNotificationsOpen]);
 
   /**
    * Gets user initials for profile indicator from username
@@ -157,24 +186,48 @@ export function Header() {
           </NavLink>
         </nav>
 
-        {/* Profile Indicator with Dropdown */}
-        <div className="header__profile" ref={dropdownRef}>
+        {/* Notifications and Profile */}
+        <div className="header__actions">
+          {/* Notifications Dropdown */}
+          <div className="header__notifications" ref={notificationsRef}>
+            <button
+              type="button"
+              className="header__notifications-button"
+              onClick={() => setIsNotificationsOpen(!isNotificationsOpen)}
+              aria-expanded={isNotificationsOpen}
+              aria-haspopup="true"
+              aria-label={`Notifications${pendingNotificationCount > 0 ? `, ${pendingNotificationCount} pending notification${pendingNotificationCount !== 1 ? "s" : ""}` : ""}`}
+            >
+              <i className="fas fa-bell" aria-hidden="true" />
+              {pendingNotificationCount > 0 && (
+                <span className="header__notifications-badge" aria-label={`${pendingNotificationCount} pending notification${pendingNotificationCount !== 1 ? "s" : ""}`}>
+                  {pendingNotificationCount > UI_CONSTANTS.BADGE_MAX_COUNT
+                    ? `${UI_CONSTANTS.BADGE_MAX_COUNT}+`
+                    : pendingNotificationCount}
+                </span>
+              )}
+            </button>
+            {isNotificationsOpen && (
+              <NotificationsDropdown
+                isOpen={isNotificationsOpen}
+                onClose={() => setIsNotificationsOpen(false)}
+              />
+            )}
+          </div>
+
+          {/* Profile Indicator with Dropdown */}
+          <div className="header__profile" ref={dropdownRef}>
           <button
             type="button"
             className="header__profile-button"
             onClick={() => setIsDropdownOpen(!isDropdownOpen)}
             aria-expanded={isDropdownOpen}
             aria-haspopup="true"
-            aria-label={`User menu${friendRequestCount > 0 ? `, ${friendRequestCount} friend request${friendRequestCount !== 1 ? "s" : ""} pending` : ""}`}
+            aria-label="User menu"
           >
             <span className="header__profile-initials" aria-hidden="true">
               {getUserInitials()}
             </span>
-            {friendRequestCount > 0 && (
-              <span className="header__profile-badge" aria-label={`${friendRequestCount} friend request${friendRequestCount !== 1 ? "s" : ""} pending`}>
-                {friendRequestCount > UI_CONSTANTS.BADGE_MAX_COUNT ? `${UI_CONSTANTS.BADGE_MAX_COUNT}+` : friendRequestCount}
-              </span>
-            )}
           </button>
 
           {isDropdownOpen && (
@@ -184,15 +237,10 @@ export function Header() {
                 className="header__dropdown-item header__dropdown-item--profile"
                 onClick={handleProfile}
                 role="menuitem"
-                aria-label={`Profile${friendRequestCount > 0 ? `, ${friendRequestCount} friend request${friendRequestCount !== 1 ? "s" : ""} pending` : ""}`}
+                aria-label="Profile"
               >
                 <i className="fas fa-user" aria-hidden="true" />
                 <span>Profile</span>
-                {friendRequestCount > 0 && (
-                  <span className="header__dropdown-badge" aria-label={`${friendRequestCount} friend request${friendRequestCount !== 1 ? "s" : ""} pending`}>
-                    {friendRequestCount > UI_CONSTANTS.BADGE_MAX_COUNT ? `${UI_CONSTANTS.BADGE_MAX_COUNT}+` : friendRequestCount}
-                  </span>
-                )}
               </button>
               <button
                 type="button"
@@ -206,6 +254,7 @@ export function Header() {
               </button>
             </div>
           )}
+          </div>
         </div>
       </div>
     </header>

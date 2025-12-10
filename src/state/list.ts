@@ -1,4 +1,28 @@
 import type { DbItem } from "./db";
+import type { TmdbEnrichedItem, TmdbGenre } from "./tmdb";
+
+/**
+ * Minimal metadata for an item in a list
+ * Contains only the fields needed to display the item
+ */
+export interface ListItemMetadata {
+  /** TMDB ID of the item */
+  tmdbId: number;
+  /** Poster image path */
+  posterPath: string | null;
+  /** Title of the item */
+  title: string;
+  /** Media type (movie or TV series) */
+  mediaType: "movie" | "tv";
+  /** Release date (for year display) */
+  releaseDate: string | null;
+  /** Runtime in minutes (for movies) */
+  runtime?: number;
+  /** Episode runtime in minutes (for TV series) */
+  episodeRunTime?: number[];
+  /** Genres */
+  genres: TmdbGenre[];
+}
 
 /**
  * List interface
@@ -9,10 +33,67 @@ export interface List extends DbItem {
   userId: string;
   /** Name of the list */
   name: string;
-  /** Array of TMDB IDs of items in the list */
-  tmdbIds: number[];
+  /** Array of items with minimal metadata for display */
+  items: ListItemMetadata[];
   /** Whether the list is pinned (shown at the top) */
   pinned?: boolean;
 }
 
+/**
+ * Extracts minimal metadata from a TmdbEnrichedItem for storage in a list
+ * Only includes optional fields if they are defined (not undefined)
+ * @param enrichedItem The enriched item to extract metadata from
+ * @returns Minimal metadata object without undefined values
+ */
+export function extractListItemMetadata(
+  enrichedItem: TmdbEnrichedItem
+): ListItemMetadata {
+  const metadata: ListItemMetadata = {
+    tmdbId: enrichedItem.tmdbId,
+    posterPath: enrichedItem.posterPath,
+    title: enrichedItem.title,
+    mediaType: enrichedItem.mediaType,
+    releaseDate: enrichedItem.releaseDate,
+    genres: enrichedItem.genres,
+  };
 
+  // Only include optional fields if they are defined
+  if (enrichedItem.runtime !== undefined) {
+    metadata.runtime = enrichedItem.runtime;
+  }
+  if (enrichedItem.episodeRunTime !== undefined) {
+    metadata.episodeRunTime = enrichedItem.episodeRunTime;
+  }
+
+  return metadata;
+}
+
+/**
+ * Converts ListItemMetadata to a minimal Item-like object for display
+ * This allows reuse of existing Item-based components and filters
+ */
+export function listItemMetadataToDisplayItem(metadata: ListItemMetadata): {
+  id: string;
+  tmdbId: number;
+  title: string;
+  posterPath: string | null;
+  mediaType: "movie" | "tv";
+  releaseDate: string | null;
+  runtime?: number;
+  episodeRunTime?: number[];
+  genres: TmdbGenre[];
+  status: "to_watch";
+} {
+  return {
+    id: `list-item-${metadata.tmdbId}`,
+    tmdbId: metadata.tmdbId,
+    title: metadata.title,
+    posterPath: metadata.posterPath,
+    mediaType: metadata.mediaType,
+    releaseDate: metadata.releaseDate,
+    runtime: metadata.runtime,
+    episodeRunTime: metadata.episodeRunTime,
+    genres: metadata.genres,
+    status: "to_watch",
+  };
+}

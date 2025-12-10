@@ -1,5 +1,6 @@
 import {
   collection,
+  deleteDoc,
   doc,
   getDoc,
   getDocs,
@@ -20,6 +21,7 @@ import type { FriendRequest } from "../state/friend-request";
 import type { Item } from "../state/item";
 import type { List } from "../state/list";
 import type { Ranking } from "../state/ranking";
+import type { ShareRequest } from "../state/share-request";
 import type { User } from "../state/user";
 import { generateFollowCode } from "../utils/codeGenerator";
 import { ErrorHandler } from "../utils/errorHandler";
@@ -129,10 +131,12 @@ export class FirestoreService {
   ): Promise<void> {
     try {
       const docRef = doc(db, collectionName, documentId);
-      // Convert all Date objects to Firestore Timestamps
-      const convertedData = this.convertDatesToTimestamps(
+      // Remove undefined values before converting dates and saving to Firestore
+      const cleanedData = this.removeUndefinedValues(
         data as Record<string, unknown>
       );
+      // Convert all Date objects to Firestore Timestamps
+      const convertedData = this.convertDatesToTimestamps(cleanedData);
       await setDoc(docRef, convertedData, { merge: true });
     } catch (error) {
       ErrorHandler.handle(error, `Set Document in ${collectionName}`);
@@ -150,10 +154,12 @@ export class FirestoreService {
   ): Promise<void> {
     try {
       const docRef = doc(db, collectionName, documentId);
-      // Convert all Date objects to Firestore Timestamps
-      const convertedData = this.convertDatesToTimestamps(
+      // Remove undefined values before converting dates and saving to Firestore
+      const cleanedData = this.removeUndefinedValues(
         data as Record<string, unknown>
       );
+      // Convert all Date objects to Firestore Timestamps
+      const convertedData = this.convertDatesToTimestamps(cleanedData);
       await updateDoc(docRef, convertedData as DocumentData);
     } catch (error) {
       ErrorHandler.handle(error, `Update Document in ${collectionName}`);
@@ -512,15 +518,37 @@ export class FirestoreService {
   }
 
   /**
-   * Removes undefined values from an object
+   * Removes undefined values from an object recursively
    * Firestore doesn't accept undefined values
+   * Handles nested objects and arrays
    */
   private static removeUndefinedValues<T extends Record<string, unknown>>(
     data: T
   ): Partial<T> {
     const cleaned: Partial<T> = {};
     for (const [key, value] of Object.entries(data)) {
-      if (value !== undefined) {
+      if (value === undefined) {
+        // Skip undefined values
+        continue;
+      }
+      if (Array.isArray(value)) {
+        // Recursively clean array items
+        const cleanedArray = value.map((item) => {
+          if (item === undefined) {
+            return null; // Convert undefined to null in arrays, or skip
+          }
+          if (item && typeof item === "object" && !(item instanceof Date)) {
+            return this.removeUndefinedValues(item as Record<string, unknown>);
+          }
+          return item;
+        }).filter((item) => item !== undefined); // Remove any remaining undefined
+        cleaned[key as keyof T] = cleanedArray as T[keyof T];
+      } else if (value && typeof value === "object" && !(value instanceof Date)) {
+        // Recursively clean nested objects
+        cleaned[key as keyof T] = this.removeUndefinedValues(
+          value as Record<string, unknown>
+        ) as T[keyof T];
+      } else {
         cleaned[key as keyof T] = value as T[keyof T];
       }
     }
@@ -575,11 +603,14 @@ export class FirestoreService {
     itemData: Partial<Item>
   ): Promise<void> {
     try {
-      // Remove undefined values before saving to Firestore
-      const cleanedData = this.removeUndefinedValues({
+      const updateData: Record<string, unknown> = {
         ...itemData,
         updatedAt: new Date(),
-      } as Record<string, unknown>);
+      };
+
+
+      // Remove other undefined values before saving to Firestore
+      const cleanedData = this.removeUndefinedValues(updateData);
 
       await this.updateDocument<Item>(DbTable.ITEMS, itemId, cleanedData as Partial<Item>);
     } catch (error) {
@@ -602,6 +633,7 @@ export class FirestoreService {
       throw error;
     }
   }
+
 
   // ============================================================================
   // LISTS
@@ -650,7 +682,8 @@ export class FirestoreService {
    */
   static subscribeToLists(
     userId: string,
-    callback: (lists: List[]) => void
+    callback: (lists: List[]) => void,
+    acceptedShareRequests?: ShareRequest[]
   ): Unsubscribe {
     try {
       const listsQuery = query(
@@ -659,10 +692,35 @@ export class FirestoreService {
         where("deleted", "==", false)
       );
 
-      const unsubscribe = onSnapshot(
+      let ownedLists: List[] = [];
+      const sharedListsMap = new Map<string, List>();
+      const sharedListUnsubscribes: Unsubscribe[] = [];
+
+      /**
+       * Merges owned and shared lists and calls the callback
+       */
+      const mergeAndCallback = () => {
+        // Get owned list IDs to avoid duplicates
+        const ownedListIds = new Set<string>();
+        ownedLists.forEach((list) => {
+          ownedListIds.add(list.id);
+        });
+
+        // Filter out shared lists that are also owned
+        const sharedLists = Array.from(sharedListsMap.values()).filter(
+          (list) => !ownedListIds.has(list.id)
+        );
+
+        // Merge owned and shared lists
+        const allLists = [...ownedLists, ...sharedLists];
+        callback(allLists);
+      };
+
+      // Set up listener for owned lists
+      const unsubscribeOwned = onSnapshot(
         listsQuery,
         (querySnapshot) => {
-          const lists: List[] = querySnapshot.docs.map((doc) => {
+          ownedLists = querySnapshot.docs.map((doc) => {
             const data = doc.data();
             return {
               id: doc.id,
@@ -672,15 +730,66 @@ export class FirestoreService {
             } as List;
           });
 
-          callback(lists);
+          // Merge with shared lists and call callback
+          mergeAndCallback();
         },
         (error) => {
-          ErrorHandler.handle(error, "Lists Snapshot");
-          callback([]);
+          ErrorHandler.handle(error, "Owned Lists Snapshot");
+          ownedLists = [];
+          mergeAndCallback();
         }
       );
 
-      return unsubscribe;
+      // Set up real-time listeners for shared lists
+      if (acceptedShareRequests && acceptedShareRequests.length > 0) {
+        // Get unique shared list IDs
+        const sharedListIds = new Set<string>();
+        acceptedShareRequests.forEach((req) => {
+          if (req.status === "accepted" && req.listId) {
+            sharedListIds.add(req.listId);
+          }
+        });
+
+        // Set up listeners for each shared list
+        sharedListIds.forEach((listId) => {
+          const listDocRef = doc(db, DbTable.LISTS, listId);
+          const unsubscribeShared = onSnapshot(
+            listDocRef,
+            (docSnapshot) => {
+              if (docSnapshot.exists()) {
+                const data = docSnapshot.data();
+                // Only include if not deleted and not owned by current user
+                if (!data.deleted && data.userId !== userId) {
+                  const list: List = {
+                    id: docSnapshot.id,
+                    ...data,
+                    createdAt: this.timestampToDate(data.createdAt),
+                    updatedAt: this.timestampToDate(data.updatedAt),
+                  } as List;
+                  sharedListsMap.set(listId, list);
+                } else {
+                  sharedListsMap.delete(listId);
+                }
+              } else {
+                sharedListsMap.delete(listId);
+              }
+              mergeAndCallback();
+            },
+            (error) => {
+              ErrorHandler.handle(error, `Shared List Snapshot (${listId})`);
+              sharedListsMap.delete(listId);
+              mergeAndCallback();
+            }
+          );
+          sharedListUnsubscribes.push(unsubscribeShared);
+        });
+      }
+
+      // Return cleanup function
+      return () => {
+        unsubscribeOwned();
+        sharedListUnsubscribes.forEach((unsub) => unsub());
+      };
     } catch (error) {
       ErrorHandler.handle(error, "Setup Lists Listener");
       callback([]);
@@ -730,7 +839,11 @@ export class FirestoreService {
       };
 
       const docRef = doc(collection(db, DbTable.LISTS));
-      await setDoc(docRef, this.convertDatesToTimestamps(newList));
+      // Remove undefined values before converting dates and saving to Firestore
+      const cleanedData = this.removeUndefinedValues(
+        newList as Record<string, unknown>
+      );
+      await setDoc(docRef, this.convertDatesToTimestamps(cleanedData));
 
       return {
         id: docRef.id,
@@ -750,10 +863,15 @@ export class FirestoreService {
     listData: Partial<List>
   ): Promise<void> {
     try {
-      await this.updateDocument<List>(DbTable.LISTS, listId, {
+      const updateData = {
         ...listData,
         updatedAt: new Date(),
-      });
+      };
+      // Remove undefined values before converting dates and saving to Firestore
+      const cleanedData = this.removeUndefinedValues(
+        updateData as Record<string, unknown>
+      );
+      await this.updateDocument<List>(DbTable.LISTS, listId, cleanedData as Partial<List>);
     } catch (error) {
       ErrorHandler.handle(error, "Update List");
       throw error;
@@ -762,6 +880,7 @@ export class FirestoreService {
 
   /**
    * Deletes a list (soft delete)
+   * Also marks all related share requests as deleted and removes shared items from recipients' libraries
    */
   static async deleteList(listId: string): Promise<void> {
     try {
@@ -769,6 +888,15 @@ export class FirestoreService {
         deleted: true,
         updatedAt: new Date(),
       });
+
+      // Get all share requests for this list
+      const shareRequests = await this.getShareRequestsByListId(listId);
+
+      // Hard delete all share requests
+      for (const shareRequest of shareRequests) {
+        const docRef = doc(db, DbTable.SHARE_REQUESTS, shareRequest.id);
+        await deleteDoc(docRef);
+      }
     } catch (error) {
       ErrorHandler.handle(error, "Delete List");
       throw error;
@@ -1306,13 +1434,15 @@ export class FirestoreService {
 
   /**
    * Removes a friendship (deletes the accepted friend request)
+   * Also marks all share requests between them as deleted and removes shared items
    * @param userId1 First user ID
    * @param userId2 Second user ID
+   * @returns Count of shared collections between the users (for unfriend modal)
    */
   static async removeFriendship(
     userId1: string,
     userId2: string
-  ): Promise<void> {
+  ): Promise<{ userToFriend: number; friendToUser: number }> {
     try {
       // Find the accepted friend request in either direction
       const friendship = await this.getFriendship(userId1, userId2);
@@ -1330,6 +1460,45 @@ export class FirestoreService {
           updatedAt: new Date(),
         }
       );
+
+      // Get all share requests between the two users
+      const userToFriendRequests = await this.getCollection<ShareRequest>(
+        DbTable.SHARE_REQUESTS,
+        where("fromUserId", "==", userId1),
+        where("toUserId", "==", userId2),
+        where("deleted", "==", false)
+      );
+
+      const friendToUserRequests = await this.getCollection<ShareRequest>(
+        DbTable.SHARE_REQUESTS,
+        where("fromUserId", "==", userId2),
+        where("toUserId", "==", userId1),
+        where("deleted", "==", false)
+      );
+
+      // Count accepted share requests
+      const userToFriendAccepted = userToFriendRequests.filter(
+        (req) => req.status === "accepted"
+      ).length;
+      const friendToUserAccepted = friendToUserRequests.filter(
+        (req) => req.status === "accepted"
+      ).length;
+
+      // Delete all share requests
+      for (const shareRequest of userToFriendRequests) {
+        const docRef = doc(db, DbTable.SHARE_REQUESTS, shareRequest.id);
+        await deleteDoc(docRef);
+      }
+
+      for (const shareRequest of friendToUserRequests) {
+        const docRef = doc(db, DbTable.SHARE_REQUESTS, shareRequest.id);
+        await deleteDoc(docRef);
+      }
+
+      return {
+        userToFriend: userToFriendAccepted,
+        friendToUser: friendToUserAccepted,
+      };
     } catch (error) {
       ErrorHandler.handle(error, "Remove Friendship");
       throw error;
@@ -1648,4 +1817,434 @@ export class FirestoreService {
       return () => {};
     }
   }
+
+  // ============================================================================
+  // SHARE REQUEST METHODS
+  // ============================================================================
+
+  /**
+   * Creates a share request
+   * @param listId ID of the list being shared
+   * @param fromUserId ID of the user sending the request
+   * @param toUserId ID of the user receiving the request
+   * @returns The created share request
+   */
+  static async createShareRequest(
+    listId: string,
+    fromUserId: string,
+    toUserId: string
+  ): Promise<ShareRequest> {
+    try {
+      // Verify users are friends
+      const friendship = await this.getFriendship(fromUserId, toUserId);
+      if (!friendship) {
+        throw new Error("Users must be friends to share collections");
+      }
+
+      // Verify list exists and belongs to fromUserId
+      const list = await this.getList(listId);
+      if (!list) {
+        throw new Error("List not found");
+      }
+      if (list.userId !== fromUserId) {
+        throw new Error("User does not own this list");
+      }
+
+      // Check if share request already exists (pending or accepted)
+      const existingRequest = await this.getShareRequest(listId, fromUserId, toUserId);
+      if (existingRequest && (existingRequest.status === "pending" || existingRequest.status === "accepted")) {
+        throw new Error("Collection is already shared with this user");
+      }
+
+      const now = new Date();
+      const requestData: Omit<ShareRequest, "id"> = {
+        fromUserId,
+        toUserId,
+        status: "pending",
+        listId,
+        createdAt: now,
+        updatedAt: now,
+        deleted: false,
+      };
+
+      const docRef = doc(collection(db, DbTable.SHARE_REQUESTS));
+      await setDoc(docRef, this.convertDatesToTimestamps(requestData));
+
+      return {
+        id: docRef.id,
+        ...requestData,
+      };
+    } catch (error) {
+      ErrorHandler.handle(error, "Create Share Request");
+      throw error;
+    }
+  }
+
+  /**
+   * Gets a share request for a specific list between two users
+   * @param listId ID of the list
+   * @param fromUserId ID of the user who sent the request
+   * @param toUserId ID of the user who received the request
+   * @returns The share request if it exists, null otherwise
+   */
+  static async getShareRequest(
+    listId: string,
+    fromUserId: string,
+    toUserId: string
+  ): Promise<ShareRequest | null> {
+    try {
+      const requests = await this.getCollection<ShareRequest>(
+        DbTable.SHARE_REQUESTS,
+        where("listId", "==", listId),
+        where("fromUserId", "==", fromUserId),
+        where("toUserId", "==", toUserId),
+        where("deleted", "==", false)
+      );
+
+      if (requests.length === 0) {
+        return null;
+      }
+
+      const request = requests[0];
+      return {
+        ...request,
+        createdAt:
+          request.createdAt instanceof Date
+            ? request.createdAt
+            : (
+                request.createdAt as unknown as { toDate: () => Date }
+              ).toDate(),
+        updatedAt:
+          request.updatedAt instanceof Date
+            ? request.updatedAt
+            : (
+                request.updatedAt as unknown as { toDate: () => Date }
+              ).toDate(),
+      };
+    } catch (error) {
+      ErrorHandler.handle(error, "Get Share Request");
+      throw error;
+    }
+  }
+
+  /**
+   * Accepts a share request
+   * @param shareRequestId ID of the share request
+   */
+  static async acceptShareRequest(shareRequestId: string): Promise<void> {
+    try {
+      const shareRequest = await this.getDocument<ShareRequest>(
+        DbTable.SHARE_REQUESTS,
+        shareRequestId
+      );
+
+      if (!shareRequest) {
+        throw new Error("Share request not found");
+      }
+
+      if (shareRequest.status !== "pending") {
+        throw new Error("Share request is not pending");
+      }
+
+      await this.updateDocument<ShareRequest>(
+        DbTable.SHARE_REQUESTS,
+        shareRequestId,
+        {
+          status: "accepted",
+          updatedAt: new Date(),
+        }
+      );
+    } catch (error) {
+      ErrorHandler.handle(error, "Accept Share Request");
+      throw error;
+    }
+  }
+
+  /**
+   * Denies a share request
+   * @param shareRequestId ID of the share request
+   */
+  static async denyShareRequest(shareRequestId: string): Promise<void> {
+    try {
+      const shareRequest = await this.getDocument<ShareRequest>(
+        DbTable.SHARE_REQUESTS,
+        shareRequestId
+      );
+
+      if (!shareRequest) {
+        throw new Error("Share request not found");
+      }
+
+      if (shareRequest.status !== "pending") {
+        throw new Error("Share request is not pending");
+      }
+
+      await this.updateDocument<ShareRequest>(
+        DbTable.SHARE_REQUESTS,
+        shareRequestId,
+        {
+          status: "denied",
+          updatedAt: new Date(),
+        }
+      );
+    } catch (error) {
+      ErrorHandler.handle(error, "Deny Share Request");
+      throw error;
+    }
+  }
+
+  /**
+   * Unshares a collection (deletes the share request)
+   * @param listId ID of the list
+   * @param fromUserId ID of the user who shared the list
+   * @param toUserId ID of the user who received the shared list
+   */
+  static async unshareCollection(
+    listId: string,
+    fromUserId: string,
+    toUserId: string
+  ): Promise<void> {
+    try {
+      const shareRequest = await this.getShareRequest(listId, fromUserId, toUserId);
+
+      if (!shareRequest) {
+        throw new Error("Share request not found");
+      }
+
+      if (shareRequest.status !== "accepted") {
+        throw new Error("Share request is not accepted");
+      }
+
+      // Hard delete the share request
+      const docRef = doc(db, DbTable.SHARE_REQUESTS, shareRequest.id);
+      await deleteDoc(docRef);
+    } catch (error) {
+      ErrorHandler.handle(error, "Unshare Collection");
+      throw error;
+    }
+  }
+
+  /**
+   * Gets all share requests for a user (where user is recipient)
+   * @param userId ID of the user
+   * @returns Array of share requests
+   */
+  static async getShareRequestsForUser(userId: string): Promise<ShareRequest[]> {
+    try {
+      const requests = await this.getCollection<ShareRequest>(
+        DbTable.SHARE_REQUESTS,
+        where("toUserId", "==", userId),
+        where("status", "==", "pending"),
+        where("deleted", "==", false)
+      );
+
+      return requests.map((request) => ({
+        ...request,
+        createdAt:
+          request.createdAt instanceof Date
+            ? request.createdAt
+            : (
+                request.createdAt as unknown as { toDate: () => Date }
+              ).toDate(),
+        updatedAt:
+          request.updatedAt instanceof Date
+            ? request.updatedAt
+            : (
+                request.updatedAt as unknown as { toDate: () => Date }
+              ).toDate(),
+      }));
+    } catch (error) {
+      ErrorHandler.handle(error, "Get Share Requests for User");
+      throw error;
+    }
+  }
+
+  /**
+   * Gets all accepted share requests for a user (where user is recipient)
+   * @param userId ID of the user
+   * @returns Array of accepted share requests
+   */
+  static async getAcceptedShareRequests(userId: string): Promise<ShareRequest[]> {
+    try {
+      const requests = await this.getCollection<ShareRequest>(
+        DbTable.SHARE_REQUESTS,
+        where("toUserId", "==", userId),
+        where("status", "==", "accepted"),
+        where("deleted", "==", false)
+      );
+
+      return requests.map((request) => ({
+        ...request,
+        createdAt:
+          request.createdAt instanceof Date
+            ? request.createdAt
+            : (
+                request.createdAt as unknown as { toDate: () => Date }
+              ).toDate(),
+        updatedAt:
+          request.updatedAt instanceof Date
+            ? request.updatedAt
+            : (
+                request.updatedAt as unknown as { toDate: () => Date }
+              ).toDate(),
+      }));
+    } catch (error) {
+      ErrorHandler.handle(error, "Get Accepted Share Requests");
+      throw error;
+    }
+  }
+
+  /**
+   * Gets all share requests for a specific list
+   * @param listId ID of the list
+   * @returns Array of share requests
+   */
+  static async getShareRequestsByListId(listId: string): Promise<ShareRequest[]> {
+    try {
+      const requests = await this.getCollection<ShareRequest>(
+        DbTable.SHARE_REQUESTS,
+        where("listId", "==", listId),
+        where("deleted", "==", false)
+      );
+
+      return requests.map((request) => ({
+        ...request,
+        createdAt:
+          request.createdAt instanceof Date
+            ? request.createdAt
+            : (
+                request.createdAt as unknown as { toDate: () => Date }
+              ).toDate(),
+        updatedAt:
+          request.updatedAt instanceof Date
+            ? request.updatedAt
+            : (
+                request.updatedAt as unknown as { toDate: () => Date }
+              ).toDate(),
+      }));
+    } catch (error) {
+      ErrorHandler.handle(error, "Get Share Requests by List ID");
+      throw error;
+    }
+  }
+
+  /**
+   * Subscribes to all share requests for a user (where user is recipient)
+   * Returns all share requests (pending, accepted, denied) - filter by status in app code
+   * @param userId ID of the user
+   * @param callback Callback function that receives the share requests
+   * @returns Unsubscribe function to stop listening
+   */
+  static subscribeToShareRequests(
+    userId: string,
+    callback: (shareRequests: ShareRequest[]) => void
+  ): Unsubscribe {
+    try {
+      // Query for requests where user is recipient
+      const recipientQuery = query(
+        collection(db, DbTable.SHARE_REQUESTS),
+        where("toUserId", "==", userId),
+        where("deleted", "==", false)
+      );
+
+      // Query for requests where user is sender
+      const senderQuery = query(
+        collection(db, DbTable.SHARE_REQUESTS),
+        where("fromUserId", "==", userId),
+        where("deleted", "==", false)
+      );
+
+      let recipientUnsubscribe: Unsubscribe | null = null;
+      let senderUnsubscribe: Unsubscribe | null = null;
+      const allShareRequests = new Map<string, ShareRequest>();
+      const recipientRequestIds = new Set<string>();
+      const senderRequestIds = new Set<string>();
+
+      const mergeAndCallback = () => {
+        callback(Array.from(allShareRequests.values()));
+      };
+
+      // Set up listener for recipient requests
+      recipientUnsubscribe = onSnapshot(
+        recipientQuery,
+        (querySnapshot) => {
+          const currentRecipientIds = new Set<string>();
+          querySnapshot.docs.forEach((doc) => {
+            const data = doc.data();
+            const shareRequest = {
+              id: doc.id,
+              ...data,
+              createdAt: this.timestampToDate(data.createdAt),
+              updatedAt: this.timestampToDate(data.updatedAt),
+            } as ShareRequest;
+            allShareRequests.set(doc.id, shareRequest);
+            currentRecipientIds.add(doc.id);
+          });
+          
+          // Remove documents that are no longer in recipient query
+          recipientRequestIds.forEach((id) => {
+            if (!currentRecipientIds.has(id) && !senderRequestIds.has(id)) {
+              allShareRequests.delete(id);
+            }
+          });
+          recipientRequestIds.clear();
+          currentRecipientIds.forEach((id) => recipientRequestIds.add(id));
+          
+          mergeAndCallback();
+        },
+        (error) => {
+          ErrorHandler.handle(error, "Share Requests Snapshot (Recipient)");
+          callback([]);
+        }
+      );
+
+      // Set up listener for sender requests
+      senderUnsubscribe = onSnapshot(
+        senderQuery,
+        (querySnapshot) => {
+          const currentSenderIds = new Set<string>();
+          querySnapshot.docs.forEach((doc) => {
+            const data = doc.data();
+            const shareRequest = {
+              id: doc.id,
+              ...data,
+              createdAt: this.timestampToDate(data.createdAt),
+              updatedAt: this.timestampToDate(data.updatedAt),
+            } as ShareRequest;
+            allShareRequests.set(doc.id, shareRequest);
+            currentSenderIds.add(doc.id);
+          });
+          
+          // Remove documents that are no longer in sender query
+          senderRequestIds.forEach((id) => {
+            if (!currentSenderIds.has(id) && !recipientRequestIds.has(id)) {
+              allShareRequests.delete(id);
+            }
+          });
+          senderRequestIds.clear();
+          currentSenderIds.forEach((id) => senderRequestIds.add(id));
+          
+          mergeAndCallback();
+        },
+        (error) => {
+          ErrorHandler.handle(error, "Share Requests Snapshot (Sender)");
+          callback([]);
+        }
+      );
+
+      return () => {
+        if (recipientUnsubscribe) {
+          recipientUnsubscribe();
+        }
+        if (senderUnsubscribe) {
+          senderUnsubscribe();
+        }
+      };
+    } catch (error) {
+      ErrorHandler.handle(error, "Setup Share Requests Listener");
+      callback([]);
+      return () => {};
+    }
+  }
+
 }

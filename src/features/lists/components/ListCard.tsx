@@ -1,28 +1,68 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { ITEM_STATUS } from "../../../constants";
 import { UI_CONSTANTS } from "../../../constants/ui";
+import { DataContext } from "../../../contexts/DataContext";
 import { useLibraryItems } from "../../library";
 import { TmdbService } from "../../../services/tmdb";
 import type { List } from "../../../state/list";
+import type { User } from "../../../state/user";
 import "../styles/list-card.scss";
 
 type ListCardProps = {
   list: List;
-  onEdit: (list: List) => void;
-  onDelete: (listId: string) => void;
-  onTogglePin: (listId: string, pinned: boolean) => void;
+  onEdit?: (list: List) => void;
+  onDelete?: (listId: string) => void;
+  onTogglePin?: (listId: string, pinned: boolean) => void;
+  onShare?: (list: List) => void;
+  onRemoveShared?: (listId: string) => void;
+  isShared?: boolean;
+  sharedBy?: User | null;
+  shareCount?: number;
 };
 
 /**
  * ListCard component
  * Displays a simplified view of a list in the masonry layout
  */
-const ListCardComponent = function ListCard({ list, onEdit, onDelete, onTogglePin }: ListCardProps) {
+const ListCardComponent = function ListCard({
+  list,
+  onEdit,
+  onDelete,
+  onTogglePin,
+  onShare,
+  onRemoveShared,
+  isShared = false,
+  sharedBy = null,
+  shareCount = 0,
+}: ListCardProps) {
   const navigate = useNavigate();
   const { items } = useLibraryItems();
+  const { userData } = useContext(DataContext);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+
+  /**
+   * Determines if this list is owned by the current user
+   */
+  const isOwned = useMemo(() => {
+    return !isShared && list.userId === userData?.id;
+  }, [isShared, list.userId, userData?.id]);
+
+  /**
+   * Gets user initials for display
+   */
+  const getUserInitials = (user: User | null): string => {
+    if (!user?.name) {
+      return "U";
+    }
+    const name = user.name.trim();
+    const parts = name.split(/\s+/);
+    if (parts.length >= 2) {
+      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    }
+    return name.substring(0, 2).toUpperCase();
+  };
 
   /**
    * Closes menu when clicking outside
@@ -47,11 +87,12 @@ const ListCardComponent = function ListCard({ list, onEdit, onDelete, onTogglePi
   }, [isMenuOpen]);
 
   /**
-   * Gets items from library that match the list's TMDB IDs
+   * Gets items from library that match the list's items
    */
   const listItems = useMemo(() => {
-    return items.filter((item) => list.tmdbIds.includes(item.tmdbId));
-  }, [items, list.tmdbIds]);
+    const listTmdbIds = new Set(list.items.map((item) => item.tmdbId));
+    return items.filter((item) => listTmdbIds.has(item.tmdbId));
+  }, [items, list.items]);
 
   /**
    * Gets watch state statistics
@@ -61,37 +102,43 @@ const ListCardComponent = function ListCard({ list, onEdit, onDelete, onTogglePi
     const watching = listItems.filter((item) => item.status === ITEM_STATUS.WATCHING).length;
     const toWatch = listItems.filter((item) => item.status === ITEM_STATUS.TO_WATCH).length;
     const completionPercentage =
-      list.tmdbIds.length > 0
-        ? Math.round((watched / list.tmdbIds.length) * 100)
+      list.items.length > 0
+        ? Math.round((watched / list.items.length) * 100)
         : 0;
 
     return {
-      total: list.tmdbIds.length,
+      total: list.items.length,
       watched,
       watching,
       toWatch,
-      notInLibrary: list.tmdbIds.length - listItems.length,
+      notInLibrary: list.items.length - listItems.length,
       completionPercentage,
     };
-  }, [listItems, list.tmdbIds.length]);
+  }, [listItems, list.items.length]);
 
   /**
    * Gets preview items (first N items with posters, sorted alphabetically)
+   * Uses posterPath from the collection's saved metadata
    */
   const previewItems = useMemo(() => {
-    return listItems
+    // Use list.items directly (saved metadata) instead of looking up from library
+    return list.items
       .filter((item) => item.posterPath != null && item.posterPath.trim() !== "")
       .sort((a, b) => a.title.localeCompare(b.title))
       .slice(0, UI_CONSTANTS.PREVIEW_ITEMS_COUNT)
       .map((item) => {
         const posterUrl = TmdbService.getImageUrl(item.posterPath);
+        // Try to find matching item in library for status badges
+        const libraryItem = listItems.find((libItem) => libItem.tmdbId === item.tmdbId);
         return {
-          ...item,
+          tmdbId: item.tmdbId,
+          title: item.title,
           posterUrl,
+          status: libraryItem?.status,
         };
       })
       .filter((item) => item.posterUrl && item.posterUrl.trim() !== "");
-  }, [listItems]);
+  }, [list.items, listItems]);
 
   /**
    * Handles clicking on the list card
@@ -106,7 +153,9 @@ const ListCardComponent = function ListCard({ list, onEdit, onDelete, onTogglePi
   const handleEdit = (e: React.MouseEvent) => {
     e.stopPropagation();
     setIsMenuOpen(false);
-    onEdit(list);
+    if (onEdit) {
+      onEdit(list);
+    }
   };
 
   /**
@@ -115,7 +164,9 @@ const ListCardComponent = function ListCard({ list, onEdit, onDelete, onTogglePi
   const handleDelete = (e: React.MouseEvent) => {
     e.stopPropagation();
     setIsMenuOpen(false);
-    onDelete(list.id);
+    if (onDelete) {
+      onDelete(list.id);
+    }
   };
 
   /**
@@ -124,7 +175,31 @@ const ListCardComponent = function ListCard({ list, onEdit, onDelete, onTogglePi
   const handleTogglePin = (e: React.MouseEvent) => {
     e.stopPropagation();
     setIsMenuOpen(false);
-    onTogglePin(list.id, !list.pinned);
+    if (onTogglePin) {
+      onTogglePin(list.id, !list.pinned);
+    }
+  };
+
+  /**
+   * Handles share action
+   */
+  const handleShare = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setIsMenuOpen(false);
+    if (onShare) {
+      onShare(list);
+    }
+  };
+
+  /**
+   * Handles remove shared list action
+   */
+  const handleRemoveShared = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setIsMenuOpen(false);
+    if (onRemoveShared) {
+      onRemoveShared(list.id);
+    }
   };
 
   return (
@@ -137,6 +212,11 @@ const ListCardComponent = function ListCard({ list, onEdit, onDelete, onTogglePi
           <h3 className="list-card__title" title={list.name}>
             {list.name}
           </h3>
+          {isShared && sharedBy && (
+            <div className="list-card__shared-badge" title={`Shared by ${sharedBy.name}`}>
+              {getUserInitials(sharedBy)}
+            </div>
+          )}
         </div>
         <div className="list-card__menu" ref={menuRef}>
           <button
@@ -153,30 +233,61 @@ const ListCardComponent = function ListCard({ list, onEdit, onDelete, onTogglePi
           </button>
           {isMenuOpen && (
             <div className="list-card__menu-dropdown">
-              <button
-                type="button"
-                className="list-card__menu-item"
-                onClick={handleTogglePin}
-              >
-                <i className={list.pinned ? "fas fa-thumbtack" : "far fa-thumbtack"} />
-                <span>{list.pinned ? "Unpin" : "Pin"}</span>
-              </button>
-              <button
-                type="button"
-                className="list-card__menu-item"
-                onClick={handleEdit}
-              >
-                <i className="fas fa-pen" />
-                <span>Edit</span>
-              </button>
-              <button
-                type="button"
-                className="list-card__menu-item list-card__menu-item--danger"
-                onClick={handleDelete}
-              >
-                <i className="fas fa-trash" />
-                <span>Delete</span>
-              </button>
+              {isOwned && (
+                <>
+                  <button
+                    type="button"
+                    className="list-card__menu-item"
+                    onClick={handleTogglePin}
+                  >
+                    <i className={list.pinned ? "fas fa-thumbtack" : "far fa-thumbtack"} />
+                    <span>{list.pinned ? "Unpin" : "Pin"}</span>
+                  </button>
+                  {onShare && (
+                    <button
+                      type="button"
+                      className="list-card__menu-item"
+                      onClick={handleShare}
+                    >
+                      <i className="fas fa-share" />
+                      <span>Share</span>
+                      {shareCount > 0 && (
+                        <span className="list-card__share-badge" aria-label={`Shared with ${shareCount} user${shareCount !== 1 ? "s" : ""}`}>
+                          {shareCount > UI_CONSTANTS.BADGE_MAX_COUNT
+                            ? `${UI_CONSTANTS.BADGE_MAX_COUNT}+`
+                            : shareCount}
+                        </span>
+                      )}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="list-card__menu-item"
+                    onClick={handleEdit}
+                  >
+                    <i className="fas fa-pen" />
+                    <span>Edit</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="list-card__menu-item list-card__menu-item--danger"
+                    onClick={handleDelete}
+                  >
+                    <i className="fas fa-trash" />
+                    <span>Delete</span>
+                  </button>
+                </>
+              )}
+              {isShared && onRemoveShared && (
+                <button
+                  type="button"
+                  className="list-card__menu-item list-card__menu-item--danger"
+                  onClick={handleRemoveShared}
+                >
+                  <i className="fas fa-times" />
+                  <span>Remove</span>
+                </button>
+              )}
             </div>
           )}
         </div>
@@ -186,7 +297,7 @@ const ListCardComponent = function ListCard({ list, onEdit, onDelete, onTogglePi
         {previewItems.length > 0 ? (
           <div className="list-card__preview-grid">
             {previewItems.map((item) => (
-              <div key={item.id} className="list-card__preview-item">
+              <div key={item.tmdbId} className="list-card__preview-item">
                 <img
                   src={item.posterUrl}
                   alt={item.title}
@@ -204,9 +315,9 @@ const ListCardComponent = function ListCard({ list, onEdit, onDelete, onTogglePi
                 )}
               </div>
             ))}
-            {list.tmdbIds.length > UI_CONSTANTS.PREVIEW_ITEMS_COUNT && (
+            {list.items.length > UI_CONSTANTS.PREVIEW_ITEMS_COUNT && (
               <div className="list-card__preview-more">
-                +{list.tmdbIds.length - UI_CONSTANTS.PREVIEW_ITEMS_COUNT}
+                +{list.items.length - UI_CONSTANTS.PREVIEW_ITEMS_COUNT}
               </div>
             )}
           </div>
@@ -246,7 +357,7 @@ const ListCardComponent = function ListCard({ list, onEdit, onDelete, onTogglePi
               {stats.watching}
             </span>
           )}
-          {stats.notInLibrary > 0 && (
+          {!isShared && stats.notInLibrary > 0 && (
             <span className="list-card__stat-item list-card__stat-item--warning">
               <i className="fas fa-exclamation-triangle" />
               {stats.notInLibrary}

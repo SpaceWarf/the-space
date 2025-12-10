@@ -55,6 +55,21 @@
   @include truncate;
 }
 
+.list-card__shared-badge {
+  width: 28px;
+  height: 28px;
+  border-radius: $radius-full;
+  background-color: $brand-red;
+  color: #fff;
+  font-size: $font-size-xs;
+  font-weight: $font-weight-semibold;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  line-height: 1;
+}
+
 .list-card__menu {
   position: relative;
   flex-shrink: 0;
@@ -135,6 +150,19 @@
       background-color: rgba($brand-red, 0.1);
     }
   }
+}
+
+.list-card__share-badge {
+  margin-left: auto;
+  background-color: $brand-red;
+  color: #fff;
+  font-size: $font-size-xs;
+  font-weight: $font-weight-semibold;
+  padding: 2px 6px;
+  border-radius: $radius-full;
+  min-width: 18px;
+  text-align: center;
+  line-height: 1.2;
 }
 
 .list-card__preview {
