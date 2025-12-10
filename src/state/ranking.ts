@@ -18,5 +18,6 @@ export interface Ranking extends DbItem {
   pinned?: boolean;
   /** ID of the list this ranking is linked to (optional) */
   listId?: string;
+  /** ID of the parent ranking (for recipient rankings) */
+  parentRankingId?: string;
 }
-

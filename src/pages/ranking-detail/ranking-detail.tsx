@@ -14,10 +14,13 @@ import { useToast } from "../../hooks";
 import { FirestoreService } from "../../services/firestore";
 import type { Item } from "../../state/item";
 import type { Ranking } from "../../state/ranking";
+import type { User } from "../../state/user";
 import { ErrorHandler } from "../../utils/errorHandler";
 import { RankedSection } from "./components/RankedSection";
 import { RankingDetailHeader } from "./components/RankingDetailHeader";
 import { UnrankedSection } from "./components/UnrankedSection";
+import { ReadOnlyRankingView } from "./components/ReadOnlyRankingView";
+import { RecipientRankingsTabs } from "./components/RecipientRankingsTabs";
 import { useRankingDragDrop } from "./hooks/useRankingDragDrop";
 import { PageWrapper } from "../page-wrapper";
 import "./ranking-detail.scss";
@@ -70,6 +73,9 @@ export function RankingDetail() {
   const [isRemoving, setIsRemoving] = useState(false);
   const [isRemovingFromRanked, setIsRemovingFromRanked] = useState(true);
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
+  const [recipientRanking, setRecipientRanking] = useState<Ranking | null>(null);
+  const [recipientRankings, setRecipientRankings] = useState<Array<{ ranking: Ranking; user: User }>>([]);
+  const [isLoadingRecipientRanking, setIsLoadingRecipientRanking] = useState(false);
 
   /**
    * Determines if the ranking is shared (user is recipient)
@@ -153,32 +159,113 @@ export function RankingDetail() {
   }, [rankingId, cachedRanking]);
 
   /**
+   * Subscribes to recipient rankings for owned rankings (sender's view) with real-time updates
+   */
+  useEffect(() => {
+    if (!ranking || !isOwned || !userData) {
+      setRecipientRankings([]);
+      return;
+    }
+
+    /**
+     * Updates recipient rankings with user data
+     */
+    const updateRecipientRankingsWithUsers = (recipientRankingsData: Ranking[]) => {
+      const recipientRankingsWithUsers = recipientRankingsData.map((recipientRanking) => {
+        const user = allUsers.find((u) => u.id === recipientRanking.userId);
+        return {
+          ranking: recipientRanking,
+          user: user || { id: recipientRanking.userId, name: "Unknown User", code: "", createdAt: new Date(), updatedAt: new Date(), deleted: false } as User,
+        };
+      });
+      setRecipientRankings(recipientRankingsWithUsers);
+    };
+
+    /**
+     * Sets up real-time subscription to recipient rankings
+     */
+    const unsubscribe = FirestoreService.subscribeToRecipientRankings(
+      ranking.id,
+      (recipientRankingsData) => {
+        updateRecipientRankingsWithUsers(recipientRankingsData);
+      }
+    );
+
+    /**
+     * Cleanup subscription on unmount or when dependencies change
+     */
+    return () => {
+      unsubscribe();
+    };
+  }, [ranking, isOwned, userData, allUsers]);
+
+  /**
+   * Loads or creates recipient ranking for shared rankings (recipient's view)
+   */
+  useEffect(() => {
+    if (!ranking || !isShared || !userData) {
+      setRecipientRanking(null);
+      setIsLoadingRecipientRanking(false);
+      return;
+    }
+
+    const loadOrCreateRecipientRanking = async () => {
+      try {
+        setIsLoadingRecipientRanking(true);
+        const recipientRankingData = await FirestoreService.getOrCreateRecipientRanking(
+          userData.id,
+          ranking.id,
+          ranking
+        );
+        setRecipientRanking(recipientRankingData);
+      } catch (error) {
+        ErrorHandler.handle(error, "Load Or Create Recipient Ranking");
+        setRecipientRanking(null);
+      } finally {
+        setIsLoadingRecipientRanking(false);
+      }
+    };
+
+    loadOrCreateRecipientRanking();
+  }, [ranking, isShared, userData]);
+
+  /**
+   * Gets the ranking to display/edit (recipient ranking for recipients, original for senders)
+   */
+  const displayRanking = useMemo(() => {
+    if (isShared && recipientRanking) {
+      return recipientRanking;
+    }
+    return ranking;
+  }, [isShared, recipientRanking, ranking]);
+
+  /**
    * Gets ranking items in order
    */
   const rankingItems = useMemo(() => {
-    if (!ranking) {
+    if (!displayRanking) {
       return [];
     }
 
     const itemMap = new Map(items.map((item) => [item.tmdbId, item]));
-    return ranking.items.map((metadata) => {
+    return displayRanking.items.map((metadata) => {
       const item = itemMap.get(metadata.tmdbId);
       return item
         ? { id: item.id, tmdbId: metadata.tmdbId, title: metadata.title }
         : { id: `ranking-item-${metadata.tmdbId}`, tmdbId: metadata.tmdbId, title: metadata.title };
     });
-  }, [ranking, items]);
+  }, [displayRanking, items]);
 
   /**
    * Gets unranked items (items in the ranking but not yet ranked)
    * Sorted alphabetically by title
    */
   const unrankedItems = useMemo((): Item[] => {
-    if (!ranking) {
+    if (!displayRanking) {
       return [];
     }
 
-    const unrankedMetadata = ranking.unrankedItems || [];
+    const unrankedMetadata = displayRanking.unrankedItems || [];
     const itemMap = new Map(items.map((item) => [item.tmdbId, item]));
     const unranked = unrankedMetadata.map((metadata) => {
       const item = itemMap.get(metadata.tmdbId);
@@ -194,13 +281,35 @@ export function RankingDetail() {
         episodeRunTime: metadata.episodeRunTime,
         genres: metadata.genres,
         status: "to_watch" as const,
+        userId: "",
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        deleted: false,
+        plexId: null,
+        radarrId: null,
+        sonarrId: null,
+        imdbId: null,
+        backdropPath: null,
+        overview: "",
+        popularity: 0,
+        voteAverage: 0,
+        voteCount: 0,
+        tagline: null,
+        trailer: null,
+        externalIds: {},
+        numberOfEpisodes: null,
+        numberOfSeasons: null,
+        firstAirDate: null,
+        lastAirDate: null,
+        episodeCount: null,
+        seasonNumber: null,
       };
     });
 
     // Sort alphabetically by title
     // Type assertion needed because we create minimal Item-like objects from metadata
     return unranked.sort((a, b) => a.title.localeCompare(b.title)) as Item[];
-  }, [ranking, items]);
+  }, [displayRanking, items]);
 
   /**
    * Use drag and drop hook
@@ -222,11 +331,17 @@ export function RankingDetail() {
     handleDragEnd,
     handleUnrankedItemClick,
   } = useRankingDragDrop({
-    ranking,
+    ranking: displayRanking,
     rankingItems,
     unrankedItems,
     items,
-    onRankingUpdate: setRanking,
+    onRankingUpdate: (updatedRanking) => {
+      if (isShared && recipientRanking) {
+        setRecipientRanking(updatedRanking);
+      } else {
+        setRanking(updatedRanking);
+      }
+    },
   });
 
   /**
@@ -240,6 +355,19 @@ export function RankingDetail() {
     await refreshItems();
     // Refresh rankings in DataContext - the cached ranking will be updated automatically
     await refreshRankings();
+    // Reload recipient ranking if viewing as recipient
+    if (isShared && userData && ranking) {
+      try {
+        const recipientRankingData = await FirestoreService.getOrCreateRecipientRanking(
+          userData.id,
+          ranking.id,
+          ranking
+        );
+        setRecipientRanking(recipientRankingData);
+      } catch (error) {
+        ErrorHandler.handle(error, "Refresh Recipient Ranking");
+      }
+    }
   };
 
   /**
@@ -254,7 +382,7 @@ export function RankingDetail() {
    * Handles removing an item from ranked section
    */
   const handleRemoveRankedItem = async () => {
-    if (!ranking || !removeItemId) {
+    if (!displayRanking || !removeItemId) {
       return;
     }
 
@@ -266,9 +394,24 @@ export function RankingDetail() {
 
     try {
       setIsRemoving(true);
-      await FirestoreService.updateRanking(ranking.id, {
-        items: ranking.items.filter((metadata) => metadata.tmdbId !== item.tmdbId),
+      await FirestoreService.updateRanking(displayRanking.id, {
+        items: displayRanking.items.filter((metadata) => metadata.tmdbId !== item.tmdbId),
       });
+
+      // Update local state
+      if (isShared && recipientRanking) {
+        const updatedRanking = {
+          ...recipientRanking,
+          items: recipientRanking.items.filter((metadata) => metadata.tmdbId !== item.tmdbId),
+        };
+        setRecipientRanking(updatedRanking);
+      } else if (ranking) {
+        const updatedRanking = {
+          ...ranking,
+          items: ranking.items.filter((metadata) => metadata.tmdbId !== item.tmdbId),
+        };
+        setRanking(updatedRanking);
+      }
 
       // Refresh rankings in DataContext - the cached ranking will be updated automatically
       await refreshRankings();
@@ -286,7 +429,7 @@ export function RankingDetail() {
    * Handles removing an item from unranked section
    */
   const handleRemoveUnrankedItem = async () => {
-    if (!ranking || !removeItemId) {
+    if (!displayRanking || !removeItemId) {
       return;
     }
 
@@ -298,11 +441,30 @@ export function RankingDetail() {
 
     try {
       setIsRemoving(true);
-      await FirestoreService.updateRanking(ranking.id, {
-        unrankedItems: (ranking.unrankedItems || []).filter(
+      await FirestoreService.updateRanking(displayRanking.id, {
+        unrankedItems: (displayRanking.unrankedItems || []).filter(
           (metadata) => metadata.tmdbId !== item.tmdbId
         ),
       });
+
+      // Update local state
+      if (isShared && recipientRanking) {
+        const updatedRanking = {
+          ...recipientRanking,
+          unrankedItems: (recipientRanking.unrankedItems || []).filter(
+            (metadata) => metadata.tmdbId !== item.tmdbId
+          ),
+        };
+        setRecipientRanking(updatedRanking);
+      } else if (ranking) {
+        const updatedRanking = {
+          ...ranking,
+          unrankedItems: (ranking.unrankedItems || []).filter(
+            (metadata) => metadata.tmdbId !== item.tmdbId
+          ),
+        };
+        setRanking(updatedRanking);
+      }
 
       // Refresh rankings in DataContext - the cached ranking will be updated automatically
       await refreshRankings();
@@ -428,8 +590,10 @@ export function RankingDetail() {
     }
 
     // Find the item metadata in the ranking (check both ranked and unranked items)
-    const itemMetadata = ranking?.items.find((item) => item.tmdbId === tmdbId) ||
-      ranking?.unrankedItems?.find((item) => item.tmdbId === tmdbId);
+    // Use displayRanking (which could be recipient ranking) or fall back to original ranking
+    const rankingToCheck = displayRanking || ranking;
+    const itemMetadata = rankingToCheck?.items.find((item) => item.tmdbId === tmdbId) ||
+      rankingToCheck?.unrankedItems?.find((item) => item.tmdbId === tmdbId);
     if (!itemMetadata) {
       throw new Error("Item not found in ranking");
     }
@@ -482,50 +646,90 @@ export function RankingDetail() {
           shareCount={shareCount}
         />
 
-        <div className="ranking-detail__content">
-          <RankedSection
-            rankingItems={rankingItems}
-            items={items}
-            ranking={ranking}
-            draggedItemId={draggedItemId}
-            dragOverIndex={dragOverIndex}
-            isDraggedFromUnranked={isDraggedFromUnranked}
-            isDragging={isDragging}
-            isShared={isShared}
-            libraryItemsMap={isShared ? libraryItemsMap : undefined}
-            onDragStart={isShared ? undefined : handleDragStart}
-            onDragOver={isShared ? undefined : handleRankedItemDragOver}
-            onDragLeave={isShared ? undefined : handleRankedItemDragLeave}
-            onDrop={isShared ? undefined : handleDrop}
-            onDragEnd={isShared ? undefined : handleDragEnd}
-            onRankedSectionDragOver={isShared ? undefined : handleRankedSectionDragOver}
-            onRankedSectionDrop={isShared ? undefined : handleRankedSectionDrop}
-            onRankedSectionDragLeave={isShared ? undefined : handleRankedSectionDragLeave}
-            onDelete={isShared ? undefined : (itemId) => handleRemoveItemClick(itemId, true)}
-            onAddToLibrary={isShared ? handleAddToLibrary : undefined}
-          />
+        <div className={`ranking-detail__content ${(isOwned && shareCount > 0) || isShared ? "ranking-detail__content--side-by-side" : ""}`}>
+          <div className="ranking-detail__left-panel">
+            {isShared || (isOwned && shareCount > 0) ? (
+              <div className="ranking-detail__panel-header">
+                <h2 className="ranking-detail__panel-title">My Ranking</h2>
+              </div>
+            ) : null}
+            <div className="ranking-detail__panel-content">
+              {isLoadingRecipientRanking ? (
+                <div className="ranking-detail__loading">
+                  <p>Loading your ranking...</p>
+                </div>
+              ) : (
+                <>
+                  <RankedSection
+                    rankingItems={rankingItems}
+                    items={items}
+                    ranking={displayRanking}
+                    draggedItemId={draggedItemId}
+                    dragOverIndex={dragOverIndex}
+                    isDraggedFromUnranked={isDraggedFromUnranked}
+                    isDragging={isDragging}
+                    isShared={false}
+                    libraryItemsMap={libraryItemsMap}
+                    onDragStart={handleDragStart}
+                    onDragOver={handleRankedItemDragOver}
+                    onDragLeave={handleRankedItemDragLeave}
+                    onDrop={handleDrop}
+                    onDragEnd={handleDragEnd}
+                    onRankedSectionDragOver={handleRankedSectionDragOver}
+                    onRankedSectionDrop={handleRankedSectionDrop}
+                    onRankedSectionDragLeave={handleRankedSectionDragLeave}
+                    onDelete={isOwned ? (itemId) => handleRemoveItemClick(itemId, true) : undefined}
+                    onAddToLibrary={handleAddToLibrary}
+                  />
 
-          <UnrankedSection
-            unrankedItems={unrankedItems}
-            isDragging={isDragging}
-            isDraggedFromUnranked={isDraggedFromUnranked}
-            isShared={isShared}
-            libraryItemsMap={isShared ? libraryItemsMap : undefined}
-            onDragStart={isShared ? undefined : handleDragStart}
-            onDragOver={isShared ? undefined : (e) => {
-              // Only allow drop if dragging from ranked section
-              if (!isDraggedFromUnranked) {
-                e.preventDefault();
-                e.dataTransfer.dropEffect = "move";
-              }
-            }}
-            onDrop={isShared ? undefined : handleUnrankedDrop}
-            onDragEnd={isShared ? undefined : handleDragEnd}
-            onItemClick={isShared ? undefined : handleUnrankedItemClick}
-            onDelete={isShared ? undefined : (itemId) => handleRemoveItemClick(itemId, false)}
-            onAddToLibrary={isShared ? handleAddToLibrary : undefined}
-            unrankedDropZoneRef={unrankedDropZoneRef}
-          />
+                  <UnrankedSection
+                    unrankedItems={unrankedItems}
+                    isDragging={isDragging}
+                    isDraggedFromUnranked={isDraggedFromUnranked}
+                    isShared={false}
+                    libraryItemsMap={libraryItemsMap}
+                    onDragStart={handleDragStart}
+                    onDragOver={(e) => {
+                      // Only allow drop if dragging from ranked section
+                      if (!isDraggedFromUnranked) {
+                        e.preventDefault();
+                        e.dataTransfer.dropEffect = "move";
+                      }
+                    }}
+                    onDrop={handleUnrankedDrop}
+                    onDragEnd={handleDragEnd}
+                    onItemClick={handleUnrankedItemClick}
+                    onDelete={isOwned ? (itemId) => handleRemoveItemClick(itemId, false) : undefined}
+                    onAddToLibrary={handleAddToLibrary}
+                    unrankedDropZoneRef={unrankedDropZoneRef}
+                  />
+                </>
+              )}
+            </div>
+          </div>
+
+          {((isOwned && shareCount > 0) || isShared) && (
+            <div className="ranking-detail__right-panel">
+              {isOwned ? (
+                <RecipientRankingsTabs
+                  recipientRankings={recipientRankings}
+                  items={items}
+                  libraryItemsMap={libraryItemsMap}
+                  onAddToLibrary={handleAddToLibrary}
+                />
+              ) : (
+                ranking && sharedBy && (
+                  <ReadOnlyRankingView
+                    ranking={ranking}
+                    items={items}
+                    libraryItemsMap={libraryItemsMap}
+                    onAddToLibrary={handleAddToLibrary}
+                    senderName={sharedBy.name || "Unknown User"}
+                  />
+                )
+              )}
+            </div>
+          )}
         </div>
 
         {isOwned && (

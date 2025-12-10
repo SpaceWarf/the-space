@@ -1176,6 +1176,151 @@ export class FirestoreService {
   }
 
   /**
+   * Gets recipient rankings for a parent ranking
+   * @param parentRankingId ID of the parent ranking
+   * @returns Array of recipient rankings
+   */
+  static async getRecipientRankings(parentRankingId: string): Promise<Ranking[]> {
+    try {
+      const rankingsQuery = query(
+        collection(db, DbTable.RANKINGS),
+        where("parentRankingId", "==", parentRankingId),
+        where("deleted", "==", false)
+      );
+
+      const querySnapshot = await getDocs(rankingsQuery);
+      const rankings: Ranking[] = [];
+
+      querySnapshot.forEach((doc) => {
+        const data = doc.data();
+        rankings.push({
+          id: doc.id,
+          ...data,
+          createdAt: this.timestampToDate(data.createdAt),
+          updatedAt: this.timestampToDate(data.updatedAt),
+        } as Ranking);
+      });
+
+      return rankings;
+    } catch (error) {
+      ErrorHandler.handle(error, "Get Recipient Rankings");
+      throw error;
+    }
+  }
+
+  /**
+   * Subscribes to recipient rankings for a parent ranking with real-time updates
+   * @param parentRankingId ID of the parent ranking
+   * @param callback Function to call when recipient rankings change
+   * @returns Unsubscribe function
+   */
+  static subscribeToRecipientRankings(
+    parentRankingId: string,
+    callback: (rankings: Ranking[]) => void
+  ): Unsubscribe {
+    try {
+      const rankingsQuery = query(
+        collection(db, DbTable.RANKINGS),
+        where("parentRankingId", "==", parentRankingId),
+        where("deleted", "==", false)
+      );
+
+      return onSnapshot(
+        rankingsQuery,
+        (querySnapshot) => {
+          const rankings: Ranking[] = [];
+
+          querySnapshot.forEach((doc) => {
+            const data = doc.data();
+            rankings.push({
+              id: doc.id,
+              ...data,
+              createdAt: this.timestampToDate(data.createdAt),
+              updatedAt: this.timestampToDate(data.updatedAt),
+            } as Ranking);
+          });
+
+          callback(rankings);
+        },
+        (error) => {
+          ErrorHandler.handle(error, "Recipient Rankings Snapshot");
+          callback([]);
+        }
+      );
+    } catch (error) {
+      ErrorHandler.handle(error, "Setup Recipient Rankings Listener");
+      callback([]);
+      // Return a no-op unsubscribe function
+      return () => {};
+    }
+  }
+
+  /**
+   * Gets or creates a recipient ranking for a user
+   * @param userId ID of the recipient user
+   * @param parentRankingId ID of the parent ranking
+   * @param parentRanking The parent ranking to base the recipient ranking on
+   * @returns The recipient ranking
+   */
+  static async getOrCreateRecipientRanking(
+    userId: string,
+    parentRankingId: string,
+    parentRanking: Ranking
+  ): Promise<Ranking> {
+    try {
+      // Check if recipient ranking already exists
+      const rankingsQuery = query(
+        collection(db, DbTable.RANKINGS),
+        where("userId", "==", userId),
+        where("parentRankingId", "==", parentRankingId),
+        where("deleted", "==", false)
+      );
+
+      const querySnapshot = await getDocs(rankingsQuery);
+      if (!querySnapshot.empty) {
+        // Return existing recipient ranking
+        const doc = querySnapshot.docs[0];
+        const data = doc.data();
+        return {
+          id: doc.id,
+          ...data,
+          createdAt: this.timestampToDate(data.createdAt),
+          updatedAt: this.timestampToDate(data.updatedAt),
+        } as Ranking;
+      }
+
+      // Create new recipient ranking based on parent
+      const now = new Date();
+      const recipientRanking: Omit<Ranking, "id"> = {
+        userId,
+        name: parentRanking.name,
+        items: [], // Start with empty ranked items
+        unrankedItems: [...parentRanking.items, ...(parentRanking.unrankedItems || [])], // All items start as unranked
+        parentRankingId,
+        pinned: false,
+        listId: parentRanking.listId,
+        createdAt: now,
+        updatedAt: now,
+        deleted: false,
+      };
+
+      const docRef = doc(collection(db, DbTable.RANKINGS));
+      const cleanedData = this.removeUndefinedValues(
+        recipientRanking as Record<string, unknown>
+      );
+      await setDoc(docRef, this.convertDatesToTimestamps(cleanedData));
+
+      return {
+        id: docRef.id,
+        ...recipientRanking,
+      };
+    } catch (error) {
+      ErrorHandler.handle(error, "Get Or Create Recipient Ranking");
+      throw error;
+    }
+  }
+
+  /**
    * Syncs collection changes to linked rankings
    * When an item is added to a collection, add it to linked rankings' unranked items
    * When an item is removed from a collection, remove it from linked rankings' unranked items only

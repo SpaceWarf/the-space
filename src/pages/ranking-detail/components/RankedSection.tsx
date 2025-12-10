@@ -143,7 +143,6 @@ export function RankedSection({
                   rank={index + 1}
                   isShared={isShared}
                   onAddToLibrary={
-                    isShared &&
                     onAddToLibrary &&
                     libraryItemsMap &&
                     !libraryItemsMap.has(displayItem.tmdbId)

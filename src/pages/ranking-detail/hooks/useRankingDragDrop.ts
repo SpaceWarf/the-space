@@ -323,13 +323,14 @@ export function useRankingDragDrop({
       return;
     }
 
-    const item = items.find((i) => i.id === itemId);
-    if (!item) {
+    // Find the unranked item by ID (works for both library items and synthetic IDs)
+    const unrankedItem = unrankedItems.find((item) => item.id === itemId);
+    if (!unrankedItem) {
       return;
     }
 
     const unrankedMetadata = ranking.unrankedItems || [];
-    const itemMetadata = unrankedMetadata.find((m) => m.tmdbId === item.tmdbId);
+    const itemMetadata = unrankedMetadata.find((m) => m.tmdbId === unrankedItem.tmdbId);
     if (!itemMetadata) {
       return;
     }
@@ -337,7 +338,7 @@ export function useRankingDragDrop({
     try {
       await FirestoreService.updateRanking(ranking.id, {
         items: [...ranking.items, itemMetadata],
-        unrankedItems: unrankedMetadata.filter((m) => m.tmdbId !== item.tmdbId),
+        unrankedItems: unrankedMetadata.filter((m) => m.tmdbId !== unrankedItem.tmdbId),
       });
 
       // Refresh ranking data
