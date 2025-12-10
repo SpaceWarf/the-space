@@ -316,13 +316,7 @@ export function FriendsSection() {
 
             {/* Pending Requests Section */}
             {pendingRequests.length > 0 && (
-              <>
-                {friendships.length > 0 && (
-                  <h3 className="friends-section__subtitle">
-                    Pending Requests
-                  </h3>
-                )}
-                <div className="friends-section__list">
+              <div className={`friends-section__list ${friendships.length > 0 ? "friends-section__list--with-spacing" : ""}`}>
                   {pendingRequests.map((request) => {
                     const user = getUserForRequest(request);
                     if (!user) {
@@ -416,7 +410,6 @@ export function FriendsSection() {
                     );
                   })}
                 </div>
-              </>
             )}
           </div>
         )}
