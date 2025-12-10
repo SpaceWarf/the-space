@@ -98,7 +98,8 @@ export function NotificationsDropdown({
     try {
       setProcessingShareRequestId(shareRequest.id);
       await FirestoreService.acceptShareRequest(shareRequest.id);
-      toast("Collection share request accepted", "success");
+      const itemType = shareRequest.rankingId ? "Ranking" : "Collection";
+      toast(`${itemType} share request accepted`, "success");
     } catch (error) {
       const errorMessage = ErrorHandler.handle(error, "Accept Share Request");
       toast(errorMessage, "error");

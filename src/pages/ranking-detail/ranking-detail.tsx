@@ -76,6 +76,7 @@ export function RankingDetail() {
   const [recipientRanking, setRecipientRanking] = useState<Ranking | null>(null);
   const [recipientRankings, setRecipientRankings] = useState<Array<{ ranking: Ranking; user: User }>>([]);
   const [isLoadingRecipientRanking, setIsLoadingRecipientRanking] = useState(false);
+  const [sharedUsers, setSharedUsers] = useState<User[]>([]);
 
   /**
    * Determines if the ranking is shared (user is recipient)
@@ -200,7 +201,9 @@ export function RankingDetail() {
   }, [ranking, isOwned, userData, allUsers]);
 
   /**
-   * Loads or creates recipient ranking for shared rankings (recipient's view)
+   * Loads recipient ranking for shared rankings (recipient's view)
+   * Only loads existing recipient ranking, does not create one
+   * Sets up real-time listener to update when parent ranking changes
    */
   useEffect(() => {
     if (!ranking || !isShared || !userData) {
@@ -209,24 +212,51 @@ export function RankingDetail() {
       return;
     }
 
-    const loadOrCreateRecipientRanking = async () => {
+    let unsubscribe: (() => void) | undefined;
+
+    const loadRecipientRanking = async () => {
       try {
         setIsLoadingRecipientRanking(true);
-        const recipientRankingData = await FirestoreService.getOrCreateRecipientRanking(
+        const recipientRankingData = await FirestoreService.getRecipientRanking(
           userData.id,
-          ranking.id,
-          ranking
+          ranking.id
         );
-        setRecipientRanking(recipientRankingData);
+        
+        if (recipientRankingData) {
+          setRecipientRanking(recipientRankingData);
+
+          // Set up real-time listener for the recipient ranking
+          unsubscribe = FirestoreService.subscribeToRanking(
+            recipientRankingData.id,
+            (updatedRanking) => {
+              if (updatedRanking) {
+                setRecipientRanking(updatedRanking);
+              } else {
+                // Ranking was deleted, clear it
+                setRecipientRanking(null);
+              }
+            }
+          );
+        } else {
+          // No recipient ranking exists
+          setRecipientRanking(null);
+        }
       } catch (error) {
-        ErrorHandler.handle(error, "Load Or Create Recipient Ranking");
+        ErrorHandler.handle(error, "Load Recipient Ranking");
         setRecipientRanking(null);
       } finally {
         setIsLoadingRecipientRanking(false);
       }
     };
 
-    loadOrCreateRecipientRanking();
+    loadRecipientRanking();
+
+    // Cleanup on unmount or when dependencies change
+    return () => {
+      if (unsubscribe) {
+        unsubscribe();
+      }
+    };
   }, [ranking, isShared, userData]);
 
   /**
@@ -355,15 +385,16 @@ export function RankingDetail() {
     await refreshItems();
     // Refresh rankings in DataContext - the cached ranking will be updated automatically
     await refreshRankings();
-    // Reload recipient ranking if viewing as recipient
+    // Reload recipient ranking if viewing as recipient and it exists
     if (isShared && userData && ranking) {
       try {
-        const recipientRankingData = await FirestoreService.getOrCreateRecipientRanking(
+        const recipientRankingData = await FirestoreService.getRecipientRanking(
           userData.id,
-          ranking.id,
-          ranking
+          ranking.id
         );
-        setRecipientRanking(recipientRankingData);
+        if (recipientRankingData) {
+          setRecipientRanking(recipientRankingData);
+        }
       } catch (error) {
         ErrorHandler.handle(error, "Refresh Recipient Ranking");
       }
@@ -511,6 +542,34 @@ export function RankingDetail() {
   };
 
   /**
+   * Handles opening delete modal - fetches share information
+   */
+  const handleDeleteClick = async () => {
+    if (!ranking || !userData) {
+      return;
+    }
+    try {
+      // Fetch share requests for this ranking
+      const shareRequests = await FirestoreService.getShareRequestsByRankingId(ranking.id);
+      // Filter to only accepted/pending requests where current user is the sender
+      const relevantRequests = shareRequests.filter(
+        (req) => req.fromUserId === userData.id && (req.status === "accepted" || req.status === "pending")
+      );
+      // Get unique recipient user IDs
+      const recipientIds = new Set(relevantRequests.map((req) => req.toUserId));
+      // Get user objects
+      const recipients = allUsers.filter((user) => recipientIds.has(user.id));
+      setSharedUsers(recipients);
+      setIsDeleteModalOpen(true);
+    } catch (error) {
+      ErrorHandler.handle(error, "Get Share Requests");
+      // Still open modal even if fetching shares fails
+      setSharedUsers([]);
+      setIsDeleteModalOpen(true);
+    }
+  };
+
+  /**
    * Handles deleting the ranking
    */
   const handleDeleteRanking = async () => {
@@ -638,7 +697,7 @@ export function RankingDetail() {
           ranking={ranking}
           onEdit={isOwned ? () => setIsEditModalOpen(true) : undefined}
           onAddItem={isOwned ? () => setIsAddModalOpen(true) : undefined}
-          onDelete={isOwned ? () => setIsDeleteModalOpen(true) : undefined}
+          onDelete={isOwned ? handleDeleteClick : undefined}
           onShare={isOwned ? handleShare : undefined}
           onRemoveShared={isShared ? handleRemoveShared : undefined}
           isShared={isShared}
@@ -760,9 +819,13 @@ export function RankingDetail() {
         <DeleteRankingModal
           isOpen={isDeleteModalOpen}
           rankingName={ranking.name}
-          onClose={() => setIsDeleteModalOpen(false)}
+          onClose={() => {
+            setIsDeleteModalOpen(false);
+            setSharedUsers([]);
+          }}
           onDelete={handleDeleteRanking}
           isDeleting={isDeleting}
+          sharedWith={sharedUsers}
         />
 
         <RemoveItemFromRankingModal

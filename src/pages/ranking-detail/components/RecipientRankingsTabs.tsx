@@ -45,7 +45,15 @@ export function RecipientRankingsTabs({
     return (
       <div className="recipient-rankings-tabs">
         <div className="recipient-rankings-tabs__empty">
-          <p>No recipients have created their rankings yet.</p>
+          <div className="recipient-rankings-tabs__empty-icon">
+            <i className="fas fa-user-friends" aria-hidden="true" />
+          </div>
+          <h3 className="recipient-rankings-tabs__empty-title">
+            No recipients have accepted yet
+          </h3>
+          <p className="recipient-rankings-tabs__empty-description">
+            When someone accepts your share request, their ranking will appear here.
+          </p>
         </div>
       </div>
     );

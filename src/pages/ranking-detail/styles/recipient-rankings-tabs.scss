@@ -87,8 +87,43 @@
   }
 
   &__empty {
-    padding: $spacing-2xl;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: $spacing-3xl $spacing-xl;
     text-align: center;
+    min-height: 300px;
+  }
+
+  &__empty-icon {
+    width: 64px;
+    height: 64px;
+    border-radius: $radius-full;
+    background-color: rgba($brand-red, 0.1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: $spacing-lg;
+
+    i {
+      font-size: $font-size-2xl;
+      color: $brand-red;
+    }
+  }
+
+  &__empty-title {
+    font-size: $font-size-lg;
+    font-weight: $font-weight-semibold;
+    color: $text-primary;
+    margin: 0 0 $spacing-sm 0;
+  }
+
+  &__empty-description {
+    font-size: $font-size-base;
     color: $text-secondary;
+    margin: 0;
+    max-width: 400px;
+    line-height: $line-height-relaxed;
   }
 }

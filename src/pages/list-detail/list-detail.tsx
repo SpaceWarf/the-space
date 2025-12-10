@@ -18,6 +18,7 @@ import { useToast } from "../../hooks";
 import { FirestoreService } from "../../services/firestore";
 import type { Item, ItemStatus } from "../../state/item";
 import type { List } from "../../state/list";
+import type { User } from "../../state/user";
 import { listItemMetadataToDisplayItem } from "../../state/list";
 import type { Ranking } from "../../state/ranking";
 import { ErrorHandler } from "../../utils/errorHandler";
@@ -72,6 +73,7 @@ export function ListDetail() {
   const [removeItemId, setRemoveItemId] = useState<string | null>(null);
   const [isRemoving, setIsRemoving] = useState(false);
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
+  const [sharedUsers, setSharedUsers] = useState<User[]>([]);
 
   /**
    * Determines if the list is shared (user is recipient)
@@ -410,6 +412,34 @@ export function ListDetail() {
   };
 
   /**
+   * Handles opening delete modal - fetches share information
+   */
+  const handleDeleteClick = async () => {
+    if (!list || !userData) {
+      return;
+    }
+    try {
+      // Fetch share requests for this list
+      const shareRequests = await FirestoreService.getShareRequestsByListId(list.id);
+      // Filter to only accepted/pending requests where current user is the sender
+      const relevantRequests = shareRequests.filter(
+        (req) => req.fromUserId === userData.id && (req.status === "accepted" || req.status === "pending")
+      );
+      // Get unique recipient user IDs
+      const recipientIds = new Set(relevantRequests.map((req) => req.toUserId));
+      // Get user objects
+      const recipients = allUsers.filter((user) => recipientIds.has(user.id));
+      setSharedUsers(recipients);
+      setIsDeleteModalOpen(true);
+    } catch (error) {
+      ErrorHandler.handle(error, "Get Share Requests");
+      // Still open modal even if fetching shares fails
+      setSharedUsers([]);
+      setIsDeleteModalOpen(true);
+    }
+  };
+
+  /**
    * Handles deleting the list
    */
   const handleDeleteList = async () => {
@@ -501,7 +531,7 @@ export function ListDetail() {
           linkedRanking={linkedRanking}
           onEdit={isOwned ? () => setIsEditModalOpen(true) : undefined}
           onAddItem={isOwned ? () => setIsAddModalOpen(true) : undefined}
-          onDelete={isOwned ? () => setIsDeleteModalOpen(true) : undefined}
+          onDelete={isOwned ? handleDeleteClick : undefined}
           onShare={isOwned ? handleShare : undefined}
           onRemoveShared={isShared ? handleRemoveShared : undefined}
           isShared={isShared}
@@ -571,6 +601,7 @@ export function ListDetail() {
           onClose={() => setIsDeleteModalOpen(false)}
           onDelete={handleDeleteList}
           isDeleting={isDeleting}
+          sharedWith={sharedUsers}
         />
 
         <CreateListModal
