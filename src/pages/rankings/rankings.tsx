@@ -237,6 +237,10 @@ export function Rankings() {
         if (ranking.deleted) {
           return false;
         }
+        // Filter out recipient rankings (rankings with a shared parent)
+        if (ranking.parentRankingId) {
+          return false;
+        }
         // Filter by search query
         if (searchQuery.trim()) {
           return ranking.name

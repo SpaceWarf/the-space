@@ -76,7 +76,6 @@ export function UnrankedSection({
                 onDelete={isShared || !onDelete ? undefined : () => onDelete(item.id)}
                 isShared={isShared}
                 onAddToLibrary={
-                  isShared &&
                   onAddToLibrary &&
                   libraryItemsMap &&
                   !libraryItemsMap.has(item.tmdbId)

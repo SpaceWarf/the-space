@@ -222,7 +222,7 @@ const ListCardComponent = function ListCard({
           )}
         </div>
         <div className="list-card__actions">
-          {isOwned && onShare && (
+          {isOwned && onShare && shareCount > 0 && (
             <button
               type="button"
               className="list-card__share-button"
@@ -230,17 +230,15 @@ const ListCardComponent = function ListCard({
                 e.stopPropagation();
                 handleShare(e);
               }}
-              aria-label={`Share collection${shareCount > 0 ? ` (shared with ${shareCount} user${shareCount !== 1 ? "s" : ""})` : ""}`}
-              title={`Share collection${shareCount > 0 ? ` (shared with ${shareCount} user${shareCount !== 1 ? "s" : ""})` : ""}`}
+              aria-label={`Share collection (shared with ${shareCount} user${shareCount !== 1 ? "s" : ""})`}
+              title={`Share collection (shared with ${shareCount} user${shareCount !== 1 ? "s" : ""})`}
             >
               <i className="fas fa-share" />
-              {shareCount > 0 && (
-                <span className="list-card__share-count" aria-label={`Shared with ${shareCount} user${shareCount !== 1 ? "s" : ""}`}>
-                  {shareCount > UI_CONSTANTS.BADGE_MAX_COUNT
-                    ? `${UI_CONSTANTS.BADGE_MAX_COUNT}+`
-                    : shareCount}
-                </span>
-              )}
+              <span className="list-card__share-count" aria-label={`Shared with ${shareCount} user${shareCount !== 1 ? "s" : ""}`}>
+                {shareCount > UI_CONSTANTS.BADGE_MAX_COUNT
+                  ? `${UI_CONSTANTS.BADGE_MAX_COUNT}+`
+                  : shareCount}
+              </span>
             </button>
           )}
           <div className="list-card__menu" ref={menuRef}>
