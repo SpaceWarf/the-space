@@ -62,8 +62,6 @@ export interface DataContextProps {
   refreshRankings: () => Promise<void>;
   /** Function to refresh Radarr and Sonarr data */
   refreshRadarrSonarr: () => Promise<void>;
-  /** Function to refresh Plex data */
-  refreshPlex: () => Promise<void>;
   /** Function to refresh all users data */
   refreshAllUsers: () => Promise<void>;
   /** Function to refresh share requests */
@@ -95,7 +93,6 @@ export const DataContext = createContext<DataContextProps>({
   refreshLists: () => Promise.resolve(undefined),
   refreshRankings: () => Promise.resolve(undefined),
   refreshRadarrSonarr: () => Promise.resolve(undefined),
-  refreshPlex: () => Promise.resolve(undefined),
   refreshAllUsers: () => Promise.resolve(undefined),
   refreshShareRequests: () => Promise.resolve(undefined),
 });

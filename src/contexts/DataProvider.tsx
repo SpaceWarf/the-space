@@ -1,9 +1,7 @@
 import type { User as FirebaseUser } from "firebase/auth";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FirestoreService } from "../services/firestore";
-import { PlexService } from "../services/plex";
-import { RadarrService } from "../services/radarr";
-import { SonarrService } from "../services/sonarr";
+import { getMediaData } from "../services/functions";
 import type { FriendRequest } from "../state/friend-request";
 import type { Item } from "../state/item";
 import type { List } from "../state/list";
@@ -104,28 +102,25 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
   ]);
 
   /**
-   * Fetches Radarr, Sonarr, and Plex data together
+   * Fetches Radarr, Sonarr, and Plex data together using a single call
    */
   const fetchRadarrSonarr = useCallback(async (): Promise<void> => {
     try {
-      const [movies, series, plexItems] = await Promise.all([
-        RadarrService.getMovies().catch((err) => {
-          ErrorHandler.handle(err, "Radarr Movies Fetching");
-          return [];
-        }),
-        SonarrService.getSeries().catch((err) => {
-          ErrorHandler.handle(err, "Sonarr Series Fetching");
-          return [];
-        }),
-        PlexService.getAllLibraryMetadata().catch((err) => {
-          ErrorHandler.handle(err, "Plex Library Metadata Fetching");
-          return [];
-        }),
-      ]);
+      const response = await getMediaData().catch((err) => {
+        ErrorHandler.handle(err, "Media Data Fetching");
+        // Return empty data structure on error
+        return {
+          data: {
+            plex: { MediaContainer: { Metadata: [] } },
+            radarr: [],
+            sonarr: [],
+          },
+        };
+      });
 
-      setRadarrMovies(movies);
-      setSonarrSeries(series);
-      setPlexLibraryItems(plexItems);
+      setRadarrMovies(response.data.radarr);
+      setSonarrSeries(response.data.sonarr);
+      setPlexLibraryItems(response.data.plex.MediaContainer.Metadata);
       setRadarrSonarrLoaded(true);
       setPlexLoaded(true);
     } catch (err) {
@@ -141,31 +136,6 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
   const refreshRadarrSonarr = useCallback(async (): Promise<void> => {
     await fetchRadarrSonarr();
   }, [fetchRadarrSonarr]);
-
-  /**
-   * Fetches Plex library metadata (kept for backward compatibility)
-   */
-  const fetchPlex = useCallback(async (): Promise<void> => {
-    try {
-      const items = await PlexService.getAllLibraryMetadata().catch((err) => {
-        ErrorHandler.handle(err, "Plex Library Metadata Fetching");
-        return [];
-      });
-
-      setPlexLibraryItems(items);
-      setPlexLoaded(true);
-    } catch (err) {
-      ErrorHandler.handle(err, "Plex Data Fetching");
-      setPlexLoaded(true); // Mark as loaded even on error to prevent infinite retries
-    }
-  }, []);
-
-  /**
-   * Refreshes Plex data
-   */
-  const refreshPlex = useCallback(async (): Promise<void> => {
-    await fetchPlex();
-  }, [fetchPlex]);
 
   /**
    * Fetches all users from Firestore
@@ -327,7 +297,12 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
     if (firebaseUser && !rankingsLoaded) {
       setupRankingsListener(firebaseUser.uid, acceptedShareRequests);
     }
-  }, [firebaseUser, rankingsLoaded, setupRankingsListener, acceptedShareRequests]);
+  }, [
+    firebaseUser,
+    rankingsLoaded,
+    setupRankingsListener,
+    acceptedShareRequests,
+  ]);
 
   /**
    * Sets up a single real-time listener for all friend requests
@@ -434,7 +409,12 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
 
     // Use the memoized acceptedShareRequests which only includes requests where user is recipient
     setupListsListener(firebaseUser.uid, acceptedShareRequests);
-  }, [firebaseUser, shareRequestsLoaded, acceptedShareRequests, setupListsListener]);
+  }, [
+    firebaseUser,
+    shareRequestsLoaded,
+    acceptedShareRequests,
+    setupListsListener,
+  ]);
 
   /**
    * Sets up rankings listener when share requests are available
@@ -448,8 +428,12 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
 
     // Use the memoized acceptedShareRequests which only includes requests where user is recipient
     setupRankingsListener(firebaseUser.uid, acceptedShareRequests);
-  }, [firebaseUser, shareRequestsLoaded, acceptedShareRequests, setupRankingsListener]);
-
+  }, [
+    firebaseUser,
+    shareRequestsLoaded,
+    acceptedShareRequests,
+    setupRankingsListener,
+  ]);
 
   /**
    * Loads ALL app data when Firebase user is authenticated
@@ -522,12 +506,7 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
     };
 
     loadAllData();
-  }, [
-    firebaseUser,
-    allUsersLoaded,
-    fetchAllUsers,
-    fetchRadarrSonarr,
-  ]);
+  }, [firebaseUser, allUsersLoaded, fetchAllUsers, fetchRadarrSonarr]);
 
   return (
     <DataContext.Provider
@@ -556,7 +535,6 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
         refreshLists,
         refreshRankings,
         refreshRadarrSonarr,
-        refreshPlex,
         refreshAllUsers,
         refreshShareRequests,
       }}

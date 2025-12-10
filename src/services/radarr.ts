@@ -49,8 +49,14 @@ export class RadarrService {
     return `${baseUrl}${endpoint}${separator}apikey=${apiKey}`;
   }
 
+  static getMoviesUrl(): string {
+    return this.buildUrl("movie");
+  }
+
   /**
    * Gets all movies from Radarr
+   * @deprecated Use `getMediaData()` from `services/functions` instead for better performance.
+   * This method queries Radarr individually. `getMediaData()` queries all three services (Plex, Radarr, Sonarr) in parallel.
    */
   static async getMovies(): Promise<RadarrMovie[]> {
     try {

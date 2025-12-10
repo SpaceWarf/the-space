@@ -49,8 +49,14 @@ export class SonarrService {
     return `${baseUrl}${endpoint}${separator}apikey=${apiKey}`;
   }
 
+  static getSeriesUrl(): string {
+    return this.buildUrl("series");
+  }
+
   /**
    * Gets all series from Sonarr
+   * @deprecated Use `getMediaData()` from `services/functions` instead for better performance.
+   * This method queries Sonarr individually. `getMediaData()` queries all three services (Plex, Radarr, Sonarr) in parallel.
    */
   static async getSeries(): Promise<SonarrSeries[]> {
     try {

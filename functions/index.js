@@ -93,3 +93,61 @@ exports.serverSideDelete = functions.https.onRequest(
     });
   }
 );
+
+/**
+ * Queries all three media services (Plex, Radarr, Sonarr) in parallel
+ * and returns their data in a single response
+ */
+exports.getMediaData = functions.https.onRequest(async (request, response) => {
+  cors(request, response, async () => {
+    try {
+      const { plexUrl, radarrUrl, sonarrUrl } = request.body.data;
+
+      if (!plexUrl || !radarrUrl || !sonarrUrl) {
+        throw new Error("plexUrl, radarrUrl, and sonarrUrl are required");
+      }
+
+      // Query all three services in parallel
+      const [plexResponse, radarrResponse, sonarrResponse] = await Promise.all([
+        axiosWithRetry(() =>
+          axios.get(plexUrl, {
+            timeout: AXIOS_TIMEOUT,
+          })
+        ).catch((err) => {
+          console.log("Plex query error:", err.message);
+          // Return empty MediaContainer structure on error
+          return { data: { MediaContainer: { Metadata: [] } } };
+        }),
+        axiosWithRetry(() =>
+          axios.get(radarrUrl, {
+            timeout: AXIOS_TIMEOUT,
+          })
+        ).catch((err) => {
+          console.log("Radarr query error:", err.message);
+          // Return empty array on error
+          return { data: [] };
+        }),
+        axiosWithRetry(() =>
+          axios.get(sonarrUrl, {
+            timeout: AXIOS_TIMEOUT,
+          })
+        ).catch((err) => {
+          console.log("Sonarr query error:", err.message);
+          // Return empty array on error
+          return { data: [] };
+        }),
+      ]);
+
+      response.status(200).json({
+        data: {
+          plex: plexResponse.data,
+          radarr: radarrResponse.data,
+          sonarr: sonarrResponse.data,
+        },
+      });
+    } catch (error) {
+      console.log(error);
+      response.status(500).json({ error: error.message });
+    }
+  });
+});
