@@ -31,6 +31,7 @@ export function ShareRankingModal({
   const [searchQuery, setSearchQuery] = useState("");
   const [sharingFriendId, setSharingFriendId] = useState<string | null>(null);
   const [unsharingFriendId, setUnsharingFriendId] = useState<string | null>(null);
+  const [cancelingRequestId, setCancelingRequestId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   // Track friends we've just shared with in this session (optimistic update)
   const [recentlySharedFriendIds, setRecentlySharedFriendIds] = useState<Set<string>>(new Set());
@@ -295,10 +296,56 @@ export function ShareRankingModal({
   };
 
   /**
+   * Handles canceling a pending share request
+   */
+  const handleCancelPending = async (friendId: string, shareRequestId: string) => {
+    if (!userData || cancelingRequestId) {
+      return;
+    }
+
+    const friend = allUsers.find((u) => u.id === friendId);
+    const friendName = friend?.name || "friend";
+
+    try {
+      setCancelingRequestId(shareRequestId);
+      setError(null);
+
+      // If it's an optimistic update (temp ID), just remove from recently shared
+      if (shareRequestId.startsWith('temp-')) {
+        setRecentlySharedFriendIds((prev) => {
+          const next = new Set(prev);
+          next.delete(friendId);
+          return next;
+        });
+        toast(`Share request canceled for ${friendName}`, "success");
+        return;
+      }
+
+      // For real pending requests, deny them
+      await FirestoreService.denyShareRequest(shareRequestId);
+      
+      // Optimistically update UI - remove from recently shared if it was there
+      setRecentlySharedFriendIds((prev) => {
+        const next = new Set(prev);
+        next.delete(friendId);
+        return next;
+      });
+      
+      toast(`Share request canceled for ${friendName}`, "success");
+    } catch (err) {
+      const errorMessage = ErrorHandler.handle(err, "Cancel Share Request");
+      setError(errorMessage);
+      toast(errorMessage, "error");
+    } finally {
+      setCancelingRequestId(null);
+    }
+  };
+
+  /**
    * Handles modal close
    */
   const handleClose = () => {
-    if (!sharingFriendId && !unsharingFriendId) {
+    if (!sharingFriendId && !unsharingFriendId && !cancelingRequestId) {
       setSearchQuery("");
       setError(null);
       onClose();
@@ -436,10 +483,27 @@ export function ShareRankingModal({
                       )}
                     </button>
                   ) : isPending ? (
-                    <div className="share-ranking-modal__friend-action share-ranking-modal__friend-action--pending">
-                      <i className="fas fa-clock" aria-hidden="true" />
-                      <span>Pending</span>
-                    </div>
+                    <button
+                      type="button"
+                      className="share-ranking-modal__friend-action share-ranking-modal__friend-action--cancel"
+                      onClick={() => handleCancelPending(friend.id, pendingShareRequestId || `temp-pending-${friend.id}`)}
+                      disabled={cancelingRequestId !== null}
+                      aria-label={`Cancel pending share request for ${friend.name}`}
+                      aria-busy={cancelingRequestId === pendingShareRequestId || cancelingRequestId === `temp-pending-${friend.id}`}
+                      title={`Cancel pending share request for ${friend.name}`}
+                    >
+                      {(cancelingRequestId === pendingShareRequestId || cancelingRequestId === `temp-pending-${friend.id}`) ? (
+                        <>
+                          <Spinner size="small" variant="dots" />
+                          <span>Canceling...</span>
+                        </>
+                      ) : (
+                        <>
+                          <i className="fas fa-times" aria-hidden="true" />
+                          <span>Cancel</span>
+                        </>
+                      )}
+                    </button>
                   ) : (
                     <button
                       type="button"
