@@ -4,11 +4,21 @@ import { EmptyState } from "../../../components/empty-state";
 import type { Item, ItemStatus } from "../../../state/item";
 import type { List } from "../../../state/list";
 import type { Ranking } from "../../../state/ranking";
+import type { User } from "../../../state/user";
 import { ListCard } from "../../lists/components/ListCard";
 import { RankingCard } from "../../rankings/components/RankingCard";
 import "../styles/home-sections.scss";
 import { AlmostCompletedCollections } from "./AlmostCompletedCollections";
 import { HomeSection } from "./HomeSection";
+
+/**
+ * List with share information
+ */
+type ListWithShareInfo = List & {
+  isShared?: boolean;
+  sharedBy?: User | null;
+  shareCount?: number;
+};
 
 /**
  * Home sections props
@@ -19,11 +29,11 @@ type HomeSectionsProps = {
   /** Recently added items */
   recentlyAdded: Item[];
   /** All collections */
-  collections?: List[];
+  collections?: ListWithShareInfo[];
   /** All library items (for calculating collection completion) */
   items: Item[];
   /** Pinned collections */
-  pinnedCollections?: List[];
+  pinnedCollections?: ListWithShareInfo[];
   /** Pinned rankings */
   pinnedRankings?: Ranking[];
   /** Handler for status change */
@@ -36,12 +46,17 @@ type HomeSectionsProps = {
   onDeleteCollection?: (listId: string) => void;
   /** Handler for toggling pin status of a collection */
   onTogglePinCollection?: (listId: string, pinned: boolean) => void;
+  /** Handler for sharing a collection */
+  onShareCollection?: (list: List) => void;
+  /** Handler for removing a shared collection */
+  onRemoveSharedCollection?: (listId: string) => void;
   /** Handler for editing a ranking */
   onEditRanking?: (ranking: Ranking) => void;
   /** Handler for deleting a ranking */
   onDeleteRanking?: (rankingId: string) => void;
   /** Handler for toggling pin status of a ranking */
   onTogglePinRanking?: (rankingId: string, pinned: boolean) => void;
+  /** Handler for refreshing items */
 };
 
 /**
@@ -60,6 +75,8 @@ export function HomeSections({
   onEditCollection,
   onDeleteCollection,
   onTogglePinCollection,
+  onShareCollection,
+  onRemoveSharedCollection,
   onEditRanking,
   onDeleteRanking,
   onTogglePinRanking,
@@ -102,6 +119,8 @@ export function HomeSections({
         onEditCollection={onEditCollection}
         onDeleteCollection={onDeleteCollection}
         onTogglePinCollection={onTogglePinCollection}
+        onShareCollection={onShareCollection}
+        onRemoveSharedCollection={onRemoveSharedCollection}
         onEditRanking={onEditRanking}
         onDeleteRanking={onDeleteRanking}
         onTogglePinRanking={onTogglePinRanking}
@@ -114,6 +133,8 @@ export function HomeSections({
         onEditCollection={onEditCollection}
         onDeleteCollection={onDeleteCollection}
         onTogglePinCollection={onTogglePinCollection}
+        onShareCollection={onShareCollection}
+        onRemoveSharedCollection={onRemoveSharedCollection}
       />
 
       {/* Recently Added Section */}

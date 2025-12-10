@@ -8,6 +8,7 @@ import { ErrorHandler } from "../../../utils/errorHandler";
 import "../styles/profile.scss";
 import { AddFriendSection } from "./AddFriendSection";
 import { FriendsSection } from "./FriendsSection";
+import { PendingShareRequestsSection } from "./PendingShareRequestsSection";
 
 /**
  * Profile form component
@@ -236,6 +237,7 @@ export function ProfileForm() {
           <div className="profile-form__sidebar">
             <FriendsSection />
             <AddFriendSection />
+            <PendingShareRequestsSection />
           </div>
         </div>
       </div>

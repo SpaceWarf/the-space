@@ -5,6 +5,7 @@ import type { List } from "../state/list";
 import type { PlexLibraryItem } from "../state/plex";
 import type { RadarrMovie } from "../state/radarr";
 import type { Ranking } from "../state/ranking";
+import type { ShareRequest } from "../state/share-request";
 import type { SonarrSeries } from "../state/sonarr";
 import type { User } from "../state/user";
 
@@ -43,6 +44,10 @@ export interface DataContextProps {
   friendRequests: FriendRequest[];
   /** Whether friend requests listener has been set up */
   friendRequestsLoaded: boolean;
+  /** All share requests for the current user (pending, accepted, denied) */
+  shareRequests: ShareRequest[];
+  /** Whether share requests listener has been set up */
+  shareRequestsLoaded: boolean;
   /** Loading state for data fetching */
   loading: boolean;
   /** Error message if data fetching fails */
@@ -57,10 +62,10 @@ export interface DataContextProps {
   refreshRankings: () => Promise<void>;
   /** Function to refresh Radarr and Sonarr data */
   refreshRadarrSonarr: () => Promise<void>;
-  /** Function to refresh Plex data */
-  refreshPlex: () => Promise<void>;
   /** Function to refresh all users data */
   refreshAllUsers: () => Promise<void>;
+  /** Function to refresh share requests */
+  refreshShareRequests: () => Promise<void>;
 }
 
 export const DataContext = createContext<DataContextProps>({
@@ -79,6 +84,8 @@ export const DataContext = createContext<DataContextProps>({
   plexLoaded: false,
   friendRequests: [],
   friendRequestsLoaded: false,
+  shareRequests: [],
+  shareRequestsLoaded: false,
   loading: true,
   error: null,
   refreshUserData: () => Promise.resolve(undefined),
@@ -86,7 +93,7 @@ export const DataContext = createContext<DataContextProps>({
   refreshLists: () => Promise.resolve(undefined),
   refreshRankings: () => Promise.resolve(undefined),
   refreshRadarrSonarr: () => Promise.resolve(undefined),
-  refreshPlex: () => Promise.resolve(undefined),
   refreshAllUsers: () => Promise.resolve(undefined),
+  refreshShareRequests: () => Promise.resolve(undefined),
 });
 

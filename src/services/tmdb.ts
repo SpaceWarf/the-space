@@ -272,4 +272,108 @@ export class TmdbService {
       throw error;
     }
   }
+
+  /**
+   * Enriches an item from just a TMDB ID and media type
+   * Used for syncing items from shared collections
+   * @param tmdbId TMDB ID of the item
+   * @param mediaType Media type ("movie" or "tv")
+   * @returns Enriched item data
+   */
+  static async enrichItemFromId(
+    tmdbId: number,
+    mediaType: "movie" | "tv"
+  ): Promise<TmdbEnrichedItem> {
+    try {
+      if (mediaType === "movie") {
+        const [details, credits] = await Promise.all([
+          this.getMovieDetails(tmdbId),
+          this.getCredits(tmdbId, "movie"),
+        ]);
+
+        // Extract director from crew
+        const director = credits.crew.find(
+          (member) => member.job === "Director"
+        );
+
+        // Extract first production company
+        const productionCompany =
+          details.production_companies?.[0]?.name || undefined;
+
+        return {
+          tmdbId: details.id,
+          title: details.title,
+          mediaType: "movie",
+          posterPath: details.poster_path,
+          backdropPath: details.backdrop_path,
+          overview: details.overview,
+          releaseDate: details.release_date,
+          voteAverage: details.vote_average,
+          voteCount: details.vote_count,
+          popularity: details.popularity,
+          genres: details.genres,
+          originalLanguage: details.original_language,
+          originalTitle: details.original_title,
+          status: details.status,
+          tagline: details.tagline,
+          homepage: details.homepage,
+          runtime: details.runtime,
+          budget: details.budget,
+          revenue: details.revenue,
+          imdbId: details.imdb_id,
+          director: director?.name,
+          productionCountries: details.production_countries,
+          ...(productionCompany && { productionCompany }),
+        };
+      } else {
+        const details = await this.getTvDetails(tmdbId);
+
+        // Extract first creator
+        const creator = details.created_by?.[0]?.name || undefined;
+
+        // Extract first production company
+        const productionCompany =
+          details.production_companies?.[0]?.name || undefined;
+
+        return {
+          tmdbId: details.id,
+          title: details.name,
+          mediaType: "tv",
+          posterPath: details.poster_path,
+          backdropPath: details.backdrop_path,
+          overview: details.overview,
+          releaseDate: details.first_air_date,
+          voteAverage: details.vote_average,
+          voteCount: details.vote_count,
+          popularity: details.popularity,
+          genres: details.genres,
+          originalLanguage: details.original_language,
+          originalTitle: details.original_name,
+          status: details.status,
+          tagline: details.tagline,
+          homepage: details.homepage,
+          numberOfSeasons: details.number_of_seasons,
+          numberOfEpisodes: details.number_of_episodes,
+          episodeRunTime: details.episode_run_time,
+          firstAirDate: details.first_air_date,
+          lastAirDate: details.last_air_date,
+          inProduction: details.in_production,
+          createdBy: details.created_by?.map((creator) => ({
+            id: creator.id,
+            name: creator.name,
+          })),
+          networks: details.networks?.map((network) => ({
+            id: network.id,
+            name: network.name,
+          })),
+          productionCountries: details.production_countries,
+          creator,
+          ...(productionCompany && { productionCompany }),
+        };
+      }
+    } catch (error) {
+      ErrorHandler.handle(error, "Enrich Item from ID");
+      throw error;
+    }
+  }
 }

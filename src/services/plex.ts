@@ -1,6 +1,5 @@
-import type { PlexLibraryItem, PlexLibraryMetadata } from "../state/plex";
+import type { PlexLibraryItem } from "../state/plex";
 import { ErrorHandler } from "../utils/errorHandler";
-import { serverSideGet } from "./functions";
 
 /**
  * Service for interacting with Plex API
@@ -48,18 +47,8 @@ export class PlexService {
     return `${baseUrl}${endpoint}?X-Plex-Token=${token}`;
   }
 
-  /**
-   * Gets all library metadata from Plex
-   */
-  static async getAllLibraryMetadata(): Promise<PlexLibraryItem[]> {
-    try {
-      const url = this.buildUrl("library/all");
-      const response = await serverSideGet<PlexLibraryMetadata>(url);
-      return response.data.MediaContainer.Metadata;
-    } catch (error) {
-      ErrorHandler.handle(error, "Fetch Plex Library Metadata");
-      throw error;
-    }
+  static getLibraryUrl(): string {
+    return this.buildUrl("library/all");
   }
 
   /**

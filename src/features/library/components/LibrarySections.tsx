@@ -16,13 +16,17 @@ type LibrarySectionsProps = {
   /** Handler for status change */
   onStatusChange?: (itemId: string, newStatus: ItemStatus) => void;
   /** Handler for item deletion */
-  onDelete: (itemId: string) => void;
+  onDelete?: (itemId: string) => void;
   /** Lists for adding item to list modal */
   lists?: List[];
   /** Whether lists are loading */
   listsLoading?: boolean;
   /** Handler for adding item to a list */
   onAddToList?: (listId: string, tmdbId: number) => Promise<void>;
+  /** Handler for adding item to library (for items not in library) */
+  onAddToLibrary?: (tmdbId: number, mediaType: "movie" | "tv") => Promise<void>;
+  /** Map of tmdbId to library item to check if item exists in library (for shared collections) */
+  libraryItemsMap?: Map<number, Item>;
   /** Status to expand (if provided, only this section will be expanded) */
   expandedStatus?: ItemStatus | null;
 };
@@ -38,6 +42,8 @@ const LibrarySectionsComponent = function LibrarySections({
   lists,
   listsLoading,
   onAddToList,
+  onAddToLibrary,
+  libraryItemsMap,
   expandedStatus,
 }: LibrarySectionsProps) {
   /**
@@ -45,7 +51,9 @@ const LibrarySectionsComponent = function LibrarySections({
    */
   const handleDelete = useCallback(
     (itemId: string) => {
-      onDelete(itemId);
+      if (onDelete) {
+        onDelete(itemId);
+      }
     },
     [onDelete]
   );
@@ -70,17 +78,23 @@ const LibrarySectionsComponent = function LibrarySections({
       >
         {itemsByStatus.to_watch.length > 0 ? (
           <div className="library-sections__grid">
-            {itemsByStatus.to_watch.map((item) => (
-              <Poster
-                key={item.id}
-                item={item}
-                onStatusChange={handleStatusChange}
-                onDelete={handleDelete}
-                lists={lists}
-                listsLoading={listsLoading}
-                onAddToList={onAddToList}
-              />
-            ))}
+            {itemsByStatus.to_watch.map((item) => {
+              // For shared collections, only allow actions if item exists in user's library
+              // Items in shared collections are never deletable
+              const itemInLibrary = libraryItemsMap ? libraryItemsMap.has(item.tmdbId) : true;
+              return (
+                <Poster
+                  key={item.id}
+                  item={item}
+                  onStatusChange={itemInLibrary ? handleStatusChange : undefined}
+                  onDelete={libraryItemsMap ? undefined : handleDelete}
+                  lists={lists}
+                  listsLoading={listsLoading}
+                  onAddToList={onAddToList}
+                  onAddToLibrary={!itemInLibrary && onAddToLibrary ? onAddToLibrary : undefined}
+                />
+              );
+            })}
           </div>
         ) : (
           <EmptyState
@@ -99,17 +113,23 @@ const LibrarySectionsComponent = function LibrarySections({
       >
         {itemsByStatus.watching.length > 0 ? (
           <div className="library-sections__grid">
-            {itemsByStatus.watching.map((item) => (
-              <Poster
-                key={item.id}
-                item={item}
-                onStatusChange={handleStatusChange}
-                onDelete={handleDelete}
-                lists={lists}
-                listsLoading={listsLoading}
-                onAddToList={onAddToList}
-              />
-            ))}
+            {itemsByStatus.watching.map((item) => {
+              // For shared collections, only allow actions if item exists in user's library
+              // Items in shared collections are never deletable
+              const itemInLibrary = libraryItemsMap ? libraryItemsMap.has(item.tmdbId) : true;
+              return (
+                <Poster
+                  key={item.id}
+                  item={item}
+                  onStatusChange={itemInLibrary ? handleStatusChange : undefined}
+                  onDelete={libraryItemsMap ? undefined : handleDelete}
+                  lists={lists}
+                  listsLoading={listsLoading}
+                  onAddToList={onAddToList}
+                  onAddToLibrary={!itemInLibrary && onAddToLibrary ? onAddToLibrary : undefined}
+                />
+              );
+            })}
           </div>
         ) : (
           <EmptyState
@@ -128,17 +148,23 @@ const LibrarySectionsComponent = function LibrarySections({
       >
         {itemsByStatus.watched.length > 0 ? (
           <div className="library-sections__grid">
-            {itemsByStatus.watched.map((item) => (
-              <Poster
-                key={item.id}
-                item={item}
-                onStatusChange={handleStatusChange}
-                onDelete={handleDelete}
-                lists={lists}
-                listsLoading={listsLoading}
-                onAddToList={onAddToList}
-              />
-            ))}
+            {itemsByStatus.watched.map((item) => {
+              // For shared collections, only allow actions if item exists in user's library
+              // Items in shared collections are never deletable
+              const itemInLibrary = libraryItemsMap ? libraryItemsMap.has(item.tmdbId) : true;
+              return (
+                <Poster
+                  key={item.id}
+                  item={item}
+                  onStatusChange={itemInLibrary ? handleStatusChange : undefined}
+                  onDelete={libraryItemsMap ? undefined : handleDelete}
+                  lists={lists}
+                  listsLoading={listsLoading}
+                  onAddToList={onAddToList}
+                  onAddToLibrary={!itemInLibrary && onAddToLibrary ? onAddToLibrary : undefined}
+                />
+              );
+            })}
           </div>
         ) : (
           <EmptyState

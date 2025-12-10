@@ -1,5 +1,7 @@
 import { RankingItem } from "../../../features/rankings";
 import type { Item } from "../../../state/item";
+import type { Ranking } from "../../../state/ranking";
+import { listItemMetadataToDisplayItem } from "../../../state/list";
 
 type RankingItemType = {
   id: string;
@@ -7,22 +9,41 @@ type RankingItemType = {
   title: string;
 };
 
+type DisplayItem = Pick<
+  Item,
+  | "id"
+  | "tmdbId"
+  | "title"
+  | "posterPath"
+  | "mediaType"
+  | "releaseDate"
+  | "runtime"
+  | "episodeRunTime"
+  | "genres"
+  | "status"
+> &
+  Partial<Pick<Item, "voteAverage">>;
+
 type RankedSectionProps = {
   rankingItems: RankingItemType[];
   items: Item[];
+  ranking: Ranking | null;
   draggedItemId: string | null;
   dragOverIndex: number | null;
   isDraggedFromUnranked: boolean;
   isDragging: boolean;
-  onDragStart: (e: React.DragEvent, itemId: string, fromUnranked: boolean) => void;
-  onDragOver: (index: number) => void;
-  onDragLeave: () => void;
-  onDrop: (e: React.DragEvent, index: number) => void;
-  onDragEnd: () => void;
-  onRankedSectionDragOver: (e: React.DragEvent) => void;
-  onRankedSectionDrop: (e: React.DragEvent) => void;
-  onRankedSectionDragLeave: () => void;
-  onDelete: (itemId: string) => void;
+  isShared?: boolean;
+  libraryItemsMap?: Map<number, Item>;
+  onDragStart?: (e: React.DragEvent, itemId: string, fromUnranked: boolean) => void;
+  onDragOver?: (index: number) => void;
+  onDragLeave?: () => void;
+  onDrop?: (e: React.DragEvent, index: number) => void;
+  onDragEnd?: () => void;
+  onRankedSectionDragOver?: (e: React.DragEvent) => void;
+  onRankedSectionDrop?: (e: React.DragEvent) => void;
+  onRankedSectionDragLeave?: () => void;
+  onDelete?: (itemId: string) => void;
+  onAddToLibrary?: (tmdbId: number, mediaType: "movie" | "tv") => Promise<void>;
 };
 
 /**
@@ -32,10 +53,13 @@ type RankedSectionProps = {
 export function RankedSection({
   rankingItems,
   items,
+  ranking,
   draggedItemId,
   dragOverIndex,
   isDraggedFromUnranked,
   isDragging,
+  isShared = false,
+  libraryItemsMap,
   onDragStart,
   onDragOver,
   onDragLeave,
@@ -45,6 +69,7 @@ export function RankedSection({
   onRankedSectionDrop,
   onRankedSectionDragLeave,
   onDelete,
+  onAddToLibrary,
 }: RankedSectionProps) {
   return (
     <div
@@ -53,23 +78,35 @@ export function RankedSection({
           ? "ranking-detail__ranked-section--drag-over"
           : ""
       }`}
-      onDragOver={onRankedSectionDragOver}
-      onDrop={onRankedSectionDrop}
-      onDragLeave={onRankedSectionDragLeave}
+      onDragOver={isShared ? undefined : onRankedSectionDragOver}
+      onDrop={isShared ? undefined : onRankedSectionDrop}
+      onDragLeave={isShared ? undefined : onRankedSectionDragLeave}
     >
       <h2 className="ranking-detail__section-title">
         <span>Ranked Items</span>
-        <span className="ranking-detail__section-hint">
-          (Drag to reorder)
-        </span>
+        {!isShared && (
+          <span className="ranking-detail__section-hint">
+            (Drag to reorder)
+          </span>
+        )}
       </h2>
       {rankingItems.length > 0 ? (
         <div className="ranking-detail__items">
           {rankingItems.map((item, index) => {
-            const libraryItem = items.find((i) => i.id === item.id);
-            if (!libraryItem) {
+            // Try to find item in library first
+            let displayItem: DisplayItem | null = items.find((i) => i.id === item.id) || null;
+            
+            // If not found in library, use metadata from ranking (for shared rankings)
+            if (!displayItem && ranking && ranking.items[index]) {
+              const metadata = ranking.items[index];
+              displayItem = listItemMetadataToDisplayItem(metadata) as DisplayItem;
+            }
+            
+            // If still no item, skip rendering
+            if (!displayItem) {
               return null;
             }
+            
             const isDragged = draggedItemId === item.id;
             const isDragOver = dragOverIndex === index;
 
@@ -78,30 +115,40 @@ export function RankedSection({
                 key={item.id}
                 className={`ranking-detail__item ${
                   isDragged ? "ranking-detail__item--dragging" : ""
-                } ${isDragOver ? "ranking-detail__item--drag-over" : ""}`}
-                draggable
-                onDragStart={(e) => onDragStart(e, item.id, false)}
-                onDragOver={(e) => {
+                } ${isDragOver ? "ranking-detail__item--drag-over" : ""} ${
+                  isShared ? "ranking-detail__item--shared" : ""
+                }`}
+                draggable={!isShared}
+                onDragStart={isShared || !onDragStart ? undefined : (e) => onDragStart(e, item.id, false)}
+                onDragOver={isShared || !onDragOver ? undefined : (e) => {
                   e.preventDefault();
                   e.stopPropagation();
                   e.dataTransfer.dropEffect = "move";
                   onDragOver(index);
                 }}
-                onDragLeave={(e) => {
+                onDragLeave={isShared || !onDragLeave ? undefined : (e) => {
                   e.stopPropagation();
                   onDragLeave();
                 }}
-                onDrop={(e) => {
+                onDrop={isShared || !onDrop ? undefined : (e) => {
                   e.preventDefault();
                   e.stopPropagation();
                   onDrop(e, index);
                 }}
-                onDragEnd={onDragEnd}
+                onDragEnd={isShared || !onDragEnd ? undefined : onDragEnd}
               >
                 <RankingItem
-                  item={libraryItem}
-                  onDelete={() => onDelete(item.id)}
+                  item={displayItem}
+                  onDelete={isShared || !onDelete ? undefined : () => onDelete(item.id)}
                   rank={index + 1}
+                  isShared={isShared}
+                  onAddToLibrary={
+                    onAddToLibrary &&
+                    libraryItemsMap &&
+                    !libraryItemsMap.has(displayItem.tmdbId)
+                      ? onAddToLibrary
+                      : undefined
+                  }
                 />
               </div>
             );
@@ -109,7 +156,11 @@ export function RankedSection({
         </div>
       ) : (
         <div className="ranking-detail__empty">
-          <p>No items in this ranking yet. Add items to get started!</p>
+          <p>
+            {isShared
+              ? "No items in this ranking."
+              : "No items in this ranking yet. Add items to get started!"}
+          </p>
         </div>
       )}
     </div>

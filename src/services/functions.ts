@@ -1,4 +1,10 @@
 import { getFunctions, httpsCallable } from "firebase/functions";
+import type { PlexLibraryMetadata } from "../state/plex";
+import type { RadarrMovie } from "../state/radarr";
+import type { SonarrSeries } from "../state/sonarr";
+import { PlexService } from "./plex";
+import { RadarrService } from "./radarr";
+import { SonarrService } from "./sonarr";
 
 const functions = getFunctions();
 
@@ -53,5 +59,62 @@ export async function serverSideDelete<T>(url: string): Promise<{ data: T }> {
       throw new Error(`serverSideDelete: ${error.message}`);
     }
     throw new Error("serverSideDelete: Unknown error occurred.");
+  }
+}
+
+/**
+ * Request parameters for getMediaData function
+ */
+type GetMediaDataRequest = {
+  plexUrl: string;
+  radarrUrl: string;
+  sonarrUrl: string;
+};
+
+/**
+ * Response data from getMediaData function
+ */
+type GetMediaDataResponse = {
+  plex: PlexLibraryMetadata;
+  radarr: RadarrMovie[];
+  sonarr: SonarrSeries[];
+};
+
+/**
+ * Return type for getMediaData function
+ */
+type GetMediaDataResult = {
+  data: GetMediaDataResponse;
+};
+
+/**
+ * Queries all three media services (Plex, Radarr, Sonarr) in parallel
+ * and returns their data in a single response
+ *
+ * @returns Promise resolving to media data from all three services
+ * @throws Error if the function call fails
+ */
+export async function getMediaData(): Promise<GetMediaDataResult> {
+  const plexUrl = PlexService.getLibraryUrl();
+  const radarrUrl = RadarrService.getMoviesUrl();
+  const sonarrUrl = SonarrService.getSeriesUrl();
+
+  const callable = httpsCallable<GetMediaDataRequest, GetMediaDataResponse>(
+    functions,
+    "getMediaData"
+  );
+
+  try {
+    const res = await callable({
+      plexUrl,
+      radarrUrl,
+      sonarrUrl,
+    });
+    return { data: res.data };
+  } catch (error) {
+    if (error instanceof Error) {
+      throw new Error(`getMediaData: ${error.message}`);
+    }
+    throw new Error("getMediaData: Unknown error occurred.");
   }
 }

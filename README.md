@@ -20,8 +20,9 @@ A personal media library management application for tracking movies and TV serie
 - **Frontend**: React 19, TypeScript, Vite
 - **Styling**: SASS/SCSS
 - **Routing**: React Router
-- **Backend**: Firebase (Authentication & Firestore)
+- **Backend**: Firebase (Authentication, Firestore, Cloud Functions)
 - **API**: The Movie Database (TMDB) API
+- **Media Services**: Radarr, Sonarr, Plex integration
 - **Icons**: FontAwesome
 
 ## Prerequisites
@@ -97,6 +98,8 @@ src/
 ├── state/              # TypeScript type definitions
 ├── styles/             # Global styles and theme
 └── utils/              # Utility functions
+functions/              # Firebase Cloud Functions
+└── index.js            # Server-side functions (getMediaData, importItem, deleteItem)
 ```
 
 ### Architecture Rules
@@ -159,28 +162,85 @@ src/
 Create a `.env` file in the root directory:
 
 ```env
+# Firebase Configuration
 VITE_FIREBASE_API_KEY=your_api_key
 VITE_FIREBASE_AUTH_DOMAIN=your_auth_domain
 VITE_FIREBASE_PROJECT_ID=your_project_id
 VITE_FIREBASE_STORAGE_BUCKET=your_storage_bucket
 VITE_FIREBASE_MESSAGING_SENDER_ID=your_sender_id
 VITE_FIREBASE_APP_ID=your_app_id
+
+# TMDB API
 VITE_TMDB_ACCESS_TOKEN=your_tmdb_token
+
+# Radarr Configuration
 VITE_ENV_RADARR_BASE_URL=http://localhost:7878
 VITE_ENV_RADARR_API_KEY=your_radarr_api_key
+VITE_ENV_RADARR_FOLDER_PATH=/path/to/movies
+
+# Sonarr Configuration
 VITE_ENV_SONARR_BASE_URL=http://localhost:8989
 VITE_ENV_SONARR_API_KEY=your_sonarr_api_key
+VITE_ENV_SONARR_FOLDER_PATH=/path/to/tv
+
+# Plex Configuration
 VITE_ENV_PLEX_API_URL=http://localhost:32400
 VITE_ENV_PLEX_TOKEN=your_plex_token
+VITE_ENV_PLEX_SERVER_ID=your_plex_server_id
+```
+
+## Server Functions
+
+The application uses Firebase Cloud Functions for server-side operations to avoid CORS issues and keep API keys secure. The following function is available:
+
+### `getMediaData`
+
+Queries all three media services (Plex, Radarr, Sonarr) in parallel and returns their data in a single response. This is the recommended way to fetch media data for better performance.
+
+**Usage:**
+
+```typescript
+import { getMediaData } from "./services/functions";
+
+const response = await getMediaData();
+// response.data.plex - Plex library metadata (PlexLibraryMetadata)
+// response.data.radarr - Radarr movies array (RadarrMovie[])
+// response.data.sonarr - Sonarr series array (SonarrSeries[])
+```
+
+**Example:**
+
+```typescript
+const { data } = await getMediaData();
+const plexItems = data.plex.MediaContainer.Metadata;
+const movies = data.radarr;
+const series = data.sonarr;
 ```
 
 ## Deployment
 
-The project is configured for deployment to Firebase Hosting:
+The project is configured for deployment to Firebase Hosting and Cloud Functions:
 
-```bash
-npm run deploy
-```
+1. **Deploy Cloud Functions:**
+
+   ```bash
+   cd functions
+   npm install
+   firebase deploy --only functions
+   ```
+
+2. **Deploy Frontend:**
+
+   ```bash
+   npm run deploy
+   ```
+
+   Or manually:
+
+   ```bash
+   npm run build
+   firebase deploy --only hosting
+   ```
 
 ## License
 

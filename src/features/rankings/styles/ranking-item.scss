@@ -14,6 +14,10 @@
   border: 1px solid $border-primary;
   overflow: hidden;
   transition: transform $transition-base, box-shadow $transition-base;
+
+  &--shared {
+    cursor: default;
+  }
 }
 
 .ranking-item__rank {
@@ -137,6 +141,7 @@
     color: #fff;
   }
 }
+
 
 .ranking-item__info {
   display: flex;

@@ -1,16 +1,24 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { UI_CONSTANTS } from "../../../constants/ui";
+import { DataContext } from "../../../contexts/DataContext";
 import { useLibraryItems } from "../../library";
 import { TmdbService } from "../../../services/tmdb";
+import type { Item } from "../../../state/item";
 import type { Ranking } from "../../../state/ranking";
+import type { User } from "../../../state/user";
 import "../styles/ranking-card.scss";
 
 type RankingCardProps = {
   ranking: Ranking;
-  onEdit: (ranking: Ranking) => void;
-  onDelete: (rankingId: string) => void;
-  onTogglePin: (rankingId: string, pinned: boolean) => void;
+  onEdit?: (ranking: Ranking) => void;
+  onDelete?: (rankingId: string) => void;
+  onTogglePin?: (rankingId: string, pinned: boolean) => void;
+  onShare?: (ranking: Ranking) => void;
+  onRemoveShared?: (rankingId: string) => void;
+  isShared?: boolean;
+  sharedBy?: User | null;
+  shareCount?: number;
 };
 
 /**
@@ -22,11 +30,39 @@ const RankingCardComponent = function RankingCard({
   onEdit,
   onDelete,
   onTogglePin,
+  onShare,
+  onRemoveShared,
+  isShared = false,
+  sharedBy = null,
+  shareCount = 0,
 }: RankingCardProps) {
   const navigate = useNavigate();
   const { items } = useLibraryItems();
+  const { userData } = useContext(DataContext);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+
+  /**
+   * Determines if this ranking is owned by the current user
+   */
+  const isOwned = useMemo(() => {
+    return !isShared && ranking.userId === userData?.id;
+  }, [isShared, ranking.userId, userData?.id]);
+
+  /**
+   * Gets user initials for display
+   */
+  const getUserInitials = (user: User): string => {
+    if (!user.name) {
+      return "U";
+    }
+    const name = user.name.trim();
+    const parts = name.split(/\s+/);
+    if (parts.length >= 2) {
+      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    }
+    return name.substring(0, 2).toUpperCase();
+  };
 
   /**
    * Closes menu when clicking outside
@@ -51,50 +87,77 @@ const RankingCardComponent = function RankingCard({
   }, [isMenuOpen]);
 
   /**
-   * Gets items from library that match the ranking's TMDB IDs (in order)
+   * Gets ranked items (items in the ranking that are ranked)
+   * Uses metadata from ranking, enriched with library items if available
    */
   const rankedItems = useMemo(() => {
     const itemMap = new Map(items.map((item) => [item.tmdbId, item]));
-    return ranking.tmdbIds
-      .map((tmdbId) => itemMap.get(tmdbId))
-      .filter((item): item is typeof items[0] => item !== undefined);
-  }, [items, ranking.tmdbIds]);
+    return ranking.items.map((metadata) => {
+      const libraryItem = itemMap.get(metadata.tmdbId);
+      // Use library item if available, otherwise use metadata converted to display format
+      return libraryItem || {
+        id: `ranking-item-${metadata.tmdbId}`,
+        tmdbId: metadata.tmdbId,
+        title: metadata.title,
+        posterPath: metadata.posterPath,
+        mediaType: metadata.mediaType,
+        releaseDate: metadata.releaseDate,
+        runtime: metadata.runtime,
+        episodeRunTime: metadata.episodeRunTime,
+        genres: metadata.genres,
+        voteAverage: metadata.voteAverage ?? null,
+        status: "to_watch" as const,
+      };
+    });
+  }, [items, ranking.items]);
 
   /**
    * Gets unranked items (items in the ranking but not yet ranked)
+   * Uses metadata from ranking, enriched with library items if available
    * Sorted alphabetically by title
    */
   const unrankedItems = useMemo(() => {
-    const unrankedTmdbIds = ranking.unrankedTmdbIds || [];
+    const unrankedMetadata = ranking.unrankedItems || [];
     const itemMap = new Map(items.map((item) => [item.tmdbId, item]));
-    const unranked = unrankedTmdbIds
-      .map((tmdbId) => {
-        const item = itemMap.get(tmdbId);
-        return item || null;
-      })
-      .filter((item): item is (typeof items)[0] => item !== null);
+    const unranked = unrankedMetadata.map((metadata) => {
+      const libraryItem = itemMap.get(metadata.tmdbId);
+      // Use library item if available, otherwise use metadata converted to display format
+      return libraryItem || {
+        id: `ranking-item-${metadata.tmdbId}`,
+        tmdbId: metadata.tmdbId,
+        title: metadata.title,
+        posterPath: metadata.posterPath,
+        mediaType: metadata.mediaType,
+        releaseDate: metadata.releaseDate,
+        runtime: metadata.runtime,
+        episodeRunTime: metadata.episodeRunTime,
+        genres: metadata.genres,
+        voteAverage: metadata.voteAverage ?? null,
+        status: "to_watch" as const,
+      };
+    });
 
     // Sort alphabetically by title
     return unranked.sort((a, b) => a.title.localeCompare(b.title));
-  }, [items, ranking.unrankedTmdbIds]);
+  }, [items, ranking.unrankedItems]);
 
   /**
    * Gets total items count for preview display
    */
   const totalItems = useMemo(() => {
-    return ranking.tmdbIds.length + (ranking.unrankedTmdbIds?.length || 0);
-  }, [ranking.tmdbIds.length, ranking.unrankedTmdbIds]);
+    return ranking.items.length + (ranking.unrankedItems?.length || 0);
+  }, [ranking.items.length, ranking.unrankedItems]);
 
   /**
    * Gets ranked and unranked counts
    */
   const stats = useMemo(() => {
     return {
-      total: ranking.tmdbIds.length + (ranking.unrankedTmdbIds?.length || 0),
-      ranked: ranking.tmdbIds.length,
-      unranked: ranking.unrankedTmdbIds?.length || 0,
+      total: ranking.items.length + (ranking.unrankedItems?.length || 0),
+      ranked: ranking.items.length,
+      unranked: ranking.unrankedItems?.length || 0,
     };
-  }, [ranking.tmdbIds.length, ranking.unrankedTmdbIds]);
+  }, [ranking.items.length, ranking.unrankedItems]);
 
   /**
    * Gets preview items (ranked items first, then unranked items if needed)
@@ -110,7 +173,7 @@ const RankingCardComponent = function RankingCard({
 
     // Take ranked items first (up to PREVIEW_ITEMS_COUNT)
     const preview: Array<{
-      item: typeof items[0];
+      item: Item;
       posterUrl: string;
       rank?: number;
     }> = rankedWithPosters
@@ -118,7 +181,7 @@ const RankingCardComponent = function RankingCard({
       .map((item, index) => {
         const posterUrl = TmdbService.getImageUrl(item.posterPath);
         return {
-          item,
+          item: item as Item,
           posterUrl,
           rank: index + 1,
         };
@@ -133,7 +196,7 @@ const RankingCardComponent = function RankingCard({
         .map((item) => {
           const posterUrl = TmdbService.getImageUrl(item.posterPath);
           return {
-            item,
+            item: item as Item,
             posterUrl,
           };
         })
@@ -157,7 +220,9 @@ const RankingCardComponent = function RankingCard({
   const handleEdit = (e: React.MouseEvent) => {
     e.stopPropagation();
     setIsMenuOpen(false);
-    onEdit(ranking);
+    if (onEdit) {
+      onEdit(ranking);
+    }
   };
 
   /**
@@ -166,7 +231,9 @@ const RankingCardComponent = function RankingCard({
   const handleDelete = (e: React.MouseEvent) => {
     e.stopPropagation();
     setIsMenuOpen(false);
-    onDelete(ranking.id);
+    if (onDelete) {
+      onDelete(ranking.id);
+    }
   };
 
   /**
@@ -175,7 +242,34 @@ const RankingCardComponent = function RankingCard({
   const handleTogglePin = (e: React.MouseEvent) => {
     e.stopPropagation();
     setIsMenuOpen(false);
-    onTogglePin(ranking.id, !ranking.pinned);
+    if (onTogglePin) {
+      onTogglePin(ranking.id, !ranking.pinned);
+    }
+  };
+
+  /**
+   * Handles share action
+   */
+  const handleShare = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    // Only close menu if it was open (when called from menu item)
+    if (isMenuOpen) {
+      setIsMenuOpen(false);
+    }
+    if (onShare) {
+      onShare(ranking);
+    }
+  };
+
+  /**
+   * Handles remove shared ranking action
+   */
+  const handleRemoveShared = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setIsMenuOpen(false);
+    if (onRemoveShared) {
+      onRemoveShared(ranking.id);
+    }
   };
 
   return (
@@ -188,50 +282,111 @@ const RankingCardComponent = function RankingCard({
           <h3 className="ranking-card__title" title={ranking.name}>
             {ranking.name}
           </h3>
-        </div>
-        <div className="ranking-card__menu" ref={menuRef}>
-          <button
-            type="button"
-            className="ranking-card__menu-button"
-            onClick={(e) => {
-              e.stopPropagation();
-              setIsMenuOpen(!isMenuOpen);
-            }}
-            aria-label="Ranking options"
-            title="Ranking options"
-          >
-            <i className="fas fa-ellipsis-v" />
-          </button>
-          {isMenuOpen && (
-            <div className="ranking-card__menu-dropdown">
-              <button
-                type="button"
-                className="ranking-card__menu-item"
-                onClick={handleTogglePin}
-              >
-                <i
-                  className={ranking.pinned ? "fas fa-thumbtack" : "far fa-thumbtack"}
-                />
-                <span>{ranking.pinned ? "Unpin" : "Pin"}</span>
-              </button>
-              <button
-                type="button"
-                className="ranking-card__menu-item"
-                onClick={handleEdit}
-              >
-                <i className="fas fa-pen" />
-                <span>Edit</span>
-              </button>
-              <button
-                type="button"
-                className="ranking-card__menu-item ranking-card__menu-item--danger"
-                onClick={handleDelete}
-              >
-                <i className="fas fa-trash" />
-                <span>Delete</span>
-              </button>
+          {isShared && sharedBy && (
+            <div className="ranking-card__shared-badge" title={`Shared by ${sharedBy.name}`}>
+              {getUserInitials(sharedBy)}
             </div>
           )}
+        </div>
+        <div className="ranking-card__actions">
+          {isOwned && onShare && shareCount > 0 && (
+            <button
+              type="button"
+              className="ranking-card__share-button"
+              onClick={(e) => {
+                e.stopPropagation();
+                handleShare(e);
+              }}
+              aria-label={`Share ranking (shared with ${shareCount} user${shareCount !== 1 ? "s" : ""})`}
+              title={`Share ranking (shared with ${shareCount} user${shareCount !== 1 ? "s" : ""})`}
+            >
+              <i className="fas fa-share" />
+              <span className="ranking-card__share-count" aria-label={`Shared with ${shareCount} user${shareCount !== 1 ? "s" : ""}`}>
+                {shareCount > UI_CONSTANTS.BADGE_MAX_COUNT
+                  ? `${UI_CONSTANTS.BADGE_MAX_COUNT}+`
+                  : shareCount}
+              </span>
+            </button>
+          )}
+          <div className="ranking-card__menu" ref={menuRef}>
+            <button
+              type="button"
+              className="ranking-card__menu-button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setIsMenuOpen(!isMenuOpen);
+              }}
+              aria-label="Ranking options"
+              title="Ranking options"
+            >
+              <i className="fas fa-ellipsis-v" />
+            </button>
+          {isMenuOpen && (
+            <div className="ranking-card__menu-dropdown">
+              {isOwned && (
+                <>
+                  <button
+                    type="button"
+                    className="ranking-card__menu-item"
+                    onClick={handleTogglePin}
+                  >
+                    <i
+                      className={ranking.pinned ? "fas fa-thumbtack" : "far fa-thumbtack"}
+                    />
+                    <span>{ranking.pinned ? "Unpin" : "Pin"}</span>
+                  </button>
+                  {onShare && (
+                    <button
+                      type="button"
+                      className="ranking-card__menu-item"
+                      onClick={handleShare}
+                    >
+                      <i className="fas fa-share" />
+                      <span>Share</span>
+                      {shareCount > 0 && (
+                        <span className="ranking-card__share-badge" aria-label={`Shared with ${shareCount} user${shareCount !== 1 ? "s" : ""}`}>
+                          {shareCount > UI_CONSTANTS.BADGE_MAX_COUNT
+                            ? `${UI_CONSTANTS.BADGE_MAX_COUNT}+`
+                            : shareCount}
+                        </span>
+                      )}
+                    </button>
+                  )}
+                  {onEdit && (
+                    <button
+                      type="button"
+                      className="ranking-card__menu-item"
+                      onClick={handleEdit}
+                    >
+                      <i className="fas fa-pen" />
+                      <span>Edit</span>
+                    </button>
+                  )}
+                  {onDelete && (
+                    <button
+                      type="button"
+                      className="ranking-card__menu-item ranking-card__menu-item--danger"
+                      onClick={handleDelete}
+                    >
+                      <i className="fas fa-trash" />
+                      <span>Delete</span>
+                    </button>
+                  )}
+                </>
+              )}
+              {isShared && onRemoveShared && (
+                <button
+                  type="button"
+                  className="ranking-card__menu-item ranking-card__menu-item--danger"
+                  onClick={handleRemoveShared}
+                >
+                  <i className="fas fa-times" />
+                  <span>Remove</span>
+                </button>
+              )}
+            </div>
+          )}
+          </div>
         </div>
       </div>
 

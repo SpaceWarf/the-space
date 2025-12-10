@@ -34,12 +34,19 @@
   border-radius: $radius-lg;
   box-shadow: $shadow-xl;
   width: 100%;
-  max-width: 800px;
+  max-width: 500px;
   max-height: 90vh;
   display: flex;
   flex-direction: column;
   animation: slideUp $transition-base;
   overflow: hidden;
+}
+
+// Modals that add items to library/list/ranking should be wider
+.base-modal.add-item-modal .base-modal__content,
+.base-modal.add-item-to-list-modal .base-modal__content,
+.base-modal.add-item-to-ranking-modal .base-modal__content {
+  max-width: 800px;
 }
 
 @keyframes slideUp {

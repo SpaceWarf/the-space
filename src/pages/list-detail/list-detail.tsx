@@ -7,6 +7,7 @@ import {
   CreateListModal,
   DeleteListModal,
   RemoveItemFromListModal,
+  ShareListModal,
 } from "../../features/lists";
 import {
   LibrarySections,
@@ -15,8 +16,10 @@ import {
 } from "../../features/library";
 import { useToast } from "../../hooks";
 import { FirestoreService } from "../../services/firestore";
-import type { ItemStatus } from "../../state/item";
+import type { Item, ItemStatus } from "../../state/item";
 import type { List } from "../../state/list";
+import type { User } from "../../state/user";
+import { listItemMetadataToDisplayItem } from "../../state/list";
 import type { Ranking } from "../../state/ranking";
 import { ErrorHandler } from "../../utils/errorHandler";
 import { ListDetailFilters } from "./components/ListDetailFilters";
@@ -36,18 +39,28 @@ export function ListDetail() {
     userData,
     lists: cachedLists,
     rankings: cachedRankings,
+    shareRequests,
+    allUsers,
     refreshLists,
   } = useContext(DataContext);
   const { items, refreshItems } = useLibraryItems();
   const toast = useToast();
   /**
    * Find the cached list using useMemo to prevent unnecessary re-computations
+   * Also checks for shared lists (where user is recipient)
    */
   const cachedList = useMemo(() => {
     if (!listId || !userData) {
       return null;
     }
-    return cachedLists.find((l) => l.id === listId && l.userId === userData.id) || null;
+    // First check owned lists
+    const ownedList = cachedLists.find((l) => l.id === listId && l.userId === userData.id);
+    if (ownedList) {
+      return ownedList;
+    }
+    // Then check shared lists (lists where user is recipient)
+    const sharedList = cachedLists.find((l) => l.id === listId);
+    return sharedList || null;
   }, [listId, userData, cachedLists]);
 
   const [list, setList] = useState<List | null>(null);
@@ -59,6 +72,71 @@ export function ListDetail() {
   const [isFiltersExpanded, setIsFiltersExpanded] = useState(false);
   const [removeItemId, setRemoveItemId] = useState<string | null>(null);
   const [isRemoving, setIsRemoving] = useState(false);
+  const [isShareModalOpen, setIsShareModalOpen] = useState(false);
+  const [sharedUsers, setSharedUsers] = useState<User[]>([]);
+
+  /**
+   * Determines if the list is shared (user is recipient)
+   */
+  const isShared = useMemo(() => {
+    if (!listId || !userData) {
+      return false;
+    }
+    return shareRequests.some(
+      (req) =>
+        req.status === "accepted" &&
+        req.listId === listId &&
+        req.toUserId === userData.id &&
+        !req.deleted
+    );
+  }, [listId, userData, shareRequests]);
+
+  /**
+   * Gets the user who shared the list
+   */
+  const sharedBy = useMemo(() => {
+    if (!listId || !userData || !isShared) {
+      return null;
+    }
+    const shareRequest = shareRequests.find(
+      (req) =>
+        req.status === "accepted" &&
+        req.listId === listId &&
+        req.toUserId === userData.id &&
+        !req.deleted
+    );
+    if (!shareRequest) {
+      return null;
+    }
+    return allUsers.find((u) => u.id === shareRequest.fromUserId) || null;
+  }, [listId, userData, isShared, shareRequests, allUsers]);
+
+  /**
+   * Gets share count for owned lists
+   * Counts both accepted and pending share requests
+   */
+  const shareCount = useMemo(() => {
+    if (!listId || !userData || isShared) {
+      return 0;
+    }
+    return shareRequests.filter(
+      (req) =>
+        (req.status === "accepted" || req.status === "pending") &&
+        req.listId === listId &&
+        req.fromUserId === userData.id &&
+        !req.deleted
+    ).length;
+  }, [listId, userData, isShared, shareRequests]);
+
+  /**
+   * Determines if the list is owned by the current user
+   */
+  const isOwned = useMemo(() => {
+    if (!list || !userData) {
+      return false;
+    }
+    return !isShared && list.userId === userData.id;
+  }, [list, userData, isShared]);
 
   /**
    * Updates list from cache when cached list is found
@@ -100,14 +178,36 @@ export function ListDetail() {
   }, [listId, userData, cachedRankings]);
 
   /**
-   * Gets items from library that match the list's TMDB IDs
+   * Creates a map of tmdbId to library item for quick lookup
+   * Used to merge library items with list metadata
+   */
+  const libraryItemsMap = useMemo(() => {
+    const map = new Map<number, Item>();
+    items.forEach((item) => {
+      map.set(item.tmdbId, item);
+    });
+    return map;
+  }, [items]);
+
+  /**
+   * Converts list items metadata to displayable format
+   * If an item exists in the user's library, uses the library item data instead of metadata
    */
   const listItems = useMemo(() => {
     if (!list) {
       return [];
     }
-    return items.filter((item) => list.tmdbIds.includes(item.tmdbId));
-  }, [items, list]);
+    return list.items.map((metadata) => {
+      // Check if item exists in library
+      const libraryItem = libraryItemsMap.get(metadata.tmdbId);
+      if (libraryItem) {
+        // Use library item data (full Item object)
+        return libraryItem;
+      }
+      // Fall back to metadata-derived display item
+      return listItemMetadataToDisplayItem(metadata);
+    });
+  }, [list, libraryItemsMap]);
 
   /**
    * Use filter hook for all filter state and logic
@@ -137,12 +237,13 @@ export function ListDetail() {
     availableProductionCompanies,
     availableGenres,
     filteredAndSortedItems,
-  } = useListDetailFilters(listItems);
+  } = useListDetailFilters(listItems as Item[]);
 
   /**
    * Groups filtered and sorted items by status
    */
   const itemsByStatus = useLibraryGroups(filteredAndSortedItems);
+
 
   /**
    * Checks if any filter is active (not at default state)
@@ -214,7 +315,7 @@ export function ListDetail() {
     try {
       setIsRemoving(true);
       await FirestoreService.updateList(list.id, {
-        tmdbIds: list.tmdbIds.filter((id) => id !== item.tmdbId),
+        items: list.items.filter((listItem) => listItem.tmdbId !== item.tmdbId),
       });
 
       // Sync to linked rankings (only remove from unranked)
@@ -261,6 +362,37 @@ export function ListDetail() {
   };
 
   /**
+   * Handles adding an item to the library from list metadata
+   */
+  const handleAddToLibrary = async (tmdbId: number, mediaType: "movie" | "tv") => {
+    if (!userData) {
+      throw new Error("User not authenticated");
+    }
+
+    // Find the item metadata in the list
+    const itemMetadata = list?.items.find((item) => item.tmdbId === tmdbId);
+    if (!itemMetadata) {
+      throw new Error("Item not found in collection");
+    }
+
+    // Enrich the item from TMDB to get full details
+    const { TmdbService } = await import("../../services/tmdb");
+    const enrichedItem = await TmdbService.enrichItemFromId(tmdbId, mediaType);
+
+    // Create the item in the library
+    const itemData: Omit<
+      Item,
+      "id" | "userId" | "createdAt" | "updatedAt" | "deleted"
+    > = {
+      ...enrichedItem,
+      status: "to_watch",
+    };
+
+    await FirestoreService.createItem(userData.id, itemData);
+    await refreshItems();
+  };
+
+  /**
    * Handles editing the list name
    */
   const handleEditList = async (name: string) => {
@@ -276,6 +408,34 @@ export function ListDetail() {
       const errorMessage = ErrorHandler.handle(error, "Edit List");
       toast(errorMessage, "error");
       throw error;
+    }
+  };
+
+  /**
+   * Handles opening delete modal - fetches share information
+   */
+  const handleDeleteClick = async () => {
+    if (!list || !userData) {
+      return;
+    }
+    try {
+      // Fetch share requests for this list
+      const shareRequests = await FirestoreService.getShareRequestsByListId(list.id);
+      // Filter to only accepted/pending requests where current user is the sender
+      const relevantRequests = shareRequests.filter(
+        (req) => req.fromUserId === userData.id && (req.status === "accepted" || req.status === "pending")
+      );
+      // Get unique recipient user IDs
+      const recipientIds = new Set(relevantRequests.map((req) => req.toUserId));
+      // Get user objects
+      const recipients = allUsers.filter((user) => recipientIds.has(user.id));
+      setSharedUsers(recipients);
+      setIsDeleteModalOpen(true);
+    } catch (error) {
+      ErrorHandler.handle(error, "Get Share Requests");
+      // Still open modal even if fetching shares fails
+      setSharedUsers([]);
+      setIsDeleteModalOpen(true);
     }
   };
 
@@ -301,6 +461,55 @@ export function ListDetail() {
     }
   };
 
+  /**
+   * Handles sharing the list
+   */
+  const handleShare = () => {
+    setIsShareModalOpen(true);
+  };
+
+  /**
+   * Handles removing a shared list
+   */
+  const handleRemoveShared = async () => {
+    if (!list || !userData) {
+      return;
+    }
+
+    try {
+      const shareRequest = shareRequests.find(
+        (req) =>
+          req.status === "accepted" &&
+          req.listId === list.id &&
+          req.toUserId === userData.id &&
+          !req.deleted
+      );
+
+      if (shareRequest) {
+        await FirestoreService.unshareCollection(
+          list.id,
+          undefined,
+          shareRequest.fromUserId,
+          userData.id
+        );
+        await refreshLists();
+        toast("Collection removed from your collections", "success");
+        navigate(ROUTES.COLLECTIONS);
+      }
+    } catch (error) {
+      const errorMessage = ErrorHandler.handle(error, "Remove Shared List");
+      toast(errorMessage, "error");
+    }
+  };
+
+  /**
+   * Handles share modal close
+   */
+  const handleShareClose = async () => {
+    setIsShareModalOpen(false);
+    await refreshLists();
+  };
+
   if (!list) {
     return (
       <PageWrapper>
@@ -320,9 +529,14 @@ export function ListDetail() {
         <ListDetailHeader
           list={list}
           linkedRanking={linkedRanking}
-          onEdit={() => setIsEditModalOpen(true)}
-          onAddItem={() => setIsAddModalOpen(true)}
-          onDelete={() => setIsDeleteModalOpen(true)}
+          onEdit={isOwned ? () => setIsEditModalOpen(true) : undefined}
+          onAddItem={isOwned ? () => setIsAddModalOpen(true) : undefined}
+          onDelete={isOwned ? handleDeleteClick : undefined}
+          onShare={isOwned ? handleShare : undefined}
+          onRemoveShared={isShared ? handleRemoveShared : undefined}
+          isShared={isShared}
+          sharedBy={sharedBy}
+          shareCount={shareCount}
         />
 
         <ListDetailFilters
@@ -357,16 +571,29 @@ export function ListDetail() {
 
         <LibrarySections
           itemsByStatus={itemsByStatus}
-          onStatusChange={handleStatusChange}
-          onDelete={handleRemoveItemClick}
+          onStatusChange={isOwned ? handleStatusChange : undefined}
+          onDelete={isOwned && !isShared ? handleRemoveItemClick : undefined}
+          onAddToLibrary={isShared ? handleAddToLibrary : undefined}
+          libraryItemsMap={isShared ? libraryItemsMap : undefined}
         />
 
-        <AddItemToListModal
-          isOpen={isAddModalOpen}
-          onClose={() => setIsAddModalOpen(false)}
-          list={list}
-          onItemAdded={handleItemAdded}
-        />
+        {isOwned && (
+          <AddItemToListModal
+            isOpen={isAddModalOpen}
+            onClose={() => setIsAddModalOpen(false)}
+            list={list}
+            onItemAdded={handleItemAdded}
+          />
+        )}
+
+        {isOwned && list && (
+          <ShareListModal
+            isOpen={isShareModalOpen}
+            onClose={handleShareClose}
+            list={list}
+            onShare={handleShareClose}
+          />
+        )}
 
         <DeleteListModal
           isOpen={isDeleteModalOpen}
@@ -374,6 +601,7 @@ export function ListDetail() {
           onClose={() => setIsDeleteModalOpen(false)}
           onDelete={handleDeleteList}
           isDeleting={isDeleting}
+          sharedWith={sharedUsers}
         />
 
         <CreateListModal
