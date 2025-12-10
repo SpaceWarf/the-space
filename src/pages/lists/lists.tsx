@@ -11,6 +11,8 @@ import {
 } from "../../features/lists";
 import { FirestoreService } from "../../services/firestore";
 import type { List } from "../../state/list";
+import type { User } from "../../state/user";
+import { ErrorHandler } from "../../utils/errorHandler";
 import { useToast } from "../../hooks";
 import "./lists.scss";
 import { PageWrapper } from "../page-wrapper";
@@ -27,6 +29,7 @@ export function Lists() {
   const [editingList, setEditingList] = useState<List | null>(null);
   const [deleteListId, setDeleteListId] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [sharedUsers, setSharedUsers] = useState<User[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [sharingList, setSharingList] = useState<List | null>(null);
 
@@ -126,6 +129,34 @@ export function Lists() {
   };
 
   /**
+   * Handles opening delete modal - fetches share information
+   */
+  const handleDeleteClick = async (listId: string) => {
+    if (!userData) {
+      return;
+    }
+    try {
+      // Fetch share requests for this list
+      const shareRequests = await FirestoreService.getShareRequestsByListId(listId);
+      // Filter to only accepted/pending requests where current user is the sender
+      const relevantRequests = shareRequests.filter(
+        (req) => req.fromUserId === userData.id && (req.status === "accepted" || req.status === "pending")
+      );
+      // Get unique recipient user IDs
+      const recipientIds = new Set(relevantRequests.map((req) => req.toUserId));
+      // Get user objects
+      const recipients = allUsers.filter((user) => recipientIds.has(user.id));
+      setSharedUsers(recipients);
+      setDeleteListId(listId);
+    } catch (error) {
+      ErrorHandler.handle(error, "Get Share Requests");
+      // Still open modal even if fetching shares fails
+      setSharedUsers([]);
+      setDeleteListId(listId);
+    }
+  };
+
+  /**
    * Handles deleting a list
    */
   const handleDeleteList = async () => {
@@ -137,6 +168,7 @@ export function Lists() {
       await FirestoreService.deleteList(deleteListId);
       await refreshLists();
       setDeleteListId(null);
+      setSharedUsers([]);
     } catch (error) {
       console.error("Failed to delete list:", error);
       throw error;
@@ -292,7 +324,7 @@ export function Lists() {
                   list={list}
                   {...(isOwned && {
                     onEdit: setEditingList,
-                    onDelete: setDeleteListId,
+                    onDelete: handleDeleteClick,
                     onTogglePin: handleTogglePin,
                     onShare: handleShare,
                   })}
@@ -346,9 +378,13 @@ export function Lists() {
         <DeleteListModal
           isOpen={deleteListId !== null}
           listName={getDeleteList()?.name || "this collection"}
-          onClose={() => setDeleteListId(null)}
+          onClose={() => {
+            setDeleteListId(null);
+            setSharedUsers([]);
+          }}
           onDelete={handleDeleteList}
           isDeleting={isDeleting}
+          sharedWith={sharedUsers}
         />
 
         {sharingList && (

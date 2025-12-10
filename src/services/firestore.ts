@@ -1099,6 +1099,54 @@ export class FirestoreService {
   }
 
   /**
+   * Sets up a real-time listener for a single ranking by ID
+   * @param rankingId ID of the ranking to listen to
+   * @param callback Callback function that receives the ranking or null
+   * @returns Unsubscribe function to stop listening
+   */
+  static subscribeToRanking(
+    rankingId: string,
+    callback: (ranking: Ranking | null) => void
+  ): Unsubscribe {
+    try {
+      const rankingDocRef = doc(db, DbTable.RANKINGS, rankingId);
+
+      const unsubscribe = onSnapshot(
+        rankingDocRef,
+        (docSnapshot) => {
+          if (docSnapshot.exists()) {
+            const data = docSnapshot.data();
+            // Only return if not deleted
+            if (!data.deleted) {
+              const ranking: Ranking = {
+                id: docSnapshot.id,
+                ...data,
+                createdAt: this.timestampToDate(data.createdAt),
+                updatedAt: this.timestampToDate(data.updatedAt),
+              } as Ranking;
+              callback(ranking);
+            } else {
+              callback(null);
+            }
+          } else {
+            callback(null);
+          }
+        },
+        (error) => {
+          ErrorHandler.handle(error, `Ranking Snapshot (${rankingId})`);
+          callback(null);
+        }
+      );
+
+      return unsubscribe;
+    } catch (error) {
+      ErrorHandler.handle(error, "Setup Ranking Listener");
+      callback(null);
+      return () => {};
+    }
+  }
+
+  /**
    * Creates a new ranking
    */
   static async createRanking(
@@ -1145,6 +1193,16 @@ export class FirestoreService {
     rankingData: Partial<Ranking>
   ): Promise<void> {
     try {
+      // Get the current ranking to check if it's a parent ranking
+      const currentRanking = await this.getRanking(rankingId);
+      if (!currentRanking) {
+        throw new Error("Ranking not found");
+      }
+
+      // Only sync to recipient rankings if this is a parent ranking (not a recipient ranking itself)
+      const isParentRanking = !currentRanking.parentRankingId;
+      
+      // Prepare update data
       const updateData = {
         ...rankingData,
         updatedAt: new Date(),
@@ -1154,6 +1212,16 @@ export class FirestoreService {
         updateData as Record<string, unknown>
       );
       await this.updateDocument<Ranking>(DbTable.RANKINGS, rankingId, cleanedData as Partial<Ranking>);
+
+      // If this is a parent ranking and items were modified, sync to recipient rankings
+      if (isParentRanking && (rankingData.items !== undefined || rankingData.unrankedItems !== undefined)) {
+        try {
+          await this.syncRankingToRecipients(rankingId);
+        } catch (error) {
+          // Log error but don't fail the update operation
+          ErrorHandler.handle(error, "Sync Ranking to Recipients");
+        }
+      }
     } catch (error) {
       ErrorHandler.handle(error, "Update Ranking");
       throw error;
@@ -1209,6 +1277,43 @@ export class FirestoreService {
   }
 
   /**
+   * Gets a recipient ranking for a specific user (does not create if it doesn't exist)
+   * @param userId ID of the recipient user
+   * @param parentRankingId ID of the parent ranking
+   * @returns The recipient ranking or null if it doesn't exist
+   */
+  static async getRecipientRanking(
+    userId: string,
+    parentRankingId: string
+  ): Promise<Ranking | null> {
+    try {
+      const rankingsQuery = query(
+        collection(db, DbTable.RANKINGS),
+        where("userId", "==", userId),
+        where("parentRankingId", "==", parentRankingId),
+        where("deleted", "==", false)
+      );
+
+      const querySnapshot = await getDocs(rankingsQuery);
+      if (querySnapshot.empty) {
+        return null;
+      }
+
+      const doc = querySnapshot.docs[0];
+      const data = doc.data();
+      return {
+        id: doc.id,
+        ...data,
+        createdAt: this.timestampToDate(data.createdAt),
+        updatedAt: this.timestampToDate(data.updatedAt),
+      } as Ranking;
+    } catch (error) {
+      ErrorHandler.handle(error, "Get Recipient Ranking");
+      throw error;
+    }
+  }
+
+  /**
    * Subscribes to recipient rankings for a parent ranking with real-time updates
    * @param parentRankingId ID of the parent ranking
    * @param callback Function to call when recipient rankings change
@@ -1252,6 +1357,90 @@ export class FirestoreService {
       callback([]);
       // Return a no-op unsubscribe function
       return () => {};
+    }
+  }
+
+  /**
+   * Syncs ranking changes to recipient rankings
+   * When items are added/removed from a parent ranking, sync to all recipient rankings
+   * @param parentRankingId ID of the parent ranking
+   */
+  static async syncRankingToRecipients(
+    parentRankingId: string
+  ): Promise<void> {
+    try {
+      // Get the updated parent ranking to get current items
+      const parentRanking = await this.getRanking(parentRankingId);
+      if (!parentRanking) {
+        return;
+      }
+
+      // Find all recipient rankings for this parent ranking
+      const recipientRankingsQuery = query(
+        collection(db, DbTable.RANKINGS),
+        where("parentRankingId", "==", parentRankingId),
+        where("deleted", "==", false)
+      );
+      const recipientRankingsSnapshot = await getDocs(recipientRankingsQuery);
+
+      // Update each recipient ranking
+      const updatePromises = recipientRankingsSnapshot.docs.map(async (doc) => {
+        const recipientRanking = doc.data() as Ranking;
+        const recipientRankingId = doc.id;
+
+        // Get current items from parent ranking
+        const parentItems = parentRanking.items || [];
+        const parentUnrankedItems = parentRanking.unrankedItems || [];
+        
+        // Get current items from recipient ranking
+        const recipientItems = recipientRanking.items || [];
+        const recipientUnrankedItems = recipientRanking.unrankedItems || [];
+
+        // Create sets of tmdbIds for easier lookup
+        const recipientItemIds = new Set(recipientItems.map((item) => item.tmdbId));
+        const parentItemIds = new Set(parentItems.map((item) => item.tmdbId));
+        const parentUnrankedItemIds = new Set(parentUnrankedItems.map((item) => item.tmdbId));
+
+        // Build updated items arrays
+        // Keep items that are still in parent (either ranked or unranked)
+        const updatedRecipientItems = recipientItems.filter((item) => 
+          parentItemIds.has(item.tmdbId) || parentUnrankedItemIds.has(item.tmdbId)
+        );
+
+        // Build updated unranked items
+        // Start with items from parent that are not in recipient's ranked items
+        const updatedRecipientUnrankedItems: Array<import("../state/list").ListItemMetadata> = [];
+        
+        // Add items from parent unranked that recipient hasn't ranked yet
+        parentUnrankedItems.forEach((parentItem) => {
+          if (!recipientItemIds.has(parentItem.tmdbId)) {
+            // Find existing metadata from recipient or use parent metadata
+            const existingMetadata = recipientUnrankedItems.find((item) => item.tmdbId === parentItem.tmdbId);
+            updatedRecipientUnrankedItems.push(existingMetadata || parentItem);
+          }
+        });
+
+        // Add items from parent ranked that recipient hasn't ranked yet
+        parentItems.forEach((parentItem) => {
+          if (!recipientItemIds.has(parentItem.tmdbId) && !updatedRecipientUnrankedItems.some((item) => item.tmdbId === parentItem.tmdbId)) {
+            // Find existing metadata from recipient or use parent metadata
+            const existingMetadata = recipientUnrankedItems.find((item) => item.tmdbId === parentItem.tmdbId);
+            updatedRecipientUnrankedItems.push(existingMetadata || parentItem);
+          }
+        });
+
+        // Update recipient ranking
+        await this.updateDocument<Ranking>(DbTable.RANKINGS, recipientRankingId, {
+          items: updatedRecipientItems,
+          unrankedItems: updatedRecipientUnrankedItems,
+          updatedAt: new Date(),
+        });
+      });
+
+      await Promise.all(updatePromises);
+    } catch (error) {
+      ErrorHandler.handle(error, "Sync Ranking to Recipients");
+      throw error;
     }
   }
 
@@ -1324,6 +1513,7 @@ export class FirestoreService {
    * Syncs collection changes to linked rankings
    * When an item is added to a collection, add it to linked rankings' unranked items
    * When an item is removed from a collection, remove it from linked rankings' unranked items only
+   * Also syncs to recipient rankings if the parent ranking is shared
    */
   static async syncCollectionToRankings(
     listId: string,
@@ -1339,11 +1529,17 @@ export class FirestoreService {
       );
 
       const rankingsSnapshot = await getDocs(rankingsQuery);
+      const parentRankingIds: string[] = [];
 
       // Update each linked ranking
       const updatePromises = rankingsSnapshot.docs.map(async (doc) => {
         const ranking = doc.data() as Ranking;
         const rankingId = doc.id;
+
+        // Track parent ranking IDs (rankings that are not recipient rankings)
+        if (!ranking.parentRankingId) {
+          parentRankingIds.push(rankingId);
+        }
 
         let updatedUnrankedItems = [...(ranking.unrankedItems || [])];
 
@@ -1377,6 +1573,64 @@ export class FirestoreService {
       });
 
       await Promise.all(updatePromises);
+
+      // Also sync to recipient rankings for each parent ranking
+      if (parentRankingIds.length > 0) {
+        const recipientUpdatePromises = parentRankingIds.map(async (parentRankingId) => {
+          try {
+            // Find all recipient rankings for this parent ranking
+            const recipientRankingsQuery = query(
+              collection(db, DbTable.RANKINGS),
+              where("parentRankingId", "==", parentRankingId),
+              where("deleted", "==", false)
+            );
+            const recipientRankingsSnapshot = await getDocs(recipientRankingsQuery);
+
+            // Update each recipient ranking
+            const recipientUpdates = recipientRankingsSnapshot.docs.map(async (doc) => {
+              const recipientRanking = doc.data() as Ranking;
+              const recipientRankingId = doc.id;
+
+              let updatedUnrankedItems = [...(recipientRanking.unrankedItems || [])];
+
+              // Add item to unranked if it was added to collection
+              if (addedItemMetadata !== undefined) {
+                // Only add if not already in ranking (ranked or unranked)
+                const isInRanked = recipientRanking.items.some((item) => item.tmdbId === addedItemMetadata.tmdbId);
+                const isInUnranked = updatedUnrankedItems.some((item) => item.tmdbId === addedItemMetadata.tmdbId);
+                if (!isInRanked && !isInUnranked) {
+                  updatedUnrankedItems.push(addedItemMetadata);
+                }
+              }
+
+              // Remove item from unranked if it was removed from collection
+              if (removedTmdbId !== undefined) {
+                updatedUnrankedItems = updatedUnrankedItems.filter(
+                  (item) => item.tmdbId !== removedTmdbId
+                );
+              }
+
+              // Update recipient ranking if unranked items changed
+              if (
+                JSON.stringify(updatedUnrankedItems.map((i) => i.tmdbId).sort()) !==
+                JSON.stringify((recipientRanking.unrankedItems || []).map((i) => i.tmdbId).sort())
+              ) {
+                await this.updateDocument<Ranking>(DbTable.RANKINGS, recipientRankingId, {
+                  unrankedItems: updatedUnrankedItems,
+                  updatedAt: new Date(),
+                });
+              }
+            });
+
+            await Promise.all(recipientUpdates);
+          } catch (error) {
+            // Log error but don't fail the sync operation
+            ErrorHandler.handle(error, `Sync Collection to Recipient Rankings (${parentRankingId})`);
+          }
+        });
+
+        await Promise.all(recipientUpdatePromises);
+      }
     } catch (error) {
       ErrorHandler.handle(error, "Sync Collection to Rankings");
       // Don't throw - this is a background sync operation
@@ -2226,6 +2480,7 @@ export class FirestoreService {
         throw new Error("Share request is not pending");
       }
 
+      // Update share request status to accepted
       await this.updateDocument<ShareRequest>(
         DbTable.SHARE_REQUESTS,
         shareRequestId,
@@ -2234,6 +2489,33 @@ export class FirestoreService {
           updatedAt: new Date(),
         }
       );
+
+      // If this is a ranking share request, create the recipient ranking
+      if (shareRequest.rankingId && shareRequest.toUserId) {
+        try {
+          // Get the parent ranking
+          const parentRanking = await this.getRanking(shareRequest.rankingId);
+          if (parentRanking) {
+            // Check if recipient ranking already exists (shouldn't happen, but be safe)
+            const existingRecipientRanking = await this.getRecipientRanking(
+              shareRequest.toUserId,
+              shareRequest.rankingId
+            );
+            
+            // Only create if it doesn't already exist
+            if (!existingRecipientRanking) {
+              await this.getOrCreateRecipientRanking(
+                shareRequest.toUserId,
+                shareRequest.rankingId,
+                parentRanking
+              );
+            }
+          }
+        } catch (error) {
+          // Log error but don't fail the accept operation
+          ErrorHandler.handle(error, "Create Recipient Ranking on Accept");
+        }
+      }
     } catch (error) {
       ErrorHandler.handle(error, "Accept Share Request");
       throw error;
@@ -2287,19 +2569,69 @@ export class FirestoreService {
     toUserId: string
   ): Promise<void> {
     try {
-      const shareRequest = await this.getShareRequest(listId, rankingId, fromUserId, toUserId);
+      // Build query constraints to find all share requests for this item between these users
+      const constraints = [
+        where("fromUserId", "==", fromUserId),
+        where("toUserId", "==", toUserId),
+        where("deleted", "==", false),
+      ];
 
-      if (!shareRequest) {
+      if (listId) {
+        constraints.push(where("listId", "==", listId));
+      } else if (rankingId) {
+        constraints.push(where("rankingId", "==", rankingId));
+      } else {
+        throw new Error("Either listId or rankingId must be provided");
+      }
+
+      // Get all share requests (could be multiple if there are pending and accepted)
+      const shareRequestsQuery = query(
+        collection(db, DbTable.SHARE_REQUESTS),
+        ...constraints
+      );
+      const shareRequestsSnapshot = await getDocs(shareRequestsQuery);
+
+      if (shareRequestsSnapshot.empty) {
         throw new Error("Share request not found");
       }
 
-      if (shareRequest.status !== "accepted") {
-        throw new Error("Share request is not accepted");
+      // Check if any of the requests are accepted (to determine if we need to delete child ranking)
+      const hasAcceptedRequest = shareRequestsSnapshot.docs.some(
+        (doc) => doc.data().status === "accepted"
+      );
+
+      // If unsharing an accepted ranking, delete the recipient's child ranking (if it exists)
+      // Only delete child ranking if at least one request was accepted (not just pending)
+      if (rankingId && hasAcceptedRequest) {
+        try {
+          // Find the recipient ranking that has this ranking as parent
+          const recipientRankingsQuery = query(
+            collection(db, DbTable.RANKINGS),
+            where("parentRankingId", "==", rankingId),
+            where("userId", "==", toUserId),
+            where("deleted", "==", false)
+          );
+          const recipientRankingsSnapshot = await getDocs(recipientRankingsQuery);
+          
+          // Delete all recipient rankings for this user
+          const deletePromises = recipientRankingsSnapshot.docs.map((docSnapshot) =>
+            this.updateDocument<Ranking>(DbTable.RANKINGS, docSnapshot.id, {
+              deleted: true,
+              updatedAt: new Date(),
+            })
+          );
+          await Promise.all(deletePromises);
+        } catch (error) {
+          // Log error but don't fail the unshare operation
+          ErrorHandler.handle(error, "Delete Recipient Ranking");
+        }
       }
 
-      // Hard delete the share request
-      const docRef = doc(db, DbTable.SHARE_REQUESTS, shareRequest.id);
-      await deleteDoc(docRef);
+      // Hard delete all share requests (works for both pending and accepted)
+      const deletePromises = shareRequestsSnapshot.docs.map((docSnapshot) =>
+        deleteDoc(doc(db, DbTable.SHARE_REQUESTS, docSnapshot.id))
+      );
+      await Promise.all(deletePromises);
     } catch (error) {
       ErrorHandler.handle(error, "Unshare Collection");
       throw error;
@@ -2406,6 +2738,40 @@ export class FirestoreService {
       }));
     } catch (error) {
       ErrorHandler.handle(error, "Get Share Requests by List ID");
+      throw error;
+    }
+  }
+
+  /**
+   * Gets all share requests for a ranking (where current user is owner)
+   * @param rankingId ID of the ranking
+   * @returns Array of share requests
+   */
+  static async getShareRequestsByRankingId(rankingId: string): Promise<ShareRequest[]> {
+    try {
+      const requests = await this.getCollection<ShareRequest>(
+        DbTable.SHARE_REQUESTS,
+        where("rankingId", "==", rankingId),
+        where("deleted", "==", false)
+      );
+
+      return requests.map((request) => ({
+        ...request,
+        createdAt:
+          request.createdAt instanceof Date
+            ? request.createdAt
+            : (
+                request.createdAt as unknown as { toDate: () => Date }
+              ).toDate(),
+        updatedAt:
+          request.updatedAt instanceof Date
+            ? request.updatedAt
+            : (
+                request.updatedAt as unknown as { toDate: () => Date }
+              ).toDate(),
+      }));
+    } catch (error) {
+      ErrorHandler.handle(error, "Get Share Requests by Ranking ID");
       throw error;
     }
   }
