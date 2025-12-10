@@ -384,7 +384,11 @@ export class FirestoreService {
 
       // Use setDoc without merge to ensure this is a new document creation
       const docRef = doc(db, DbTable.USERS, userId);
-      await setDoc(docRef, userData);
+      // Remove undefined values before converting dates and saving to Firestore
+      const cleanedData = this.removeUndefinedValues(
+        userData as Record<string, unknown>
+      );
+      await setDoc(docRef, this.convertDatesToTimestamps(cleanedData));
 
       return {
         id: userId,
@@ -532,16 +536,18 @@ export class FirestoreService {
         continue;
       }
       if (Array.isArray(value)) {
-        // Recursively clean array items
-        const cleanedArray = value.map((item) => {
-          if (item === undefined) {
-            return null; // Convert undefined to null in arrays, or skip
-          }
-          if (item && typeof item === "object" && !(item instanceof Date)) {
-            return this.removeUndefinedValues(item as Record<string, unknown>);
-          }
-          return item;
-        }).filter((item) => item !== undefined); // Remove any remaining undefined
+        // Recursively clean array items and filter out undefined values
+        const cleanedArray = value
+          .map((item) => {
+            if (item === undefined) {
+              return undefined; // Mark for filtering
+            }
+            if (item && typeof item === "object" && !(item instanceof Date)) {
+              return this.removeUndefinedValues(item as Record<string, unknown>);
+            }
+            return item;
+          })
+          .filter((item) => item !== undefined); // Remove undefined values from array
         cleaned[key as keyof T] = cleanedArray as T[keyof T];
       } else if (value && typeof value === "object" && !(value instanceof Date)) {
         // Recursively clean nested objects
@@ -581,7 +587,8 @@ export class FirestoreService {
       );
 
       const docRef = doc(collection(db, DbTable.ITEMS));
-      // Convert dates to timestamps and remove undefined values
+      // Remove undefined values before converting dates and saving to Firestore
+      // (cleanedData already has undefined removed, but ensure dates are converted)
       const convertedData = this.convertDatesToTimestamps(cleanedData);
       await setDoc(docRef, convertedData);
 
@@ -843,7 +850,8 @@ export class FirestoreService {
       const cleanedData = this.removeUndefinedValues(
         newList as Record<string, unknown>
       );
-      await setDoc(docRef, this.convertDatesToTimestamps(cleanedData));
+      const convertedData = this.convertDatesToTimestamps(cleanedData);
+      await setDoc(docRef, convertedData);
 
       return {
         id: docRef.id,
@@ -950,7 +958,8 @@ export class FirestoreService {
    */
   static subscribeToRankings(
     userId: string,
-    callback: (rankings: Ranking[]) => void
+    callback: (rankings: Ranking[]) => void,
+    acceptedShareRequests?: ShareRequest[]
   ): Unsubscribe {
     try {
       const rankingsQuery = query(
@@ -959,10 +968,35 @@ export class FirestoreService {
         where("deleted", "==", false)
       );
 
-      const unsubscribe = onSnapshot(
+      let ownedRankings: Ranking[] = [];
+      const sharedRankingsMap = new Map<string, Ranking>();
+      const sharedRankingUnsubscribes: Unsubscribe[] = [];
+
+      /**
+       * Merges owned and shared rankings and calls the callback
+       */
+      const mergeAndCallback = () => {
+        // Get owned ranking IDs to avoid duplicates
+        const ownedRankingIds = new Set<string>();
+        ownedRankings.forEach((ranking) => {
+          ownedRankingIds.add(ranking.id);
+        });
+
+        // Filter out shared rankings that are also owned
+        const sharedRankings = Array.from(sharedRankingsMap.values()).filter(
+          (ranking) => !ownedRankingIds.has(ranking.id)
+        );
+
+        // Merge owned and shared rankings
+        const allRankings = [...ownedRankings, ...sharedRankings];
+        callback(allRankings);
+      };
+
+      // Set up listener for owned rankings
+      const unsubscribeOwned = onSnapshot(
         rankingsQuery,
         (querySnapshot) => {
-          const rankings: Ranking[] = querySnapshot.docs.map((doc) => {
+          ownedRankings = querySnapshot.docs.map((doc) => {
             const data = doc.data();
             return {
               id: doc.id,
@@ -972,15 +1006,66 @@ export class FirestoreService {
             } as Ranking;
           });
 
-          callback(rankings);
+          // Merge with shared rankings and call callback
+          mergeAndCallback();
         },
         (error) => {
-          ErrorHandler.handle(error, "Rankings Snapshot");
-          callback([]);
+          ErrorHandler.handle(error, "Owned Rankings Snapshot");
+          ownedRankings = [];
+          mergeAndCallback();
         }
       );
 
-      return unsubscribe;
+      // Set up real-time listeners for shared rankings
+      if (acceptedShareRequests && acceptedShareRequests.length > 0) {
+        // Get unique shared ranking IDs
+        const sharedRankingIds = new Set<string>();
+        acceptedShareRequests.forEach((req) => {
+          if (req.status === "accepted" && req.rankingId) {
+            sharedRankingIds.add(req.rankingId);
+          }
+        });
+
+        // Set up listeners for each shared ranking
+        sharedRankingIds.forEach((rankingId) => {
+          const rankingDocRef = doc(db, DbTable.RANKINGS, rankingId);
+          const unsubscribeShared = onSnapshot(
+            rankingDocRef,
+            (docSnapshot) => {
+              if (docSnapshot.exists()) {
+                const data = docSnapshot.data();
+                // Only include if not deleted and not owned by current user
+                if (!data.deleted && data.userId !== userId) {
+                  const ranking: Ranking = {
+                    id: docSnapshot.id,
+                    ...data,
+                    createdAt: this.timestampToDate(data.createdAt),
+                    updatedAt: this.timestampToDate(data.updatedAt),
+                  } as Ranking;
+                  sharedRankingsMap.set(rankingId, ranking);
+                } else {
+                  sharedRankingsMap.delete(rankingId);
+                }
+              } else {
+                sharedRankingsMap.delete(rankingId);
+              }
+              mergeAndCallback();
+            },
+            (error) => {
+              ErrorHandler.handle(error, `Shared Ranking Snapshot (${rankingId})`);
+              sharedRankingsMap.delete(rankingId);
+              mergeAndCallback();
+            }
+          );
+          sharedRankingUnsubscribes.push(unsubscribeShared);
+        });
+      }
+
+      // Return a function that unsubscribes from all listeners
+      return () => {
+        unsubscribeOwned();
+        sharedRankingUnsubscribes.forEach((unsub) => unsub());
+      };
     } catch (error) {
       ErrorHandler.handle(error, "Setup Rankings Listener");
       callback([]);
@@ -1027,16 +1112,20 @@ export class FirestoreService {
       const now = new Date();
       const newRanking: Omit<Ranking, "id"> = {
         ...rankingData,
+        items: rankingData.items || [],
         userId,
         pinned: rankingData.pinned ?? false,
-        unrankedTmdbIds: rankingData.unrankedTmdbIds ?? [],
         createdAt: now,
         updatedAt: now,
         deleted: false,
       };
 
       const docRef = doc(collection(db, DbTable.RANKINGS));
-      await setDoc(docRef, this.convertDatesToTimestamps(newRanking));
+      // Remove undefined values before converting dates and saving to Firestore
+      const cleanedData = this.removeUndefinedValues(
+        newRanking as Record<string, unknown>
+      );
+      await setDoc(docRef, this.convertDatesToTimestamps(cleanedData));
 
       return {
         id: docRef.id,
@@ -1056,10 +1145,15 @@ export class FirestoreService {
     rankingData: Partial<Ranking>
   ): Promise<void> {
     try {
-      await this.updateDocument<Ranking>(DbTable.RANKINGS, rankingId, {
+      const updateData = {
         ...rankingData,
         updatedAt: new Date(),
-      });
+      };
+      // Remove undefined values before converting dates and saving to Firestore
+      const cleanedData = this.removeUndefinedValues(
+        updateData as Record<string, unknown>
+      );
+      await this.updateDocument<Ranking>(DbTable.RANKINGS, rankingId, cleanedData as Partial<Ranking>);
     } catch (error) {
       ErrorHandler.handle(error, "Update Ranking");
       throw error;
@@ -1088,7 +1182,7 @@ export class FirestoreService {
    */
   static async syncCollectionToRankings(
     listId: string,
-    addedTmdbId?: number,
+    addedItemMetadata?: import("../state/list").ListItemMetadata,
     removedTmdbId?: number
   ): Promise<void> {
     try {
@@ -1106,33 +1200,32 @@ export class FirestoreService {
         const ranking = doc.data() as Ranking;
         const rankingId = doc.id;
 
-        let updatedUnrankedTmdbIds = [...(ranking.unrankedTmdbIds || [])];
+        let updatedUnrankedItems = [...(ranking.unrankedItems || [])];
 
         // Add item to unranked if it was added to collection
-        if (addedTmdbId !== undefined) {
+        if (addedItemMetadata !== undefined) {
           // Only add if not already in ranking (ranked or unranked)
-          if (
-            !ranking.tmdbIds.includes(addedTmdbId) &&
-            !updatedUnrankedTmdbIds.includes(addedTmdbId)
-          ) {
-            updatedUnrankedTmdbIds.push(addedTmdbId);
+          const isInRanked = ranking.items.some((item) => item.tmdbId === addedItemMetadata.tmdbId);
+          const isInUnranked = updatedUnrankedItems.some((item) => item.tmdbId === addedItemMetadata.tmdbId);
+          if (!isInRanked && !isInUnranked) {
+            updatedUnrankedItems.push(addedItemMetadata);
           }
         }
 
         // Remove item from unranked if it was removed from collection
         if (removedTmdbId !== undefined) {
-          updatedUnrankedTmdbIds = updatedUnrankedTmdbIds.filter(
-            (id) => id !== removedTmdbId
+          updatedUnrankedItems = updatedUnrankedItems.filter(
+            (item) => item.tmdbId !== removedTmdbId
           );
         }
 
         // Update ranking if unranked items changed
         if (
-          JSON.stringify(updatedUnrankedTmdbIds.sort()) !==
-          JSON.stringify((ranking.unrankedTmdbIds || []).sort())
+          JSON.stringify(updatedUnrankedItems.map((i) => i.tmdbId).sort()) !==
+          JSON.stringify((ranking.unrankedItems || []).map((i) => i.tmdbId).sort())
         ) {
           await this.updateDocument<Ranking>(DbTable.RANKINGS, rankingId, {
-            unrankedTmdbIds: updatedUnrankedTmdbIds,
+            unrankedItems: updatedUnrankedItems,
             updatedAt: new Date(),
           });
         }
@@ -1189,7 +1282,11 @@ export class FirestoreService {
       };
 
       const docRef = doc(collection(db, DbTable.FRIEND_REQUESTS));
-      await setDoc(docRef, this.convertDatesToTimestamps(requestData));
+      // Remove undefined values before converting dates and saving to Firestore
+      const cleanedData = this.removeUndefinedValues(
+        requestData as Record<string, unknown>
+      );
+      await setDoc(docRef, this.convertDatesToTimestamps(cleanedData));
 
       return {
         id: docRef.id,
@@ -1824,13 +1921,15 @@ export class FirestoreService {
 
   /**
    * Creates a share request
-   * @param listId ID of the list being shared
+   * @param listId ID of the list being shared (optional if rankingId is provided)
+   * @param rankingId ID of the ranking being shared (optional if listId is provided)
    * @param fromUserId ID of the user sending the request
    * @param toUserId ID of the user receiving the request
    * @returns The created share request
    */
   static async createShareRequest(
-    listId: string,
+    listId: string | undefined,
+    rankingId: string | undefined,
     fromUserId: string,
     toUserId: string
   ): Promise<ShareRequest> {
@@ -1841,17 +1940,35 @@ export class FirestoreService {
         throw new Error("Users must be friends to share collections");
       }
 
-      // Verify list exists and belongs to fromUserId
-      const list = await this.getList(listId);
-      if (!list) {
-        throw new Error("List not found");
+      // Verify either listId or rankingId is provided
+      if (!listId && !rankingId) {
+        throw new Error("Either listId or rankingId must be provided");
       }
-      if (list.userId !== fromUserId) {
-        throw new Error("User does not own this list");
+      if (listId && rankingId) {
+        throw new Error("Cannot provide both listId and rankingId");
+      }
+
+      // Verify list or ranking exists and belongs to fromUserId
+      if (listId) {
+        const list = await this.getList(listId);
+        if (!list) {
+          throw new Error("List not found");
+        }
+        if (list.userId !== fromUserId) {
+          throw new Error("User does not own this list");
+        }
+      } else if (rankingId) {
+        const ranking = await this.getRanking(rankingId);
+        if (!ranking) {
+          throw new Error("Ranking not found");
+        }
+        if (ranking.userId !== fromUserId) {
+          throw new Error("User does not own this ranking");
+        }
       }
 
       // Check if share request already exists (pending or accepted)
-      const existingRequest = await this.getShareRequest(listId, fromUserId, toUserId);
+      const existingRequest = await this.getShareRequest(listId, rankingId, fromUserId, toUserId);
       if (existingRequest && (existingRequest.status === "pending" || existingRequest.status === "accepted")) {
         throw new Error("Collection is already shared with this user");
       }
@@ -1862,13 +1979,18 @@ export class FirestoreService {
         toUserId,
         status: "pending",
         listId,
+        rankingId,
         createdAt: now,
         updatedAt: now,
         deleted: false,
       };
 
       const docRef = doc(collection(db, DbTable.SHARE_REQUESTS));
-      await setDoc(docRef, this.convertDatesToTimestamps(requestData));
+      // Remove undefined values before converting dates and saving to Firestore
+      const cleanedData = this.removeUndefinedValues(
+        requestData as Record<string, unknown>
+      );
+      await setDoc(docRef, this.convertDatesToTimestamps(cleanedData));
 
       return {
         id: docRef.id,
@@ -1881,24 +2003,37 @@ export class FirestoreService {
   }
 
   /**
-   * Gets a share request for a specific list between two users
-   * @param listId ID of the list
+   * Gets a share request for a specific list or ranking between two users
+   * @param listId ID of the list (optional if rankingId is provided)
+   * @param rankingId ID of the ranking (optional if listId is provided)
    * @param fromUserId ID of the user who sent the request
    * @param toUserId ID of the user who received the request
    * @returns The share request if it exists, null otherwise
    */
   static async getShareRequest(
-    listId: string,
+    listId: string | undefined,
+    rankingId: string | undefined,
     fromUserId: string,
     toUserId: string
   ): Promise<ShareRequest | null> {
     try {
-      const requests = await this.getCollection<ShareRequest>(
-        DbTable.SHARE_REQUESTS,
-        where("listId", "==", listId),
+      const constraints = [
         where("fromUserId", "==", fromUserId),
         where("toUserId", "==", toUserId),
-        where("deleted", "==", false)
+        where("deleted", "==", false),
+      ];
+
+      if (listId) {
+        constraints.push(where("listId", "==", listId));
+      } else if (rankingId) {
+        constraints.push(where("rankingId", "==", rankingId));
+      } else {
+        throw new Error("Either listId or rankingId must be provided");
+      }
+
+      const requests = await this.getCollection<ShareRequest>(
+        DbTable.SHARE_REQUESTS,
+        ...constraints
       );
 
       if (requests.length === 0) {
@@ -1994,18 +2129,20 @@ export class FirestoreService {
   }
 
   /**
-   * Unshares a collection (deletes the share request)
-   * @param listId ID of the list
-   * @param fromUserId ID of the user who shared the list
-   * @param toUserId ID of the user who received the shared list
+   * Unshares a collection or ranking (deletes the share request)
+   * @param listId ID of the list (optional if rankingId is provided)
+   * @param rankingId ID of the ranking (optional if listId is provided)
+   * @param fromUserId ID of the user who shared the list/ranking
+   * @param toUserId ID of the user who received the shared list/ranking
    */
   static async unshareCollection(
-    listId: string,
+    listId: string | undefined,
+    rankingId: string | undefined,
     fromUserId: string,
     toUserId: string
   ): Promise<void> {
     try {
-      const shareRequest = await this.getShareRequest(listId, fromUserId, toUserId);
+      const shareRequest = await this.getShareRequest(listId, rankingId, fromUserId, toUserId);
 
       if (!shareRequest) {
         throw new Error("Share request not found");

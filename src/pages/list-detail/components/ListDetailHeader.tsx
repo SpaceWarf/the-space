@@ -67,7 +67,10 @@ export function ListDetailHeader({
         <h1 className="list-detail__title">
           {list.name}
           {isShared && sharedBy && (
-            <div className="list-detail__shared-badge" title={`Shared by ${sharedBy.name}`}>
+            <div
+              className="list-detail__shared-badge"
+              title={`Shared by ${sharedBy.name}`}
+            >
               {getUserInitials(sharedBy)}
             </div>
           )}
@@ -106,7 +109,12 @@ export function ListDetailHeader({
                 <i className="fas fa-share" aria-hidden="true" />
                 <span>Share</span>
                 {shareCount > 0 && (
-                  <span className="list-detail__share-badge" aria-label={`Shared with ${shareCount} user${shareCount !== 1 ? "s" : ""}`}>
+                  <span
+                    className="list-detail__share-badge"
+                    aria-label={`Shared with ${shareCount} user${
+                      shareCount !== 1 ? "s" : ""
+                    }`}
+                  >
                     {shareCount > UI_CONSTANTS.BADGE_MAX_COUNT
                       ? `${UI_CONSTANTS.BADGE_MAX_COUNT}+`
                       : shareCount}
@@ -116,7 +124,7 @@ export function ListDetailHeader({
             )}
           </>
         )}
-        {linkedRanking && (
+        {linkedRanking && !isShared && (
           <button
             type="button"
             className="list-detail__ranking-button"
@@ -146,12 +154,10 @@ export function ListDetailHeader({
             aria-label="Remove from collections"
           >
             <i className="fas fa-times" aria-hidden="true" />
-            <span>Remove from Collections</span>
+            <span>Remove</span>
           </button>
         )}
       </div>
     </div>
   );
 }
-
-

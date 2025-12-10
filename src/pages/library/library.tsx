@@ -156,7 +156,7 @@ export function Library() {
     });
 
     // Sync to linked rankings
-    await FirestoreService.syncCollectionToRankings(listId, tmdbId);
+    await FirestoreService.syncCollectionToRankings(listId, itemMetadata);
 
     // Refresh lists
     await refreshLists();

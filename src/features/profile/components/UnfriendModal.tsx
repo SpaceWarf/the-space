@@ -55,7 +55,7 @@ export function UnfriendModal({
               req.fromUserId === currentUserId &&
               req.toUserId === friend.id &&
               !req.deleted &&
-              req.listId
+              (req.listId || req.rankingId)
           );
           
           // Get all share requests (accepted and pending) where friend is owner and current user is recipient
@@ -65,7 +65,7 @@ export function UnfriendModal({
               req.fromUserId === friend.id &&
               req.toUserId === currentUserId &&
               !req.deleted &&
-              req.listId
+              (req.listId || req.rankingId)
           );
           
           // Fetch list names for all share requests
@@ -75,7 +75,7 @@ export function UnfriendModal({
             direction: "you-to-them" | "them-to-you";
           }> = [];
           
-          // Load list names for collections shared by you
+          // Load names for collections/rankings shared by you
           for (const req of sharedByYou) {
             if (req.listId) {
               try {
@@ -93,10 +93,26 @@ export function UnfriendModal({
                   direction: "you-to-them",
                 });
               }
+            } else if (req.rankingId) {
+              try {
+                const ranking = await FirestoreService.getRanking(req.rankingId);
+                items.push({
+                  shareRequest: req,
+                  listName: ranking?.name || "Unknown Ranking",
+                  direction: "you-to-them",
+                });
+              } catch (err) {
+                ErrorHandler.handle(err, "Get Ranking Name");
+                items.push({
+                  shareRequest: req,
+                  listName: "Unknown Ranking",
+                  direction: "you-to-them",
+                });
+              }
             }
           }
           
-          // Load list names for collections shared by friend
+          // Load names for collections/rankings shared by friend
           for (const req of sharedByFriend) {
             if (req.listId) {
               try {
@@ -111,6 +127,22 @@ export function UnfriendModal({
                 items.push({
                   shareRequest: req,
                   listName: "Unknown Collection",
+                  direction: "them-to-you",
+                });
+              }
+            } else if (req.rankingId) {
+              try {
+                const ranking = await FirestoreService.getRanking(req.rankingId);
+                items.push({
+                  shareRequest: req,
+                  listName: ranking?.name || "Unknown Ranking",
+                  direction: "them-to-you",
+                });
+              } catch (err) {
+                ErrorHandler.handle(err, "Get Ranking Name");
+                items.push({
+                  shareRequest: req,
+                  listName: "Unknown Ranking",
                   direction: "them-to-you",
                 });
               }
@@ -147,17 +179,20 @@ export function UnfriendModal({
       for (const item of sharedItems) {
         const { shareRequest } = item;
         
-        if (shareRequest.status === "accepted" && shareRequest.listId) {
-          // Unshare accepted collections
+        if (shareRequest.status === "accepted" && (shareRequest.listId || shareRequest.rankingId)) {
+          // Unshare accepted collections or rankings
           try {
             await FirestoreService.unshareCollection(
               shareRequest.listId,
+              shareRequest.rankingId,
               shareRequest.fromUserId,
               shareRequest.toUserId
             );
           } catch (err) {
             // Log error but continue with other items
-            ErrorHandler.handle(err, `Unshare Collection ${shareRequest.listId}`);
+            const itemType = shareRequest.listId ? "Collection" : "Ranking";
+            const itemId = shareRequest.listId || shareRequest.rankingId;
+            ErrorHandler.handle(err, `Unshare ${itemType} ${itemId}`);
           }
         } else if (shareRequest.status === "pending") {
           // Deny pending requests

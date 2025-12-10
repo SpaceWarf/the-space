@@ -293,24 +293,29 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
 
   /**
    * Sets up a real-time snapshot listener for rankings
+   * Merges owned rankings with accepted shared rankings
    */
-  const setupRankingsListener = useCallback((userId: string): void => {
-    // Clean up existing listener if any
-    if (rankingsUnsubscribeRef.current) {
-      rankingsUnsubscribeRef.current();
-      rankingsUnsubscribeRef.current = null;
-    }
-
-    const unsubscribe = FirestoreService.subscribeToRankings(
-      userId,
-      (userRankings: Ranking[]) => {
-        setRankings(userRankings);
-        setRankingsLoaded(true);
+  const setupRankingsListener = useCallback(
+    (userId: string, acceptedShareRequests: ShareRequest[]): void => {
+      // Clean up existing listener if any
+      if (rankingsUnsubscribeRef.current) {
+        rankingsUnsubscribeRef.current();
+        rankingsUnsubscribeRef.current = null;
       }
-    );
 
-    rankingsUnsubscribeRef.current = unsubscribe;
-  }, []);
+      const unsubscribe = FirestoreService.subscribeToRankings(
+        userId,
+        (userRankings: Ranking[]) => {
+          setRankings(userRankings);
+          setRankingsLoaded(true);
+        },
+        acceptedShareRequests
+      );
+
+      rankingsUnsubscribeRef.current = unsubscribe;
+    },
+    []
+  );
 
   /**
    * Refreshes rankings from Firestore (kept for backward compatibility)
@@ -320,9 +325,9 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
     // With snapshots, data updates automatically, so this is a no-op
     // But we keep it for components that might call it
     if (firebaseUser && !rankingsLoaded) {
-      setupRankingsListener(firebaseUser.uid);
+      setupRankingsListener(firebaseUser.uid, acceptedShareRequests);
     }
-  }, [firebaseUser, rankingsLoaded, setupRankingsListener]);
+  }, [firebaseUser, rankingsLoaded, setupRankingsListener, acceptedShareRequests]);
 
   /**
    * Sets up a single real-time listener for all friend requests
@@ -414,8 +419,8 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
 
     // Set up real-time snapshot listeners
     setupItemsListener(firebaseUser.uid);
-    setupRankingsListener(firebaseUser.uid);
-  }, [firebaseUser, setupItemsListener, setupRankingsListener]);
+    // Rankings listener will be set up when share requests are available (see useEffect below)
+  }, [firebaseUser, setupItemsListener]);
 
   /**
    * Sets up lists listener when share requests are available
@@ -430,6 +435,20 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
     // Use the memoized acceptedShareRequests which only includes requests where user is recipient
     setupListsListener(firebaseUser.uid, acceptedShareRequests);
   }, [firebaseUser, shareRequestsLoaded, acceptedShareRequests, setupListsListener]);
+
+  /**
+   * Sets up rankings listener when share requests are available
+   * This ensures shared rankings are included when share requests are accepted
+   * Only includes requests where the user is the recipient (toUserId)
+   */
+  useEffect(() => {
+    if (!firebaseUser || !shareRequestsLoaded) {
+      return;
+    }
+
+    // Use the memoized acceptedShareRequests which only includes requests where user is recipient
+    setupRankingsListener(firebaseUser.uid, acceptedShareRequests);
+  }, [firebaseUser, shareRequestsLoaded, acceptedShareRequests, setupRankingsListener]);
 
 
   /**

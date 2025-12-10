@@ -173,7 +173,7 @@ export function AddItemToListModal({
       // Sync to linked rankings
       await FirestoreService.syncCollectionToRankings(
         list.id,
-        selectedItem.tmdbId
+        itemMetadata
       );
 
       await onItemAdded();
