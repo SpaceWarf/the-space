@@ -5,6 +5,7 @@ import { FRIEND_REQUEST_STATUS } from "../../../constants";
 import { FirestoreService } from "../../../services/firestore";
 import type { FriendRequest } from "../../../state/friend-request";
 import type { User } from "../../../state/user";
+import { UnfriendModal } from "./UnfriendModal";
 import "../styles/friends-section.scss";
 
 /**
@@ -20,6 +21,8 @@ export function FriendsSection() {
   } = useContext(DataContext);
   const [error, setError] = useState<string | null>(null);
   const [removingFriendId, setRemovingFriendId] = useState<string | null>(null);
+  const [unfriendModalFriend, setUnfriendModalFriend] = useState<User | null>(null);
+  const [unfriendModalFriendship, setUnfriendModalFriendship] = useState<FriendRequest | null>(null);
   const [cancelingRequestId, setCancelingRequestId] = useState<string | null>(
     null
   );
@@ -68,10 +71,10 @@ export function FriendsSection() {
   };
 
   /**
-   * Handles removing a friend
+   * Handles opening the unfriend modal
    */
-  const handleRemoveFriend = async (friendship: FriendRequest) => {
-    if (!userData || removingFriendId) {
+  const handleRemoveFriend = (friendship: FriendRequest) => {
+    if (!userData) {
       return;
     }
 
@@ -80,29 +83,44 @@ export function FriendsSection() {
       return;
     }
 
-    if (
-      !window.confirm(
-        `Are you sure you want to remove ${friendUser.name} as a friend?`
-      )
-    ) {
+    setUnfriendModalFriend(friendUser);
+    setUnfriendModalFriendship(friendship);
+  };
+
+  /**
+   * Handles confirming the unfriend action (called by UnfriendModal)
+   */
+  const handleConfirmUnfriend = async () => {
+    if (!userData || !unfriendModalFriendship || removingFriendId) {
       return;
     }
 
     try {
-      setRemovingFriendId(friendship.id);
+      setRemovingFriendId(unfriendModalFriendship.id);
       setError(null);
       await FirestoreService.removeFriendship(
-        friendship.fromUserId,
-        friendship.toUserId
+        unfriendModalFriendship.fromUserId,
+        unfriendModalFriendship.toUserId
       );
+      setUnfriendModalFriend(null);
+      setUnfriendModalFriendship(null);
     } catch (err) {
       const errorMessage =
         err instanceof Error ? err.message : "Failed to remove friend";
       setError(errorMessage);
       console.error("Error removing friend:", err);
+      throw err; // Re-throw so modal can handle it
     } finally {
       setRemovingFriendId(null);
     }
+  };
+
+  /**
+   * Handles closing the unfriend modal
+   */
+  const handleCloseUnfriendModal = () => {
+    setUnfriendModalFriend(null);
+    setUnfriendModalFriendship(null);
   };
 
   /**
@@ -253,7 +271,6 @@ export function FriendsSection() {
                       return null;
                     }
 
-                    const isRemoving = removingFriendId === friendship.id;
 
                     return (
                       <div key={friendship.id} className="friends-section__item">
@@ -279,10 +296,10 @@ export function FriendsSection() {
                           type="button"
                           className="friends-section__remove btn-secondary"
                           onClick={() => handleRemoveFriend(friendship)}
-                          disabled={isRemoving}
+                          disabled={removingFriendId !== null}
                           title="Remove friend"
                         >
-                          {isRemoving ? (
+                          {removingFriendId === friendship.id ? (
                             <Spinner size="small" variant="dots" />
                           ) : (
                             <>
@@ -404,6 +421,17 @@ export function FriendsSection() {
           </div>
         )}
       </div>
+
+      {/* Unfriend Modal */}
+      {userData && (
+        <UnfriendModal
+          isOpen={unfriendModalFriend !== null}
+          onClose={handleCloseUnfriendModal}
+          friend={unfriendModalFriend}
+          currentUserId={userData.id}
+          onConfirm={handleConfirmUnfriend}
+        />
+      )}
     </div>
   );
 }

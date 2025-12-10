@@ -12,6 +12,7 @@ import type {
   TmdbTvSeriesDetailsResponse,
 } from "../../../state/tmdb";
 import type { List } from "../../../state/list";
+import { extractListItemMetadata } from "../../../state/list";
 import { useLibraryItems } from "../../library";
 import { MetadataDisplay } from "./AddItemToListModal/MetadataDisplay";
 import { ModalActions } from "./AddItemToListModal/ModalActions";
@@ -94,7 +95,7 @@ export function AddItemToListModal({
    */
   useEffect(() => {
     if (selectedItem && list) {
-      const inList = list.tmdbIds.includes(selectedItem.tmdbId);
+      const inList = list.items.some((listItem) => listItem.tmdbId === selectedItem.tmdbId);
       setIsAlreadyInList(inList);
 
       const inLibrary = items.some(
@@ -163,9 +164,10 @@ export function AddItemToListModal({
         await refreshItems();
       }
 
-      // Add item to list
+      // Add item to list with metadata
+      const itemMetadata = extractListItemMetadata(selectedItem);
       await FirestoreService.updateList(list.id, {
-        tmdbIds: [...list.tmdbIds, selectedItem.tmdbId],
+        items: [...list.items, itemMetadata],
       });
 
       // Sync to linked rankings

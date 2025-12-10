@@ -272,7 +272,7 @@ export function CreateRankingModal({
                 >
                   <span className="create-ranking-modal__dropdown-button-text">
                     {selectedCollection
-                      ? `${selectedCollection.name} (${selectedCollection.tmdbIds.length} items)`
+                      ? `${selectedCollection.name} (${selectedCollection.items.length} items)`
                       : "None - Create empty ranking"}
                   </span>
                   <div className="create-ranking-modal__dropdown-button-actions">
@@ -341,7 +341,7 @@ export function CreateRankingModal({
                             setCollectionSearchQuery("");
                           }}
                         >
-                          {collection.name} ({collection.tmdbIds.length} items)
+                          {collection.name} ({collection.items.length} items)
                         </button>
                       ))
                     ) : (

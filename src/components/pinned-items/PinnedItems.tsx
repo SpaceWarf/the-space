@@ -1,16 +1,31 @@
 import { EmptyState } from "../empty-state";
 import type { List } from "../../state/list";
 import type { Ranking } from "../../state/ranking";
+import type { User } from "../../state/user";
 import "./pinned-items.scss";
+
+/**
+ * List with share information
+ */
+type ListWithShareInfo = List & {
+  isShared?: boolean;
+  sharedBy?: User | null;
+  shareCount?: number;
+};
 
 /**
  * ListCard component props type
  */
 type ListCardProps = {
   list: List;
-  onEdit: (list: List) => void;
-  onDelete: (listId: string) => void;
-  onTogglePin: (listId: string, pinned: boolean) => void;
+  onEdit?: (list: List) => void;
+  onDelete?: (listId: string) => void;
+  onTogglePin?: (listId: string, pinned: boolean) => void;
+  onShare?: (list: List) => void;
+  onRemoveShared?: (listId: string) => void;
+  isShared?: boolean;
+  sharedBy?: User | null;
+  shareCount?: number;
 };
 
 /**
@@ -38,7 +53,7 @@ type HomeSectionProps = {
  */
 type PinnedItemsProps = {
   /** Pinned collections */
-  pinnedCollections: List[];
+  pinnedCollections: ListWithShareInfo[];
   /** Pinned rankings */
   pinnedRankings: Ranking[];
   /** ListCard component */
@@ -53,6 +68,10 @@ type PinnedItemsProps = {
   onDeleteCollection?: (listId: string) => void;
   /** Handler for toggling pin status of a collection */
   onTogglePinCollection?: (listId: string, pinned: boolean) => void;
+  /** Handler for sharing a collection */
+  onShareCollection?: (list: List) => void;
+  /** Handler for removing a shared collection */
+  onRemoveSharedCollection?: (listId: string) => void;
   /** Handler for editing a ranking */
   onEditRanking?: (ranking: Ranking) => void;
   /** Handler for deleting a ranking */
@@ -74,6 +93,8 @@ export function PinnedItems({
   onEditCollection,
   onDeleteCollection,
   onTogglePinCollection,
+  onShareCollection,
+  onRemoveSharedCollection,
   onEditRanking,
   onDeleteRanking,
   onTogglePinRanking,
@@ -93,9 +114,14 @@ export function PinnedItems({
               <div key={collection.id} className="pinned-items__item">
                 <ListCard
                   list={collection}
-                  onEdit={onEditCollection || (() => {})}
-                  onDelete={onDeleteCollection || (() => {})}
-                  onTogglePin={onTogglePinCollection || (() => {})}
+                  onEdit={onEditCollection}
+                  onDelete={onDeleteCollection}
+                  onTogglePin={onTogglePinCollection}
+                  onShare={onShareCollection}
+                  onRemoveShared={onRemoveSharedCollection}
+                  isShared={collection.isShared}
+                  sharedBy={collection.sharedBy}
+                  shareCount={collection.shareCount}
                 />
               </div>
             ))}

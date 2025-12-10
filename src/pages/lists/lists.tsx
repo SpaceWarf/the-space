@@ -6,10 +6,12 @@ import {
   CreateListModal,
   DeleteListModal,
   ListCard,
+  ShareListModal,
   useLists,
 } from "../../features/lists";
 import { FirestoreService } from "../../services/firestore";
 import type { List } from "../../state/list";
+import { useToast } from "../../hooks";
 import "./lists.scss";
 import { PageWrapper } from "../page-wrapper";
 
@@ -18,13 +20,75 @@ import { PageWrapper } from "../page-wrapper";
  * Displays user's lists in a masonry layout
  */
 export function Lists() {
-  const { userData } = useContext(DataContext);
+  const { userData, shareRequests, allUsers } = useContext(DataContext);
   const { lists, refreshLists } = useLists();
+  const toast = useToast();
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [editingList, setEditingList] = useState<List | null>(null);
   const [deleteListId, setDeleteListId] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [sharingList, setSharingList] = useState<List | null>(null);
+
+  /**
+   * Gets accepted share requests where current user is recipient
+   */
+  const acceptedShareRequests = useMemo(() => {
+    if (!userData) {
+      return [];
+    }
+    return shareRequests.filter(
+      (req) =>
+        req.status === "accepted" &&
+        req.toUserId === userData.id &&
+        !req.deleted
+    );
+  }, [shareRequests, userData]);
+
+  /**
+   * Creates a map of listId to share request info (for shared lists)
+   */
+  const sharedListMap = useMemo(() => {
+    const map = new Map<
+      string,
+      { shareRequestId: string; sharedBy: string }
+    >();
+    acceptedShareRequests.forEach((req) => {
+      if (req.listId) {
+        map.set(req.listId, {
+          shareRequestId: req.id,
+          sharedBy: req.fromUserId,
+        });
+      }
+    });
+    return map;
+  }, [acceptedShareRequests]);
+
+  /**
+   * Creates a map of listId to share count (for owned lists)
+   * Counts both accepted and pending share requests
+   */
+  const shareCountMap = useMemo(() => {
+    if (!userData) {
+      return new Map<string, number>();
+    }
+    const map = new Map<string, number>();
+    shareRequests
+      .filter(
+        (req) =>
+          (req.status === "accepted" || req.status === "pending") &&
+          req.fromUserId === userData.id &&
+          req.listId &&
+          !req.deleted
+      )
+      .forEach((req) => {
+        if (req.listId) {
+          const current = map.get(req.listId) || 0;
+          map.set(req.listId, current + 1);
+        }
+      });
+    return map;
+  }, [shareRequests, userData]);
 
   /**
    * Handles creating a new list
@@ -33,7 +97,7 @@ export function Lists() {
     if (!userData) {
       throw new Error("User not logged in");
     }
-    await FirestoreService.createList(userData.id, { name, tmdbIds: [] });
+    await FirestoreService.createList(userData.id, { name, items: [] });
     await refreshLists();
   };
 
@@ -79,6 +143,60 @@ export function Lists() {
     } finally {
       setIsDeleting(false);
     }
+  };
+
+  /**
+   * Handles sharing a list
+   */
+  const handleShare = (list: List) => {
+    setSharingList(list);
+  };
+
+  /**
+   * Handles removing a shared list
+   */
+  const handleRemoveShared = async (listId: string) => {
+    if (!userData) {
+      return;
+    }
+
+    const sharedInfo = sharedListMap.get(listId);
+    if (!sharedInfo) {
+      return;
+    }
+
+    try {
+      const list = lists.find((l) => l.id === listId);
+      if (!list) {
+        return;
+      }
+
+      // Find the share request
+      const shareRequest = acceptedShareRequests.find(
+        (req) => req.listId === listId && req.toUserId === userData.id
+      );
+
+      if (shareRequest) {
+        await FirestoreService.unshareCollection(
+          listId,
+          shareRequest.fromUserId,
+          userData.id
+        );
+        await refreshLists();
+        toast("Collection removed from your collections", "success");
+      }
+    } catch (error) {
+      console.error("Failed to remove shared list:", error);
+      toast("Failed to remove shared collection", "error");
+    }
+  };
+
+  /**
+   * Handles share modal close
+   */
+  const handleShareClose = async () => {
+    setSharingList(null);
+    await refreshLists();
   };
 
   /**
@@ -158,15 +276,34 @@ export function Lists() {
 
         {filteredAndSortedLists.length > 0 ? (
           <div className="lists__masonry">
-            {filteredAndSortedLists.map((list) => (
+            {filteredAndSortedLists.map((list) => {
+              const sharedInfo = sharedListMap.get(list.id);
+              const isShared = sharedInfo !== undefined;
+              const sharedBy = isShared
+                ? allUsers.find((u) => u.id === sharedInfo.sharedBy) || null
+                : null;
+              const shareCount = shareCountMap.get(list.id) || 0;
+              const isOwned = !isShared && list.userId === userData?.id;
+
+              return (
                 <ListCard
                   key={list.id}
                   list={list}
-                  onEdit={setEditingList}
-                  onDelete={setDeleteListId}
-                  onTogglePin={handleTogglePin}
+                  {...(isOwned && {
+                    onEdit: setEditingList,
+                    onDelete: setDeleteListId,
+                    onTogglePin: handleTogglePin,
+                    onShare: handleShare,
+                  })}
+                  {...(isShared && {
+                    onRemoveShared: handleRemoveShared,
+                  })}
+                  isShared={isShared}
+                  sharedBy={sharedBy}
+                  shareCount={shareCount}
                 />
-              ))}
+              );
+            })}
           </div>
         ) : (
           <EmptyState
@@ -212,6 +349,15 @@ export function Lists() {
           onDelete={handleDeleteList}
           isDeleting={isDeleting}
         />
+
+        {sharingList && (
+          <ShareListModal
+            isOpen={sharingList !== null}
+            onClose={handleShareClose}
+            list={sharingList}
+            onShare={handleShareClose}
+          />
+        )}
       </div>
     </PageWrapper>
   );

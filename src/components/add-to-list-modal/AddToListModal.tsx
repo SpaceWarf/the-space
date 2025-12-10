@@ -77,7 +77,7 @@ export function AddToListModal({
       }
 
       // Check if item is already in the list
-      if (selectedList.tmdbIds.includes(item.tmdbId)) {
+      if (selectedList.items.some((listItem) => listItem.tmdbId === item.tmdbId)) {
         setError("This item is already in the list");
         setIsAdding(false);
         return;
@@ -103,10 +103,10 @@ export function AddToListModal({
 
   // Separate lists into available and already containing the item
   const availableLists = lists.filter(
-    (list) => !list.tmdbIds.includes(item.tmdbId)
+    (list) => !list.items.some((listItem) => listItem.tmdbId === item.tmdbId)
   );
   const listsWithItem = lists.filter((list) =>
-    list.tmdbIds.includes(item.tmdbId)
+    list.items.some((listItem) => listItem.tmdbId === item.tmdbId)
   );
 
   /**
@@ -185,7 +185,7 @@ export function AddToListModal({
                           {list.name}
                         </span>
                         <span className="add-to-list-modal__list-count">
-                          {list.tmdbIds.length} item{list.tmdbIds.length !== 1 ? "s" : ""}
+                          {list.items.length} item{list.items.length !== 1 ? "s" : ""}
                         </span>
                       </div>
                     </label>
@@ -220,7 +220,7 @@ export function AddToListModal({
                           />
                         )}
                         <span className="add-to-list-modal__list-count">
-                          {list.tmdbIds.length} item{list.tmdbIds.length !== 1 ? "s" : ""}
+                          {list.items.length} item{list.items.length !== 1 ? "s" : ""}
                         </span>
                         <span className="add-to-list-modal__already-in">
                           Already in collection

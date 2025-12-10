@@ -1,13 +1,20 @@
 import { useNavigate } from "react-router";
+import { UI_CONSTANTS } from "../../../constants/ui";
 import type { List } from "../../../state/list";
 import type { Ranking } from "../../../state/ranking";
+import type { User } from "../../../state/user";
 
 type ListDetailHeaderProps = {
   list: List;
   linkedRanking: Ranking | null;
-  onEdit: () => void;
-  onAddItem: () => void;
-  onDelete: () => void;
+  onEdit?: () => void;
+  onAddItem?: () => void;
+  onDelete?: () => void;
+  onShare?: () => void;
+  onRemoveShared?: () => void;
+  isShared?: boolean;
+  sharedBy?: User | null;
+  shareCount?: number;
 };
 
 /**
@@ -20,8 +27,30 @@ export function ListDetailHeader({
   onEdit,
   onAddItem,
   onDelete,
+  onShare,
+  onRemoveShared,
+  isShared = false,
+  sharedBy = null,
+  shareCount = 0,
 }: ListDetailHeaderProps) {
   const navigate = useNavigate();
+
+  /**
+   * Gets user initials for display
+   */
+  const getUserInitials = (user: User | null): string => {
+    if (!user?.name) {
+      return "U";
+    }
+    const name = user.name.trim();
+    const parts = name.split(/\s+/);
+    if (parts.length >= 2) {
+      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    }
+    return name.substring(0, 2).toUpperCase();
+  };
+
+  const isOwned = !isShared;
 
   return (
     <div className="list-detail__header">
@@ -37,27 +66,56 @@ export function ListDetailHeader({
         </button>
         <h1 className="list-detail__title">
           {list.name}
-          <button
-            type="button"
-            className="list-detail__edit-button"
-            onClick={onEdit}
-            aria-label="Edit collection name"
-            title="Edit collection name"
-          >
-            <i className="fas fa-pen" aria-hidden="true" />
-          </button>
+          {isShared && sharedBy && (
+            <div className="list-detail__shared-badge" title={`Shared by ${sharedBy.name}`}>
+              {getUserInitials(sharedBy)}
+            </div>
+          )}
+          {isOwned && onEdit && (
+            <button
+              type="button"
+              className="list-detail__edit-button"
+              onClick={onEdit}
+              aria-label="Edit collection name"
+              title="Edit collection name"
+            >
+              <i className="fas fa-pen" aria-hidden="true" />
+            </button>
+          )}
         </h1>
       </div>
       <div className="list-detail__header-actions">
-        <button
-          type="button"
-          className="list-detail__add-button"
-          onClick={onAddItem}
-          aria-label="Add item to collection"
-        >
-          <i className="fas fa-plus" aria-hidden="true" />
-          <span>Add Item</span>
-        </button>
+        {isOwned && onAddItem && (
+          <>
+            <button
+              type="button"
+              className="list-detail__add-button"
+              onClick={onAddItem}
+              aria-label="Add item to collection"
+            >
+              <i className="fas fa-plus" aria-hidden="true" />
+              <span>Add Item</span>
+            </button>
+            {onShare && (
+              <button
+                type="button"
+                className="list-detail__share-button"
+                onClick={onShare}
+                aria-label="Share collection"
+              >
+                <i className="fas fa-share" aria-hidden="true" />
+                <span>Share</span>
+                {shareCount > 0 && (
+                  <span className="list-detail__share-badge" aria-label={`Shared with ${shareCount} user${shareCount !== 1 ? "s" : ""}`}>
+                    {shareCount > UI_CONSTANTS.BADGE_MAX_COUNT
+                      ? `${UI_CONSTANTS.BADGE_MAX_COUNT}+`
+                      : shareCount}
+                  </span>
+                )}
+              </button>
+            )}
+          </>
+        )}
         {linkedRanking && (
           <button
             type="button"
@@ -69,15 +127,28 @@ export function ListDetailHeader({
             <span>View Ranking</span>
           </button>
         )}
-        <button
-          type="button"
-          className="list-detail__delete-button"
-          onClick={onDelete}
-          aria-label="Delete collection"
-        >
-          <i className="fas fa-trash" aria-hidden="true" />
-          <span>Delete</span>
-        </button>
+        {isOwned && onDelete && (
+          <button
+            type="button"
+            className="list-detail__delete-button"
+            onClick={onDelete}
+            aria-label="Delete collection"
+          >
+            <i className="fas fa-trash" aria-hidden="true" />
+            <span>Delete</span>
+          </button>
+        )}
+        {isShared && onRemoveShared && (
+          <button
+            type="button"
+            className="list-detail__remove-button"
+            onClick={onRemoveShared}
+            aria-label="Remove from collections"
+          >
+            <i className="fas fa-times" aria-hidden="true" />
+            <span>Remove from Collections</span>
+          </button>
+        )}
       </div>
     </div>
   );

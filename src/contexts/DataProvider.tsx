@@ -10,6 +10,7 @@ import type { List } from "../state/list";
 import type { PlexLibraryItem } from "../state/plex";
 import type { RadarrMovie } from "../state/radarr";
 import type { Ranking } from "../state/ranking";
+import type { ShareRequest } from "../state/share-request";
 import type { SonarrSeries } from "../state/sonarr";
 import type { User } from "../state/user";
 import { ErrorHandler } from "../utils/errorHandler";
@@ -64,6 +65,9 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
   const [friendRequests, setFriendRequests] = useState<FriendRequest[]>([]);
   const [friendRequestsLoaded, setFriendRequestsLoaded] =
     useState<boolean>(false);
+  const [shareRequests, setShareRequests] = useState<ShareRequest[]>([]);
+  const [shareRequestsLoaded, setShareRequestsLoaded] =
+    useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
   /**
@@ -83,6 +87,7 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
       !listsLoaded ||
       !rankingsLoaded ||
       !friendRequestsLoaded ||
+      !shareRequestsLoaded ||
       !radarrSonarrLoaded ||
       !plexLoaded
     );
@@ -93,6 +98,7 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
     listsLoaded,
     rankingsLoaded,
     friendRequestsLoaded,
+    shareRequestsLoaded,
     radarrSonarrLoaded,
     plexLoaded,
   ]);
@@ -235,24 +241,43 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
 
   /**
    * Sets up a real-time snapshot listener for lists
+   * Merges owned lists with accepted shared lists
    */
-  const setupListsListener = useCallback((userId: string): void => {
-    // Clean up existing listener if any
-    if (listsUnsubscribeRef.current) {
-      listsUnsubscribeRef.current();
-      listsUnsubscribeRef.current = null;
-    }
-
-    const unsubscribe = FirestoreService.subscribeToLists(
-      userId,
-      (userLists: List[]) => {
-        setLists(userLists);
-        setListsLoaded(true);
+  const setupListsListener = useCallback(
+    (userId: string, acceptedShareRequests: ShareRequest[]): void => {
+      // Clean up existing listener if any
+      if (listsUnsubscribeRef.current) {
+        listsUnsubscribeRef.current();
+        listsUnsubscribeRef.current = null;
       }
-    );
 
-    listsUnsubscribeRef.current = unsubscribe;
-  }, []);
+      const unsubscribe = FirestoreService.subscribeToLists(
+        userId,
+        (userLists: List[]) => {
+          setLists(userLists);
+          setListsLoaded(true);
+        },
+        acceptedShareRequests
+      );
+
+      listsUnsubscribeRef.current = unsubscribe;
+    },
+    []
+  );
+
+  /**
+   * Derives accepted share requests from all share requests
+   * Only includes requests where the user is the recipient (toUserId)
+   * This prevents owned lists from appearing twice when they're shared with others
+   */
+  const acceptedShareRequests = useMemo(() => {
+    if (!firebaseUser) {
+      return [];
+    }
+    return shareRequests.filter(
+      (req) => req.status === "accepted" && req.toUserId === firebaseUser.uid
+    );
+  }, [shareRequests, firebaseUser]);
 
   /**
    * Refreshes lists from Firestore (kept for backward compatibility)
@@ -262,9 +287,9 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
     // With snapshots, data updates automatically, so this is a no-op
     // But we keep it for components that might call it
     if (firebaseUser && !listsLoaded) {
-      setupListsListener(firebaseUser.uid);
+      setupListsListener(firebaseUser.uid, acceptedShareRequests);
     }
-  }, [firebaseUser, listsLoaded, setupListsListener]);
+  }, [firebaseUser, listsLoaded, setupListsListener, acceptedShareRequests]);
 
   /**
    * Sets up a real-time snapshot listener for rankings
@@ -326,6 +351,41 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
   }, [firebaseUser]);
 
   /**
+   * Sets up a single real-time listener for all share requests
+   * Returns all share requests (pending, accepted, denied) - filter by status in app code
+   */
+  useEffect(() => {
+    if (!firebaseUser) {
+      setShareRequests([]);
+      setShareRequestsLoaded(false);
+      return;
+    }
+
+    const unsubscribe = FirestoreService.subscribeToShareRequests(
+      firebaseUser.uid,
+      (allShareRequests: ShareRequest[]) => {
+        setShareRequests(allShareRequests);
+        setShareRequestsLoaded(true);
+      }
+    );
+
+    return () => {
+      unsubscribe();
+    };
+  }, [firebaseUser]);
+
+  /**
+   * Refreshes share requests from Firestore
+   */
+  const refreshShareRequests = useCallback(async (): Promise<void> => {
+    // With snapshots, data updates automatically, so this is a no-op
+    // But we keep it for components that might call it
+    if (firebaseUser && !shareRequestsLoaded) {
+      // The listener will be set up automatically by the useEffect
+    }
+  }, [firebaseUser, shareRequestsLoaded]);
+
+  /**
    * Sets up snapshot listeners for items, lists, and rankings
    */
   useEffect(() => {
@@ -354,14 +414,23 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
 
     // Set up real-time snapshot listeners
     setupItemsListener(firebaseUser.uid);
-    setupListsListener(firebaseUser.uid);
     setupRankingsListener(firebaseUser.uid);
-  }, [
-    firebaseUser,
-    setupItemsListener,
-    setupListsListener,
-    setupRankingsListener,
-  ]);
+  }, [firebaseUser, setupItemsListener, setupRankingsListener]);
+
+  /**
+   * Sets up lists listener when share requests are available
+   * This ensures shared lists are included when share requests are accepted
+   * Only includes requests where the user is the recipient (toUserId)
+   */
+  useEffect(() => {
+    if (!firebaseUser || !shareRequestsLoaded) {
+      return;
+    }
+
+    // Use the memoized acceptedShareRequests which only includes requests where user is recipient
+    setupListsListener(firebaseUser.uid, acceptedShareRequests);
+  }, [firebaseUser, shareRequestsLoaded, acceptedShareRequests, setupListsListener]);
+
 
   /**
    * Loads ALL app data when Firebase user is authenticated
@@ -381,6 +450,8 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
       setRankingsLoaded(false);
       setFriendRequests([]);
       setFriendRequestsLoaded(false);
+      setShareRequests([]);
+      setShareRequestsLoaded(false);
       setRadarrMovies([]);
       setRadarrSonarrLoaded(false);
       setSonarrSeries([]);
@@ -457,6 +528,8 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
         plexLoaded,
         friendRequests,
         friendRequestsLoaded,
+        shareRequests,
+        shareRequestsLoaded,
         loading,
         error,
         refreshUserData,
@@ -466,6 +539,7 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
         refreshRadarrSonarr,
         refreshPlex,
         refreshAllUsers,
+        refreshShareRequests,
       }}
     >
       {children}

@@ -212,12 +212,78 @@
 }
 
 // ============================================================================
+// ACTIONS (NOTIFICATIONS + PROFILE)
+// ============================================================================
+
+.header__actions {
+  display: flex;
+  align-items: center;
+  gap: $spacing-md;
+  justify-self: end;
+}
+
+// ============================================================================
+// NOTIFICATIONS
+// ============================================================================
+
+.header__notifications {
+  position: relative;
+}
+
+.header__notifications-button {
+  width: 40px;
+  height: 40px;
+  border-radius: $radius-full;
+  background-color: transparent;
+  border: 2px solid $border-primary;
+  color: $text-primary;
+  font-size: $font-size-base;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform $transition-base, box-shadow $transition-base, border-color $transition-base;
+  position: relative;
+
+  &:hover {
+    transform: scale(1.05);
+    box-shadow: $shadow-md;
+    border-color: $brand-red;
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+
+  &[aria-expanded="true"] {
+    box-shadow: $shadow-md;
+    border-color: $brand-red;
+  }
+}
+
+.header__notifications-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  background-color: $bg-primary;
+  color: $brand-red;
+  font-size: $font-size-xs;
+  font-weight: $font-weight-bold;
+  padding: 2px 6px;
+  border-radius: $radius-full;
+  min-width: 18px;
+  text-align: center;
+  line-height: 1.2;
+  border: 2px solid $brand-red;
+  box-shadow: $shadow-sm;
+}
+
+// ============================================================================
 // PROFILE INDICATOR
 // ============================================================================
 
 .header__profile {
   position: relative;
-  justify-self: end;
 }
 
 .header__profile-button {
