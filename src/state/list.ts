@@ -22,6 +22,8 @@ export interface ListItemMetadata {
   episodeRunTime?: number[];
   /** Genres */
   genres: TmdbGenre[];
+  /** Rating (vote average) */
+  voteAverage?: number | null;
 }
 
 /**
@@ -64,6 +66,9 @@ export function extractListItemMetadata(
   if (enrichedItem.episodeRunTime !== undefined) {
     metadata.episodeRunTime = enrichedItem.episodeRunTime;
   }
+  if (enrichedItem.voteAverage !== undefined && enrichedItem.voteAverage !== null) {
+    metadata.voteAverage = enrichedItem.voteAverage;
+  }
 
   return metadata;
 }
@@ -82,6 +87,7 @@ export function listItemMetadataToDisplayItem(metadata: ListItemMetadata): {
   runtime?: number;
   episodeRunTime?: number[];
   genres: TmdbGenre[];
+  voteAverage?: number | null;
   status: "to_watch";
 } {
   return {
@@ -94,6 +100,7 @@ export function listItemMetadataToDisplayItem(metadata: ListItemMetadata): {
     runtime: metadata.runtime,
     episodeRunTime: metadata.episodeRunTime,
     genres: metadata.genres,
+    voteAverage: metadata.voteAverage,
     status: "to_watch",
   };
 }
