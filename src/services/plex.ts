@@ -48,8 +48,14 @@ export class PlexService {
     return `${baseUrl}${endpoint}?X-Plex-Token=${token}`;
   }
 
+  static getLibraryUrl(): string {
+    return this.buildUrl("library/all");
+  }
+
   /**
    * Gets all library metadata from Plex
+   * @deprecated Use `getMediaData()` from `services/functions` instead for better performance.
+   * This method queries Plex individually. `getMediaData()` queries all three services (Plex, Radarr, Sonarr) in parallel.
    */
   static async getAllLibraryMetadata(): Promise<PlexLibraryItem[]> {
     try {
