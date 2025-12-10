@@ -29,10 +29,10 @@ export function ShareRequestItem({
   const [listName, setListName] = useState<string>("Loading...");
 
   /**
-   * Loads list name for the share request
+   * Loads list or ranking name for the share request
    */
   useEffect(() => {
-    const loadListName = async () => {
+    const loadName = async () => {
       if (shareRequest.listId) {
         try {
           const list = await FirestoreService.getList(shareRequest.listId);
@@ -41,11 +41,19 @@ export function ShareRequestItem({
           ErrorHandler.handle(error, "Get List Name");
           setListName("Unknown Collection");
         }
+      } else if (shareRequest.rankingId) {
+        try {
+          const ranking = await FirestoreService.getRanking(shareRequest.rankingId);
+          setListName(ranking?.name || "Unknown Ranking");
+        } catch (error) {
+          ErrorHandler.handle(error, "Get Ranking Name");
+          setListName("Unknown Ranking");
+        }
       }
     };
 
-    loadListName();
-  }, [shareRequest.listId]);
+    loadName();
+  }, [shareRequest.listId, shareRequest.rankingId]);
 
   return (
     <li className="notifications-dropdown__item" role="listitem">
@@ -59,7 +67,7 @@ export function ShareRequestItem({
               {sender?.name || "Unknown User"}
             </p>
             <p className="notifications-dropdown__request-text">
-              wants to share "{listName}" with you
+              wants to share "{listName}" {shareRequest.rankingId ? "(Ranking)" : "(Collection)"} with you
             </p>
           </div>
         </div>

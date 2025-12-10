@@ -12,6 +12,7 @@ import type {
   TmdbTvSeriesDetailsResponse,
 } from "../../../state/tmdb";
 import type { Ranking } from "../../../state/ranking";
+import { extractListItemMetadata } from "../../../state/list";
 import { useLibraryItems } from "../../library";
 import { MetadataDisplay } from "./AddItemToRankingModal/MetadataDisplay";
 import { ModalActions } from "./AddItemToRankingModal/ModalActions";
@@ -96,8 +97,8 @@ export function AddItemToRankingModal({
   useEffect(() => {
     if (selectedItem && ranking) {
       const inRanking =
-        ranking.tmdbIds.includes(selectedItem.tmdbId) ||
-        (ranking.unrankedTmdbIds?.includes(selectedItem.tmdbId) ?? false);
+        ranking.items.some((item) => item.tmdbId === selectedItem.tmdbId) ||
+        (ranking.unrankedItems?.some((item) => item.tmdbId === selectedItem.tmdbId) ?? false);
       setIsAlreadyInRanking(inRanking);
 
       const inLibrary = items.some(
@@ -166,9 +167,10 @@ export function AddItemToRankingModal({
         await refreshItems();
       }
 
-      // Add item to ranking's unranked list
+      // Add item to ranking's unranked list with metadata
+      const itemMetadata = extractListItemMetadata(selectedItem);
       await FirestoreService.updateRanking(ranking.id, {
-        unrankedTmdbIds: [...(ranking.unrankedTmdbIds || []), selectedItem.tmdbId],
+        unrankedItems: [...(ranking.unrankedItems || []), itemMetadata],
       });
 
       await onItemAdded();

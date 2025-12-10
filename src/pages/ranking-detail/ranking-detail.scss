@@ -101,6 +101,21 @@
   }
 }
 
+.ranking-detail__shared-badge {
+  width: 32px;
+  height: 32px;
+  border-radius: $radius-full;
+  background-color: $brand-red;
+  color: #fff;
+  font-size: $font-size-sm;
+  font-weight: $font-weight-semibold;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  line-height: 1;
+}
+
 .ranking-detail__edit-button {
   background: none;
   border: none;
@@ -130,6 +145,74 @@
   align-items: center;
   gap: $spacing-sm;
   flex-shrink: 0;
+}
+
+.ranking-detail__share-button {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+  padding: $spacing-sm $spacing-lg;
+  background-color: transparent;
+  color: $text-secondary;
+  border: 1px solid $border-primary;
+  border-radius: $radius-md;
+  font-size: $font-size-base;
+  font-weight: $font-weight-medium;
+  cursor: pointer;
+  transition: all $transition-base;
+  position: relative;
+
+  &:hover {
+    color: $text-primary;
+    border-color: $border-focus;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $border-focus;
+    outline-offset: 2px;
+  }
+}
+
+.ranking-detail__share-badge {
+  background-color: $brand-red;
+  color: #fff;
+  font-size: $font-size-xs;
+  font-weight: $font-weight-semibold;
+  padding: 2px 6px;
+  border-radius: $radius-full;
+  min-width: 18px;
+  text-align: center;
+  line-height: 1.2;
+  margin-left: $spacing-xs;
+  flex-shrink: 0;
+}
+
+.ranking-detail__remove-button {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+  padding: $spacing-sm $spacing-lg;
+  background-color: transparent;
+  color: $brand-red;
+  border: 1px solid $brand-red;
+  border-radius: $radius-md;
+  font-size: $font-size-base;
+  font-weight: $font-weight-medium;
+  cursor: pointer;
+  transition: all $transition-base;
+
+  &:hover {
+    background-color: rgba($brand-red, 0.1);
+  }
+
+  &:focus-visible {
+    outline: 2px solid $border-focus;
+    outline-offset: 2px;
+  }
+
+  i {
+    font-size: $font-size-sm;
+  }
 }
 
 .ranking-detail__delete-button {
@@ -318,6 +401,15 @@
   transition: transform $transition-base, opacity $transition-base, box-shadow $transition-base;
   position: relative;
 
+  &--shared {
+    cursor: default;
+
+    &:hover {
+      transform: none;
+      box-shadow: none;
+    }
+  }
+
   &:hover {
     transform: translateY(-2px);
     box-shadow: $shadow-md;
@@ -436,6 +528,14 @@
 .ranking-detail__unranked-item {
   cursor: move;
   transition: transform $transition-base, opacity $transition-base;
+
+  &--shared {
+    cursor: default;
+
+    &:hover {
+      transform: none;
+    }
+  }
 
   &:hover {
     transform: translateY(-2px);

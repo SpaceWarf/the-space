@@ -449,6 +449,7 @@ export function ListDetail() {
       if (shareRequest) {
         await FirestoreService.unshareCollection(
           list.id,
+          undefined,
           shareRequest.fromUserId,
           userData.id
         );

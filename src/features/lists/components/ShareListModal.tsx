@@ -224,7 +224,7 @@ export function ShareListModal({
     try {
       setSharingFriendId(friendId);
       setError(null);
-      await FirestoreService.createShareRequest(list.id, userData.id, friendId);
+      await FirestoreService.createShareRequest(list.id, undefined, userData.id, friendId);
       
       // Optimistically update UI - mark friend as pending immediately
       setRecentlySharedFriendIds((prev) => new Set([...prev, friendId]));
@@ -272,7 +272,7 @@ export function ShareListModal({
         return next;
       });
       
-      await FirestoreService.unshareCollection(list.id, userData.id, friendId);
+      await FirestoreService.unshareCollection(list.id, undefined, userData.id, friendId);
       
       // Don't call onShare() here - it closes the modal
       // The shareRequests will update via real-time listener

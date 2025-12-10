@@ -1,4 +1,5 @@
 import type { DbItem } from "./db";
+import type { ListItemMetadata } from "./list";
 
 /**
  * Ranking interface
@@ -9,10 +10,10 @@ export interface Ranking extends DbItem {
   userId: string;
   /** Name of the ranking */
   name: string;
-  /** Array of TMDB IDs of items in the ranking, in order */
-  tmdbIds: number[];
-  /** Array of TMDB IDs of items in the ranking that are not yet ranked */
-  unrankedTmdbIds?: number[];
+  /** Array of items with minimal metadata in the ranking, in order */
+  items: ListItemMetadata[];
+  /** Array of items with minimal metadata in the ranking that are not yet ranked */
+  unrankedItems?: ListItemMetadata[];
   /** Whether the ranking is pinned (shown at the top) */
   pinned?: boolean;
   /** ID of the list this ranking is linked to (optional) */
