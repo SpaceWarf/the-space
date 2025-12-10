@@ -1,0 +1,158 @@
+@use "../../../styles/theme" as *;
+
+// ============================================================================
+// PENDING SHARE REQUESTS SECTION
+// ============================================================================
+
+.pending-share-requests-section {
+
+  &__card {
+    background-color: $bg-secondary;
+    border: 1px solid $border-primary;
+    border-radius: $radius-lg;
+    padding: $spacing-xl;
+  }
+
+  &__title {
+    font-size: $font-size-xl;
+    font-weight: $font-weight-semibold;
+    color: $text-primary;
+    margin: 0 0 $spacing-lg 0;
+  }
+
+  &__error {
+    display: flex;
+    align-items: center;
+    gap: $spacing-sm;
+    padding: $spacing-md;
+    background-color: rgba(229, 9, 20, 0.1);
+    border: 1px solid rgba(229, 9, 20, 0.3);
+    border-radius: $radius-md;
+    margin-bottom: $spacing-lg;
+  }
+
+  &__error-icon {
+    font-size: $font-size-lg;
+    color: $brand-red;
+  }
+
+  &__error-text {
+    color: $text-primary;
+    font-size: $font-size-sm;
+  }
+
+  &__list {
+    display: flex;
+    flex-direction: column;
+    gap: $spacing-md;
+  }
+
+  &__item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: $spacing-md;
+    padding: $spacing-md;
+    background-color: $bg-primary;
+    border: 1px solid $border-primary;
+    border-radius: $radius-md;
+  }
+
+  &__item-content {
+    display: flex;
+    align-items: center;
+    gap: $spacing-md;
+    flex: 1;
+    min-width: 0;
+  }
+
+  &__item-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: $radius-full;
+    background-color: $brand-red;
+    color: #fff;
+    font-size: $font-size-sm;
+    font-weight: $font-weight-semibold;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    line-height: 1;
+  }
+
+  &__item-info {
+    display: flex;
+    flex-direction: column;
+    gap: $spacing-xs;
+    flex: 1;
+    min-width: 0;
+  }
+
+  &__item-name {
+    font-size: $font-size-base;
+    font-weight: $font-weight-medium;
+    color: $text-primary;
+    margin: 0;
+    @include truncate;
+  }
+
+  &__item-details {
+    font-size: $font-size-sm;
+    color: $text-secondary;
+    margin: 0;
+    @include truncate;
+  }
+
+  &__item-type {
+    font-weight: $font-weight-medium;
+  }
+
+  &__item-name-value {
+    color: $text-primary;
+  }
+
+  &__item-loading {
+    color: $text-tertiary;
+    font-style: italic;
+  }
+
+  &__cancel {
+    display: flex;
+    align-items: center;
+    gap: $spacing-xs;
+    padding: $spacing-xs $spacing-md;
+    font-size: $font-size-sm;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  &__empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: $spacing-xl;
+    text-align: center;
+  }
+
+  &__empty-icon {
+    font-size: $font-size-3xl;
+    color: $text-tertiary;
+    margin-bottom: $spacing-md;
+  }
+
+  &__empty-text {
+    font-size: $font-size-base;
+    font-weight: $font-weight-medium;
+    color: $text-secondary;
+    margin: 0 0 $spacing-xs 0;
+  }
+
+  &__empty-description {
+    font-size: $font-size-sm;
+    color: $text-tertiary;
+    margin: 0;
+  }
+}
+
