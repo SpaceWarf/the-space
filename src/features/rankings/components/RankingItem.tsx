@@ -84,29 +84,6 @@ const RankingItemComponent = function RankingItem({
   );
 
   /**
-   * Formats runtime for display
-   */
-  const formatRuntime = (): string => {
-    if (item.mediaType === "movie" && item.runtime) {
-      const hours = Math.floor(item.runtime / 60);
-      const minutes = item.runtime % 60;
-      if (hours > 0) {
-        return `${hours}h ${minutes}m`;
-      }
-      return `${minutes}m`;
-    }
-    if (
-      item.mediaType === "tv" &&
-      item.episodeRunTime &&
-      item.episodeRunTime.length > 0
-    ) {
-      const avgRuntime = item.episodeRunTime[0];
-      return `${avgRuntime}m`;
-    }
-    return "N/A";
-  };
-
-  /**
    * Formats release date for display
    */
   const formatDate = (dateString: string | null | undefined): string => {
@@ -175,24 +152,7 @@ const RankingItemComponent = function RankingItem({
           <span className="ranking-item__year">
             {formatDate(item.releaseDate)}
           </span>
-          {item.mediaType === "movie" && (
-            <>
-              <span className="ranking-item__separator" aria-hidden="true">
-                •
-              </span>
-              <span className="ranking-item__runtime">{formatRuntime()}</span>
-            </>
-          )}
         </div>
-        {item.genres && item.genres.length > 0 && (
-          <div className="ranking-item__genres">
-            {item.genres.slice(0, 2).map((genre) => (
-              <span key={genre.id} className="ranking-item__genre">
-                {genre.name}
-              </span>
-            ))}
-          </div>
-        )}
         {onAddToLibrary && !onDelete && (
           <div className="item-actions" onClick={(e) => e.stopPropagation()}>
             <button

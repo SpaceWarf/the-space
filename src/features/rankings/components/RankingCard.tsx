@@ -105,6 +105,7 @@ const RankingCardComponent = function RankingCard({
         runtime: metadata.runtime,
         episodeRunTime: metadata.episodeRunTime,
         genres: metadata.genres,
+        voteAverage: metadata.voteAverage ?? null,
         status: "to_watch" as const,
       };
     });
@@ -131,6 +132,7 @@ const RankingCardComponent = function RankingCard({
         runtime: metadata.runtime,
         episodeRunTime: metadata.episodeRunTime,
         genres: metadata.genres,
+        voteAverage: metadata.voteAverage ?? null,
         status: "to_watch" as const,
       };
     });
