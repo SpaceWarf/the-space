@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import type { ItemStatus } from "../../state/item";
 import "./delete-confirm-modal.scss";
 
 /**
@@ -11,6 +12,10 @@ type DeleteConfirmModalProps = {
   itemTitle: string;
   /** Whether the item has downloaded files */
   hasDownloadedFiles: boolean;
+  /** Delete lock count - if > 0, file deletion is disabled */
+  deleteLockCount?: number;
+  /** Current item status - used to determine if lock is from current user */
+  itemStatus?: ItemStatus;
   /** Handler for closing the modal */
   onClose: () => void;
   /** Handler for deleting files only */
@@ -36,14 +41,30 @@ export function DeleteConfirmModal({
   isOpen,
   itemTitle,
   hasDownloadedFiles,
+  deleteLockCount = 0,
+  itemStatus,
   onClose,
   onDeleteFiles,
   onDeleteFromLibrary,
   onDeleteBoth,
   isDeleting = false,
 }: DeleteConfirmModalProps) {
+  // Check if file deletion is locked
+  // If lock count is 1 and item is in to_watch or watching, the current user
+  // is the only one with it in that status, so allow deletion
+  // Otherwise, if lock count > 0, prevent deletion
+  const isFileDeletionLocked =
+    deleteLockCount > 1 ||
+    (deleteLockCount === 1 &&
+      itemStatus !== "to_watch" &&
+      itemStatus !== "watching");
+
   // Pre-select the first available option
   const getInitialOption = (): DeleteOption => {
+    // If file deletion is locked, default to library option
+    if (isFileDeletionLocked) {
+      return "library";
+    }
     if (hasDownloadedFiles) {
       return "files";
     }
@@ -51,24 +72,24 @@ export function DeleteConfirmModal({
   };
 
   const [selectedOption, setSelectedOption] = useState<DeleteOption>(() => {
-    if (hasDownloadedFiles) {
-      return "files";
-    }
-    return "library";
+    return getInitialOption();
   });
 
   /**
-   * Reset to first option when modal opens
+   * Reset to first available option when modal opens
    */
   useEffect(() => {
     if (isOpen) {
-      if (hasDownloadedFiles) {
+      // If file deletion is locked, default to library option
+      if (isFileDeletionLocked) {
+        setSelectedOption("library");
+      } else if (hasDownloadedFiles) {
         setSelectedOption("files");
       } else {
         setSelectedOption("library");
       }
     }
-  }, [isOpen, hasDownloadedFiles]);
+  }, [isOpen, hasDownloadedFiles, isFileDeletionLocked]);
 
   /**
    * Resets selected option when modal closes
@@ -139,6 +160,15 @@ export function DeleteConfirmModal({
             <br />
             Please select an option below:
           </p>
+          {isFileDeletionLocked && hasDownloadedFiles && (
+            <div className="delete-confirm-modal__warning">
+              <i className="fas fa-exclamation-triangle" />
+              <p>
+                This item is in other user{"'"}s libraries and cannot have its
+                files removed. You can only remove it from your library.
+              </p>
+            </div>
+          )}
           <div className="delete-confirm-modal__options">
             {hasDownloadedFiles && (
               <button
@@ -147,9 +177,14 @@ export function DeleteConfirmModal({
                   selectedOption === "files"
                     ? "delete-confirm-modal__option--selected"
                     : ""
-                }`}
+                } ${isFileDeletionLocked ? "delete-confirm-modal__option--disabled" : ""}`}
                 onClick={() => handleOptionSelect("files")}
-                disabled={isDeleting}
+                disabled={isDeleting || isFileDeletionLocked}
+                title={
+                  isFileDeletionLocked
+                    ? "File deletion is locked because this item is in other user's libraries"
+                    : undefined
+                }
               >
                 <i className="fas fa-file" />
                 <div className="delete-confirm-modal__option-content">
@@ -189,9 +224,14 @@ export function DeleteConfirmModal({
                   selectedOption === "both"
                     ? "delete-confirm-modal__option--selected"
                     : ""
-                }`}
+                } ${isFileDeletionLocked ? "delete-confirm-modal__option--disabled" : ""}`}
                 onClick={() => handleOptionSelect("both")}
-                disabled={isDeleting}
+                disabled={isDeleting || isFileDeletionLocked}
+                title={
+                  isFileDeletionLocked
+                    ? "File deletion is locked because this item is in other user's libraries"
+                    : undefined
+                }
               >
                 <i className="fas fa-trash" />
                 <div className="delete-confirm-modal__option-content">

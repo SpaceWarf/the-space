@@ -35,6 +35,7 @@ export function ItemDetail() {
   const [deleteItemId, setDeleteItemId] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
+  const [deleteLockCount, setDeleteLockCount] = useState<number>(0);
 
   /**
    * Finds the item in the library by TMDB ID
@@ -126,9 +127,17 @@ export function ItemDetail() {
   /**
    * Handles delete button click
    */
-  const handleDeleteClick = () => {
+  const handleDeleteClick = async () => {
     if (item) {
       setDeleteItemId(item.id);
+      // Fetch delete lock count
+      try {
+        const lock = await FirestoreService.getDeleteLock(item.tmdbId);
+        setDeleteLockCount(lock?.count ?? 0);
+      } catch (error) {
+        ErrorHandler.handle(error, "Get Delete Lock");
+        setDeleteLockCount(0);
+      }
     }
   };
 
@@ -282,7 +291,12 @@ export function ItemDetail() {
           isOpen={deleteItemId !== null}
           itemTitle={item.title}
           hasDownloadedFiles={isInDownloader}
-          onClose={() => setDeleteItemId(null)}
+          deleteLockCount={deleteLockCount}
+          itemStatus={item.status}
+          onClose={() => {
+            setDeleteItemId(null);
+            setDeleteLockCount(0);
+          }}
           onDeleteFiles={handleDeleteFiles}
           onDeleteFromLibrary={handleDeleteFromLibrary}
           onDeleteBoth={handleDeleteBoth}
