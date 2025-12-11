@@ -18,6 +18,7 @@ import { FRIEND_REQUEST_STATUS } from "../constants";
 import { db } from "../config/firebase";
 import { DbTable } from "../state/db";
 import type { FriendRequest } from "../state/friend-request";
+import type { ImportRequest } from "../state/import-request";
 import type { Item } from "../state/item";
 import type { List } from "../state/list";
 import type { Notification } from "../state/notification";
@@ -2986,6 +2987,124 @@ export class FirestoreService {
       );
     } catch (error) {
       ErrorHandler.handle(error, "Dismiss Notification");
+      throw error;
+    }
+  }
+
+  // ============================================================================
+  // IMPORT REQUESTS
+  // ============================================================================
+
+  /**
+   * Creates a new import request
+   */
+  static async createImportRequest(
+    userId: string,
+    tmdbId: number,
+    mediaType: "movie" | "tv"
+  ): Promise<ImportRequest> {
+    try {
+      const now = new Date();
+      const importRequestData: Omit<ImportRequest, "id"> = {
+        userId,
+        tmdbId,
+        mediaType,
+        createdAt: now,
+        updatedAt: now,
+        deleted: false,
+      };
+
+      const docRef = doc(collection(db, DbTable.IMPORT_REQUESTS));
+      const convertedData = this.convertDatesToTimestamps(
+        importRequestData as Record<string, unknown>
+      );
+      await setDoc(docRef, convertedData);
+
+      return {
+        id: docRef.id,
+        ...importRequestData,
+      };
+    } catch (error) {
+      ErrorHandler.handle(error, "Create Import Request");
+      throw error;
+    }
+  }
+
+  /**
+   * Gets all import requests for a specific tmdbId and mediaType
+   */
+  static async getImportRequestsByTmdbId(
+    tmdbId: number,
+    mediaType: "movie" | "tv"
+  ): Promise<ImportRequest[]> {
+    try {
+      const importRequestsQuery = query(
+        collection(db, DbTable.IMPORT_REQUESTS),
+        where("tmdbId", "==", tmdbId),
+        where("mediaType", "==", mediaType),
+        where("deleted", "==", false)
+      );
+
+      const querySnapshot = await getDocs(importRequestsQuery);
+      return querySnapshot.docs.map((doc) => {
+        const data = doc.data();
+        return {
+          id: doc.id,
+          ...data,
+          createdAt: this.timestampToDate(data.createdAt),
+          updatedAt: this.timestampToDate(data.updatedAt),
+        } as ImportRequest;
+      });
+    } catch (error) {
+      ErrorHandler.handle(error, "Get Import Requests by TMDB ID");
+      throw error;
+    }
+  }
+
+  /**
+   * Gets all import requests for a user
+   */
+  static async getImportRequestsByUserId(
+    userId: string
+  ): Promise<ImportRequest[]> {
+    try {
+      const importRequestsQuery = query(
+        collection(db, DbTable.IMPORT_REQUESTS),
+        where("userId", "==", userId),
+        where("deleted", "==", false)
+      );
+
+      const querySnapshot = await getDocs(importRequestsQuery);
+      return querySnapshot.docs.map((doc) => {
+        const data = doc.data();
+        return {
+          id: doc.id,
+          ...data,
+          createdAt: this.timestampToDate(data.createdAt),
+          updatedAt: this.timestampToDate(data.updatedAt),
+        } as ImportRequest;
+      });
+    } catch (error) {
+      ErrorHandler.handle(error, "Get Import Requests by User ID");
+      throw error;
+    }
+  }
+
+  /**
+   * Deletes an import request
+   */
+  static async deleteImportRequest(importRequestId: string): Promise<void> {
+    try {
+      await this.updateDocument<ImportRequest>(
+        DbTable.IMPORT_REQUESTS,
+        importRequestId,
+        {
+          deleted: true,
+          updatedAt: new Date(),
+        }
+      );
+    } catch (error) {
+      ErrorHandler.handle(error, "Delete Import Request");
       throw error;
     }
   }

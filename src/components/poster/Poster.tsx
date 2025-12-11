@@ -2,6 +2,7 @@ import React, { useContext, useState, useCallback, useMemo } from "react";
 import { DataContext } from "../../contexts/DataContext";
 import { ITEM_STATUS } from "../../constants";
 import { useToast } from "../../hooks";
+import { FirestoreService } from "../../services/firestore";
 import { PlexService } from "../../services/plex";
 import { RadarrService } from "../../services/radarr";
 import { SonarrService } from "../../services/sonarr";
@@ -49,7 +50,7 @@ const PosterComponent = function Poster({
   onAddToList,
   onAddToLibrary,
 }: PosterProps) {
-  const { radarrMovies, sonarrSeries, plexLibraryItems, refreshRadarrSonarr } =
+  const { radarrMovies, sonarrSeries, plexLibraryItems, refreshRadarrSonarr, userData } =
     useContext(DataContext);
   const [isDownloading, setIsDownloading] = useState(false);
   const [isAddToListModalOpen, setIsAddToListModalOpen] = useState(false);
@@ -233,6 +234,21 @@ const PosterComponent = function Poster({
             tmdbId: item.tmdbId,
           });
         }
+        
+        // Create import request for this item
+        if (userData) {
+          try {
+            await FirestoreService.createImportRequest(
+              userData.id,
+              item.tmdbId,
+              item.mediaType
+            );
+          } catch (error) {
+            // Log error but don't fail the import if request creation fails
+            ErrorHandler.handle(error, "Create Import Request");
+          }
+        }
+        
         // Refresh Radarr/Sonarr data to update the UI
         await refreshRadarrSonarr();
         toast("Item added to download queue", "success");

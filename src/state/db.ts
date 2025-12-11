@@ -17,4 +17,5 @@ export const DbTable = {
   FRIEND_REQUESTS: "friend_requests",
   SHARE_REQUESTS: "share_requests",
   NOTIFICATIONS: "notifications",
+  IMPORT_REQUESTS: "import_requests",
 } as const;

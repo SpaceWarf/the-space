@@ -28,7 +28,7 @@ export function ItemDetail() {
   const navigate = useNavigate();
   const { items, refreshItems } = useLibraryItems();
   const toast = useToast();
-  const { radarrMovies, sonarrSeries, plexLibraryItems, refreshRadarrSonarr } =
+  const { radarrMovies, sonarrSeries, plexLibraryItems, refreshRadarrSonarr, userData } =
     useContext(DataContext);
 
   const [item, setItem] = useState<Item | null>(null);
@@ -88,6 +88,21 @@ export function ItemDetail() {
           tmdbId: item.tmdbId,
         });
       }
+      
+      // Create import request for this item
+      if (userData) {
+        try {
+          await FirestoreService.createImportRequest(
+            userData.id,
+            item.tmdbId,
+            item.mediaType
+          );
+        } catch (error) {
+          // Log error but don't fail the import if request creation fails
+          ErrorHandler.handle(error, "Create Import Request");
+        }
+      }
+      
       // Refresh Radarr/Sonarr data to update the UI
       await refreshRadarrSonarr();
       toast("Item added to download queue", "success");
