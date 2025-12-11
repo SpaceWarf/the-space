@@ -205,26 +205,46 @@ exports.mediaImportWebhook = functions.https.onRequest(
           return;
         }
 
-        // Get all users
-        const usersSnapshot = await db.collection("users").get();
-        const users = [];
-        usersSnapshot.forEach((doc) => {
-          users.push({ id: doc.id, ...doc.data() });
+        // Get import requests for this tmdbId and mediaType
+        const mediaType = isRadarr ? "movie" : "tv";
+        const importRequestsSnapshot = await db
+          .collection("import_requests")
+          .where("tmdbId", "==", tmdbId)
+          .where("mediaType", "==", mediaType)
+          .where("deleted", "==", false)
+          .get();
+
+        if (importRequestsSnapshot.empty) {
+          response
+            .status(200)
+            .json({ message: "No import requests found for this item" });
+          return;
+        }
+
+        // Get unique user IDs from import requests and store request document IDs
+        const userIds = new Set();
+        const importRequestDocIds = [];
+        importRequestsSnapshot.forEach((doc) => {
+          const data = doc.data();
+          if (data.userId) {
+            userIds.add(data.userId);
+            importRequestDocIds.push(doc.id);
+          }
         });
 
-        if (users.length === 0) {
+        if (userIds.size === 0) {
           response.status(200).json({ message: "No users to notify" });
           return;
         }
 
-        // Create notification for each user
-        const notificationPromises = users.map((user) => {
+        // Create notification for each user who requested the import
+        const notificationPromises = Array.from(userIds).map((userId) => {
           const notificationRef = db.collection("notifications").doc();
           const now = admin.firestore.Timestamp.now();
 
           const notification = {
             id: notificationRef.id,
-            userId: user.id,
+            userId: userId,
             type: "import",
             read: false,
             dismissed: false,
@@ -244,10 +264,22 @@ exports.mediaImportWebhook = functions.https.onRequest(
           return notificationRef.set(notification);
         });
 
-        await Promise.all(notificationPromises);
+        // Mark all import requests as deleted after notifications are created
+        const deleteImportRequestPromises = importRequestDocIds.map((docId) => {
+          return db.collection("import_requests").doc(docId).update({
+            deleted: true,
+            updatedAt: admin.firestore.Timestamp.now(),
+          });
+        });
+
+        // Create notifications and delete import requests in parallel
+        await Promise.all([
+          ...notificationPromises,
+          ...deleteImportRequestPromises,
+        ]);
 
         response.status(200).json({
-          message: `Notifications created for ${users.length} user(s)`,
+          message: `Notifications created for ${userIds.size} user(s)`,
           title: title,
         });
       } catch (error) {
