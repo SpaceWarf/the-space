@@ -4,6 +4,7 @@ import {
   doc,
   getDoc,
   getDocs,
+  increment,
   onSnapshot,
   query,
   setDoc,
@@ -20,6 +21,7 @@ import { DbTable } from "../state/db";
 import type { FriendRequest } from "../state/friend-request";
 import type { ImportRequest } from "../state/import-request";
 import type { Item } from "../state/item";
+import type { ItemDeleteLock } from "../state/item-delete-lock";
 import type { List } from "../state/list";
 import type { Notification } from "../state/notification";
 import type { Ranking } from "../state/ranking";
@@ -594,6 +596,14 @@ export class FirestoreService {
       const convertedData = this.convertDatesToTimestamps(cleanedData);
       await setDoc(docRef, convertedData);
 
+      // Increment delete lock if item status is to_watch or watching
+      if (
+        itemData.status === "to_watch" ||
+        itemData.status === "watching"
+      ) {
+        await this.incrementDeleteLock(itemData.tmdbId);
+      }
+
       return {
         id: docRef.id,
         ...fullItemData,
@@ -612,16 +622,43 @@ export class FirestoreService {
     itemData: Partial<Item>
   ): Promise<void> {
     try {
+      // Get the current item to check status changes
+      const currentItem = await this.getDocument<Item>(DbTable.ITEMS, itemId);
+      if (!currentItem) {
+        throw new Error("Item not found");
+      }
+
       const updateData: Record<string, unknown> = {
         ...itemData,
         updatedAt: new Date(),
       };
 
-
       // Remove other undefined values before saving to Firestore
       const cleanedData = this.removeUndefinedValues(updateData);
 
       await this.updateDocument<Item>(DbTable.ITEMS, itemId, cleanedData as Partial<Item>);
+
+      // Manage delete locks based on status changes
+      if (itemData.status !== undefined) {
+        const oldStatus = currentItem.status;
+        const newStatus = itemData.status;
+
+        // If moving from watched to to_watch or watching, increment
+        if (
+          oldStatus === "watched" &&
+          (newStatus === "to_watch" || newStatus === "watching")
+        ) {
+          await this.incrementDeleteLock(currentItem.tmdbId);
+        }
+        // If moving from to_watch or watching to watched, decrement
+        else if (
+          (oldStatus === "to_watch" || oldStatus === "watching") &&
+          newStatus === "watched"
+        ) {
+          await this.decrementDeleteLock(currentItem.tmdbId);
+        }
+        // If moving between to_watch and watching, no change needed
+      }
     } catch (error) {
       ErrorHandler.handle(error, "Update Item");
       throw error;
@@ -633,6 +670,20 @@ export class FirestoreService {
    */
   static async deleteItem(itemId: string): Promise<void> {
     try {
+      // Get the item first to check its status and tmdbId
+      const item = await this.getDocument<Item>(DbTable.ITEMS, itemId);
+      if (!item) {
+        throw new Error("Item not found");
+      }
+
+      // Decrement delete lock if item was in to_watch or watching status
+      if (
+        item.status === "to_watch" ||
+        item.status === "watching"
+      ) {
+        await this.decrementDeleteLock(item.tmdbId);
+      }
+
       await this.updateDocument<Item>(DbTable.ITEMS, itemId, {
         deleted: true,
         updatedAt: new Date(),
@@ -643,6 +694,123 @@ export class FirestoreService {
     }
   }
 
+  // ============================================================================
+  // ITEM DELETE LOCKS
+  // ============================================================================
+
+  /**
+   * Gets the delete lock for a specific tmdbId
+   */
+  static async getDeleteLock(tmdbId: number): Promise<ItemDeleteLock | null> {
+    try {
+      const lockQuery = query(
+        collection(db, DbTable.ITEM_DELETE_LOCKS),
+        where("tmdbId", "==", tmdbId),
+        where("deleted", "==", false)
+      );
+      const querySnapshot = await getDocs(lockQuery);
+
+      if (querySnapshot.empty) {
+        return null;
+      }
+
+      const doc = querySnapshot.docs[0];
+      const data = doc.data();
+      return {
+        id: doc.id,
+        tmdbId: data.tmdbId,
+        count: data.count,
+        createdAt: this.timestampToDate(data.createdAt),
+        updatedAt: this.timestampToDate(data.updatedAt),
+        deleted: data.deleted,
+      } as ItemDeleteLock;
+    } catch (error) {
+      ErrorHandler.handle(error, "Get Delete Lock");
+      throw error;
+    }
+  }
+
+  /**
+   * Increments the delete lock count for a tmdbId
+   * Creates the lock if it doesn't exist
+   */
+  static async incrementDeleteLock(tmdbId: number): Promise<void> {
+    try {
+      const lockQuery = query(
+        collection(db, DbTable.ITEM_DELETE_LOCKS),
+        where("tmdbId", "==", tmdbId),
+        where("deleted", "==", false)
+      );
+      const querySnapshot = await getDocs(lockQuery);
+
+      if (querySnapshot.empty) {
+        // Create new lock
+        const now = new Date();
+        const lockData: Omit<ItemDeleteLock, "id"> = {
+          tmdbId,
+          count: 1,
+          createdAt: now,
+          updatedAt: now,
+          deleted: false,
+        };
+        const docRef = doc(collection(db, DbTable.ITEM_DELETE_LOCKS));
+        const convertedData = this.convertDatesToTimestamps(
+          lockData as Record<string, unknown>
+        );
+        await setDoc(docRef, convertedData);
+      } else {
+        // Increment existing lock
+        const lockDoc = querySnapshot.docs[0];
+        await updateDoc(lockDoc.ref, {
+          count: increment(1),
+          updatedAt: this.toFirestoreTimestamp(new Date()),
+        });
+      }
+    } catch (error) {
+      ErrorHandler.handle(error, "Increment Delete Lock");
+      throw error;
+    }
+  }
+
+  /**
+   * Decrements the delete lock count for a tmdbId
+   * Does nothing if lock doesn't exist or count is already 0
+   */
+  static async decrementDeleteLock(tmdbId: number): Promise<void> {
+    try {
+      const lockQuery = query(
+        collection(db, DbTable.ITEM_DELETE_LOCKS),
+        where("tmdbId", "==", tmdbId),
+        where("deleted", "==", false)
+      );
+      const querySnapshot = await getDocs(lockQuery);
+
+      if (querySnapshot.empty) {
+        // Lock doesn't exist, nothing to decrement
+        return;
+      }
+
+      const lockDoc = querySnapshot.docs[0];
+      const currentCount = lockDoc.data().count;
+
+      if (currentCount <= 1) {
+        // Delete the lock if count would be 0 or less
+        await updateDoc(lockDoc.ref, {
+          deleted: true,
+          updatedAt: this.toFirestoreTimestamp(new Date()),
+        });
+      } else {
+        // Decrement the count
+        await updateDoc(lockDoc.ref, {
+          count: increment(-1),
+          updatedAt: this.toFirestoreTimestamp(new Date()),
+        });
+      }
+    } catch (error) {
+      ErrorHandler.handle(error, "Decrement Delete Lock");
+      throw error;
+    }
+  }
 
   // ============================================================================
   // LISTS

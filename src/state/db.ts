@@ -18,4 +18,5 @@ export const DbTable = {
   SHARE_REQUESTS: "share_requests",
   NOTIFICATIONS: "notifications",
   IMPORT_REQUESTS: "import_requests",
+  ITEM_DELETE_LOCKS: "item_delete_locks",
 } as const;

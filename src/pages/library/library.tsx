@@ -40,6 +40,7 @@ export function Library() {
   const toast = useToast();
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [deleteItemId, setDeleteItemId] = useState<string | null>(null);
+  const [deleteLockCount, setDeleteLockCount] = useState<number>(0);
   const [isDeleting, setIsDeleting] = useState(false);
 
 
@@ -165,8 +166,19 @@ export function Library() {
   /**
    * Handles delete button click - opens confirmation modal
    */
-  const handleDeleteClick = (itemId: string) => {
+  const handleDeleteClick = async (itemId: string) => {
     setDeleteItemId(itemId);
+    // Fetch delete lock count
+    const item = items.find((i) => i.id === itemId);
+    if (item) {
+      try {
+        const lock = await FirestoreService.getDeleteLock(item.tmdbId);
+        setDeleteLockCount(lock?.count ?? 0);
+      } catch (error) {
+        ErrorHandler.handle(error, "Get Delete Lock");
+        setDeleteLockCount(0);
+      }
+    }
   };
 
   /**
@@ -366,7 +378,12 @@ export function Library() {
           isOpen={deleteItemId !== null}
           itemTitle={getDeleteItemTitle()}
           hasDownloadedFiles={getDeleteItemHasFiles()}
-          onClose={() => setDeleteItemId(null)}
+          deleteLockCount={deleteLockCount}
+          itemStatus={getDeleteItem()?.status}
+          onClose={() => {
+            setDeleteItemId(null);
+            setDeleteLockCount(0);
+          }}
           onDeleteFiles={handleDeleteFiles}
           onDeleteFromLibrary={handleDeleteFromLibrary}
           onDeleteBoth={handleDeleteBoth}
