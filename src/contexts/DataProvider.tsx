@@ -5,6 +5,7 @@ import { getMediaData } from "../services/functions";
 import type { FriendRequest } from "../state/friend-request";
 import type { Item } from "../state/item";
 import type { List } from "../state/list";
+import type { Notification } from "../state/notification";
 import type { PlexLibraryItem } from "../state/plex";
 import type { RadarrMovie } from "../state/radarr";
 import type { Ranking } from "../state/ranking";
@@ -66,6 +67,10 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
   const [shareRequests, setShareRequests] = useState<ShareRequest[]>([]);
   const [shareRequestsLoaded, setShareRequestsLoaded] =
     useState<boolean>(false);
+  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [notificationsLoaded, setNotificationsLoaded] =
+    useState<boolean>(false);
+  const notificationsUnsubscribeRef = useRef<(() => void) | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   /**
@@ -86,6 +91,7 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
       !rankingsLoaded ||
       !friendRequestsLoaded ||
       !shareRequestsLoaded ||
+      !notificationsLoaded ||
       !radarrSonarrLoaded ||
       !plexLoaded
     );
@@ -97,6 +103,7 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
     rankingsLoaded,
     friendRequestsLoaded,
     shareRequestsLoaded,
+    notificationsLoaded,
     radarrSonarrLoaded,
     plexLoaded,
   ]);
@@ -331,6 +338,40 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
   }, [firebaseUser]);
 
   /**
+   * Sets up a real-time listener for notifications
+   */
+  useEffect(() => {
+    if (!firebaseUser) {
+      setNotifications([]);
+      setNotificationsLoaded(false);
+      // Clean up existing listener if any
+      if (notificationsUnsubscribeRef.current) {
+        notificationsUnsubscribeRef.current();
+        notificationsUnsubscribeRef.current = null;
+      }
+      return;
+    }
+
+    // Set up listener for notifications
+    const unsubscribe = FirestoreService.subscribeToNotifications(
+      firebaseUser.uid,
+      (userNotifications: Notification[]) => {
+        setNotifications(userNotifications);
+        setNotificationsLoaded(true);
+      }
+    );
+
+    notificationsUnsubscribeRef.current = unsubscribe;
+
+    return () => {
+      if (notificationsUnsubscribeRef.current) {
+        notificationsUnsubscribeRef.current();
+        notificationsUnsubscribeRef.current = null;
+      }
+    };
+  }, [firebaseUser]);
+
+  /**
    * Sets up a single real-time listener for all share requests
    * Returns all share requests (pending, accepted, denied) - filter by status in app code
    */
@@ -455,6 +496,8 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
       setFriendRequestsLoaded(false);
       setShareRequests([]);
       setShareRequestsLoaded(false);
+      setNotifications([]);
+      setNotificationsLoaded(false);
       setRadarrMovies([]);
       setRadarrSonarrLoaded(false);
       setSonarrSeries([]);
@@ -528,6 +571,8 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
         friendRequestsLoaded,
         shareRequests,
         shareRequestsLoaded,
+        notifications,
+        notificationsLoaded,
         loading,
         error,
         refreshUserData,
