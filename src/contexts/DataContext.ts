@@ -2,6 +2,7 @@ import { createContext } from "react";
 import type { FriendRequest } from "../state/friend-request";
 import type { Item } from "../state/item";
 import type { List } from "../state/list";
+import type { Notification } from "../state/notification";
 import type { PlexLibraryItem } from "../state/plex";
 import type { RadarrMovie } from "../state/radarr";
 import type { Ranking } from "../state/ranking";
@@ -48,6 +49,10 @@ export interface DataContextProps {
   shareRequests: ShareRequest[];
   /** Whether share requests listener has been set up */
   shareRequestsLoaded: boolean;
+  /** All notifications for the current user */
+  notifications: Notification[];
+  /** Whether notifications listener has been set up */
+  notificationsLoaded: boolean;
   /** Loading state for data fetching */
   loading: boolean;
   /** Error message if data fetching fails */
@@ -95,5 +100,7 @@ export const DataContext = createContext<DataContextProps>({
   refreshRadarrSonarr: () => Promise.resolve(undefined),
   refreshAllUsers: () => Promise.resolve(undefined),
   refreshShareRequests: () => Promise.resolve(undefined),
+  notifications: [],
+  notificationsLoaded: false,
 });
 

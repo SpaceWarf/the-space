@@ -1,6 +1,14 @@
 const functions = require("firebase-functions");
 const axios = require("axios");
 const cors = require("cors")({ origin: true });
+const admin = require("firebase-admin");
+
+// Initialize Firebase Admin if not already initialized
+if (!admin.apps.length) {
+  admin.initializeApp();
+}
+
+const db = admin.firestore();
 
 /**
  * Configuration for axios requests
@@ -151,3 +159,133 @@ exports.getMediaData = functions.https.onRequest(async (request, response) => {
     }
   });
 });
+
+/**
+ * Webhook handler for Radarr and Sonarr import events
+ * Creates notifications for all users when a movie or series is imported
+ */
+exports.mediaImportWebhook = functions.https.onRequest(
+  async (request, response) => {
+    cors(request, response, async () => {
+      try {
+        const eventType = request.body.eventType;
+        const payload = request.body;
+
+        if (!["Download", "Test"].includes(eventType)) {
+          response.status(200).json({ message: "Event ignored" });
+          return;
+        }
+
+        // Determine if it's Radarr (movie) or Sonarr (series)
+        const isRadarr = payload.movie !== undefined;
+        const isSonarr = payload.series !== undefined;
+
+        if (!isRadarr && !isSonarr) {
+          response.status(400).json({ error: "Invalid webhook payload" });
+          return;
+        }
+
+        let title;
+        let tmdbId;
+        let service;
+        let year;
+
+        if (isRadarr && payload.movie) {
+          title = payload.movie.title;
+          tmdbId = payload.movie.tmdbId;
+          year = payload.movie.year;
+          service = "radarr";
+        } else if (isSonarr && payload.series) {
+          title = payload.series.title;
+          tmdbId = payload.series.tmdbId;
+          year = payload.series.year;
+          service = "sonarr";
+        } else {
+          response.status(400).json({ error: "Missing movie or series data" });
+          return;
+        }
+
+        // Get import requests for this tmdbId and mediaType
+        const mediaType = isRadarr ? "movie" : "tv";
+        const importRequestsSnapshot = await db
+          .collection("import_requests")
+          .where("tmdbId", "==", tmdbId)
+          .where("mediaType", "==", mediaType)
+          .where("deleted", "==", false)
+          .get();
+
+        if (importRequestsSnapshot.empty) {
+          response
+            .status(200)
+            .json({ message: "No import requests found for this item" });
+          return;
+        }
+
+        // Get unique user IDs from import requests and store request document IDs
+        const userIds = new Set();
+        const importRequestDocIds = [];
+        importRequestsSnapshot.forEach((doc) => {
+          const data = doc.data();
+          if (data.userId) {
+            userIds.add(data.userId);
+            importRequestDocIds.push(doc.id);
+          }
+        });
+
+        if (userIds.size === 0) {
+          response.status(200).json({ message: "No users to notify" });
+          return;
+        }
+
+        // Create notification for each user who requested the import
+        const notificationPromises = Array.from(userIds).map((userId) => {
+          const notificationRef = db.collection("notifications").doc();
+          const now = admin.firestore.Timestamp.now();
+
+          const notification = {
+            id: notificationRef.id,
+            userId: userId,
+            type: "import",
+            read: false,
+            dismissed: false,
+            importData: {
+              mediaType: isRadarr ? "movie" : "tv",
+              title: title,
+              tmdbId: tmdbId,
+              service: service,
+              year: year,
+            },
+            message: `${title} has been added on the server`,
+            createdAt: now,
+            updatedAt: now,
+            deleted: false,
+          };
+
+          return notificationRef.set(notification);
+        });
+
+        // Mark all import requests as deleted after notifications are created
+        const deleteImportRequestPromises = importRequestDocIds.map((docId) => {
+          return db.collection("import_requests").doc(docId).update({
+            deleted: true,
+            updatedAt: admin.firestore.Timestamp.now(),
+          });
+        });
+
+        // Create notifications and delete import requests in parallel
+        await Promise.all([
+          ...notificationPromises,
+          ...deleteImportRequestPromises,
+        ]);
+
+        response.status(200).json({
+          message: `Notifications created for ${userIds.size} user(s)`,
+          title: title,
+        });
+      } catch (error) {
+        console.error("Webhook error:", error);
+        response.status(500).json({ error: error.message });
+      }
+    });
+  }
+);
