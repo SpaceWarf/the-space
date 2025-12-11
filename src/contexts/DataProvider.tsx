@@ -71,6 +71,8 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
   const [notificationsLoaded, setNotificationsLoaded] =
     useState<boolean>(false);
   const notificationsUnsubscribeRef = useRef<(() => void) | null>(null);
+  // Ref to track which import notification IDs have been processed for auto-refresh
+  const processedImportNotificationIdsRef = useRef<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
 
   /**
@@ -349,6 +351,8 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
         notificationsUnsubscribeRef.current();
         notificationsUnsubscribeRef.current = null;
       }
+      // Clear processed notifications when user logs out
+      processedImportNotificationIdsRef.current.clear();
       return;
     }
 
@@ -370,6 +374,36 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
       }
     };
   }, [firebaseUser]);
+
+  /**
+   * Automatically refreshes media data when a new import notification is received
+   */
+  useEffect(() => {
+    if (!notificationsLoaded || notifications.length === 0) {
+      return;
+    }
+
+    // Find new import notifications that haven't been processed yet
+    const newImportNotifications = notifications.filter(
+      (notification) =>
+        notification.type === "import" &&
+        !notification.dismissed &&
+        !processedImportNotificationIdsRef.current.has(notification.id)
+    );
+
+    // If there are new import notifications, refresh media data
+    if (newImportNotifications.length > 0) {
+      // Mark these notifications as processed
+      newImportNotifications.forEach((notification) => {
+        processedImportNotificationIdsRef.current.add(notification.id);
+      });
+
+      // Refresh media data to get the newly imported item
+      refreshRadarrSonarr().catch((error) => {
+        ErrorHandler.handle(error, "Auto-refresh Media Data on Import Notification");
+      });
+    }
+  }, [notifications, notificationsLoaded, refreshRadarrSonarr]);
 
   /**
    * Sets up a single real-time listener for all share requests
