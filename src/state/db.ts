@@ -16,4 +16,5 @@ export const DbTable = {
   RANKINGS: "rankings",
   FRIEND_REQUESTS: "friend_requests",
   SHARE_REQUESTS: "share_requests",
+  NOTIFICATIONS: "notifications",
 } as const;

@@ -20,6 +20,7 @@ import { DbTable } from "../state/db";
 import type { FriendRequest } from "../state/friend-request";
 import type { Item } from "../state/item";
 import type { List } from "../state/list";
+import type { Notification } from "../state/notification";
 import type { Ranking } from "../state/ranking";
 import type { ShareRequest } from "../state/share-request";
 import type { User } from "../state/user";
@@ -2892,6 +2893,100 @@ export class FirestoreService {
       ErrorHandler.handle(error, "Setup Share Requests Listener");
       callback([]);
       return () => {};
+    }
+  }
+
+  // ============================================================================
+  // NOTIFICATIONS
+  // ============================================================================
+
+  /**
+   * Gets all notifications for a user
+   */
+  static async getNotifications(
+    userId: string,
+    ...queryConstraints: QueryConstraint[]
+  ): Promise<Notification[]> {
+    try {
+      const baseQuery = query(
+        collection(db, DbTable.NOTIFICATIONS),
+        where("userId", "==", userId),
+        where("deleted", "==", false),
+        ...queryConstraints
+      );
+
+      const querySnapshot = await getDocs(baseQuery);
+      return querySnapshot.docs.map((doc) => {
+        const data = doc.data();
+        return {
+          id: doc.id,
+          ...data,
+          createdAt: this.timestampToDate(data.createdAt),
+          updatedAt: this.timestampToDate(data.updatedAt),
+        } as Notification;
+      });
+    } catch (error) {
+      ErrorHandler.handle(error, "Get Notifications");
+      throw error;
+    }
+  }
+
+  /**
+   * Sets up a real-time listener for notifications
+   */
+  static subscribeToNotifications(
+    userId: string,
+    callback: (notifications: Notification[]) => void
+  ): Unsubscribe {
+    try {
+      const notificationsQuery = query(
+        collection(db, DbTable.NOTIFICATIONS),
+        where("userId", "==", userId),
+        where("deleted", "==", false)
+      );
+
+      return onSnapshot(
+        notificationsQuery,
+        (querySnapshot) => {
+          const notifications = querySnapshot.docs.map((doc) => {
+            const data = doc.data();
+            return {
+              id: doc.id,
+              ...data,
+              createdAt: this.timestampToDate(data.createdAt),
+              updatedAt: this.timestampToDate(data.updatedAt),
+            } as Notification;
+          });
+          callback(notifications);
+        },
+        (error) => {
+          ErrorHandler.handle(error, "Notifications Snapshot");
+          callback([]);
+        }
+      );
+    } catch (error) {
+      ErrorHandler.handle(error, "Setup Notifications Listener");
+      callback([]);
+      return () => {};
+    }
+  }
+
+  /**
+   * Dismisses a notification
+   */
+  static async dismissNotification(notificationId: string): Promise<void> {
+    try {
+      await this.updateDocument<Notification>(
+        DbTable.NOTIFICATIONS,
+        notificationId,
+        {
+          dismissed: true,
+          updatedAt: new Date(),
+        }
+      );
+    } catch (error) {
+      ErrorHandler.handle(error, "Dismiss Notification");
+      throw error;
     }
   }
 
