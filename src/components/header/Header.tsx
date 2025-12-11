@@ -14,7 +14,7 @@ import "./header.scss";
  */
 export function Header() {
   const { logout } = useContext(AuthContext);
-  const { userData, shareRequests, friendRequests } = useContext(DataContext);
+  const { userData, shareRequests, friendRequests, notifications } = useContext(DataContext);
   const navigate = useNavigate();
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
@@ -22,7 +22,7 @@ export function Header() {
   const notificationsRef = useRef<HTMLDivElement>(null);
 
   /**
-   * Gets pending notifications count (share requests + friend requests)
+   * Gets pending notifications count (share requests + friend requests + import notifications)
    */
   const pendingNotificationCount = useMemo(() => {
     if (!userData) {
@@ -40,8 +40,15 @@ export function Header() {
         req.toUserId === userData.id &&
         !req.deleted
     ).length;
-    return pendingShareRequests + pendingFriendRequests;
-  }, [shareRequests, friendRequests, userData]);
+    const undismissedImportNotifications = notifications.filter(
+      (notif) =>
+        notif.type === "import" &&
+        notif.userId === userData.id &&
+        !notif.dismissed &&
+        !notif.deleted
+    ).length;
+    return pendingShareRequests + pendingFriendRequests + undismissedImportNotifications;
+  }, [shareRequests, friendRequests, notifications, userData]);
 
   /**
    * Handles logout action

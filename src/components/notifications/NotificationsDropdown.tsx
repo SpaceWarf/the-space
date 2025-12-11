@@ -1,4 +1,4 @@
-import { useContext, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { DataContext } from "../../contexts/DataContext";
 import { FirestoreService } from "../../services/firestore";
 import type { FriendRequest } from "../../state/friend-request";
@@ -9,6 +9,7 @@ import { useToast } from "../../hooks";
 import { UI_CONSTANTS } from "../../constants/ui";
 import { ShareRequestItem } from "./ShareRequestItem";
 import { FriendRequestItem } from "./FriendRequestItem";
+import { ImportNotificationItem } from "./ImportNotificationItem";
 import "./notifications-dropdown.scss";
 
 type NotificationsDropdownProps = {
@@ -24,11 +25,12 @@ export function NotificationsDropdown({
   isOpen,
   onClose,
 }: NotificationsDropdownProps) {
-  const { shareRequests, friendRequests, allUsers, userData } = useContext(DataContext);
+  const { shareRequests, friendRequests, notifications, allUsers, userData } = useContext(DataContext);
   const toast = useToast();
   const dropdownRef = useRef<HTMLDivElement>(null);
   const [processingShareRequestId, setProcessingShareRequestId] = useState<string | null>(null);
   const [processingFriendRequestId, setProcessingFriendRequestId] = useState<string | null>(null);
+  const [isDismissingAll, setIsDismissingAll] = useState(false);
 
   /**
    * Gets pending share requests for the current user
@@ -213,7 +215,79 @@ export function NotificationsDropdown({
     return name.substring(0, 2).toUpperCase();
   };
 
-  const pendingCount = pendingShareRequests.length + pendingFriendRequests.length;
+  /**
+   * Gets undismissed import notifications for the current user
+   */
+  const importNotifications = useMemo(() => {
+    if (!userData) {
+      return [];
+    }
+    return notifications.filter(
+      (notif) =>
+        notif.type === "import" &&
+        notif.userId === userData.id &&
+        !notif.dismissed &&
+        !notif.deleted
+    );
+  }, [notifications, userData]);
+
+  const pendingCount =
+    pendingShareRequests.length +
+    pendingFriendRequests.length +
+    importNotifications.length;
+
+  /**
+   * Handles dismissing an import notification
+   */
+  const handleDismissImportNotification = useCallback(() => {
+    // The notification will be updated via the real-time listener
+  }, []);
+
+  /**
+   * Handles dismissing all notifications
+   */
+  const handleDismissAll = async () => {
+    if (isDismissingAll || pendingCount === 0) {
+      return;
+    }
+
+    try {
+      setIsDismissingAll(true);
+
+      // Dismiss all import notifications
+      const importDismissPromises = importNotifications.map((notif) =>
+        FirestoreService.dismissNotification(notif.id)
+      );
+
+      // Deny all share requests
+      const shareDenyPromises = pendingShareRequests.map((req) =>
+        FirestoreService.denyShareRequest(req.id)
+      );
+
+      // Deny all friend requests
+      const friendDenyPromises = pendingFriendRequests.map((req) =>
+        FirestoreService.denyFriendRequest(
+          req.id,
+          req.fromUserId,
+          req.toUserId
+        )
+      );
+
+      // Execute all dismissals in parallel
+      await Promise.all([
+        ...importDismissPromises,
+        ...shareDenyPromises,
+        ...friendDenyPromises,
+      ]);
+
+      toast("All notifications dismissed", "success");
+    } catch (error) {
+      const errorMessage = ErrorHandler.handle(error, "Dismiss All Notifications");
+      toast(errorMessage, "error");
+    } finally {
+      setIsDismissingAll(false);
+    }
+  };
 
   // Combine and sort notifications by creation date (newest first)
   const allNotifications = useMemo(() => {
@@ -233,23 +307,50 @@ export function NotificationsDropdown({
       sender,
     }));
 
-    return [...shareNotifications, ...friendNotifications].sort((a, b) => {
+    const importNotifs = importNotifications.map((notif) => ({
+      type: "import" as const,
+      id: notif.id,
+      createdAt: notif.createdAt,
+      notification: notif,
+    }));
+
+    return [...shareNotifications, ...friendNotifications, ...importNotifs].sort((a, b) => {
       const dateA = a.createdAt instanceof Date ? a.createdAt.getTime() : 0;
       const dateB = b.createdAt instanceof Date ? b.createdAt.getTime() : 0;
       return dateB - dateA; // Newest first
     });
-  }, [shareRequestWithUsers, friendRequestWithUsers]);
+  }, [shareRequestWithUsers, friendRequestWithUsers, importNotifications]);
 
   return (
     <div className="notifications-dropdown" ref={dropdownRef}>
       <div className="notifications-dropdown__header">
-        <h3 className="notifications-dropdown__title">Notifications</h3>
+        <div className="notifications-dropdown__header-content">
+          <h3 className="notifications-dropdown__title">Notifications</h3>
+          {pendingCount > 0 && (
+            <span className="notifications-dropdown__count" aria-label={`${pendingCount} pending notification${pendingCount !== 1 ? "s" : ""}`}>
+              {pendingCount > UI_CONSTANTS.BADGE_MAX_COUNT
+                ? `${UI_CONSTANTS.BADGE_MAX_COUNT}+`
+                : pendingCount}
+            </span>
+          )}
+        </div>
         {pendingCount > 0 && (
-          <span className="notifications-dropdown__count" aria-label={`${pendingCount} pending notification${pendingCount !== 1 ? "s" : ""}`}>
-            {pendingCount > UI_CONSTANTS.BADGE_MAX_COUNT
-              ? `${UI_CONSTANTS.BADGE_MAX_COUNT}+`
-              : pendingCount}
-          </span>
+          <button
+            type="button"
+            className="notifications-dropdown__dismiss-all"
+            onClick={handleDismissAll}
+            disabled={isDismissingAll}
+            aria-label="Dismiss all notifications"
+          >
+            {isDismissingAll ? (
+              <i className="fas fa-spinner fa-spin" aria-hidden="true" />
+            ) : (
+              <>
+                <i className="fas fa-times-circle" aria-hidden="true" />
+                <span>Dismiss All</span>
+              </>
+            )}
+          </button>
         )}
       </div>
 
@@ -274,7 +375,7 @@ export function NotificationsDropdown({
                     getUserInitials={getUserInitials}
                   />
                 );
-              } else {
+              } else if (notification.type === "friend") {
                 return (
                   <FriendRequestItem
                     key={notification.id}
@@ -286,7 +387,16 @@ export function NotificationsDropdown({
                     getUserInitials={getUserInitials}
                   />
                 );
+              } else if (notification.type === "import") {
+                return (
+                  <ImportNotificationItem
+                    key={notification.id}
+                    notification={notification.notification}
+                    onDismiss={handleDismissImportNotification}
+                  />
+                );
               }
+              return null;
             })}
           </ul>
         )}

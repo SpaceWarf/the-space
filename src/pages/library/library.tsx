@@ -40,6 +40,7 @@ export function Library() {
   const toast = useToast();
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [deleteItemId, setDeleteItemId] = useState<string | null>(null);
+  const [deleteLockCount, setDeleteLockCount] = useState<number>(0);
   const [isDeleting, setIsDeleting] = useState(false);
 
 
@@ -165,8 +166,19 @@ export function Library() {
   /**
    * Handles delete button click - opens confirmation modal
    */
-  const handleDeleteClick = (itemId: string) => {
+  const handleDeleteClick = async (itemId: string) => {
     setDeleteItemId(itemId);
+    // Fetch delete lock count
+    const item = items.find((i) => i.id === itemId);
+    if (item) {
+      try {
+        const lock = await FirestoreService.getDeleteLock(item.tmdbId);
+        setDeleteLockCount(lock?.count ?? 0);
+      } catch (error) {
+        ErrorHandler.handle(error, "Get Delete Lock");
+        setDeleteLockCount(0);
+      }
+    }
   };
 
   /**
@@ -201,24 +213,18 @@ export function Library() {
   };
 
   /**
-   * Checks if the item being deleted has downloaded files
+   * Checks if the item being deleted is in the downloader (Radarr/Sonarr)
+   * Returns true if the item is in the downloader, even if it's still downloading
    */
   const getDeleteItemHasFiles = (): boolean => {
     const item = getDeleteItem();
     if (!item) {
       return false;
     }
-    if (item.mediaType === "movie") {
-      const radarrMovie = radarrMovies.find(
-        (movie) => movie.tmdbId === item.tmdbId
-      );
-      return (radarrMovie?.statistics.movieFileCount ?? 0) > 0;
-    } else {
-      const sonarrSeriesItem = sonarrSeries.find(
-        (series) => series.tmdbId === item.tmdbId
-      );
-      return (sonarrSeriesItem?.statistics.episodeFileCount ?? 0) > 0;
-    }
+    // Check if item is in Radarr/Sonarr (has a downloaderId)
+    // This allows deletion even when item is currently downloading
+    const downloaderId = getDeleteItemDownloaderId();
+    return downloaderId !== null;
   };
 
   /**
@@ -372,7 +378,12 @@ export function Library() {
           isOpen={deleteItemId !== null}
           itemTitle={getDeleteItemTitle()}
           hasDownloadedFiles={getDeleteItemHasFiles()}
-          onClose={() => setDeleteItemId(null)}
+          deleteLockCount={deleteLockCount}
+          itemStatus={getDeleteItem()?.status}
+          onClose={() => {
+            setDeleteItemId(null);
+            setDeleteLockCount(0);
+          }}
           onDeleteFiles={handleDeleteFiles}
           onDeleteFromLibrary={handleDeleteFromLibrary}
           onDeleteBoth={handleDeleteBoth}

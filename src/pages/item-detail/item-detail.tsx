@@ -28,13 +28,14 @@ export function ItemDetail() {
   const navigate = useNavigate();
   const { items, refreshItems } = useLibraryItems();
   const toast = useToast();
-  const { radarrMovies, sonarrSeries, plexLibraryItems, refreshRadarrSonarr } =
+  const { radarrMovies, sonarrSeries, plexLibraryItems, refreshRadarrSonarr, userData } =
     useContext(DataContext);
 
   const [item, setItem] = useState<Item | null>(null);
   const [deleteItemId, setDeleteItemId] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
+  const [deleteLockCount, setDeleteLockCount] = useState<number>(0);
 
   /**
    * Finds the item in the library by TMDB ID
@@ -88,6 +89,21 @@ export function ItemDetail() {
           tmdbId: item.tmdbId,
         });
       }
+      
+      // Create import request for this item
+      if (userData) {
+        try {
+          await FirestoreService.createImportRequest(
+            userData.id,
+            item.tmdbId,
+            item.mediaType
+          );
+        } catch (error) {
+          // Log error but don't fail the import if request creation fails
+          ErrorHandler.handle(error, "Create Import Request");
+        }
+      }
+      
       // Refresh Radarr/Sonarr data to update the UI
       await refreshRadarrSonarr();
       toast("Item added to download queue", "success");
@@ -111,9 +127,17 @@ export function ItemDetail() {
   /**
    * Handles delete button click
    */
-  const handleDeleteClick = () => {
+  const handleDeleteClick = async () => {
     if (item) {
       setDeleteItemId(item.id);
+      // Fetch delete lock count
+      try {
+        const lock = await FirestoreService.getDeleteLock(item.tmdbId);
+        setDeleteLockCount(lock?.count ?? 0);
+      } catch (error) {
+        ErrorHandler.handle(error, "Get Delete Lock");
+        setDeleteLockCount(0);
+      }
     }
   };
 
@@ -267,7 +291,12 @@ export function ItemDetail() {
           isOpen={deleteItemId !== null}
           itemTitle={item.title}
           hasDownloadedFiles={isInDownloader}
-          onClose={() => setDeleteItemId(null)}
+          deleteLockCount={deleteLockCount}
+          itemStatus={item.status}
+          onClose={() => {
+            setDeleteItemId(null);
+            setDeleteLockCount(0);
+          }}
           onDeleteFiles={handleDeleteFiles}
           onDeleteFromLibrary={handleDeleteFromLibrary}
           onDeleteBoth={handleDeleteBoth}
