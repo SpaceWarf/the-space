@@ -8,8 +8,8 @@ import "../styles/recipient-rankings-tabs.scss";
 type RecipientRankingsTabsProps = {
   recipientRankings: Array<{ ranking: Ranking; user: User }>;
   items: Item[];
-  libraryItemsMap?: Map<number, Item>;
-  onAddToLibrary?: (tmdbId: number, mediaType: "movie" | "tv") => Promise<void>;
+  libraryItemsMap?: Map<string, Item>;
+  onAddToLibrary?: (tmdbId: number, mediaType: "movie" | "tv", seasonNumber?: number) => Promise<void>;
 };
 
 /**
