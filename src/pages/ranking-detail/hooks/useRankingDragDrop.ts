@@ -171,8 +171,18 @@ export function useRankingDragDrop({
       }
 
       try {
-        // Find metadata for the dragged item from unranked items
-        const draggedMetadata = ranking.unrankedItems?.find((m) => m.tmdbId === draggedItem.tmdbId);
+        // Find metadata for the dragged item from unranked items (match by tmdbId and seasonNumber for TV shows)
+        const draggedMetadata = ranking.unrankedItems?.find((m) => {
+          if (m.tmdbId !== draggedItem.tmdbId) {
+            return false;
+          }
+          // For movies, tmdbId match is sufficient
+          if (draggedItem.mediaType === "movie") {
+            return true;
+          }
+          // For TV shows, must also match seasonNumber
+          return m.seasonNumber === draggedItem.seasonNumber;
+        });
         if (!draggedMetadata) {
           throw new Error("Item metadata not found in unranked items");
         }
@@ -181,11 +191,22 @@ export function useRankingDragDrop({
         const newItems = [...ranking.items];
         newItems.splice(dropIndex, 0, draggedMetadata);
 
+        // Filter out only the specific item (tmdbId + seasonNumber for TV shows)
+        const filteredUnrankedItems = (ranking.unrankedItems || []).filter((m) => {
+          if (m.tmdbId !== draggedItem.tmdbId) {
+            return true;
+          }
+          // For movies, tmdbId match is sufficient to remove
+          if (draggedItem.mediaType === "movie") {
+            return false;
+          }
+          // For TV shows, only remove if seasonNumber matches
+          return m.seasonNumber !== draggedItem.seasonNumber;
+        });
+
         await FirestoreService.updateRanking(ranking.id, {
           items: newItems,
-          unrankedItems: (ranking.unrankedItems || []).filter(
-            (m) => m.tmdbId !== draggedItem.tmdbId
-          ),
+          unrankedItems: filteredUnrankedItems,
         });
 
         // Refresh ranking data
@@ -386,15 +407,39 @@ export function useRankingDragDrop({
     }
 
     const unrankedMetadata = ranking.unrankedItems || [];
-    const itemMetadata = unrankedMetadata.find((m) => m.tmdbId === unrankedItem.tmdbId);
+    // Find metadata matching both tmdbId and seasonNumber for TV shows
+    const itemMetadata = unrankedMetadata.find((m) => {
+      if (m.tmdbId !== unrankedItem.tmdbId) {
+        return false;
+      }
+      // For movies, tmdbId match is sufficient
+      if (unrankedItem.mediaType === "movie") {
+        return true;
+      }
+      // For TV shows, must also match seasonNumber
+      return m.seasonNumber === unrankedItem.seasonNumber;
+    });
     if (!itemMetadata) {
       return;
     }
 
     try {
+      // Filter out only the specific item (tmdbId + seasonNumber for TV shows)
+      const filteredUnrankedItems = unrankedMetadata.filter((m) => {
+        if (m.tmdbId !== unrankedItem.tmdbId) {
+          return true;
+        }
+        // For movies, tmdbId match is sufficient to remove
+        if (unrankedItem.mediaType === "movie") {
+          return false;
+        }
+        // For TV shows, only remove if seasonNumber matches
+        return m.seasonNumber !== unrankedItem.seasonNumber;
+      });
+
       await FirestoreService.updateRanking(ranking.id, {
         items: [...ranking.items, itemMetadata],
-        unrankedItems: unrankedMetadata.filter((m) => m.tmdbId !== unrankedItem.tmdbId),
+        unrankedItems: filteredUnrankedItems,
       });
 
       // Refresh ranking data
