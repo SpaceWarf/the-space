@@ -94,7 +94,10 @@ export function AlmostCompletedCollections({
       })
       .filter(
         ({ unwatched, completionPercentage, totalItems }) =>
-          totalItems > 0 && (unwatched <= 2 || completionPercentage > 90)
+          totalItems > 0 &&
+          completionPercentage < 100 &&
+          unwatched > 0 &&
+          (unwatched <= 2 || completionPercentage > 90)
       )
       .sort((a, b) => {
         // Sort by completion percentage (highest first), then by unwatched count (lowest first)
