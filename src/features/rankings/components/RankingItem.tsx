@@ -29,7 +29,7 @@ type RankingItemProps = {
   /** Whether this is a shared ranking (view-only) */
   isShared?: boolean;
   /** Handler for adding item to library (for items not in library) */
-  onAddToLibrary?: (tmdbId: number, mediaType: "movie" | "tv") => Promise<void>;
+  onAddToLibrary?: (tmdbId: number, mediaType: "movie" | "tv", seasonNumber?: number) => Promise<void>;
 };
 
 /**
@@ -68,7 +68,7 @@ const RankingItemComponent = function RankingItem({
       }
       try {
         setIsAddingToLibrary(true);
-        await onAddToLibrary(item.tmdbId, item.mediaType);
+        await onAddToLibrary(item.tmdbId, item.mediaType, item.seasonNumber);
         toast("Item added to library", "success");
       } catch (error) {
         const errorMessage =
@@ -80,7 +80,7 @@ const RankingItemComponent = function RankingItem({
         setIsAddingToLibrary(false);
       }
     },
-    [onAddToLibrary, item.tmdbId, item.mediaType, toast]
+    [onAddToLibrary, item.tmdbId, item.mediaType, item.seasonNumber, toast]
   );
 
   /**
