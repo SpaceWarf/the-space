@@ -1,4 +1,4 @@
-import { useContext, useEffect, useState } from "react";
+import { useContext, useEffect, useMemo, useState } from "react";
 import { BaseModal } from "../../../components/modal";
 import { Spinner } from "../../../components/spinner/spinner";
 import { UI_CONSTANTS } from "../../../constants/ui";
@@ -17,7 +17,7 @@ import { useLibraryItems } from "../../library";
 import { MetadataDisplay } from "./AddItemToRankingModal/MetadataDisplay";
 import { ModalActions } from "./AddItemToRankingModal/ModalActions";
 import { SearchSection } from "./AddItemToRankingModal/SearchSection";
-import { SeasonsDisplay } from "./AddItemToRankingModal/SeasonsDisplay";
+import { SeasonSelection } from "./AddItemToRankingModal/SeasonSelection";
 import { SelectedItemPreview } from "./AddItemToRankingModal/SelectedItemPreview";
 import "../styles/add-item-to-ranking-modal.scss";
 
@@ -57,6 +57,8 @@ export function AddItemToRankingModal({
   const [error, setError] = useState<string | null>(null);
   const [isAlreadyInRanking, setIsAlreadyInRanking] = useState(false);
   const [isInLibrary, setIsInLibrary] = useState(false);
+  const [seasons, setSeasons] = useState<import("../../../state/tmdb").TmdbSeason[]>([]);
+  const [selectedSeasons, setSelectedSeasons] = useState<number[]>([]);
 
   /**
    * Handles search with debounce
@@ -92,26 +94,73 @@ export function AddItemToRankingModal({
   }, [searchQuery]);
 
   /**
+   * Get existing seasons in ranking for the selected TV show
+   */
+  const existingSeasons = useMemo(() => {
+    if (!selectedItem || !ranking || selectedItem.mediaType !== "tv") {
+      return new Set<number>();
+    }
+    const existing = new Set<number>();
+    [...(ranking.items || []), ...(ranking.unrankedItems || [])].forEach((item) => {
+      if (item.tmdbId === selectedItem.tmdbId && item.seasonNumber !== undefined) {
+        existing.add(item.seasonNumber);
+      }
+    });
+    return existing;
+  }, [selectedItem, ranking]);
+
+  /**
    * Check if selected item is already in ranking or library
    */
   useEffect(() => {
     if (selectedItem && ranking) {
-      const inRanking =
-        ranking.items.some((item) => item.tmdbId === selectedItem.tmdbId) ||
-        (ranking.unrankedItems?.some((item) => item.tmdbId === selectedItem.tmdbId) ?? false);
-      setIsAlreadyInRanking(inRanking);
+      // For TV shows, check if any selected season is already in ranking
+      if (selectedItem.mediaType === "tv" && selectedSeasons.length > 0) {
+        const inRanking = selectedSeasons.some((seasonNum) => {
+          return (
+            ranking.items.some(
+              (item) => item.tmdbId === selectedItem.tmdbId && item.seasonNumber === seasonNum
+            ) ||
+            (ranking.unrankedItems?.some(
+              (item) => item.tmdbId === selectedItem.tmdbId && item.seasonNumber === seasonNum
+            ) ?? false)
+          );
+        });
+        setIsAlreadyInRanking(inRanking);
+      } else {
+        // For movies or TV shows with no seasons selected
+        const inRanking =
+          ranking.items.some((item) => item.tmdbId === selectedItem.tmdbId) ||
+          (ranking.unrankedItems?.some((item) => item.tmdbId === selectedItem.tmdbId) ?? false);
+        setIsAlreadyInRanking(inRanking);
+      }
 
-      const inLibrary = items.some(
-        (item) =>
-          item.tmdbId === selectedItem.tmdbId &&
-          item.mediaType === selectedItem.mediaType
-      );
-      setIsInLibrary(inLibrary);
+      // Check if item is in library (for movies) or if any selected season is in library (for TV shows)
+      if (selectedItem.mediaType === "movie") {
+        const inLibrary = items.some(
+          (item) =>
+            item.tmdbId === selectedItem.tmdbId &&
+            item.mediaType === selectedItem.mediaType
+        );
+        setIsInLibrary(inLibrary);
+      } else if (selectedSeasons.length > 0) {
+        const inLibrary = selectedSeasons.some((seasonNum) =>
+          items.some(
+            (item) =>
+              item.tmdbId === selectedItem.tmdbId &&
+              item.mediaType === selectedItem.mediaType &&
+              item.seasonNumber === seasonNum
+          )
+        );
+        setIsInLibrary(inLibrary);
+      } else {
+        setIsInLibrary(false);
+      }
     } else {
       setIsAlreadyInRanking(false);
       setIsInLibrary(false);
     }
-  }, [selectedItem, ranking, items]);
+  }, [selectedItem, ranking, items, selectedSeasons]);
 
   /**
    * Handles item selection
@@ -121,6 +170,8 @@ export function AddItemToRankingModal({
     setError(null);
     setIsAlreadyInRanking(false);
     setIsInLibrary(false);
+    setSeasons([]);
+    setSelectedSeasons([]);
     try {
       const enriched = await TmdbService.enrichItem(result);
       setSelectedItem(enriched);
@@ -132,6 +183,28 @@ export function AddItemToRankingModal({
       } else if (result.media_type === "tv") {
         const tvDetails = await TmdbService.getTvDetails(result.id);
         setFullDetails(tvDetails);
+        // Load seasons for TV shows
+        const tvSeasons = await TmdbService.getTvSeasons(result.id);
+        // Filter out season 0 (specials) and only show seasons with episodes
+        const validSeasons = tvSeasons.filter(
+          (season) => season.season_number > 0 && season.episode_count > 0
+        );
+        setSeasons(validSeasons);
+        // Pre-select seasons that aren't already in ranking
+        // Note: existingSeasons is computed from ranking prop, which might be stale
+        // The actual duplicate check happens in handleAddItem where we fetch the latest ranking
+        const currentExistingSeasons = new Set<number>();
+        if (ranking) {
+          [...(ranking.items || []), ...(ranking.unrankedItems || [])].forEach((item) => {
+            if (item.tmdbId === result.id && item.seasonNumber !== undefined) {
+              currentExistingSeasons.add(item.seasonNumber);
+            }
+          });
+        }
+        const availableSeasons = validSeasons
+          .filter((season) => !currentExistingSeasons.has(season.season_number))
+          .map((season) => season.season_number);
+        setSelectedSeasons(availableSeasons);
       }
     } catch (err) {
       const errorMessage =
@@ -140,6 +213,34 @@ export function AddItemToRankingModal({
     } finally {
       setIsLoadingDetails(false);
     }
+  };
+
+  /**
+   * Handles season toggle
+   */
+  const handleSeasonToggle = (seasonNumber: number) => {
+    setSelectedSeasons((prev) =>
+      prev.includes(seasonNumber)
+        ? prev.filter((n) => n !== seasonNumber)
+        : [...prev, seasonNumber]
+    );
+  };
+
+  /**
+   * Handles selecting all available seasons
+   */
+  const handleSelectAllSeasons = () => {
+    const availableSeasons = seasons
+      .filter((season) => !existingSeasons.has(season.season_number))
+      .map((season) => season.season_number);
+    setSelectedSeasons(availableSeasons);
+  };
+
+  /**
+   * Handles deselecting all seasons
+   */
+  const handleDeselectAllSeasons = () => {
+    setSelectedSeasons([]);
   };
 
   /**
@@ -155,23 +256,88 @@ export function AddItemToRankingModal({
       return;
     }
 
+    // For TV shows, require at least one season selected
+    if (selectedItem.mediaType === "tv" && selectedSeasons.length === 0) {
+      setError("Please select at least one season to add");
+      return;
+    }
+
     setIsAdding(true);
     setError(null);
     try {
-      // If item is not in library, add it first
-      if (!isInLibrary) {
-        await FirestoreService.createItem(user.uid, {
-          ...selectedItem,
-          status: "to_watch" as const,
-        });
-        await refreshItems();
+      // Get the latest ranking to check for duplicates
+      const currentRanking = await FirestoreService.getRanking(ranking.id);
+      if (!currentRanking) {
+        throw new Error("Ranking not found");
       }
 
-      // Add item to ranking's unranked list with metadata
-      const itemMetadata = extractListItemMetadata(selectedItem);
-      await FirestoreService.updateRanking(ranking.id, {
-        unrankedItems: [...(ranking.unrankedItems || []), itemMetadata],
-      });
+      if (selectedItem.mediaType === "tv") {
+        // Build up array of new items to add
+        const newUnrankedItems: Array<import("../../../state/list").ListItemMetadata> = [];
+        
+        // Process each selected season
+        for (const seasonNumber of selectedSeasons) {
+          // Check if this specific season is already in ranking
+          const isDuplicate = currentRanking.items.some(
+            (item) =>
+              item.tmdbId === selectedItem.tmdbId && item.seasonNumber === seasonNumber
+          ) ||
+            (currentRanking.unrankedItems?.some(
+              (item) =>
+                item.tmdbId === selectedItem.tmdbId && item.seasonNumber === seasonNumber
+            ) ?? false);
+
+          if (isDuplicate) {
+            continue; // Skip this season
+          }
+
+          // Check if this season is in library, if not add it
+          const seasonInLibrary = items.some(
+            (item) =>
+              item.tmdbId === selectedItem.tmdbId &&
+              item.mediaType === selectedItem.mediaType &&
+              item.seasonNumber === seasonNumber
+          );
+
+          if (!seasonInLibrary) {
+            await FirestoreService.createItem(user.uid, {
+              ...selectedItem,
+              status: "to_watch" as const,
+              seasonNumber,
+            });
+            await refreshItems();
+          }
+
+          // Add season metadata to array
+          const itemMetadata = extractListItemMetadata({
+            ...selectedItem,
+            seasonNumber,
+          });
+          newUnrankedItems.push(itemMetadata);
+        }
+
+        // Update ranking once with all new items
+        if (newUnrankedItems.length > 0) {
+          await FirestoreService.updateRanking(ranking.id, {
+            unrankedItems: [...(currentRanking.unrankedItems || []), ...newUnrankedItems],
+          });
+        }
+      } else {
+        // For movies, add directly
+        if (!isInLibrary) {
+          await FirestoreService.createItem(user.uid, {
+            ...selectedItem,
+            status: "to_watch" as const,
+          });
+          await refreshItems();
+        }
+
+        // Add item to ranking's unranked list with metadata
+        const itemMetadata = extractListItemMetadata(selectedItem);
+        await FirestoreService.updateRanking(ranking.id, {
+          unrankedItems: [...(currentRanking.unrankedItems || []), itemMetadata],
+        });
+      }
 
       await onItemAdded();
       handleClose();
@@ -198,6 +364,8 @@ export function AddItemToRankingModal({
     setError(null);
     setIsAlreadyInRanking(false);
     setIsInLibrary(false);
+    setSeasons([]);
+    setSelectedSeasons([]);
     onClose();
   };
 
@@ -265,23 +433,21 @@ export function AddItemToRankingModal({
                   selectedItem={selectedItem}
                   fullDetails={fullDetails}
                 />
+                {selectedItem.mediaType === "tv" && seasons.length > 0 && (
+                  <SeasonSelection
+                    seasons={seasons}
+                    selectedSeasons={selectedSeasons}
+                    existingSeasons={existingSeasons}
+                    onSeasonToggle={handleSeasonToggle}
+                    onSelectAll={handleSelectAllSeasons}
+                    onDeselectAll={handleDeselectAllSeasons}
+                  />
+                )}
                 {fullDetails && (
-                  <>
-                    <MetadataDisplay
-                      selectedItem={selectedItem}
-                      fullDetails={fullDetails}
-                    />
-                    {selectedItem.mediaType === "tv" &&
-                      (fullDetails as TmdbTvSeriesDetailsResponse).seasons &&
-                      (fullDetails as TmdbTvSeriesDetailsResponse).seasons.length >
-                        0 && (
-                        <SeasonsDisplay
-                          seasons={
-                            (fullDetails as TmdbTvSeriesDetailsResponse).seasons
-                          }
-                        />
-                      )}
-                  </>
+                  <MetadataDisplay
+                    selectedItem={selectedItem}
+                    fullDetails={fullDetails}
+                  />
                 )}
               </>
             )}

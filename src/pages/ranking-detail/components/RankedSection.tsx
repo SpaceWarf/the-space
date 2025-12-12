@@ -22,7 +22,7 @@ type DisplayItem = Pick<
   | "genres"
   | "status"
 > &
-  Partial<Pick<Item, "voteAverage">>;
+  Partial<Pick<Item, "voteAverage" | "seasonNumber">>;
 
 type RankedSectionProps = {
   rankingItems: RankingItemType[];
@@ -33,7 +33,7 @@ type RankedSectionProps = {
   isDraggedFromUnranked: boolean;
   isDragging: boolean;
   isShared?: boolean;
-  libraryItemsMap?: Map<number, Item>;
+  libraryItemsMap?: Map<string, Item>;
   onDragStart?: (e: React.DragEvent, itemId: string, fromUnranked: boolean) => void;
   onDragOver?: (index: number) => void;
   onDragLeave?: () => void;
@@ -43,7 +43,7 @@ type RankedSectionProps = {
   onRankedSectionDrop?: (e: React.DragEvent) => void;
   onRankedSectionDragLeave?: () => void;
   onDelete?: (itemId: string) => void;
-  onAddToLibrary?: (tmdbId: number, mediaType: "movie" | "tv") => Promise<void>;
+  onAddToLibrary?: (tmdbId: number, mediaType: "movie" | "tv", seasonNumber?: number) => Promise<void>;
 };
 
 /**
@@ -143,10 +143,19 @@ export function RankedSection({
                   rank={index + 1}
                   isShared={isShared}
                   onAddToLibrary={
-                    onAddToLibrary &&
-                    libraryItemsMap &&
-                    !libraryItemsMap.has(displayItem.tmdbId)
-                      ? onAddToLibrary
+                    onAddToLibrary && libraryItemsMap
+                      ? (() => {
+                          // Check if item exists in library using composite key for TV shows
+                          const lookupKey =
+                            displayItem.mediaType === "tv" && displayItem.seasonNumber !== undefined
+                              ? `${displayItem.tmdbId}-${displayItem.seasonNumber}`
+                              : `${displayItem.tmdbId}`;
+                          const itemInLibrary = libraryItemsMap.has(lookupKey);
+                          return !itemInLibrary
+                            ? (tmdbId: number, mediaType: "movie" | "tv") =>
+                                onAddToLibrary(tmdbId, mediaType, displayItem.seasonNumber)
+                            : undefined;
+                        })()
                       : undefined
                   }
                 />

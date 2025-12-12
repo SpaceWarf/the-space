@@ -71,17 +71,36 @@
   text-align: center;
 }
 
-.ranking-item__rating {
+.ranking-item__rating-container {
   position: absolute;
   bottom: $spacing-xs;
   right: $spacing-xs;
+  display: flex;
+  align-items: center;
+  gap: $spacing-xs;
+  z-index: 5;
+}
+
+.ranking-item__season-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: $spacing-xs $spacing-sm;
+  background-color: rgba(0, 0, 0, 0.8);
+  border-radius: $radius-sm;
+  font-size: $font-size-xs;
+  font-weight: $font-weight-semibold;
+  color: $text-primary;
+  line-height: 1;
+}
+
+.ranking-item__rating {
   background-color: rgba(0, 0, 0, 0.8);
   border-radius: $radius-full;
   padding: $spacing-xs $spacing-sm;
   display: flex;
   align-items: center;
   gap: $spacing-xs;
-  z-index: 5;
 }
 
 .ranking-item__rating-value {

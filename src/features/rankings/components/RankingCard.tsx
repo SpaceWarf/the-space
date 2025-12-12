@@ -91,12 +91,27 @@ const RankingCardComponent = function RankingCard({
    * Uses metadata from ranking, enriched with library items if available
    */
   const rankedItems = useMemo(() => {
-    const itemMap = new Map(items.map((item) => [item.tmdbId, item]));
+    // Create a map with composite keys for TV shows
+    const itemMap = new Map<string, Item>();
+    items.forEach((item) => {
+      const key =
+        item.mediaType === "tv" && item.seasonNumber !== undefined
+          ? `${item.tmdbId}-${item.seasonNumber}`
+          : `${item.tmdbId}`;
+      itemMap.set(key, item);
+    });
+
     return ranking.items.map((metadata) => {
-      const libraryItem = itemMap.get(metadata.tmdbId);
+      // Create lookup key matching the map key format
+      const lookupKey =
+        metadata.mediaType === "tv" && metadata.seasonNumber !== undefined
+          ? `${metadata.tmdbId}-${metadata.seasonNumber}`
+          : `${metadata.tmdbId}`;
+      
+      const libraryItem = itemMap.get(lookupKey);
       // Use library item if available, otherwise use metadata converted to display format
       return libraryItem || {
-        id: `ranking-item-${metadata.tmdbId}`,
+        id: `ranking-item-${metadata.tmdbId}${metadata.seasonNumber !== undefined ? `-s${metadata.seasonNumber}` : ""}`,
         tmdbId: metadata.tmdbId,
         title: metadata.title,
         posterPath: metadata.posterPath,
@@ -107,6 +122,7 @@ const RankingCardComponent = function RankingCard({
         genres: metadata.genres,
         voteAverage: metadata.voteAverage ?? null,
         status: "to_watch" as const,
+        seasonNumber: metadata.seasonNumber,
       };
     });
   }, [items, ranking.items]);
@@ -118,12 +134,28 @@ const RankingCardComponent = function RankingCard({
    */
   const unrankedItems = useMemo(() => {
     const unrankedMetadata = ranking.unrankedItems || [];
-    const itemMap = new Map(items.map((item) => [item.tmdbId, item]));
+    
+    // Create a map with composite keys for TV shows
+    const itemMap = new Map<string, Item>();
+    items.forEach((item) => {
+      const key =
+        item.mediaType === "tv" && item.seasonNumber !== undefined
+          ? `${item.tmdbId}-${item.seasonNumber}`
+          : `${item.tmdbId}`;
+      itemMap.set(key, item);
+    });
+
     const unranked = unrankedMetadata.map((metadata) => {
-      const libraryItem = itemMap.get(metadata.tmdbId);
+      // Create lookup key matching the map key format
+      const lookupKey =
+        metadata.mediaType === "tv" && metadata.seasonNumber !== undefined
+          ? `${metadata.tmdbId}-${metadata.seasonNumber}`
+          : `${metadata.tmdbId}`;
+      
+      const libraryItem = itemMap.get(lookupKey);
       // Use library item if available, otherwise use metadata converted to display format
       return libraryItem || {
-        id: `ranking-item-${metadata.tmdbId}`,
+        id: `ranking-item-${metadata.tmdbId}${metadata.seasonNumber !== undefined ? `-s${metadata.seasonNumber}` : ""}`,
         tmdbId: metadata.tmdbId,
         title: metadata.title,
         posterPath: metadata.posterPath,
@@ -134,6 +166,7 @@ const RankingCardComponent = function RankingCard({
         genres: metadata.genres,
         voteAverage: metadata.voteAverage ?? null,
         status: "to_watch" as const,
+        seasonNumber: metadata.seasonNumber,
       };
     });
 

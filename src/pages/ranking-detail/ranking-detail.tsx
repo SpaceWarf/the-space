@@ -43,13 +43,20 @@ export function RankingDetail() {
   const toast = useToast();
 
   /**
-   * Creates a map of tmdbId to library item for quick lookup
+   * Creates a map of (tmdbId, seasonNumber) to library item for quick lookup
    * Used to determine if items in shared rankings exist in the user's library
+   * For TV shows, uses composite key of tmdbId and seasonNumber
+   * For movies, uses just tmdbId
    */
   const libraryItemsMap = useMemo(() => {
-    const map = new Map<number, Item>();
+    const map = new Map<string, Item>();
     items.forEach((item) => {
-      map.set(item.tmdbId, item);
+      // Create a composite key: for TV shows include seasonNumber, for movies just tmdbId
+      const key =
+        item.mediaType === "tv" && item.seasonNumber !== undefined
+          ? `${item.tmdbId}-${item.seasonNumber}`
+          : `${item.tmdbId}`;
+      map.set(key, item);
     });
     return map;
   }, [items]);
@@ -277,12 +284,42 @@ export function RankingDetail() {
       return [];
     }
 
-    const itemMap = new Map(items.map((item) => [item.tmdbId, item]));
+    // Create a map with composite keys for TV shows
+    const itemMap = new Map<string, Item>();
+    items.forEach((item) => {
+      const key =
+        item.mediaType === "tv" && item.seasonNumber !== undefined
+          ? `${item.tmdbId}-${item.seasonNumber}`
+          : `${item.tmdbId}`;
+      itemMap.set(key, item);
+    });
+
     return displayRanking.items.map((metadata) => {
-      const item = itemMap.get(metadata.tmdbId);
-      return item
-        ? { id: item.id, tmdbId: metadata.tmdbId, title: metadata.title }
-        : { id: `ranking-item-${metadata.tmdbId}`, tmdbId: metadata.tmdbId, title: metadata.title };
+      // Create lookup key matching the map key format
+      const lookupKey =
+        metadata.mediaType === "tv" && metadata.seasonNumber !== undefined
+          ? `${metadata.tmdbId}-${metadata.seasonNumber}`
+          : `${metadata.tmdbId}`;
+      
+      const item = itemMap.get(lookupKey);
+      const itemId = item
+        ? item.id
+        : `ranking-item-${metadata.tmdbId}${metadata.seasonNumber !== undefined ? `-s${metadata.seasonNumber}` : ""}`;
+      
+      return {
+        id: itemId,
+        tmdbId: metadata.tmdbId,
+        title: metadata.title,
+        mediaType: metadata.mediaType,
+        seasonNumber: metadata.seasonNumber,
+        posterPath: metadata.posterPath,
+        releaseDate: metadata.releaseDate,
+        runtime: metadata.runtime,
+        episodeRunTime: metadata.episodeRunTime,
+        genres: metadata.genres,
+        status: "to_watch" as const,
+        voteAverage: metadata.voteAverage,
+      };
     });
   }, [displayRanking, items]);
 
@@ -296,12 +333,28 @@ export function RankingDetail() {
     }
 
     const unrankedMetadata = displayRanking.unrankedItems || [];
-    const itemMap = new Map(items.map((item) => [item.tmdbId, item]));
+    
+    // Create a map with composite keys for TV shows
+    const itemMap = new Map<string, Item>();
+    items.forEach((item) => {
+      const key =
+        item.mediaType === "tv" && item.seasonNumber !== undefined
+          ? `${item.tmdbId}-${item.seasonNumber}`
+          : `${item.tmdbId}`;
+      itemMap.set(key, item);
+    });
+
     const unranked = unrankedMetadata.map((metadata) => {
-      const item = itemMap.get(metadata.tmdbId);
+      // Create lookup key matching the map key format
+      const lookupKey =
+        metadata.mediaType === "tv" && metadata.seasonNumber !== undefined
+          ? `${metadata.tmdbId}-${metadata.seasonNumber}`
+          : `${metadata.tmdbId}`;
+      
+      const item = itemMap.get(lookupKey);
       // Use library item if available, otherwise create Item-like object from metadata
       return item || {
-        id: `ranking-item-${metadata.tmdbId}`,
+        id: `ranking-item-${metadata.tmdbId}${metadata.seasonNumber !== undefined ? `-s${metadata.seasonNumber}` : ""}`,
         tmdbId: metadata.tmdbId,
         title: metadata.title,
         posterPath: metadata.posterPath,
@@ -332,7 +385,7 @@ export function RankingDetail() {
         firstAirDate: null,
         lastAirDate: null,
         episodeCount: null,
-        seasonNumber: null,
+        seasonNumber: metadata.seasonNumber,
       };
     });
 
@@ -425,21 +478,61 @@ export function RankingDetail() {
 
     try {
       setIsRemoving(true);
+      
+      // Find the metadata for the item being removed
+      const itemMetadata = displayRanking.items.find((metadata) => {
+        if (metadata.tmdbId !== item.tmdbId) {
+          return false;
+        }
+        // For movies, tmdbId match is sufficient
+        if (item.mediaType === "movie") {
+          return true;
+        }
+        // For TV shows, must also match seasonNumber
+        return metadata.seasonNumber === item.seasonNumber;
+      });
+      
+      // Filter out the specific item (tmdbId + seasonNumber for TV shows)
+      const filteredItems = displayRanking.items.filter((metadata) => {
+        if (metadata.tmdbId !== item.tmdbId) {
+          return true; // Keep items with different tmdbId
+        }
+        // Must also match mediaType
+        if (metadata.mediaType !== item.mediaType) {
+          return true; // Keep items with different mediaType
+        }
+        // For movies, tmdbId + mediaType match is sufficient to remove
+        if (item.mediaType === "movie") {
+          return false; // Remove this item
+        }
+        // For TV shows, must also match seasonNumber
+        const metadataSeason = metadata.seasonNumber;
+        const itemSeason = item.seasonNumber;
+        
+        // If one is undefined and the other isn't, they don't match (keep both)
+        if (metadataSeason === undefined || itemSeason === undefined) {
+          return true; // Keep this item
+        }
+        
+        // Both have seasonNumber, compare them
+        return metadataSeason !== itemSeason; // Keep if different season
+      });
+      
       await FirestoreService.updateRanking(displayRanking.id, {
-        items: displayRanking.items.filter((metadata) => metadata.tmdbId !== item.tmdbId),
+        items: filteredItems,
       });
 
-      // Update local state
+      // Update local state using the same filteredItems to ensure consistency
       if (isShared && recipientRanking) {
         const updatedRanking = {
           ...recipientRanking,
-          items: recipientRanking.items.filter((metadata) => metadata.tmdbId !== item.tmdbId),
+          items: filteredItems,
         };
         setRecipientRanking(updatedRanking);
       } else if (ranking) {
         const updatedRanking = {
           ...ranking,
-          items: ranking.items.filter((metadata) => metadata.tmdbId !== item.tmdbId),
+          items: filteredItems,
         };
         setRanking(updatedRanking);
       }
@@ -472,27 +565,48 @@ export function RankingDetail() {
 
     try {
       setIsRemoving(true);
+      
+      // Filter out the specific item (tmdbId + seasonNumber for TV shows)
+      const filteredUnrankedItems = (displayRanking.unrankedItems || []).filter((metadata) => {
+        if (metadata.tmdbId !== item.tmdbId) {
+          return true; // Keep items with different tmdbId
+        }
+        // Must also match mediaType
+        if (metadata.mediaType !== item.mediaType) {
+          return true; // Keep items with different mediaType
+        }
+        // For movies, tmdbId + mediaType match is sufficient to remove
+        if (item.mediaType === "movie") {
+          return false; // Remove this item
+        }
+        // For TV shows, must also match seasonNumber
+        const metadataSeason = metadata.seasonNumber;
+        const itemSeason = item.seasonNumber;
+        
+        // If one is undefined and the other isn't, they don't match (keep both)
+        if (metadataSeason === undefined || itemSeason === undefined) {
+          return true; // Keep this item
+        }
+        
+        // Both have seasonNumber, compare them
+        return metadataSeason !== itemSeason; // Keep if different season
+      });
+      
       await FirestoreService.updateRanking(displayRanking.id, {
-        unrankedItems: (displayRanking.unrankedItems || []).filter(
-          (metadata) => metadata.tmdbId !== item.tmdbId
-        ),
+        unrankedItems: filteredUnrankedItems,
       });
 
-      // Update local state
+      // Update local state using the same filteredUnrankedItems to ensure consistency
       if (isShared && recipientRanking) {
         const updatedRanking = {
           ...recipientRanking,
-          unrankedItems: (recipientRanking.unrankedItems || []).filter(
-            (metadata) => metadata.tmdbId !== item.tmdbId
-          ),
+          unrankedItems: filteredUnrankedItems,
         };
         setRecipientRanking(updatedRanking);
       } else if (ranking) {
         const updatedRanking = {
           ...ranking,
-          unrankedItems: (ranking.unrankedItems || []).filter(
-            (metadata) => metadata.tmdbId !== item.tmdbId
-          ),
+          unrankedItems: filteredUnrankedItems,
         };
         setRanking(updatedRanking);
       }
@@ -643,7 +757,7 @@ export function RankingDetail() {
   /**
    * Handles adding an item to the library from ranking metadata
    */
-  const handleAddToLibrary = async (tmdbId: number, mediaType: "movie" | "tv") => {
+  const handleAddToLibrary = async (tmdbId: number, mediaType: "movie" | "tv", seasonNumber?: number) => {
     if (!userData) {
       throw new Error("User not authenticated");
     }
@@ -651,8 +765,24 @@ export function RankingDetail() {
     // Find the item metadata in the ranking (check both ranked and unranked items)
     // Use displayRanking (which could be recipient ranking) or fall back to original ranking
     const rankingToCheck = displayRanking || ranking;
-    const itemMetadata = rankingToCheck?.items.find((item) => item.tmdbId === tmdbId) ||
-      rankingToCheck?.unrankedItems?.find((item) => item.tmdbId === tmdbId);
+    const itemMetadata = rankingToCheck?.items.find((item) => {
+      if (item.tmdbId !== tmdbId) {
+        return false;
+      }
+      if (mediaType === "movie") {
+        return true;
+      }
+      return item.seasonNumber === seasonNumber;
+    }) ||
+      rankingToCheck?.unrankedItems?.find((item) => {
+        if (item.tmdbId !== tmdbId) {
+          return false;
+        }
+        if (mediaType === "movie") {
+          return true;
+        }
+        return item.seasonNumber === seasonNumber;
+      });
     if (!itemMetadata) {
       throw new Error("Item not found in ranking");
     }
@@ -668,6 +798,7 @@ export function RankingDetail() {
     > = {
       ...enrichedItem,
       status: "to_watch",
+      ...(seasonNumber !== undefined && { seasonNumber }),
     };
 
     await FirestoreService.createItem(userData.id, itemData);
