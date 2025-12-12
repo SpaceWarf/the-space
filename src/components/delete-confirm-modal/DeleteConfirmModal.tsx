@@ -48,7 +48,6 @@ export function DeleteConfirmModal({
   itemTitle,
   hasDownloadedFiles,
   deleteLockCount = 0,
-  itemStatus,
   itemTmdbId,
   userItems = [],
   itemMediaType,
@@ -219,9 +218,10 @@ export function DeleteConfirmModal({
               <i className="fas fa-exclamation-triangle" />
               <p>
                 <strong>Warning:</strong> Deleting files for this TV show will
-                delete files for <strong>all {tvShowSeasonsCount} seasons</strong> of
-                the show in your library, not just the selected season. This action
-                cannot be undone.
+                delete files for{" "}
+                <strong>all {tvShowSeasonsCount} seasons</strong> of the show in
+                your library, not just the selected season. This action cannot
+                be undone.
               </p>
             </div>
           )}
@@ -233,7 +233,11 @@ export function DeleteConfirmModal({
                   selectedOption === "files"
                     ? "delete-confirm-modal__option--selected"
                     : ""
-                } ${isFileDeletionLocked ? "delete-confirm-modal__option--disabled" : ""}`}
+                } ${
+                  isFileDeletionLocked
+                    ? "delete-confirm-modal__option--disabled"
+                    : ""
+                }`}
                 onClick={() => handleOptionSelect("files")}
                 disabled={isDeleting || isFileDeletionLocked}
                 title={
@@ -280,7 +284,11 @@ export function DeleteConfirmModal({
                   selectedOption === "both"
                     ? "delete-confirm-modal__option--selected"
                     : ""
-                } ${isFileDeletionLocked ? "delete-confirm-modal__option--disabled" : ""}`}
+                } ${
+                  isFileDeletionLocked
+                    ? "delete-confirm-modal__option--disabled"
+                    : ""
+                }`}
                 onClick={() => handleOptionSelect("both")}
                 disabled={isDeleting || isFileDeletionLocked}
                 title={
@@ -334,4 +342,3 @@ export function DeleteConfirmModal({
     </div>
   );
 }
-
