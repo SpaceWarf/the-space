@@ -479,19 +479,6 @@ export function RankingDetail() {
     try {
       setIsRemoving(true);
       
-      // Find the metadata for the item being removed
-      const itemMetadata = displayRanking.items.find((metadata) => {
-        if (metadata.tmdbId !== item.tmdbId) {
-          return false;
-        }
-        // For movies, tmdbId match is sufficient
-        if (item.mediaType === "movie") {
-          return true;
-        }
-        // For TV shows, must also match seasonNumber
-        return metadata.seasonNumber === item.seasonNumber;
-      });
-      
       // Filter out the specific item (tmdbId + seasonNumber for TV shows)
       const filteredItems = displayRanking.items.filter((metadata) => {
         if (metadata.tmdbId !== item.tmdbId) {
