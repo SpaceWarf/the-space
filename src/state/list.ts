@@ -24,6 +24,8 @@ export interface ListItemMetadata {
   genres: TmdbGenre[];
   /** Rating (vote average) */
   voteAverage?: number | null;
+  /** Season number (for TV series) */
+  seasonNumber?: number;
 }
 
 /**
@@ -48,7 +50,7 @@ export interface List extends DbItem {
  * @returns Minimal metadata object without undefined values
  */
 export function extractListItemMetadata(
-  enrichedItem: TmdbEnrichedItem
+  enrichedItem: TmdbEnrichedItem & { seasonNumber?: number }
 ): ListItemMetadata {
   const metadata: ListItemMetadata = {
     tmdbId: enrichedItem.tmdbId,
@@ -69,6 +71,9 @@ export function extractListItemMetadata(
   if (enrichedItem.voteAverage !== undefined && enrichedItem.voteAverage !== null) {
     metadata.voteAverage = enrichedItem.voteAverage;
   }
+  if (enrichedItem.seasonNumber !== undefined) {
+    metadata.seasonNumber = enrichedItem.seasonNumber;
+  }
 
   return metadata;
 }
@@ -88,10 +93,24 @@ export function listItemMetadataToDisplayItem(metadata: ListItemMetadata): {
   episodeRunTime?: number[];
   genres: TmdbGenre[];
   voteAverage?: number | null;
+  seasonNumber?: number;
   status: "to_watch";
 } {
-  return {
-    id: `list-item-${metadata.tmdbId}`,
+  const displayItem: {
+    id: string;
+    tmdbId: number;
+    title: string;
+    posterPath: string | null;
+    mediaType: "movie" | "tv";
+    releaseDate: string | null;
+    runtime?: number;
+    episodeRunTime?: number[];
+    genres: TmdbGenre[];
+    voteAverage?: number | null;
+    seasonNumber?: number;
+    status: "to_watch";
+  } = {
+    id: `list-item-${metadata.tmdbId}${metadata.seasonNumber !== undefined ? `-s${metadata.seasonNumber}` : ""}`,
     tmdbId: metadata.tmdbId,
     title: metadata.title,
     posterPath: metadata.posterPath,
@@ -103,4 +122,11 @@ export function listItemMetadataToDisplayItem(metadata: ListItemMetadata): {
     voteAverage: metadata.voteAverage,
     status: "to_watch",
   };
+  
+  // Include seasonNumber if it exists
+  if (metadata.seasonNumber !== undefined) {
+    displayItem.seasonNumber = metadata.seasonNumber;
+  }
+  
+  return displayItem;
 }

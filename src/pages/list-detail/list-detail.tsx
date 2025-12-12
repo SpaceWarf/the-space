@@ -178,13 +178,20 @@ export function ListDetail() {
   }, [listId, userData, cachedRankings]);
 
   /**
-   * Creates a map of tmdbId to library item for quick lookup
+   * Creates a map of (tmdbId, seasonNumber) to library item for quick lookup
    * Used to merge library items with list metadata
+   * For TV shows, uses composite key of tmdbId and seasonNumber
+   * For movies, uses just tmdbId
    */
   const libraryItemsMap = useMemo(() => {
-    const map = new Map<number, Item>();
+    const map = new Map<string, Item>();
     items.forEach((item) => {
-      map.set(item.tmdbId, item);
+      // Create a composite key: for TV shows include seasonNumber, for movies just tmdbId
+      const key =
+        item.mediaType === "tv" && item.seasonNumber !== undefined
+          ? `${item.tmdbId}-${item.seasonNumber}`
+          : `${item.tmdbId}`;
+      map.set(key, item);
     });
     return map;
   }, [items]);
@@ -198,8 +205,14 @@ export function ListDetail() {
       return [];
     }
     return list.items.map((metadata) => {
+      // Create lookup key matching the map key format
+      const lookupKey =
+        metadata.mediaType === "tv" && metadata.seasonNumber !== undefined
+          ? `${metadata.tmdbId}-${metadata.seasonNumber}`
+          : `${metadata.tmdbId}`;
+      
       // Check if item exists in library
-      const libraryItem = libraryItemsMap.get(metadata.tmdbId);
+      const libraryItem = libraryItemsMap.get(lookupKey);
       if (libraryItem) {
         // Use library item data (full Item object)
         return libraryItem;
@@ -305,7 +318,7 @@ export function ListDetail() {
       return;
     }
 
-    // Find the item to get its TMDB ID
+    // Find the item to get its TMDB ID and seasonNumber
     const item = listItems.find((i) => i.id === removeItemId);
     if (!item) {
       setRemoveItemId(null);
@@ -314,16 +327,63 @@ export function ListDetail() {
 
     try {
       setIsRemoving(true);
+      
+      // Filter out the specific item (tmdbId + seasonNumber for TV shows)
+      const filteredItems = list.items.filter((listItem) => {
+        // Must match tmdbId first
+        if (listItem.tmdbId !== item.tmdbId) {
+          return true; // Keep items with different tmdbId
+        }
+        
+        // For movies, tmdbId match is sufficient to remove
+        if (item.mediaType === "movie") {
+          return false; // Remove this item
+        }
+        
+        // For TV shows, must also match seasonNumber
+        const listItemSeason = listItem.seasonNumber;
+        const itemSeason = item.seasonNumber;
+        
+        // If both are undefined, they match (remove whole show)
+        if (listItemSeason === undefined && itemSeason === undefined) {
+          return false; // Remove this item
+        }
+        
+        // If one is undefined and the other isn't, they don't match (keep both)
+        if (listItemSeason === undefined || itemSeason === undefined) {
+          return true; // Keep this item
+        }
+        
+        // Both have seasonNumber, compare them
+        return listItemSeason !== itemSeason; // Keep if different season
+      });
+      
       await FirestoreService.updateList(list.id, {
-        items: list.items.filter((listItem) => listItem.tmdbId !== item.tmdbId),
+        items: filteredItems,
+      });
+
+      // Find the metadata for the item being removed to get seasonNumber
+      const removedItemMetadata = list.items.find((listItem) => {
+        if (listItem.tmdbId !== item.tmdbId) {
+          return false;
+        }
+        // For movies, tmdbId match is sufficient
+        if (item.mediaType === "movie") {
+          return true;
+        }
+        // For TV shows, must also match seasonNumber
+        return listItem.seasonNumber === item.seasonNumber;
       });
 
       // Sync to linked rankings (only remove from unranked)
-      await FirestoreService.syncCollectionToRankings(
-        list.id,
-        undefined,
-        item.tmdbId
-      );
+      // Pass the metadata so it can remove the specific season
+      if (removedItemMetadata) {
+        await FirestoreService.syncCollectionToRankings(
+          list.id,
+          undefined,
+          removedItemMetadata
+        );
+      }
 
       // Refresh lists in DataContext - the cached list will be updated automatically
       await refreshLists();
@@ -364,13 +424,17 @@ export function ListDetail() {
   /**
    * Handles adding an item to the library from list metadata
    */
-  const handleAddToLibrary = async (tmdbId: number, mediaType: "movie" | "tv") => {
+  const handleAddToLibrary = async (tmdbId: number, mediaType: "movie" | "tv", seasonNumber?: number) => {
     if (!userData) {
       throw new Error("User not authenticated");
     }
 
     // Find the item metadata in the list
-    const itemMetadata = list?.items.find((item) => item.tmdbId === tmdbId);
+    const itemMetadata = list?.items.find(
+      (item) =>
+        item.tmdbId === tmdbId &&
+        (mediaType === "movie" || item.seasonNumber === seasonNumber)
+    );
     if (!itemMetadata) {
       throw new Error("Item not found in collection");
     }
@@ -386,6 +450,7 @@ export function ListDetail() {
     > = {
       ...enrichedItem,
       status: "to_watch",
+      ...(seasonNumber !== undefined && { seasonNumber }),
     };
 
     await FirestoreService.createItem(userData.id, itemData);
@@ -571,10 +636,12 @@ export function ListDetail() {
 
         <LibrarySections
           itemsByStatus={itemsByStatus}
-          onStatusChange={isOwned ? handleStatusChange : undefined}
-          onDelete={isOwned && !isShared ? handleRemoveItemClick : undefined}
-          onAddToLibrary={isShared ? handleAddToLibrary : undefined}
-          libraryItemsMap={isShared ? libraryItemsMap : undefined}
+          onStatusChange={handleStatusChange}
+          onDelete={isOwned ? handleRemoveItemClick : undefined}
+          onAddToLibrary={handleAddToLibrary}
+          libraryItemsMap={libraryItemsMap}
+          isOwned={isOwned}
+          isShared={isShared}
         />
 
         {isOwned && (

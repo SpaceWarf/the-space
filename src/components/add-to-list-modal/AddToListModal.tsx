@@ -26,7 +26,7 @@ type AddToListModalProps = {
   item: Item;
   lists: List[];
   loading?: boolean;
-  onAddToList: (listId: string, tmdbId: number) => Promise<void>;
+  onAddToList: (listId: string, itemId: string) => Promise<void>;
 };
 
 /**
@@ -76,15 +76,41 @@ export function AddToListModal({
         throw new Error("Selected list not found");
       }
 
-      // Check if item is already in the list
-      if (selectedList.items.some((listItem) => listItem.tmdbId === item.tmdbId)) {
+      // Check if this exact item (tmdbId + seasonNumber) is already in the list
+      const isAlreadyInList = selectedList.items.some((listItem) => {
+        if (listItem.tmdbId !== item.tmdbId) {
+          return false;
+        }
+        // For movies, tmdbId match is sufficient
+        if (item.mediaType === "movie") {
+          return true;
+        }
+        // For TV shows, must also match seasonNumber
+        const listItemSeason = listItem.seasonNumber;
+        const itemSeason = item.seasonNumber;
+        
+        // If both are undefined, they match (whole show)
+        if (listItemSeason === undefined && itemSeason === undefined) {
+          return true;
+        }
+        
+        // If one is undefined and the other isn't, they don't match
+        if (listItemSeason === undefined || itemSeason === undefined) {
+          return false;
+        }
+        
+        // Both have seasonNumber, compare them
+        return listItemSeason === itemSeason;
+      });
+
+      if (isAlreadyInList) {
         setError("This item is already in the list");
         setIsAdding(false);
         return;
       }
 
       // Add item to list
-      await onAddToList(selectedListId, item.tmdbId);
+      await onAddToList(selectedListId, item.id);
 
       onClose();
     } catch (err) {
@@ -102,12 +128,37 @@ export function AddToListModal({
   }
 
   // Separate lists into available and already containing the item
-  const availableLists = lists.filter(
-    (list) => !list.items.some((listItem) => listItem.tmdbId === item.tmdbId)
-  );
-  const listsWithItem = lists.filter((list) =>
-    list.items.some((listItem) => listItem.tmdbId === item.tmdbId)
-  );
+  // Check by tmdbId and seasonNumber for TV shows
+  const isItemInList = (list: List): boolean => {
+    return list.items.some((listItem) => {
+      if (listItem.tmdbId !== item.tmdbId) {
+        return false;
+      }
+      // For movies, tmdbId match is sufficient
+      if (item.mediaType === "movie") {
+        return true;
+      }
+      // For TV shows, must also match seasonNumber
+      const listItemSeason = listItem.seasonNumber;
+      const itemSeason = item.seasonNumber;
+      
+      // If both are undefined, they match (whole show)
+      if (listItemSeason === undefined && itemSeason === undefined) {
+        return true;
+      }
+      
+      // If one is undefined and the other isn't, they don't match
+      if (listItemSeason === undefined || itemSeason === undefined) {
+        return false;
+      }
+      
+      // Both have seasonNumber, compare them
+      return listItemSeason === itemSeason;
+    });
+  };
+
+  const availableLists = lists.filter((list) => !isItemInList(list));
+  const listsWithItem = lists.filter((list) => isItemInList(list));
 
   /**
    * Handles overlay click to close modal

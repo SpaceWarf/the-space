@@ -134,26 +134,87 @@ export function Library() {
   /**
    * Handles adding item to a list
    */
-  const handleAddToList = async (listId: string, tmdbId: number) => {
+  const handleAddToList = async (listId: string, itemId: string) => {
     if (!userData) {
       throw new Error("User not authenticated");
     }
 
-    const list = lists.find((l) => l.id === listId);
-    if (!list) {
-      throw new Error("List not found");
-    }
-
-    // Find the item in library to get metadata
-    const item = items.find((i) => i.tmdbId === tmdbId);
+    // Find the item in library by ID to get metadata (including seasonNumber)
+    const item = items.find((i) => i.id === itemId);
     if (!item) {
       throw new Error("Item not found in library");
     }
 
+    // Fetch the latest list from Firestore to ensure we have current state
+    const currentList = await FirestoreService.getList(listId);
+    if (!currentList) {
+      throw new Error("List not found");
+    }
+
+    // Check if this exact item (tmdbId + seasonNumber) is already in the list
+    const isAlreadyInList = currentList.items.some((listItem) => {
+      // Must match tmdbId first
+      if (listItem.tmdbId !== item.tmdbId) {
+        return false;
+      }
+      
+      // For movies, tmdbId match is sufficient
+      if (item.mediaType === "movie") {
+        return true;
+      }
+      
+      // For TV shows, must also match seasonNumber
+      // Both must have the same seasonNumber value (including both being undefined)
+      // If one has seasonNumber and the other doesn't, they're different items
+      const listItemSeason = listItem.seasonNumber;
+      const itemSeason = item.seasonNumber;
+      
+      // If both are undefined, they match (whole show)
+      if (listItemSeason === undefined && itemSeason === undefined) {
+        return true;
+      }
+      
+      // If one is undefined and the other isn't, they don't match
+      if (listItemSeason === undefined || itemSeason === undefined) {
+        return false;
+      }
+      
+      // Both have seasonNumber, compare them
+      return listItemSeason === itemSeason;
+    });
+
+    if (isAlreadyInList) {
+      throw new Error("This item is already in the collection");
+    }
+
     // Extract metadata and add item to list
     const itemMetadata = extractListItemMetadata(item);
+    
+    // Double-check for duplicates before adding (safety net)
+    const finalIsDuplicate = currentList.items.some((listItem) => {
+      if (listItem.tmdbId !== itemMetadata.tmdbId) {
+        return false;
+      }
+      if (itemMetadata.mediaType === "movie") {
+        return true;
+      }
+      const listItemSeason = listItem.seasonNumber;
+      const metadataSeason = itemMetadata.seasonNumber;
+      if (listItemSeason === undefined && metadataSeason === undefined) {
+        return true;
+      }
+      if (listItemSeason === undefined || metadataSeason === undefined) {
+        return false;
+      }
+      return listItemSeason === metadataSeason;
+    });
+    
+    if (finalIsDuplicate) {
+      throw new Error("This item is already in the collection");
+    }
+    
     await FirestoreService.updateList(listId, {
-      items: [...list.items, itemMetadata],
+      items: [...currentList.items, itemMetadata],
     });
 
     // Sync to linked rankings
