@@ -293,6 +293,9 @@ export function ItemDetail() {
           hasDownloadedFiles={isInDownloader}
           deleteLockCount={deleteLockCount}
           itemStatus={item.status}
+          itemTmdbId={item.tmdbId}
+          userItems={items}
+          itemMediaType={item.mediaType}
           onClose={() => {
             setDeleteItemId(null);
             setDeleteLockCount(0);

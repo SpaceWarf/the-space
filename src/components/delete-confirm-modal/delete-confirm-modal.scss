@@ -116,6 +116,22 @@
     margin: 0;
     line-height: $line-height-relaxed;
   }
+
+  &--tv-show {
+    background-color: rgba($brand-red, 0.1);
+    border-color: rgba($brand-red, 0.3);
+
+    i {
+      color: $brand-red;
+    }
+
+    p {
+      strong {
+        color: $brand-red;
+        font-weight: $font-weight-semibold;
+      }
+    }
+  }
 }
 
 .delete-confirm-modal__options {

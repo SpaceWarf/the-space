@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import type { ItemStatus } from "../../state/item";
+import { useEffect, useMemo, useState } from "react";
+import type { Item, ItemStatus } from "../../state/item";
 import "./delete-confirm-modal.scss";
 
 /**
@@ -16,6 +16,12 @@ type DeleteConfirmModalProps = {
   deleteLockCount?: number;
   /** Current item status - used to determine if lock is from current user */
   itemStatus?: ItemStatus;
+  /** Item's TMDB ID - used to count items in user's library */
+  itemTmdbId?: number;
+  /** User's items - used to count items with same tmdbId in to_watch/watching */
+  userItems?: Item[];
+  /** Item's media type - used to show TV show warnings */
+  itemMediaType?: "movie" | "tv";
   /** Handler for closing the modal */
   onClose: () => void;
   /** Handler for deleting files only */
@@ -43,21 +49,48 @@ export function DeleteConfirmModal({
   hasDownloadedFiles,
   deleteLockCount = 0,
   itemStatus,
+  itemTmdbId,
+  userItems = [],
+  itemMediaType,
   onClose,
   onDeleteFiles,
   onDeleteFromLibrary,
   onDeleteBoth,
   isDeleting = false,
 }: DeleteConfirmModalProps) {
+  /**
+   * Counts how many items with the same tmdbId are in the user's library
+   * in "to_watch" or "watching" status
+   */
+  const userItemsCount = useMemo(() => {
+    if (!itemTmdbId) {
+      return 0;
+    }
+    return userItems.filter(
+      (item) =>
+        item.tmdbId === itemTmdbId &&
+        (item.status === "to_watch" || item.status === "watching")
+    ).length;
+  }, [itemTmdbId, userItems]);
+
+  /**
+   * Counts how many seasons of this TV show are in the user's library
+   */
+  const tvShowSeasonsCount = useMemo(() => {
+    if (itemMediaType !== "tv" || !itemTmdbId) {
+      return 0;
+    }
+    return userItems.filter((item) => item.tmdbId === itemTmdbId).length;
+  }, [itemMediaType, itemTmdbId, userItems]);
+
   // Check if file deletion is locked
-  // If lock count is 1 and item is in to_watch or watching, the current user
-  // is the only one with it in that status, so allow deletion
-  // Otherwise, if lock count > 0, prevent deletion
+  // If the delete lock count equals the number of items in the user's library
+  // with the same tmdbId in to_watch/watching status, then the user owns all
+  // the items contributing to the lock count and should be able to delete.
+  // Otherwise, if lock count > userItemsCount, other users have items.
   const isFileDeletionLocked =
-    deleteLockCount > 1 ||
-    (deleteLockCount === 1 &&
-      itemStatus !== "to_watch" &&
-      itemStatus !== "watching");
+    deleteLockCount > userItemsCount ||
+    (deleteLockCount > 0 && userItemsCount === 0);
 
   // Pre-select the first available option
   const getInitialOption = (): DeleteOption => {
@@ -74,6 +107,18 @@ export function DeleteConfirmModal({
   const [selectedOption, setSelectedOption] = useState<DeleteOption>(() => {
     return getInitialOption();
   });
+
+  /**
+   * Whether to show the TV show multi-season warning
+   */
+  const showTvShowWarning = useMemo(() => {
+    return (
+      itemMediaType === "tv" &&
+      tvShowSeasonsCount > 1 &&
+      hasDownloadedFiles &&
+      (selectedOption === "files" || selectedOption === "both")
+    );
+  }, [itemMediaType, tvShowSeasonsCount, hasDownloadedFiles, selectedOption]);
 
   /**
    * Reset to first available option when modal opens
@@ -166,6 +211,17 @@ export function DeleteConfirmModal({
               <p>
                 This item is in other user{"'"}s libraries and cannot have its
                 files removed. You can only remove it from your library.
+              </p>
+            </div>
+          )}
+          {showTvShowWarning && (
+            <div className="delete-confirm-modal__warning delete-confirm-modal__warning--tv-show">
+              <i className="fas fa-exclamation-triangle" />
+              <p>
+                <strong>Warning:</strong> Deleting files for this TV show will
+                delete files for <strong>all {tvShowSeasonsCount} seasons</strong> of
+                the show in your library, not just the selected season. This action
+                cannot be undone.
               </p>
             </div>
           )}

@@ -517,6 +517,9 @@ export function Home() {
           hasDownloadedFiles={getDeleteItemHasFiles()}
           deleteLockCount={deleteLockCount}
           itemStatus={getDeleteItem()?.status}
+          itemTmdbId={getDeleteItem()?.tmdbId}
+          userItems={items}
+          itemMediaType={getDeleteItem()?.mediaType}
           onClose={() => {
             setDeleteItemId(null);
             setDeleteLockCount(0);
