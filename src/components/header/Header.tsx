@@ -14,7 +14,8 @@ import "./header.scss";
  */
 export function Header() {
   const { logout } = useContext(AuthContext);
-  const { userData, shareRequests, friendRequests, notifications } = useContext(DataContext);
+  const { userData, shareRequests, friendRequests, notifications } =
+    useContext(DataContext);
   const navigate = useNavigate();
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
@@ -30,15 +31,11 @@ export function Header() {
     }
     const pendingShareRequests = shareRequests.filter(
       (req) =>
-        req.status === "pending" &&
-        req.toUserId === userData.id &&
-        !req.deleted
+        req.status === "pending" && req.toUserId === userData.id && !req.deleted
     ).length;
     const pendingFriendRequests = friendRequests.filter(
       (req) =>
-        req.status === "pending" &&
-        req.toUserId === userData.id &&
-        !req.deleted
+        req.status === "pending" && req.toUserId === userData.id && !req.deleted
     ).length;
     const undismissedImportNotifications = notifications.filter(
       (notif) =>
@@ -47,7 +44,11 @@ export function Header() {
         !notif.dismissed &&
         !notif.deleted
     ).length;
-    return pendingShareRequests + pendingFriendRequests + undismissedImportNotifications;
+    return (
+      pendingShareRequests +
+      pendingFriendRequests +
+      undismissedImportNotifications
+    );
   }, [shareRequests, friendRequests, notifications, userData]);
 
   /**
@@ -57,7 +58,7 @@ export function Header() {
     try {
       await logout();
       navigate("/login");
-    } catch (error) {
+    } catch {
       // ErrorHandler will be called by AuthContext
       // This is just a fallback
     }
@@ -203,11 +204,22 @@ export function Header() {
               onClick={() => setIsNotificationsOpen(!isNotificationsOpen)}
               aria-expanded={isNotificationsOpen}
               aria-haspopup="true"
-              aria-label={`Notifications${pendingNotificationCount > 0 ? `, ${pendingNotificationCount} pending notification${pendingNotificationCount !== 1 ? "s" : ""}` : ""}`}
+              aria-label={`Notifications${
+                pendingNotificationCount > 0
+                  ? `, ${pendingNotificationCount} pending notification${
+                      pendingNotificationCount !== 1 ? "s" : ""
+                    }`
+                  : ""
+              }`}
             >
               <i className="fas fa-bell" aria-hidden="true" />
               {pendingNotificationCount > 0 && (
-                <span className="header__notifications-badge" aria-label={`${pendingNotificationCount} pending notification${pendingNotificationCount !== 1 ? "s" : ""}`}>
+                <span
+                  className="header__notifications-badge"
+                  aria-label={`${pendingNotificationCount} pending notification${
+                    pendingNotificationCount !== 1 ? "s" : ""
+                  }`}
+                >
                   {pendingNotificationCount > UI_CONSTANTS.BADGE_MAX_COUNT
                     ? `${UI_CONSTANTS.BADGE_MAX_COUNT}+`
                     : pendingNotificationCount}
@@ -224,43 +236,47 @@ export function Header() {
 
           {/* Profile Indicator with Dropdown */}
           <div className="header__profile" ref={dropdownRef}>
-          <button
-            type="button"
-            className="header__profile-button"
-            onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-            aria-expanded={isDropdownOpen}
-            aria-haspopup="true"
-            aria-label="User menu"
-          >
-            <span className="header__profile-initials" aria-hidden="true">
-              {getUserInitials()}
-            </span>
-          </button>
+            <button
+              type="button"
+              className="header__profile-button"
+              onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+              aria-expanded={isDropdownOpen}
+              aria-haspopup="true"
+              aria-label="User menu"
+            >
+              <span className="header__profile-initials" aria-hidden="true">
+                {getUserInitials()}
+              </span>
+            </button>
 
-          {isDropdownOpen && (
-            <div className="header__dropdown" role="menu" aria-label="User menu">
-              <button
-                type="button"
-                className="header__dropdown-item header__dropdown-item--profile"
-                onClick={handleProfile}
-                role="menuitem"
-                aria-label="Profile"
+            {isDropdownOpen && (
+              <div
+                className="header__dropdown"
+                role="menu"
+                aria-label="User menu"
               >
-                <i className="fas fa-user" aria-hidden="true" />
-                <span>Profile</span>
-              </button>
-              <button
-                type="button"
-                className="header__dropdown-item"
-                onClick={handleLogout}
-                role="menuitem"
-                aria-label="Logout"
-              >
-                <i className="fas fa-sign-out-alt" aria-hidden="true" />
-                <span>Logout</span>
-              </button>
-            </div>
-          )}
+                <button
+                  type="button"
+                  className="header__dropdown-item header__dropdown-item--profile"
+                  onClick={handleProfile}
+                  role="menuitem"
+                  aria-label="Profile"
+                >
+                  <i className="fas fa-user" aria-hidden="true" />
+                  <span>Profile</span>
+                </button>
+                <button
+                  type="button"
+                  className="header__dropdown-item"
+                  onClick={handleLogout}
+                  role="menuitem"
+                  aria-label="Logout"
+                >
+                  <i className="fas fa-sign-out-alt" aria-hidden="true" />
+                  <span>Logout</span>
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </div>

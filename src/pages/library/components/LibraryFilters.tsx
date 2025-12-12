@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Filters } from "../../../components/filters";
 import type {
   DownloadStatusFilter,
@@ -69,7 +69,35 @@ export function LibraryFilters({
   hasActiveFilters,
   onResetFilters,
 }: LibraryFiltersProps) {
-  const [isFiltersExpanded, setIsFiltersExpanded] = useState(true);
+  /**
+   * Determines initial expanded state based on screen size
+   * Collapsed by default on mobile (≤768px), expanded on desktop
+   */
+  const getInitialExpandedState = (): boolean => {
+    if (typeof window === "undefined") {
+      return true;
+    }
+    return window.innerWidth > 768;
+  };
+
+  const [isFiltersExpanded, setIsFiltersExpanded] = useState(getInitialExpandedState);
+
+  /**
+   * Updates expanded state when window is resized
+   * Expands automatically when switching from mobile to desktop
+   */
+  useEffect(() => {
+    const handleResize = () => {
+      if (window.innerWidth > 768 && !isFiltersExpanded) {
+        setIsFiltersExpanded(true);
+      }
+    };
+
+    window.addEventListener("resize", handleResize);
+    return () => {
+      window.removeEventListener("resize", handleResize);
+    };
+  }, [isFiltersExpanded]);
 
   return (
     <div
