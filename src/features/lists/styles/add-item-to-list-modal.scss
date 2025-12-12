@@ -83,10 +83,7 @@
 // ============================================================================
 
 .add-item-to-list-modal__body {
-  padding: $spacing-xl;
-  overflow-y: auto;
-  flex: 1;
-  @include custom-scrollbar;
+  // BaseModal already provides padding, but we can override if needed
 }
 
 // ============================================================================
@@ -478,52 +475,176 @@
 }
 
 // ============================================================================
-// SEASONS
+// SEASONS SELECTION
 // ============================================================================
 
 .add-item-to-list-modal__seasons {
-  margin-bottom: $spacing-xl;
+  margin: $spacing-lg 0;
+  padding: $spacing-lg;
+  background-color: $bg-tertiary;
+  border-radius: $radius-md;
+  border: 1px solid $border-primary;
+}
+
+.add-item-to-list-modal__seasons-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: $spacing-md;
+  gap: $spacing-md;
+  flex-wrap: wrap;
 }
 
 .add-item-to-list-modal__seasons-title {
   font-size: $font-size-lg;
   font-weight: $font-weight-semibold;
   color: $text-primary;
-  margin: 0 0 $spacing-md 0;
+  margin: 0;
 }
 
-.add-item-to-list-modal__seasons-list {
+.add-item-to-list-modal__seasons-actions {
   display: flex;
-  flex-direction: column;
   gap: $spacing-sm;
-  max-height: 300px;
-  overflow-y: auto;
-  padding: $spacing-md;
-  background-color: $bg-primary;
-  border-radius: $radius-md;
+}
+
+.add-item-to-list-modal__seasons-action {
+  padding: $spacing-xs $spacing-sm;
+  background-color: $bg-secondary;
   border: 1px solid $border-primary;
-  @include custom-scrollbar;
+  border-radius: $radius-md;
+  color: $text-primary;
+  font-size: $font-size-sm;
+  font-weight: $font-weight-medium;
+  cursor: pointer;
+  transition: background-color $transition-base, border-color $transition-base,
+    transform $transition-fast;
+
+  &:hover:not(:disabled) {
+    background-color: $bg-tertiary;
+    border-color: $border-focus;
+    transform: translateY(-1px);
+  }
+
+  &:active:not(:disabled) {
+    transform: translateY(0);
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    background-color: $bg-primary;
+
+    &:hover {
+      transform: none;
+      border-color: $border-primary;
+      background-color: $bg-primary;
+    }
+  }
 }
 
-.add-item-to-list-modal__season-option {
-  display: flex;
-  align-items: center;
-  gap: $spacing-sm;
-  padding: $spacing-sm;
-  cursor: pointer;
-  border-radius: $radius-sm;
-  transition: background-color $transition-base;
-  font-size: $font-size-sm;
-  color: $text-primary;
+.add-item-to-list-modal__seasons-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: $spacing-md;
+  margin-bottom: $spacing-md;
+}
 
-  &:hover {
+.add-item-to-list-modal__season-item {
+  display: flex;
+  align-items: flex-start;
+  gap: $spacing-sm;
+  padding: $spacing-md;
+  background-color: $bg-secondary;
+  border: 1px solid $border-primary;
+  border-radius: $radius-md;
+  cursor: pointer;
+  transition: border-color $transition-base, background-color $transition-base,
+    transform $transition-fast;
+
+  &:hover:not(.add-item-to-list-modal__season-item--existing) {
+    border-color: $border-focus;
     background-color: $bg-tertiary;
+    transform: translateY(-1px);
+  }
+
+  &:active:not(.add-item-to-list-modal__season-item--existing) {
+    transform: translateY(0);
+  }
+
+  &--selected {
+    border-color: $brand-red;
+    background-color: $bg-tertiary;
+    color: $brand-red;
+
+    .add-item-to-list-modal__season-name {
+      color: $brand-red;
+      font-weight: $font-weight-semibold;
+    }
+  }
+
+  &--existing {
+    opacity: 0.6;
+    cursor: not-allowed;
+    background-color: $bg-tertiary;
+
+    &:hover {
+      transform: none;
+    }
   }
 
   input[type="checkbox"] {
+    margin-top: 2px;
     cursor: pointer;
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
     accent-color: $brand-red;
+
+    &:disabled {
+      cursor: not-allowed;
+      opacity: 0.5;
+    }
   }
+}
+
+.add-item-to-list-modal__season-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.add-item-to-list-modal__season-name {
+  font-size: $font-size-base;
+  font-weight: $font-weight-semibold;
+  color: $text-primary;
+  margin-bottom: $spacing-xs;
+  word-break: break-word;
+}
+
+.add-item-to-list-modal__season-meta {
+  display: flex;
+  align-items: center;
+  gap: $spacing-xs;
+  font-size: $font-size-sm;
+  color: $text-secondary;
+  margin-bottom: $spacing-xs;
+}
+
+.add-item-to-list-modal__season-existing {
+  font-size: $font-size-xs;
+  color: $text-tertiary;
+  font-style: italic;
+}
+
+.add-item-to-list-modal__seasons-selected {
+  padding-top: $spacing-md;
+  border-top: 1px solid $border-primary;
+  font-size: $font-size-sm;
+  color: $text-secondary;
+  text-align: center;
 }
 
 // ============================================================================

@@ -22,11 +22,15 @@ type LibrarySectionsProps = {
   /** Whether lists are loading */
   listsLoading?: boolean;
   /** Handler for adding item to a list */
-  onAddToList?: (listId: string, tmdbId: number) => Promise<void>;
+  onAddToList?: (listId: string, itemId: string) => Promise<void>;
   /** Handler for adding item to library (for items not in library) */
-  onAddToLibrary?: (tmdbId: number, mediaType: "movie" | "tv") => Promise<void>;
-  /** Map of tmdbId to library item to check if item exists in library (for shared collections) */
-  libraryItemsMap?: Map<number, Item>;
+  onAddToLibrary?: (tmdbId: number, mediaType: "movie" | "tv", seasonNumber?: number) => Promise<void>;
+  /** Map of (tmdbId or tmdbId-seasonNumber) to library item to check if item exists in library */
+  libraryItemsMap?: Map<string, Item>;
+  /** Whether the collection is owned by the current user (editable) */
+  isOwned?: boolean;
+  /** Whether the collection is shared (user is recipient) */
+  isShared?: boolean;
   /** Status to expand (if provided, only this section will be expanded) */
   expandedStatus?: ItemStatus | null;
 };
@@ -44,6 +48,8 @@ const LibrarySectionsComponent = function LibrarySections({
   onAddToList,
   onAddToLibrary,
   libraryItemsMap,
+  isOwned = false,
+  isShared = false,
   expandedStatus,
 }: LibrarySectionsProps) {
   /**
@@ -79,19 +85,33 @@ const LibrarySectionsComponent = function LibrarySections({
         {itemsByStatus.to_watch.length > 0 ? (
           <div className="library-sections__grid">
             {itemsByStatus.to_watch.map((item) => {
-              // For shared collections, only allow actions if item exists in user's library
-              // Items in shared collections are never deletable
-              const itemInLibrary = libraryItemsMap ? libraryItemsMap.has(item.tmdbId) : true;
+              // Check if item exists in library using composite key for TV shows
+              const lookupKey =
+                item.mediaType === "tv" && item.seasonNumber !== undefined
+                  ? `${item.tmdbId}-${item.seasonNumber}`
+                  : `${item.tmdbId}`;
+              const itemInLibrary = libraryItemsMap ? libraryItemsMap.has(lookupKey) : true;
+              // Allow deletion if:
+              // - In library page (no libraryItemsMap): allow if onDelete is provided
+              // - In collection: collection is owned AND (item is not in library OR (item is in library AND collection is not shared))
+              const canDelete = libraryItemsMap
+                ? isOwned && onDelete && (!itemInLibrary || (itemInLibrary && !isShared))
+                : onDelete !== undefined;
               return (
                 <Poster
                   key={item.id}
                   item={item}
                   onStatusChange={itemInLibrary ? handleStatusChange : undefined}
-                  onDelete={libraryItemsMap ? undefined : handleDelete}
+                  onDelete={canDelete ? handleDelete : undefined}
                   lists={lists}
                   listsLoading={listsLoading}
                   onAddToList={onAddToList}
-                  onAddToLibrary={!itemInLibrary && onAddToLibrary ? onAddToLibrary : undefined}
+                  onAddToLibrary={
+                    !itemInLibrary && onAddToLibrary
+                      ? (tmdbId: number, mediaType: "movie" | "tv") =>
+                          onAddToLibrary(tmdbId, mediaType, item.seasonNumber)
+                      : undefined
+                  }
                 />
               );
             })}
@@ -114,19 +134,33 @@ const LibrarySectionsComponent = function LibrarySections({
         {itemsByStatus.watching.length > 0 ? (
           <div className="library-sections__grid">
             {itemsByStatus.watching.map((item) => {
-              // For shared collections, only allow actions if item exists in user's library
-              // Items in shared collections are never deletable
-              const itemInLibrary = libraryItemsMap ? libraryItemsMap.has(item.tmdbId) : true;
+              // Check if item exists in library using composite key for TV shows
+              const lookupKey =
+                item.mediaType === "tv" && item.seasonNumber !== undefined
+                  ? `${item.tmdbId}-${item.seasonNumber}`
+                  : `${item.tmdbId}`;
+              const itemInLibrary = libraryItemsMap ? libraryItemsMap.has(lookupKey) : true;
+              // Allow deletion if:
+              // - In library page (no libraryItemsMap): allow if onDelete is provided
+              // - In collection: collection is owned AND (item is not in library OR (item is in library AND collection is not shared))
+              const canDelete = libraryItemsMap
+                ? isOwned && onDelete && (!itemInLibrary || (itemInLibrary && !isShared))
+                : onDelete !== undefined;
               return (
                 <Poster
                   key={item.id}
                   item={item}
                   onStatusChange={itemInLibrary ? handleStatusChange : undefined}
-                  onDelete={libraryItemsMap ? undefined : handleDelete}
+                  onDelete={canDelete ? handleDelete : undefined}
                   lists={lists}
                   listsLoading={listsLoading}
                   onAddToList={onAddToList}
-                  onAddToLibrary={!itemInLibrary && onAddToLibrary ? onAddToLibrary : undefined}
+                  onAddToLibrary={
+                    !itemInLibrary && onAddToLibrary
+                      ? (tmdbId: number, mediaType: "movie" | "tv") =>
+                          onAddToLibrary(tmdbId, mediaType, item.seasonNumber)
+                      : undefined
+                  }
                 />
               );
             })}
@@ -149,19 +183,33 @@ const LibrarySectionsComponent = function LibrarySections({
         {itemsByStatus.watched.length > 0 ? (
           <div className="library-sections__grid">
             {itemsByStatus.watched.map((item) => {
-              // For shared collections, only allow actions if item exists in user's library
-              // Items in shared collections are never deletable
-              const itemInLibrary = libraryItemsMap ? libraryItemsMap.has(item.tmdbId) : true;
+              // Check if item exists in library using composite key for TV shows
+              const lookupKey =
+                item.mediaType === "tv" && item.seasonNumber !== undefined
+                  ? `${item.tmdbId}-${item.seasonNumber}`
+                  : `${item.tmdbId}`;
+              const itemInLibrary = libraryItemsMap ? libraryItemsMap.has(lookupKey) : true;
+              // Allow deletion if:
+              // - In library page (no libraryItemsMap): allow if onDelete is provided
+              // - In collection: collection is owned AND (item is not in library OR (item is in library AND collection is not shared))
+              const canDelete = libraryItemsMap
+                ? isOwned && onDelete && (!itemInLibrary || (itemInLibrary && !isShared))
+                : onDelete !== undefined;
               return (
                 <Poster
                   key={item.id}
                   item={item}
                   onStatusChange={itemInLibrary ? handleStatusChange : undefined}
-                  onDelete={libraryItemsMap ? undefined : handleDelete}
+                  onDelete={canDelete ? handleDelete : undefined}
                   lists={lists}
                   listsLoading={listsLoading}
                   onAddToList={onAddToList}
-                  onAddToLibrary={!itemInLibrary && onAddToLibrary ? onAddToLibrary : undefined}
+                  onAddToLibrary={
+                    !itemInLibrary && onAddToLibrary
+                      ? (tmdbId: number, mediaType: "movie" | "tv") =>
+                          onAddToLibrary(tmdbId, mediaType, item.seasonNumber)
+                      : undefined
+                  }
                 />
               );
             })}

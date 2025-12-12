@@ -1688,7 +1688,7 @@ export class FirestoreService {
   static async syncCollectionToRankings(
     listId: string,
     addedItemMetadata?: import("../state/list").ListItemMetadata,
-    removedTmdbId?: number
+    removedItemMetadata?: import("../state/list").ListItemMetadata
   ): Promise<void> {
     try {
       // Find all rankings linked to this collection
@@ -1715,19 +1715,62 @@ export class FirestoreService {
 
         // Add item to unranked if it was added to collection
         if (addedItemMetadata !== undefined) {
-          // Only add if not already in ranking (ranked or unranked)
-          const isInRanked = ranking.items.some((item) => item.tmdbId === addedItemMetadata.tmdbId);
-          const isInUnranked = updatedUnrankedItems.some((item) => item.tmdbId === addedItemMetadata.tmdbId);
+          // Check if this exact item (tmdbId + seasonNumber) is already in ranking
+          const isInRanked = ranking.items.some((item) => {
+            if (item.tmdbId !== addedItemMetadata.tmdbId) {
+              return false;
+            }
+            if (addedItemMetadata.mediaType === "movie") {
+              return true;
+            }
+            return item.seasonNumber === addedItemMetadata.seasonNumber;
+          });
+          
+          const isInUnranked = updatedUnrankedItems.some((item) => {
+            if (item.tmdbId !== addedItemMetadata.tmdbId) {
+              return false;
+            }
+            if (addedItemMetadata.mediaType === "movie") {
+              return true;
+            }
+            return item.seasonNumber === addedItemMetadata.seasonNumber;
+          });
+          
           if (!isInRanked && !isInUnranked) {
             updatedUnrankedItems.push(addedItemMetadata);
           }
         }
 
         // Remove item from unranked if it was removed from collection
-        if (removedTmdbId !== undefined) {
-          updatedUnrankedItems = updatedUnrankedItems.filter(
-            (item) => item.tmdbId !== removedTmdbId
-          );
+        if (removedItemMetadata !== undefined) {
+          updatedUnrankedItems = updatedUnrankedItems.filter((item) => {
+            // Must match tmdbId first
+            if (item.tmdbId !== removedItemMetadata.tmdbId) {
+              return true; // Keep items with different tmdbId
+            }
+            
+            // For movies, tmdbId match is sufficient to remove
+            if (removedItemMetadata.mediaType === "movie") {
+              return false; // Remove this item
+            }
+            
+            // For TV shows, must also match seasonNumber
+            const itemSeason = item.seasonNumber;
+            const removedSeason = removedItemMetadata.seasonNumber;
+            
+            // If both are undefined, they match (remove whole show)
+            if (itemSeason === undefined && removedSeason === undefined) {
+              return false; // Remove this item
+            }
+            
+            // If one is undefined and the other isn't, they don't match (keep)
+            if (itemSeason === undefined || removedSeason === undefined) {
+              return true; // Keep this item
+            }
+            
+            // Both have seasonNumber, compare them
+            return itemSeason !== removedSeason; // Keep if different season
+          });
         }
 
         // Update ranking if unranked items changed
@@ -1765,19 +1808,62 @@ export class FirestoreService {
 
               // Add item to unranked if it was added to collection
               if (addedItemMetadata !== undefined) {
-                // Only add if not already in ranking (ranked or unranked)
-                const isInRanked = recipientRanking.items.some((item) => item.tmdbId === addedItemMetadata.tmdbId);
-                const isInUnranked = updatedUnrankedItems.some((item) => item.tmdbId === addedItemMetadata.tmdbId);
+                // Check if this exact item (tmdbId + seasonNumber) is already in ranking
+                const isInRanked = recipientRanking.items.some((item) => {
+                  if (item.tmdbId !== addedItemMetadata.tmdbId) {
+                    return false;
+                  }
+                  if (addedItemMetadata.mediaType === "movie") {
+                    return true;
+                  }
+                  return item.seasonNumber === addedItemMetadata.seasonNumber;
+                });
+                
+                const isInUnranked = updatedUnrankedItems.some((item) => {
+                  if (item.tmdbId !== addedItemMetadata.tmdbId) {
+                    return false;
+                  }
+                  if (addedItemMetadata.mediaType === "movie") {
+                    return true;
+                  }
+                  return item.seasonNumber === addedItemMetadata.seasonNumber;
+                });
+                
                 if (!isInRanked && !isInUnranked) {
                   updatedUnrankedItems.push(addedItemMetadata);
                 }
               }
 
               // Remove item from unranked if it was removed from collection
-              if (removedTmdbId !== undefined) {
-                updatedUnrankedItems = updatedUnrankedItems.filter(
-                  (item) => item.tmdbId !== removedTmdbId
-                );
+              if (removedItemMetadata !== undefined) {
+                updatedUnrankedItems = updatedUnrankedItems.filter((item) => {
+                  // Must match tmdbId first
+                  if (item.tmdbId !== removedItemMetadata.tmdbId) {
+                    return true; // Keep items with different tmdbId
+                  }
+                  
+                  // For movies, tmdbId match is sufficient to remove
+                  if (removedItemMetadata.mediaType === "movie") {
+                    return false; // Remove this item
+                  }
+                  
+                  // For TV shows, must also match seasonNumber
+                  const itemSeason = item.seasonNumber;
+                  const removedSeason = removedItemMetadata.seasonNumber;
+                  
+                  // If both are undefined, they match (remove whole show)
+                  if (itemSeason === undefined && removedSeason === undefined) {
+                    return false; // Remove this item
+                  }
+                  
+                  // If one is undefined and the other isn't, they don't match (keep)
+                  if (itemSeason === undefined || removedSeason === undefined) {
+                    return true; // Keep this item
+                  }
+                  
+                  // Both have seasonNumber, compare them
+                  return itemSeason !== removedSeason; // Keep if different season
+                });
               }
 
               // Update recipient ranking if unranked items changed

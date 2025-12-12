@@ -31,7 +31,7 @@ type PosterProps = {
   /** Whether lists are loading */
   listsLoading?: boolean;
   /** Handler for adding item to a list */
-  onAddToList?: (listId: string, tmdbId: number) => Promise<void>;
+  onAddToList?: (listId: string, itemId: string) => Promise<void>;
   /** Handler for adding item to library (for items not in library) */
   onAddToLibrary?: (tmdbId: number, mediaType: "movie" | "tv") => Promise<void>;
 };
