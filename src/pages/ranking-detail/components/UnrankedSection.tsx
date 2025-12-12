@@ -1,21 +1,21 @@
 import { RankingItem } from "../../../features/rankings";
 import type { Item } from "../../../state/item";
 
-type DisplayItem = Pick<Item, "id" | "tmdbId" | "title" | "posterPath" | "mediaType" | "releaseDate" | "runtime" | "episodeRunTime" | "genres" | "status"> & Partial<Pick<Item, "voteAverage">>;
+type DisplayItem = Pick<Item, "id" | "tmdbId" | "title" | "posterPath" | "mediaType" | "releaseDate" | "runtime" | "episodeRunTime" | "genres" | "status"> & Partial<Pick<Item, "voteAverage" | "seasonNumber">>;
 
 type UnrankedSectionProps = {
   unrankedItems: DisplayItem[];
   isDragging: boolean;
   isDraggedFromUnranked: boolean;
   isShared?: boolean;
-  libraryItemsMap?: Map<number, Item>;
+  libraryItemsMap?: Map<string, Item>;
   onDragStart?: (e: React.DragEvent, itemId: string, fromUnranked: boolean) => void;
   onDragOver?: (e: React.DragEvent) => void;
   onDrop?: (e: React.DragEvent) => void;
   onDragEnd?: () => void;
   onItemClick?: (itemId: string) => void;
   onDelete?: (itemId: string) => void;
-  onAddToLibrary?: (tmdbId: number, mediaType: "movie" | "tv") => Promise<void>;
+  onAddToLibrary?: (tmdbId: number, mediaType: "movie" | "tv", seasonNumber?: number) => Promise<void>;
   unrankedDropZoneRef: React.RefObject<HTMLDivElement | null>;
 };
 
@@ -76,10 +76,19 @@ export function UnrankedSection({
                 onDelete={isShared || !onDelete ? undefined : () => onDelete(item.id)}
                 isShared={isShared}
                 onAddToLibrary={
-                  onAddToLibrary &&
-                  libraryItemsMap &&
-                  !libraryItemsMap.has(item.tmdbId)
-                    ? onAddToLibrary
+                  onAddToLibrary && libraryItemsMap
+                    ? (() => {
+                        // Check if item exists in library using composite key for TV shows
+                        const lookupKey =
+                          item.mediaType === "tv" && item.seasonNumber !== undefined
+                            ? `${item.tmdbId}-${item.seasonNumber}`
+                            : `${item.tmdbId}`;
+                        const itemInLibrary = libraryItemsMap.has(lookupKey);
+                        return !itemInLibrary
+                          ? (tmdbId: number, mediaType: "movie" | "tv") =>
+                              onAddToLibrary(tmdbId, mediaType, item.seasonNumber)
+                          : undefined;
+                      })()
                     : undefined
                 }
               />

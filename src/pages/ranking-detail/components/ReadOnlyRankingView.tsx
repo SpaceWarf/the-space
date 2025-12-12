@@ -8,8 +8,8 @@ import { UnrankedSection } from "./UnrankedSection";
 type ReadOnlyRankingViewProps = {
   ranking: Ranking;
   items: Item[];
-  libraryItemsMap?: Map<number, Item>;
-  onAddToLibrary?: (tmdbId: number, mediaType: "movie" | "tv") => Promise<void>;
+  libraryItemsMap?: Map<string, Item>;
+  onAddToLibrary?: (tmdbId: number, mediaType: "movie" | "tv", seasonNumber?: number) => Promise<void>;
   senderName?: string;
 };
 
@@ -31,16 +31,42 @@ export function ReadOnlyRankingView({
    * Gets ranking items in order
    */
   const rankingItems = useMemo(() => {
-    const itemMap = new Map(items.map((item) => [item.tmdbId, item]));
+    // Create a map with composite keys for TV shows
+    const itemMap = new Map<string, Item>();
+    items.forEach((item) => {
+      const key =
+        item.mediaType === "tv" && item.seasonNumber !== undefined
+          ? `${item.tmdbId}-${item.seasonNumber}`
+          : `${item.tmdbId}`;
+      itemMap.set(key, item);
+    });
+
     return ranking.items.map((metadata) => {
-      const item = itemMap.get(metadata.tmdbId);
-      return item
-        ? { id: item.id, tmdbId: metadata.tmdbId, title: metadata.title }
-        : {
-            id: `ranking-item-${metadata.tmdbId}`,
-            tmdbId: metadata.tmdbId,
-            title: metadata.title,
-          };
+      // Create lookup key matching the map key format
+      const lookupKey =
+        metadata.mediaType === "tv" && metadata.seasonNumber !== undefined
+          ? `${metadata.tmdbId}-${metadata.seasonNumber}`
+          : `${metadata.tmdbId}`;
+      
+      const item = itemMap.get(lookupKey);
+      const itemId = item
+        ? item.id
+        : `ranking-item-${metadata.tmdbId}${metadata.seasonNumber !== undefined ? `-s${metadata.seasonNumber}` : ""}`;
+      
+      return {
+        id: itemId,
+        tmdbId: metadata.tmdbId,
+        title: metadata.title,
+        mediaType: metadata.mediaType,
+        seasonNumber: metadata.seasonNumber,
+        posterPath: metadata.posterPath,
+        releaseDate: metadata.releaseDate,
+        runtime: metadata.runtime,
+        episodeRunTime: metadata.episodeRunTime,
+        genres: metadata.genres,
+        status: "to_watch" as const,
+        voteAverage: metadata.voteAverage,
+      };
     });
   }, [ranking, items]);
 
@@ -49,12 +75,28 @@ export function ReadOnlyRankingView({
    */
   const unrankedItems = useMemo((): Item[] => {
     const unrankedMetadata = ranking.unrankedItems || [];
-    const itemMap = new Map(items.map((item) => [item.tmdbId, item]));
+    
+    // Create a map with composite keys for TV shows
+    const itemMap = new Map<string, Item>();
+    items.forEach((item) => {
+      const key =
+        item.mediaType === "tv" && item.seasonNumber !== undefined
+          ? `${item.tmdbId}-${item.seasonNumber}`
+          : `${item.tmdbId}`;
+      itemMap.set(key, item);
+    });
+
     const unranked = unrankedMetadata.map((metadata) => {
-      const item = itemMap.get(metadata.tmdbId);
+      // Create lookup key matching the map key format
+      const lookupKey =
+        metadata.mediaType === "tv" && metadata.seasonNumber !== undefined
+          ? `${metadata.tmdbId}-${metadata.seasonNumber}`
+          : `${metadata.tmdbId}`;
+      
+      const item = itemMap.get(lookupKey);
       return (
         item || {
-          id: `ranking-item-${metadata.tmdbId}`,
+          id: `ranking-item-${metadata.tmdbId}${metadata.seasonNumber !== undefined ? `-s${metadata.seasonNumber}` : ""}`,
           tmdbId: metadata.tmdbId,
           title: metadata.title,
           posterPath: metadata.posterPath,
@@ -85,7 +127,7 @@ export function ReadOnlyRankingView({
           firstAirDate: null,
           lastAirDate: null,
           episodeCount: null,
-          seasonNumber: null,
+          seasonNumber: metadata.seasonNumber,
         }
       );
     });

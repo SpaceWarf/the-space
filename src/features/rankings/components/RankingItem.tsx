@@ -17,7 +17,7 @@ type DisplayItem = Pick<
   | "genres"
   | "status"
 > &
-  Partial<Pick<Item, "voteAverage">>;
+  Partial<Pick<Item, "voteAverage" | "seasonNumber">>;
 
 type RankingItemProps = {
   /** The item to display */
@@ -118,14 +118,21 @@ const RankingItemComponent = function RankingItem({
             <span className="ranking-item__placeholder-text">No Poster</span>
           </div>
         )}
-        {item.voteAverage && item.voteAverage > 0 && (
-          <div className="ranking-item__rating">
-            <span className="ranking-item__rating-value">
-              {item.voteAverage.toFixed(1)}
+        <div className="ranking-item__rating-container">
+          {item.mediaType === "tv" && item.seasonNumber !== undefined && (
+            <span className="ranking-item__season-badge">
+              S{item.seasonNumber}
             </span>
-            <i className="fas fa-star" />
-          </div>
-        )}
+          )}
+          {item.voteAverage && item.voteAverage > 0 && (
+            <div className="ranking-item__rating">
+              <span className="ranking-item__rating-value">
+                {item.voteAverage.toFixed(1)}
+              </span>
+              <i className="fas fa-star" />
+            </div>
+          )}
+        </div>
         {onDelete && (
           <button
             type="button"

@@ -10,6 +10,8 @@ type RankingItem = {
   id: string;
   tmdbId: number;
   title: string;
+  mediaType?: "movie" | "tv";
+  seasonNumber?: number;
 };
 
 type UseRankingDragDropProps = {
@@ -101,17 +103,34 @@ export function useRankingDragDrop({
 
     try {
       // Find metadata for the dragged item from unranked items
-      const draggedMetadata = ranking.unrankedItems?.find((m) => m.tmdbId === draggedItem.tmdbId);
+      const draggedMetadata = ranking.unrankedItems?.find((m) => {
+        if (m.tmdbId !== draggedItem.tmdbId) {
+          return false;
+        }
+        if (draggedItem.mediaType === "movie") {
+          return true;
+        }
+        return m.seasonNumber === draggedItem.seasonNumber;
+      });
       if (!draggedMetadata) {
         throw new Error("Item metadata not found in unranked items");
       }
 
+      // Filter out the specific item (tmdbId + seasonNumber for TV shows)
+      const filteredUnrankedItems = (ranking.unrankedItems || []).filter((m) => {
+        if (m.tmdbId !== draggedItem.tmdbId) {
+          return true;
+        }
+        if (draggedItem.mediaType === "movie") {
+          return false;
+        }
+        return m.seasonNumber !== draggedItem.seasonNumber;
+      });
+
       // Add to end of ranked items
       await FirestoreService.updateRanking(ranking.id, {
         items: [...ranking.items, draggedMetadata],
-        unrankedItems: (ranking.unrankedItems || []).filter(
-          (m) => m.tmdbId !== draggedItem.tmdbId
-        ),
+        unrankedItems: filteredUnrankedItems,
       });
 
       // Refresh ranking data
@@ -206,13 +225,29 @@ export function useRankingDragDrop({
     newRankingItems.splice(currentIndex, 1);
     newRankingItems.splice(dropIndex, 0, draggedItem);
     const newItems: ListItemMetadata[] = newRankingItems.map((item) => {
-      // Find metadata from ranking.items
-      const metadata = ranking.items.find((m) => m.tmdbId === item.tmdbId);
+      // Find metadata from ranking.items (match by tmdbId and seasonNumber for TV shows)
+      const metadata = ranking.items.find((m) => {
+        if (m.tmdbId !== item.tmdbId) {
+          return false;
+        }
+        if (item.mediaType === "movie") {
+          return true;
+        }
+        return m.seasonNumber === item.seasonNumber;
+      });
       if (metadata) {
         return metadata;
       }
       // If not found, create minimal metadata from item (shouldn't happen, but fallback)
-      const libraryItem = items.find((i) => i.tmdbId === item.tmdbId);
+      const libraryItem = items.find((i) => {
+        if (i.tmdbId !== item.tmdbId) {
+          return false;
+        }
+        if (item.mediaType === "movie") {
+          return true;
+        }
+        return i.seasonNumber === item.seasonNumber;
+      });
       if (libraryItem) {
         return {
           tmdbId: libraryItem.tmdbId,
@@ -223,6 +258,7 @@ export function useRankingDragDrop({
           genres: libraryItem.genres,
           ...(libraryItem.runtime !== undefined && { runtime: libraryItem.runtime }),
           ...(libraryItem.episodeRunTime !== undefined && { episodeRunTime: libraryItem.episodeRunTime }),
+          ...(libraryItem.seasonNumber !== undefined && { seasonNumber: libraryItem.seasonNumber }),
         };
       }
       // Last resort - create minimal metadata
@@ -230,9 +266,10 @@ export function useRankingDragDrop({
         tmdbId: item.tmdbId,
         posterPath: null,
         title: item.title,
-        mediaType: "movie",
+        mediaType: item.mediaType || "movie",
         releaseDate: null,
         genres: [],
+        ...(item.seasonNumber !== undefined && { seasonNumber: item.seasonNumber }),
       };
     });
 
@@ -277,14 +314,33 @@ export function useRankingDragDrop({
     }
 
     try {
-      // Find metadata for the dragged item
-      const draggedMetadata = ranking.items.find((m) => m.tmdbId === draggedItem.tmdbId);
+      // Find metadata for the dragged item (match by tmdbId and seasonNumber for TV shows)
+      const draggedMetadata = ranking.items.find((m) => {
+        if (m.tmdbId !== draggedItem.tmdbId) {
+          return false;
+        }
+        if (draggedItem.mediaType === "movie") {
+          return true;
+        }
+        return m.seasonNumber === draggedItem.seasonNumber;
+      });
       if (!draggedMetadata) {
         throw new Error("Item metadata not found");
       }
 
+      // Filter out the specific item (tmdbId + seasonNumber for TV shows)
+      const filteredItems = ranking.items.filter((m) => {
+        if (m.tmdbId !== draggedItem.tmdbId) {
+          return true;
+        }
+        if (draggedItem.mediaType === "movie") {
+          return false;
+        }
+        return m.seasonNumber !== draggedItem.seasonNumber;
+      });
+
       await FirestoreService.updateRanking(ranking.id, {
-        items: ranking.items.filter((m) => m.tmdbId !== draggedItem.tmdbId),
+        items: filteredItems,
         unrankedItems: [
           ...(ranking.unrankedItems || []),
           draggedMetadata,
