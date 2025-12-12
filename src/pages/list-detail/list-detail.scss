@@ -144,6 +144,10 @@
   display: flex;
   align-items: center;
   gap: $spacing-sm;
+
+  @include respond-to-max("md") {
+    gap: $spacing-xs;
+  }
 }
 
 .list-detail__delete-button {
@@ -174,6 +178,21 @@
   i {
     font-size: $font-size-sm;
   }
+
+  @include respond-to-max("md") {
+    padding: $spacing-sm;
+    min-width: 40px;
+    justify-content: center;
+
+    span {
+      display: none;
+    }
+
+    i {
+      font-size: $font-size-base;
+      margin: 0;
+    }
+  }
 }
 
 .list-detail__add-button {
@@ -202,6 +221,21 @@
 
   i {
     font-size: $font-size-sm;
+  }
+
+  @include respond-to-max("md") {
+    padding: $spacing-sm;
+    min-width: 40px;
+    justify-content: center;
+
+    span {
+      display: none;
+    }
+
+    i {
+      font-size: $font-size-base;
+      margin: 0;
+    }
   }
 }
 
@@ -233,6 +267,21 @@
   i {
     font-size: $font-size-sm;
   }
+
+  @include respond-to-max("md") {
+    padding: $spacing-sm;
+    min-width: 40px;
+    justify-content: center;
+
+    span {
+      display: none;
+    }
+
+    i {
+      font-size: $font-size-base;
+      margin: 0;
+    }
+  }
 }
 
 .list-detail__share-button {
@@ -263,6 +312,21 @@
 
   i {
     font-size: $font-size-sm;
+  }
+
+  @include respond-to-max("md") {
+    padding: $spacing-sm;
+    min-width: 40px;
+    justify-content: center;
+
+    > span:not(.list-detail__share-badge) {
+      display: none;
+    }
+
+    i {
+      font-size: $font-size-base;
+      margin: 0;
+    }
   }
 }
 
@@ -305,6 +369,21 @@
 
   i {
     font-size: $font-size-sm;
+  }
+
+  @include respond-to-max("md") {
+    padding: $spacing-sm;
+    min-width: 40px;
+    justify-content: center;
+
+    span {
+      display: none;
+    }
+
+    i {
+      font-size: $font-size-base;
+      margin: 0;
+    }
   }
 }
 
