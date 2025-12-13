@@ -33,6 +33,8 @@ type LibrarySectionsProps = {
   isShared?: boolean;
   /** Status to expand (if provided, only this section will be expanded) */
   expandedStatus?: ItemStatus | null;
+  /** Whether to show the Watching section (only show if collection has TV shows) */
+  showWatchingSection?: boolean;
 };
 
 /**
@@ -51,6 +53,7 @@ const LibrarySectionsComponent = function LibrarySections({
   isOwned = false,
   isShared = false,
   expandedStatus,
+  showWatchingSection = true,
 }: LibrarySectionsProps) {
   /**
    * Memoized delete handler to prevent unnecessary re-renders
@@ -125,12 +128,13 @@ const LibrarySectionsComponent = function LibrarySections({
         )}
       </CollapsibleSection>
 
-      <CollapsibleSection
-        title="Watching"
-        count={itemsByStatus.watching.length}
-        defaultExpanded={expandedStatus ? expandedStatus === ITEM_STATUS.WATCHING : true}
-        icon="fa-play-circle"
-      >
+      {showWatchingSection && (
+        <CollapsibleSection
+          title="Watching"
+          count={itemsByStatus.watching.length}
+          defaultExpanded={expandedStatus ? expandedStatus === ITEM_STATUS.WATCHING : true}
+          icon="fa-play-circle"
+        >
         {itemsByStatus.watching.length > 0 ? (
           <div className="library-sections__grid">
             {itemsByStatus.watching.map((item) => {
@@ -173,6 +177,7 @@ const LibrarySectionsComponent = function LibrarySections({
           />
         )}
       </CollapsibleSection>
+      )}
 
       <CollapsibleSection
         title="Watched"
