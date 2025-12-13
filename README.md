@@ -4,25 +4,45 @@ A personal media library management application for tracking movies and TV serie
 
 ## Features
 
+### Core Features
+
 - **Library Management**: Organize your movies and TV series in a personal library
 - **Status Tracking**: Track items as "To Watch", "Watching", or "Watched"
 - **Collections**: Create and manage collections of items with completion tracking
 - **Rankings**: Create ranked lists of items with drag-and-drop ordering
 - **Pinned Items**: Pin collections and rankings for quick access on the homepage
-- **Search & Filter**: Search by name, filter by media type, length, status, and more
+- **Search & Filter**: Advanced search and filtering by name, media type, length, status, rating, year, director, production company, and genre
 - **Item Details**: View comprehensive details for each item including metadata from TMDB
 - **Statistics**: View library statistics on the homepage
-- **User Profiles**: Manage your profile with a unique follow code
-- **Responsive Design**: Works seamlessly on desktop and mobile devices
+- **TV Show Seasons**: Support for ranking and tracking individual TV show seasons
+
+### Social Features
+
+- **User Profiles**: Manage your profile with a unique friend code
+- **Friend System**: Add friends using friend codes, send and receive friend requests
+- **Sharing**: Share collections and rankings with friends
+- **Share Requests**: Send and manage share requests for collections and rankings
+- **Recipient Rankings**: View rankings shared with you by friends
+
+### User Experience
+
+- **Responsive Design**: Fully optimized for desktop, tablet, and mobile devices
+- **Mobile Navigation**: Icon-only navigation on mobile for better space utilization
+- **Collapsible Filters**: Filters collapse by default on mobile to save screen space
+- **Touch-Friendly**: Optimized touch targets and interactions for mobile devices
+- **Drag & Drop**: Intuitive drag-and-drop interface for ranking items
+- **Real-time Updates**: Live updates when items are added, removed, or modified
 
 ## Tech Stack
 
 - **Frontend**: React 19, TypeScript, Vite
-- **Styling**: SASS/SCSS
-- **Routing**: React Router
+- **Styling**: SASS/SCSS with responsive design patterns
+- **Routing**: React Router v7
+- **Drag & Drop**: @dnd-kit/core and @dnd-kit/sortable
 - **Backend**: Firebase (Authentication, Firestore, Cloud Functions)
 - **API**: The Movie Database (TMDB) API
 - **Media Services**: Radarr, Sonarr, Plex integration
+- **HTTP Client**: Axios
 - **Icons**: FontAwesome
 
 ## Prerequisites
@@ -70,10 +90,10 @@ A personal media library management application for tracking movies and TV serie
 
 ## Available Scripts
 
-- `npm run dev` - Start development server
-- `npm run build` - Build for production
-- `npm run preview` - Preview production build
-- `npm run lint` - Run ESLint
+- `npm run dev` - Start development server with auto-open
+- `npm run build` - Build for production (TypeScript check + Vite build)
+- `npm run preview` - Preview production build locally
+- `npm run lint` - Run ESLint to check code quality
 - `npm run deploy` - Build and deploy to Firebase Hosting
 
 ## Project Structure
@@ -104,10 +124,12 @@ functions/              # Firebase Cloud Functions
 
 ### Architecture Rules
 
-- **No cross-feature imports**: Features cannot import from other features
+- **No cross-feature imports**: Features cannot import from other features to maintain isolation
 - **Pages can import from features**: Pages are allowed to import from any feature
 - **Components are shared**: Components in `src/components/` can be used by any feature or page
 - **Feature isolation**: Each feature is self-contained with its own components, hooks, and styles
+- **Type safety**: Strict TypeScript with no `any` types or non-null assertions
+- **Responsive design**: Mobile-first approach with breakpoints defined in theme
 
 ## Features in Detail
 
@@ -116,11 +138,13 @@ functions/              # Firebase Cloud Functions
 - Filter by media type (Movies, TV Series, All)
 - Filter by length (Less than 1h30, 1h30-2h, More than 2h)
 - Filter by status (To Watch, Watching, Watched)
-- Filter by download status, rating, and year
+- Filter by download status, rating, year, director, production company, and genre
 - Search by item name
 - Sort by various criteria (title, release date, rating, added date)
 - Collapsible sections for each status
+- Collapsible filters (collapsed by default on mobile)
 - Quick add to collection action
+- Grid view with responsive layout
 
 ### Collections
 
@@ -128,18 +152,27 @@ functions/              # Firebase Cloud Functions
 - Add items to collections (automatically adds to library if not present)
 - Remove items from collections
 - View collection details with filters and sorting
+- Link collections to rankings for automatic syncing
+- Share collections with friends
 - Pin collections for quick access
 - Track completion percentage
 - Search collections by name
+- Mobile-optimized action buttons (icons-only on small screens)
 
 ### Rankings
 
 - Create rankings with drag-and-drop ordering
 - Link rankings to collections for automatic syncing
 - Rank and unrank items
+- Support for individual TV show seasons in rankings
 - View ranking details with ranked and unranked sections
+- Drag items between ranked and unranked sections
+- Click unranked items to quickly add them to rankings
+- Share rankings with friends
+- View recipient rankings (rankings shared with you)
 - Pin rankings for quick access
 - Search rankings by name
+- Mobile-optimized action buttons (icons-only on small screens)
 
 ### Homepage
 
@@ -149,13 +182,26 @@ functions/              # Firebase Cloud Functions
 - Almost completed collections (2 or fewer unwatched items or >90% complete)
 - Recently added items (last 7 days)
 - Fixed-height scrollable sections
+- Responsive grid layouts
 
 ### Item Detail Page
 
-- Full item metadata
+- Full item metadata from TMDB
 - Status change actions
+- Download functionality (Radarr/Sonarr integration)
+- Play functionality (Plex integration)
 - Delete functionality
 - Add to collection action
+- Responsive layout with backdrop images
+
+### Profile Page
+
+- Manage your profile with username and friend code
+- Copy friend code to share with others
+- Friends section: View friends and manage friend requests
+- Add friends using friend codes
+- Pending share requests: Manage share requests you've sent
+- Mobile-optimized layout with responsive cards
 
 ## Environment Variables
 
@@ -191,7 +237,7 @@ VITE_ENV_PLEX_SERVER_ID=your_plex_server_id
 
 ## Server Functions
 
-The application uses Firebase Cloud Functions for server-side operations to avoid CORS issues and keep API keys secure. The following function is available:
+The application uses Firebase Cloud Functions for server-side operations to avoid CORS issues and keep API keys secure. The following functions are available:
 
 ### `getMediaData`
 

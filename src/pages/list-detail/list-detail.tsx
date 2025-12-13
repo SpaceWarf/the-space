@@ -223,6 +223,17 @@ export function ListDetail() {
   }, [list, libraryItemsMap]);
 
   /**
+   * Checks if the collection has any TV shows
+   * Only show "Watching" section if there are TV shows in the collection
+   */
+  const hasTVShows = useMemo(() => {
+    if (!list) {
+      return false;
+    }
+    return list.items.some((metadata) => metadata.mediaType === "tv");
+  }, [list]);
+
+  /**
    * Use filter hook for all filter state and logic
    */
   const {
@@ -642,6 +653,7 @@ export function ListDetail() {
           libraryItemsMap={libraryItemsMap}
           isOwned={isOwned}
           isShared={isShared}
+          showWatchingSection={hasTVShows}
         />
 
         {isOwned && (
