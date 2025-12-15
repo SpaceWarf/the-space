@@ -21,6 +21,7 @@ export function Header() {
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const notificationsRef = useRef<HTMLDivElement>(null);
+  const notificationsButtonRef = useRef<HTMLButtonElement>(null);
 
   /**
    * Gets pending notifications count (share requests + friend requests + import notifications)
@@ -77,15 +78,22 @@ export function Header() {
    */
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
+      const target = event.target as Node;
+      
+      // Don't close if clicking the notifications button
+      if (notificationsButtonRef.current && notificationsButtonRef.current.contains(target)) {
+        return;
+      }
+      
       if (
         dropdownRef.current &&
-        !dropdownRef.current.contains(event.target as Node)
+        !dropdownRef.current.contains(target)
       ) {
         setIsDropdownOpen(false);
       }
       if (
         notificationsRef.current &&
-        !notificationsRef.current.contains(event.target as Node)
+        !notificationsRef.current.contains(target)
       ) {
         setIsNotificationsOpen(false);
       }
@@ -199,9 +207,16 @@ export function Header() {
           {/* Notifications Dropdown */}
           <div className="header__notifications" ref={notificationsRef}>
             <button
+              ref={notificationsButtonRef}
               type="button"
               className="header__notifications-button"
-              onClick={() => setIsNotificationsOpen(!isNotificationsOpen)}
+              onClick={(e) => {
+                e.stopPropagation();
+                setIsNotificationsOpen(!isNotificationsOpen);
+              }}
+              onMouseDown={(e) => {
+                e.stopPropagation();
+              }}
               aria-expanded={isNotificationsOpen}
               aria-haspopup="true"
               aria-label={`Notifications${
@@ -239,7 +254,10 @@ export function Header() {
             <button
               type="button"
               className="header__profile-button"
-              onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+              onClick={(e) => {
+                e.stopPropagation();
+                setIsDropdownOpen(!isDropdownOpen);
+              }}
               aria-expanded={isDropdownOpen}
               aria-haspopup="true"
               aria-label="User menu"

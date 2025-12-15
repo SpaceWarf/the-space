@@ -73,6 +73,8 @@
 .remove-item-from-ranking-modal__body {
   padding: $spacing-lg;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   flex: 1;
 }
 

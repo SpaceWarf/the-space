@@ -71,6 +71,8 @@
   gap: $spacing-sm;
   max-height: 600px;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   @include custom-scrollbar;
 
   @include respond-to-max("md") {
@@ -377,6 +379,8 @@
   gap: $spacing-sm;
   max-height: 300px;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   padding: $spacing-md;
   background-color: $bg-primary;
   border-radius: $radius-md;

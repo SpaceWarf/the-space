@@ -2,16 +2,16 @@
 
 .toast-container {
   position: fixed;
-  top: $spacing-xl;
+  top: calc(56px + $spacing-md); // Header height (56px) + spacing
   right: $spacing-xl;
   display: flex;
   flex-direction: column;
   gap: $spacing-md;
-  z-index: $z-index-tooltip;
+  z-index: $z-index-dropdown - 10; // Below notification dropdown (1000 - 10 = 990)
   pointer-events: none;
 
   @include respond-to-max("md") {
-    top: $spacing-lg;
+    top: calc(56px + $spacing-sm); // Header height + smaller spacing on mobile
     right: $spacing-md;
     left: $spacing-md;
   }

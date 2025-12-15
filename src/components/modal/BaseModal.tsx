@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { useFocusTrap } from "../../hooks";
+import { useBodyScrollLock, useFocusTrap } from "../../hooks";
 import type { BaseModalProps } from "../../types/components";
 import "./base-modal.scss";
 
@@ -18,15 +18,13 @@ export function BaseModal({
   const modalRef = useRef<HTMLDivElement>(null);
   const previousActiveElementRef = useRef<HTMLElement | null>(null);
 
+  useBodyScrollLock(isOpen);
   useFocusTrap(isOpen, modalRef);
 
   useEffect(() => {
     if (isOpen) {
       // Store the previously focused element
       previousActiveElementRef.current = document.activeElement as HTMLElement;
-
-      // Prevent body scroll when modal is open
-      document.body.style.overflow = "hidden";
 
       // Focus the first input field in the modal if it exists
       // This ensures input fields are focused even if they come after the close button
@@ -43,18 +41,11 @@ export function BaseModal({
         }
       }
     } else {
-      // Restore body scroll
-      document.body.style.overflow = "";
-
       // Restore focus to previous element
       if (previousActiveElementRef.current) {
         previousActiveElementRef.current.focus();
       }
     }
-
-    return () => {
-      document.body.style.overflow = "";
-    };
   }, [isOpen]);
 
   useEffect(() => {
