@@ -92,6 +92,44 @@
   margin-bottom: $spacing-lg;
 }
 
+.add-to-list-modal__search {
+  position: relative;
+  margin-bottom: $spacing-lg;
+}
+
+.add-to-list-modal__search-input {
+  width: 100%;
+  padding-right: 40px;
+}
+
+.add-to-list-modal__search-clear {
+  position: absolute;
+  right: $spacing-sm;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  color: $text-secondary;
+  font-size: $font-size-sm;
+  cursor: pointer;
+  padding: $spacing-xs;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: $radius-sm;
+  transition: color $transition-base, background-color $transition-base;
+
+  &:hover {
+    color: $text-primary;
+    background-color: $bg-tertiary;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $border-focus;
+    outline-offset: 2px;
+  }
+}
+
 .add-to-list-modal__loading {
   display: flex;
   justify-content: center;
@@ -120,7 +158,8 @@
 .add-to-list-modal__divider {
   height: 1px;
   background-color: $border-primary;
-  margin: $spacing-sm 0;
+  margin: $spacing-md $spacing-sm;
+  flex-shrink: 0;
 }
 
 .add-to-list-modal__list-option {

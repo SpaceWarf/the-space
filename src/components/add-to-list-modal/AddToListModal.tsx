@@ -44,6 +44,7 @@ export function AddToListModal({
   const [selectedListId, setSelectedListId] = useState<string | null>(null);
   const [isAdding, setIsAdding] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState<string>("");
 
   // Lock body scroll when modal is open
   useBodyScrollLock(isOpen);
@@ -56,6 +57,7 @@ export function AddToListModal({
       setSelectedListId(null);
       setError(null);
       setIsAdding(false);
+      setSearchQuery("");
     }
   }, [isOpen]);
 
@@ -157,8 +159,40 @@ export function AddToListModal({
     });
   };
 
-  const availableLists = lists.filter((list) => !isItemInList(list));
-  const listsWithItem = lists.filter((list) => isItemInList(list));
+  /**
+   * Filters lists by search query (case-insensitive)
+   */
+  const filterListsBySearch = (listArray: List[]): List[] => {
+    if (!searchQuery.trim()) {
+      return listArray;
+    }
+    const query = searchQuery.trim().toLowerCase();
+    return listArray.filter((list) =>
+      list.name.toLowerCase().includes(query)
+    );
+  };
+
+  const availableLists = filterListsBySearch(
+    lists.filter((list) => !isItemInList(list))
+  );
+  const listsWithItem = filterListsBySearch(
+    lists.filter((list) => isItemInList(list))
+  );
+
+  /**
+   * Clears selection if selected list is filtered out by search
+   */
+  useEffect(() => {
+    if (selectedListId) {
+      const allFilteredLists = [...availableLists, ...listsWithItem];
+      const isSelectedListVisible = allFilteredLists.some(
+        (list) => list.id === selectedListId
+      );
+      if (!isSelectedListVisible) {
+        setSelectedListId(null);
+      }
+    }
+  }, [searchQuery, availableLists, listsWithItem, selectedListId]);
 
   /**
    * Handles overlay click to close modal
@@ -202,6 +236,31 @@ export function AddToListModal({
             </div>
           )}
 
+          {!loading && lists.length > 0 && (
+            <div className="add-to-list-modal__search">
+              <input
+                type="text"
+                className="add-to-list-modal__search-input input-primary"
+                placeholder="Search collections..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                disabled={isAdding}
+                aria-label="Search collections"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  className="add-to-list-modal__search-clear"
+                  onClick={() => setSearchQuery("")}
+                  aria-label="Clear search"
+                  title="Clear search"
+                >
+                  <i className="fas fa-times" aria-hidden="true" />
+                </button>
+              )}
+            </div>
+          )}
+
           {loading ? (
             <div className="add-to-list-modal__loading">
               <Spinner size="small" text="Loading collections..." />
@@ -210,44 +269,14 @@ export function AddToListModal({
             <div className="add-to-list-modal__empty">
               <p>No collections available. Create a collection first.</p>
             </div>
+          ) : availableLists.length === 0 && listsWithItem.length === 0 ? (
+            <div className="add-to-list-modal__empty">
+              <p>No collections match your search.</p>
+            </div>
           ) : (
             <div className="add-to-list-modal__lists">
-              {availableLists.length > 0 && (
-                <>
-                  {availableLists.map((list) => (
-                    <label
-                      key={list.id}
-                      className={`add-to-list-modal__list-option ${
-                        selectedListId === list.id
-                          ? "add-to-list-modal__list-option--selected"
-                          : ""
-                      }`}
-                    >
-                      <input
-                        type="radio"
-                        name="list"
-                        value={list.id}
-                        checked={selectedListId === list.id}
-                        onChange={() => setSelectedListId(list.id)}
-                        disabled={isAdding}
-                      />
-                      <div className="add-to-list-modal__list-info">
-                        <span className="add-to-list-modal__list-name">
-                          {list.name}
-                        </span>
-                        <span className="add-to-list-modal__list-count">
-                          {list.items.length} item{list.items.length !== 1 ? "s" : ""}
-                        </span>
-                      </div>
-                    </label>
-                  ))}
-                </>
-              )}
               {listsWithItem.length > 0 && (
                 <>
-                  {availableLists.length > 0 && (
-                    <div className="add-to-list-modal__divider" />
-                  )}
                   {listsWithItem.map((list) => (
                     <label
                       key={list.id}
@@ -275,6 +304,40 @@ export function AddToListModal({
                         </span>
                         <span className="add-to-list-modal__already-in">
                           Already in collection
+                        </span>
+                      </div>
+                    </label>
+                  ))}
+                </>
+              )}
+              {availableLists.length > 0 && listsWithItem.length > 0 && (
+                <div className="add-to-list-modal__divider" />
+              )}
+              {availableLists.length > 0 && (
+                <>
+                  {availableLists.map((list) => (
+                    <label
+                      key={list.id}
+                      className={`add-to-list-modal__list-option ${
+                        selectedListId === list.id
+                          ? "add-to-list-modal__list-option--selected"
+                          : ""
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="list"
+                        value={list.id}
+                        checked={selectedListId === list.id}
+                        onChange={() => setSelectedListId(list.id)}
+                        disabled={isAdding}
+                      />
+                      <div className="add-to-list-modal__list-info">
+                        <span className="add-to-list-modal__list-name">
+                          {list.name}
+                        </span>
+                        <span className="add-to-list-modal__list-count">
+                          {list.items.length} item{list.items.length !== 1 ? "s" : ""}
                         </span>
                       </div>
                     </label>
