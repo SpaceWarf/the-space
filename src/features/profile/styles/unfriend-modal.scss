@@ -163,6 +163,8 @@
   gap: $spacing-xs;
   max-height: 300px;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 .unfriend-modal__shared-item {

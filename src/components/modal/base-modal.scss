@@ -14,6 +14,8 @@
   padding: $spacing-lg;
   overflow-y: auto;
   animation: fadeIn $transition-base;
+  overscroll-behavior: contain;
+  touch-action: pan-y pinch-zoom;
 
   @include respond-to-max("md") {
     padding: $spacing-md;
@@ -40,6 +42,8 @@
   flex-direction: column;
   animation: slideUp $transition-base;
   overflow: hidden;
+  overscroll-behavior: contain;
+  touch-action: auto;
 }
 
 // Modals that add items to library/list/ranking should be wider
@@ -105,6 +109,8 @@
   padding: $spacing-lg;
   overflow-y: auto;
   flex: 1;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   @include custom-scrollbar;
 }
 

@@ -1,24 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useBodyScrollLock } from "../../hooks";
 import { Spinner } from "../spinner/spinner";
 import type { Item } from "../../state/item";
 import type { List } from "../../state/list";
 import "./add-to-list-modal.scss";
-
-/**
- * Prevents body scroll when modal is open
- */
-const useBodyScrollLock = (isLocked: boolean) => {
-  useEffect(() => {
-    if (isLocked) {
-      const originalStyle = window.getComputedStyle(document.body).overflow;
-      document.body.style.overflow = "hidden";
-      return () => {
-        document.body.style.overflow = originalStyle;
-      };
-    }
-  }, [isLocked]);
-};
 
 type AddToListModalProps = {
   isOpen: boolean;
@@ -45,6 +31,7 @@ export function AddToListModal({
   const [isAdding, setIsAdding] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>("");
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   // Lock body scroll when modal is open
   useBodyScrollLock(isOpen);
@@ -60,6 +47,19 @@ export function AddToListModal({
       setSearchQuery("");
     }
   }, [isOpen]);
+
+  /**
+   * Autofocus search input when modal opens
+   */
+  useEffect(() => {
+    if (isOpen && !loading && lists.length > 0 && searchInputRef.current) {
+      // Small delay to ensure the input is rendered
+      const timeoutId = setTimeout(() => {
+        searchInputRef.current?.focus();
+      }, 100);
+      return () => clearTimeout(timeoutId);
+    }
+  }, [isOpen, loading, lists.length]);
 
   /**
    * Handles adding item to selected list
@@ -125,10 +125,6 @@ export function AddToListModal({
     }
   };
 
-  if (!isOpen) {
-    return null;
-  }
-
   // Separate lists into available and already containing the item
   // Check by tmdbId and seasonNumber for TV shows
   const isItemInList = (list: List): boolean => {
@@ -160,24 +156,30 @@ export function AddToListModal({
   };
 
   /**
-   * Filters lists by search query (case-insensitive)
+   * Computed lists separated by whether they contain the item, then filtered by search
    */
-  const filterListsBySearch = (listArray: List[]): List[] => {
-    if (!searchQuery.trim()) {
-      return listArray;
-    }
-    const query = searchQuery.trim().toLowerCase();
-    return listArray.filter((list) =>
-      list.name.toLowerCase().includes(query)
-    );
-  };
+  const { availableLists, listsWithItem } = useMemo(() => {
+    const allAvailable = lists.filter((list) => !isItemInList(list));
+    const allWithItem = lists.filter((list) => isItemInList(list));
 
-  const availableLists = filterListsBySearch(
-    lists.filter((list) => !isItemInList(list))
-  );
-  const listsWithItem = filterListsBySearch(
-    lists.filter((list) => isItemInList(list))
-  );
+    // Filter by search query if provided
+    if (!searchQuery.trim()) {
+      return {
+        availableLists: allAvailable,
+        listsWithItem: allWithItem,
+      };
+    }
+
+    const query = searchQuery.trim().toLowerCase();
+    return {
+      availableLists: allAvailable.filter((list) =>
+        list.name.toLowerCase().includes(query)
+      ),
+      listsWithItem: allWithItem.filter((list) =>
+        list.name.toLowerCase().includes(query)
+      ),
+    };
+  }, [lists, item.tmdbId, item.mediaType, item.seasonNumber, searchQuery]);
 
   /**
    * Clears selection if selected list is filtered out by search
@@ -193,6 +195,10 @@ export function AddToListModal({
       }
     }
   }, [searchQuery, availableLists, listsWithItem, selectedListId]);
+
+  if (!isOpen) {
+    return null;
+  }
 
   /**
    * Handles overlay click to close modal
@@ -239,6 +245,7 @@ export function AddToListModal({
           {!loading && lists.length > 0 && (
             <div className="add-to-list-modal__search">
               <input
+                ref={searchInputRef}
                 type="text"
                 className="add-to-list-modal__search-input input-primary"
                 placeholder="Search collections..."

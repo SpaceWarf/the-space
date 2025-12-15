@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useBodyScrollLock } from "../../hooks";
 import type { Item, ItemStatus } from "../../state/item";
 import "./delete-confirm-modal.scss";
 
@@ -57,6 +58,9 @@ export function DeleteConfirmModal({
   onDeleteBoth,
   isDeleting = false,
 }: DeleteConfirmModalProps) {
+  // Lock body scroll when modal is open
+  useBodyScrollLock(isOpen);
+
   /**
    * Counts how many items with the same tmdbId are in the user's library
    * in "to_watch" or "watching" status
