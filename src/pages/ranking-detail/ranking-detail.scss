@@ -193,8 +193,8 @@
 }
 
 .ranking-detail__share-badge {
-  background-color: $brand-red;
-  color: #fff;
+  background-color: $bg-tertiary;
+  color: $text-primary;
   font-size: $font-size-xs;
   font-weight: $font-weight-semibold;
   padding: 2px 6px;
@@ -204,6 +204,7 @@
   line-height: 1.2;
   margin-left: $spacing-xs;
   flex-shrink: 0;
+  border: 1px solid $border-primary;
 }
 
 .ranking-detail__remove-button {
