@@ -28,8 +28,13 @@ export function ItemDetail() {
   const navigate = useNavigate();
   const { items, refreshItems } = useLibraryItems();
   const toast = useToast();
-  const { radarrMovies, sonarrSeries, plexLibraryItems, refreshRadarrSonarr, userData } =
-    useContext(DataContext);
+  const {
+    radarrMovies,
+    sonarrSeries,
+    plexLibraryItems,
+    refreshRadarrSonarr,
+    userData,
+  } = useContext(DataContext);
 
   const [item, setItem] = useState<Item | null>(null);
   const [deleteItemId, setDeleteItemId] = useState<string | null>(null);
@@ -84,12 +89,13 @@ export function ItemDetail() {
           tmdbId: item.tmdbId,
         });
       } else {
+        const series = await SonarrService.getSeriesById(item.tmdbId);
         await SonarrService.addSeries({
-          title: item.title,
-          tmdbId: item.tmdbId,
+          title: series.title,
+          tvdbId: series.tvdbId,
         });
       }
-      
+
       // Create import request for this item
       if (userData) {
         try {
@@ -103,7 +109,7 @@ export function ItemDetail() {
           ErrorHandler.handle(error, "Create Import Request");
         }
       }
-      
+
       // Refresh Radarr/Sonarr data to update the UI
       await refreshRadarrSonarr();
       toast("Item added to download queue", "success");

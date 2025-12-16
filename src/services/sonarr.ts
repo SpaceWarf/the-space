@@ -1,6 +1,6 @@
 import type { SonarrSeries } from "../state/sonarr";
 import { ErrorHandler } from "../utils/errorHandler";
-import { serverSideDelete, serverSidePost } from "./functions";
+import { serverSideDelete, serverSideGet, serverSidePost } from "./functions";
 
 /**
  * Service for interacting with Sonarr API
@@ -53,18 +53,29 @@ export class SonarrService {
     return this.buildUrl("series");
   }
 
+  static async getSeriesById(tmdbId: number): Promise<SonarrSeries> {
+    try {
+      const url = this.buildUrl(`series/lookup?term=tmdb:${tmdbId}`);
+      const response = await serverSideGet<SonarrSeries[]>(url);
+      return response.data[0];
+    } catch (error) {
+      ErrorHandler.handle(error, "Fetch Series from Sonarr");
+      throw error;
+    }
+  }
+
   /**
    * Adds a series to Sonarr for download
    */
   static async addSeries(series: {
     title: string;
-    tmdbId: number;
+    tvdbId: number;
   }): Promise<SonarrSeries> {
     try {
       const url = this.buildUrl("series");
       const payload = {
         title: series.title,
-        tmdbId: series.tmdbId,
+        tvdbId: series.tvdbId,
         monitored: true,
         minimumAvailability: "released",
         qualityProfileId: 4,

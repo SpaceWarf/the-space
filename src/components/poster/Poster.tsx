@@ -1,6 +1,6 @@
-import React, { useContext, useState, useCallback, useMemo } from "react";
-import { DataContext } from "../../contexts/DataContext";
+import React, { useCallback, useContext, useMemo, useState } from "react";
 import { ITEM_STATUS } from "../../constants";
+import { DataContext } from "../../contexts/DataContext";
 import { useToast } from "../../hooks";
 import { FirestoreService } from "../../services/firestore";
 import { PlexService } from "../../services/plex";
@@ -50,14 +50,17 @@ const PosterComponent = function Poster({
   onAddToList,
   onAddToLibrary,
 }: PosterProps) {
-  const { radarrMovies, sonarrSeries, plexLibraryItems, refreshRadarrSonarr, userData } =
-    useContext(DataContext);
+  const {
+    radarrMovies,
+    sonarrSeries,
+    plexLibraryItems,
+    refreshRadarrSonarr,
+    userData,
+  } = useContext(DataContext);
   const [isDownloading, setIsDownloading] = useState(false);
   const [isAddToListModalOpen, setIsAddToListModalOpen] = useState(false);
   const [isAddingToLibrary, setIsAddingToLibrary] = useState(false);
   const toast = useToast();
-
-
 
   /**
    * Formats runtime for display
@@ -194,7 +197,14 @@ const PosterComponent = function Poster({
     }
 
     return undefined;
-  }, [item.tmdbId, item.title, item.mediaType, plexLibraryItems, radarrMovies, sonarrSeries]);
+  }, [
+    item.tmdbId,
+    item.title,
+    item.mediaType,
+    plexLibraryItems,
+    radarrMovies,
+    sonarrSeries,
+  ]);
 
   const canPlay =
     downloadStatus === "downloaded" && matchingPlexItem !== undefined;
@@ -229,12 +239,13 @@ const PosterComponent = function Poster({
             tmdbId: item.tmdbId,
           });
         } else {
+          const series = await SonarrService.getSeriesById(item.tmdbId);
           await SonarrService.addSeries({
-            title: item.title,
-            tmdbId: item.tmdbId,
+            title: series.title,
+            tvdbId: series.tvdbId,
           });
         }
-        
+
         // Create import request for this item
         if (userData) {
           try {
@@ -248,7 +259,7 @@ const PosterComponent = function Poster({
             ErrorHandler.handle(error, "Create Import Request");
           }
         }
-        
+
         // Refresh Radarr/Sonarr data to update the UI
         await refreshRadarrSonarr();
         toast("Item added to download queue", "success");
@@ -259,7 +270,15 @@ const PosterComponent = function Poster({
         setIsDownloading(false);
       }
     },
-    [isDownloading, isInDownloader, item.mediaType, item.title, item.tmdbId, refreshRadarrSonarr, toast]
+    [
+      isDownloading,
+      isInDownloader,
+      item.mediaType,
+      item.title,
+      item.tmdbId,
+      refreshRadarrSonarr,
+      toast,
+    ]
   );
 
   /**
@@ -311,7 +330,9 @@ const PosterComponent = function Poster({
         toast("Item added to library", "success");
       } catch (error) {
         const errorMessage =
-          error instanceof Error ? error.message : "Failed to add item to library";
+          error instanceof Error
+            ? error.message
+            : "Failed to add item to library";
         toast(errorMessage, "error");
       } finally {
         setIsAddingToLibrary(false);
@@ -320,11 +341,11 @@ const PosterComponent = function Poster({
     [onAddToLibrary, item.tmdbId, item.mediaType, toast]
   );
 
-
-
   return (
     <div
-      className={`poster ${item.status === ITEM_STATUS.WATCHED ? "poster--watched" : ""}`}
+      className={`poster ${
+        item.status === ITEM_STATUS.WATCHED ? "poster--watched" : ""
+      }`}
       onClick={handleClick}
       role="button"
       tabIndex={0}
@@ -404,9 +425,7 @@ const PosterComponent = function Poster({
         )}
         <div className="poster__rating-container">
           {item.mediaType === "tv" && item.seasonNumber !== undefined && (
-            <span className="poster__season-badge">
-              S{item.seasonNumber}
-            </span>
+            <span className="poster__season-badge">S{item.seasonNumber}</span>
           )}
           {item.voteAverage && item.voteAverage > 0 && (
             <div className="poster__rating">
