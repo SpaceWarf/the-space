@@ -67,10 +67,7 @@ export class SonarrService {
   /**
    * Adds a series to Sonarr for download
    */
-  static async addSeries(series: {
-    title: string;
-    tvdbId: number;
-  }): Promise<SonarrSeries> {
+  static async addSeries(series: SonarrSeries): Promise<SonarrSeries> {
     try {
       const url = this.buildUrl("series");
       const payload = {

@@ -234,16 +234,11 @@ const PosterComponent = function Poster({
       try {
         setIsDownloading(true);
         if (item.mediaType === "movie") {
-          await RadarrService.addMovie({
-            title: item.title,
-            tmdbId: item.tmdbId,
-          });
+          const movie = await RadarrService.getMovieById(item.tmdbId);
+          await RadarrService.addMovie(movie);
         } else {
           const series = await SonarrService.getSeriesById(item.tmdbId);
-          await SonarrService.addSeries({
-            title: series.title,
-            tvdbId: series.tvdbId,
-          });
+          await SonarrService.addSeries(series);
         }
 
         // Create import request for this item
