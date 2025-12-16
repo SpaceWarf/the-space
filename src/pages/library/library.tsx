@@ -309,6 +309,8 @@ export function Library() {
       } else {
         await SonarrService.deleteSeries(downloaderId, true);
       }
+      // Delete import requests since user no longer wants to import this item
+      await FirestoreService.deleteImportRequestsByItem(item.tmdbId, item.mediaType);
       await refreshRadarrSonarr();
       await refreshItems();
       setDeleteItemId(null);
