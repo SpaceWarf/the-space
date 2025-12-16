@@ -667,6 +667,7 @@ export class FirestoreService {
 
   /**
    * Deletes an item (soft delete)
+   * Also deletes all associated import requests for the item
    */
   static async deleteItem(itemId: string): Promise<void> {
     try {
@@ -683,6 +684,9 @@ export class FirestoreService {
       ) {
         await this.decrementDeleteLock(item.tmdbId);
       }
+
+      // Delete all import requests for this item
+      await this.deleteImportRequestsByItem(item.tmdbId, item.mediaType);
 
       await this.updateDocument<Item>(DbTable.ITEMS, itemId, {
         deleted: true,
@@ -3359,6 +3363,41 @@ export class FirestoreService {
       );
     } catch (error) {
       ErrorHandler.handle(error, "Delete Import Request");
+      throw error;
+    }
+  }
+
+  /**
+   * Deletes all import requests for a specific tmdbId and mediaType
+   * Used when an item is deleted from the library
+   */
+  static async deleteImportRequestsByItem(
+    tmdbId: number,
+    mediaType: "movie" | "tv"
+  ): Promise<void> {
+    try {
+      const importRequestsQuery = query(
+        collection(db, DbTable.IMPORT_REQUESTS),
+        where("tmdbId", "==", tmdbId),
+        where("mediaType", "==", mediaType),
+        where("deleted", "==", false)
+      );
+
+      const querySnapshot = await getDocs(importRequestsQuery);
+      const deletePromises = querySnapshot.docs.map((doc) =>
+        this.updateDocument<ImportRequest>(
+          DbTable.IMPORT_REQUESTS,
+          doc.id,
+          {
+            deleted: true,
+            updatedAt: new Date(),
+          }
+        )
+      );
+
+      await Promise.all(deletePromises);
+    } catch (error) {
+      ErrorHandler.handle(error, "Delete Import Requests by Item");
       throw error;
     }
   }
