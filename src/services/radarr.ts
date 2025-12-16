@@ -1,6 +1,6 @@
 import type { RadarrMovie } from "../state/radarr";
 import { ErrorHandler } from "../utils/errorHandler";
-import { serverSideDelete, serverSidePost } from "./functions";
+import { serverSideDelete, serverSideGet, serverSidePost } from "./functions";
 
 /**
  * Service for interacting with Radarr API
@@ -53,13 +53,21 @@ export class RadarrService {
     return this.buildUrl("movie");
   }
 
+  static async getMovieById(tmdbId: number): Promise<RadarrMovie> {
+    try {
+      const url = this.buildUrl(`movie/lookup?term=tmdb:${tmdbId}`);
+      const response = await serverSideGet<RadarrMovie[]>(url);
+      return response.data[0];
+    } catch (error) {
+      ErrorHandler.handle(error, "Fetch Movie from Radarr");
+      throw error;
+    }
+  }
+
   /**
    * Adds a movie to Radarr for download
    */
-  static async addMovie(movie: {
-    title: string;
-    tmdbId: number;
-  }): Promise<RadarrMovie> {
+  static async addMovie(movie: RadarrMovie): Promise<RadarrMovie> {
     try {
       const url = this.buildUrl("movie");
       const payload = {

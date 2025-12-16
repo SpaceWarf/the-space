@@ -84,16 +84,11 @@ export function ItemDetail() {
     try {
       setIsDownloading(true);
       if (item.mediaType === "movie") {
-        await RadarrService.addMovie({
-          title: item.title,
-          tmdbId: item.tmdbId,
-        });
+        const movie = await RadarrService.getMovieById(item.tmdbId);
+        await RadarrService.addMovie(movie);
       } else {
         const series = await SonarrService.getSeriesById(item.tmdbId);
-        await SonarrService.addSeries({
-          title: series.title,
-          tvdbId: series.tvdbId,
-        });
+        await SonarrService.addSeries(series);
       }
 
       // Create import request for this item
@@ -163,7 +158,10 @@ export function ItemDetail() {
         await SonarrService.deleteSeries(downloaderId, true);
       }
       // Delete import requests since user no longer wants to import this item
-      await FirestoreService.deleteImportRequestsByItem(item.tmdbId, item.mediaType);
+      await FirestoreService.deleteImportRequestsByItem(
+        item.tmdbId,
+        item.mediaType
+      );
       await refreshRadarrSonarr();
       setDeleteItemId(null);
     } catch (error) {

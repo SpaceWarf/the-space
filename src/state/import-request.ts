@@ -11,5 +11,6 @@ export interface ImportRequest extends DbItem {
   tmdbId: number;
   /** Media type (movie or TV series) */
   mediaType: "movie" | "tv";
+  /** Season number (only for TV series, undefined for movies or when requesting entire series) */
+  seasonNumber?: number;
 }
-

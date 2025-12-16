@@ -15,8 +15,8 @@ import {
   type QueryConstraint,
   type Unsubscribe,
 } from "firebase/firestore";
-import { FRIEND_REQUEST_STATUS } from "../constants";
 import { db } from "../config/firebase";
+import { FRIEND_REQUEST_STATUS } from "../constants";
 import { DbTable } from "../state/db";
 import type { FriendRequest } from "../state/friend-request";
 import type { ImportRequest } from "../state/import-request";
@@ -336,7 +336,7 @@ export class FirestoreService {
   ): Promise<string> {
     for (let attempt = 0; attempt < maxRetries; attempt++) {
       const code = generateFollowCode();
-      
+
       // Validate uniqueness using the dedicated method
       const isUnique = await this.isFriendCodeUnique(code);
       if (isUnique) {
@@ -363,7 +363,7 @@ export class FirestoreService {
   ): Promise<User> {
     try {
       let friendCode: string;
-      
+
       if (code) {
         // Validate that the provided code is unique
         const isUnique = await this.isFriendCodeUnique(code);
@@ -547,13 +547,19 @@ export class FirestoreService {
               return undefined; // Mark for filtering
             }
             if (item && typeof item === "object" && !(item instanceof Date)) {
-              return this.removeUndefinedValues(item as Record<string, unknown>);
+              return this.removeUndefinedValues(
+                item as Record<string, unknown>
+              );
             }
             return item;
           })
           .filter((item) => item !== undefined); // Remove undefined values from array
         cleaned[key as keyof T] = cleanedArray as T[keyof T];
-      } else if (value && typeof value === "object" && !(value instanceof Date)) {
+      } else if (
+        value &&
+        typeof value === "object" &&
+        !(value instanceof Date)
+      ) {
         // Recursively clean nested objects
         cleaned[key as keyof T] = this.removeUndefinedValues(
           value as Record<string, unknown>
@@ -597,10 +603,7 @@ export class FirestoreService {
       await setDoc(docRef, convertedData);
 
       // Increment delete lock if item status is to_watch or watching
-      if (
-        itemData.status === "to_watch" ||
-        itemData.status === "watching"
-      ) {
+      if (itemData.status === "to_watch" || itemData.status === "watching") {
         await this.incrementDeleteLock(itemData.tmdbId);
       }
 
@@ -636,7 +639,11 @@ export class FirestoreService {
       // Remove other undefined values before saving to Firestore
       const cleanedData = this.removeUndefinedValues(updateData);
 
-      await this.updateDocument<Item>(DbTable.ITEMS, itemId, cleanedData as Partial<Item>);
+      await this.updateDocument<Item>(
+        DbTable.ITEMS,
+        itemId,
+        cleanedData as Partial<Item>
+      );
 
       // Manage delete locks based on status changes
       if (itemData.status !== undefined) {
@@ -678,15 +685,16 @@ export class FirestoreService {
       }
 
       // Decrement delete lock if item was in to_watch or watching status
-      if (
-        item.status === "to_watch" ||
-        item.status === "watching"
-      ) {
+      if (item.status === "to_watch" || item.status === "watching") {
         await this.decrementDeleteLock(item.tmdbId);
       }
 
-      // Delete all import requests for this item
-      await this.deleteImportRequestsByItem(item.tmdbId, item.mediaType);
+      // Delete all import requests for this item (including season-specific requests if applicable)
+      await this.deleteImportRequestsByItem(
+        item.tmdbId,
+        item.mediaType,
+        item.seasonNumber
+      );
 
       await this.updateDocument<Item>(DbTable.ITEMS, itemId, {
         deleted: true,
@@ -1006,7 +1014,10 @@ export class FirestoreService {
    */
   static async createList(
     userId: string,
-    listData: Omit<List, "id" | "userId" | "createdAt" | "updatedAt" | "deleted">
+    listData: Omit<
+      List,
+      "id" | "userId" | "createdAt" | "updatedAt" | "deleted"
+    >
   ): Promise<List> {
     try {
       const now = new Date();
@@ -1053,7 +1064,11 @@ export class FirestoreService {
       const cleanedData = this.removeUndefinedValues(
         updateData as Record<string, unknown>
       );
-      await this.updateDocument<List>(DbTable.LISTS, listId, cleanedData as Partial<List>);
+      await this.updateDocument<List>(
+        DbTable.LISTS,
+        listId,
+        cleanedData as Partial<List>
+      );
     } catch (error) {
       ErrorHandler.handle(error, "Update List");
       throw error;
@@ -1226,7 +1241,10 @@ export class FirestoreService {
               mergeAndCallback();
             },
             (error) => {
-              ErrorHandler.handle(error, `Shared Ranking Snapshot (${rankingId})`);
+              ErrorHandler.handle(
+                error,
+                `Shared Ranking Snapshot (${rankingId})`
+              );
               sharedRankingsMap.delete(rankingId);
               mergeAndCallback();
             }
@@ -1375,7 +1393,7 @@ export class FirestoreService {
 
       // Only sync to recipient rankings if this is a parent ranking (not a recipient ranking itself)
       const isParentRanking = !currentRanking.parentRankingId;
-      
+
       // Prepare update data
       const updateData = {
         ...rankingData,
@@ -1385,10 +1403,18 @@ export class FirestoreService {
       const cleanedData = this.removeUndefinedValues(
         updateData as Record<string, unknown>
       );
-      await this.updateDocument<Ranking>(DbTable.RANKINGS, rankingId, cleanedData as Partial<Ranking>);
+      await this.updateDocument<Ranking>(
+        DbTable.RANKINGS,
+        rankingId,
+        cleanedData as Partial<Ranking>
+      );
 
       // If this is a parent ranking and items were modified, sync to recipient rankings
-      if (isParentRanking && (rankingData.items !== undefined || rankingData.unrankedItems !== undefined)) {
+      if (
+        isParentRanking &&
+        (rankingData.items !== undefined ||
+          rankingData.unrankedItems !== undefined)
+      ) {
         try {
           await this.syncRankingToRecipients(rankingId);
         } catch (error) {
@@ -1422,7 +1448,9 @@ export class FirestoreService {
    * @param parentRankingId ID of the parent ranking
    * @returns Array of recipient rankings
    */
-  static async getRecipientRankings(parentRankingId: string): Promise<Ranking[]> {
+  static async getRecipientRankings(
+    parentRankingId: string
+  ): Promise<Ranking[]> {
     try {
       const rankingsQuery = query(
         collection(db, DbTable.RANKINGS),
@@ -1539,9 +1567,7 @@ export class FirestoreService {
    * When items are added/removed from a parent ranking, sync to all recipient rankings
    * @param parentRankingId ID of the parent ranking
    */
-  static async syncRankingToRecipients(
-    parentRankingId: string
-  ): Promise<void> {
+  static async syncRankingToRecipients(parentRankingId: string): Promise<void> {
     try {
       // Get the updated parent ranking to get current items
       const parentRanking = await this.getRanking(parentRankingId);
@@ -1565,50 +1591,71 @@ export class FirestoreService {
         // Get current items from parent ranking
         const parentItems = parentRanking.items || [];
         const parentUnrankedItems = parentRanking.unrankedItems || [];
-        
+
         // Get current items from recipient ranking
         const recipientItems = recipientRanking.items || [];
         const recipientUnrankedItems = recipientRanking.unrankedItems || [];
 
         // Create sets of tmdbIds for easier lookup
-        const recipientItemIds = new Set(recipientItems.map((item) => item.tmdbId));
+        const recipientItemIds = new Set(
+          recipientItems.map((item) => item.tmdbId)
+        );
         const parentItemIds = new Set(parentItems.map((item) => item.tmdbId));
-        const parentUnrankedItemIds = new Set(parentUnrankedItems.map((item) => item.tmdbId));
+        const parentUnrankedItemIds = new Set(
+          parentUnrankedItems.map((item) => item.tmdbId)
+        );
 
         // Build updated items arrays
         // Keep items that are still in parent (either ranked or unranked)
-        const updatedRecipientItems = recipientItems.filter((item) => 
-          parentItemIds.has(item.tmdbId) || parentUnrankedItemIds.has(item.tmdbId)
+        const updatedRecipientItems = recipientItems.filter(
+          (item) =>
+            parentItemIds.has(item.tmdbId) ||
+            parentUnrankedItemIds.has(item.tmdbId)
         );
 
         // Build updated unranked items
         // Start with items from parent that are not in recipient's ranked items
-        const updatedRecipientUnrankedItems: Array<import("../state/list").ListItemMetadata> = [];
-        
+        const updatedRecipientUnrankedItems: Array<
+          import("../state/list").ListItemMetadata
+        > = [];
+
         // Add items from parent unranked that recipient hasn't ranked yet
         parentUnrankedItems.forEach((parentItem) => {
           if (!recipientItemIds.has(parentItem.tmdbId)) {
             // Find existing metadata from recipient or use parent metadata
-            const existingMetadata = recipientUnrankedItems.find((item) => item.tmdbId === parentItem.tmdbId);
+            const existingMetadata = recipientUnrankedItems.find(
+              (item) => item.tmdbId === parentItem.tmdbId
+            );
             updatedRecipientUnrankedItems.push(existingMetadata || parentItem);
           }
         });
 
         // Add items from parent ranked that recipient hasn't ranked yet
         parentItems.forEach((parentItem) => {
-          if (!recipientItemIds.has(parentItem.tmdbId) && !updatedRecipientUnrankedItems.some((item) => item.tmdbId === parentItem.tmdbId)) {
+          if (
+            !recipientItemIds.has(parentItem.tmdbId) &&
+            !updatedRecipientUnrankedItems.some(
+              (item) => item.tmdbId === parentItem.tmdbId
+            )
+          ) {
             // Find existing metadata from recipient or use parent metadata
-            const existingMetadata = recipientUnrankedItems.find((item) => item.tmdbId === parentItem.tmdbId);
+            const existingMetadata = recipientUnrankedItems.find(
+              (item) => item.tmdbId === parentItem.tmdbId
+            );
             updatedRecipientUnrankedItems.push(existingMetadata || parentItem);
           }
         });
 
         // Update recipient ranking
-        await this.updateDocument<Ranking>(DbTable.RANKINGS, recipientRankingId, {
-          items: updatedRecipientItems,
-          unrankedItems: updatedRecipientUnrankedItems,
-          updatedAt: new Date(),
-        });
+        await this.updateDocument<Ranking>(
+          DbTable.RANKINGS,
+          recipientRankingId,
+          {
+            items: updatedRecipientItems,
+            unrankedItems: updatedRecipientUnrankedItems,
+            updatedAt: new Date(),
+          }
+        );
       });
 
       await Promise.all(updatePromises);
@@ -1658,7 +1705,10 @@ export class FirestoreService {
         userId,
         name: parentRanking.name,
         items: [], // Start with empty ranked items
-        unrankedItems: [...parentRanking.items, ...(parentRanking.unrankedItems || [])], // All items start as unranked
+        unrankedItems: [
+          ...parentRanking.items,
+          ...(parentRanking.unrankedItems || []),
+        ], // All items start as unranked
         parentRankingId,
         pinned: false,
         listId: parentRanking.listId,
@@ -1729,7 +1779,7 @@ export class FirestoreService {
             }
             return item.seasonNumber === addedItemMetadata.seasonNumber;
           });
-          
+
           const isInUnranked = updatedUnrankedItems.some((item) => {
             if (item.tmdbId !== addedItemMetadata.tmdbId) {
               return false;
@@ -1739,7 +1789,7 @@ export class FirestoreService {
             }
             return item.seasonNumber === addedItemMetadata.seasonNumber;
           });
-          
+
           if (!isInRanked && !isInUnranked) {
             updatedUnrankedItems.push(addedItemMetadata);
           }
@@ -1752,26 +1802,26 @@ export class FirestoreService {
             if (item.tmdbId !== removedItemMetadata.tmdbId) {
               return true; // Keep items with different tmdbId
             }
-            
+
             // For movies, tmdbId match is sufficient to remove
             if (removedItemMetadata.mediaType === "movie") {
               return false; // Remove this item
             }
-            
+
             // For TV shows, must also match seasonNumber
             const itemSeason = item.seasonNumber;
             const removedSeason = removedItemMetadata.seasonNumber;
-            
+
             // If both are undefined, they match (remove whole show)
             if (itemSeason === undefined && removedSeason === undefined) {
               return false; // Remove this item
             }
-            
+
             // If one is undefined and the other isn't, they don't match (keep)
             if (itemSeason === undefined || removedSeason === undefined) {
               return true; // Keep this item
             }
-            
+
             // Both have seasonNumber, compare them
             return itemSeason !== removedSeason; // Keep if different season
           });
@@ -1780,7 +1830,9 @@ export class FirestoreService {
         // Update ranking if unranked items changed
         if (
           JSON.stringify(updatedUnrankedItems.map((i) => i.tmdbId).sort()) !==
-          JSON.stringify((ranking.unrankedItems || []).map((i) => i.tmdbId).sort())
+          JSON.stringify(
+            (ranking.unrankedItems || []).map((i) => i.tmdbId).sort()
+          )
         ) {
           await this.updateDocument<Ranking>(DbTable.RANKINGS, rankingId, {
             unrankedItems: updatedUnrankedItems,
@@ -1793,101 +1845,134 @@ export class FirestoreService {
 
       // Also sync to recipient rankings for each parent ranking
       if (parentRankingIds.length > 0) {
-        const recipientUpdatePromises = parentRankingIds.map(async (parentRankingId) => {
-          try {
-            // Find all recipient rankings for this parent ranking
-            const recipientRankingsQuery = query(
-              collection(db, DbTable.RANKINGS),
-              where("parentRankingId", "==", parentRankingId),
-              where("deleted", "==", false)
-            );
-            const recipientRankingsSnapshot = await getDocs(recipientRankingsQuery);
+        const recipientUpdatePromises = parentRankingIds.map(
+          async (parentRankingId) => {
+            try {
+              // Find all recipient rankings for this parent ranking
+              const recipientRankingsQuery = query(
+                collection(db, DbTable.RANKINGS),
+                where("parentRankingId", "==", parentRankingId),
+                where("deleted", "==", false)
+              );
+              const recipientRankingsSnapshot = await getDocs(
+                recipientRankingsQuery
+              );
 
-            // Update each recipient ranking
-            const recipientUpdates = recipientRankingsSnapshot.docs.map(async (doc) => {
-              const recipientRanking = doc.data() as Ranking;
-              const recipientRankingId = doc.id;
+              // Update each recipient ranking
+              const recipientUpdates = recipientRankingsSnapshot.docs.map(
+                async (doc) => {
+                  const recipientRanking = doc.data() as Ranking;
+                  const recipientRankingId = doc.id;
 
-              let updatedUnrankedItems = [...(recipientRanking.unrankedItems || [])];
+                  let updatedUnrankedItems = [
+                    ...(recipientRanking.unrankedItems || []),
+                  ];
 
-              // Add item to unranked if it was added to collection
-              if (addedItemMetadata !== undefined) {
-                // Check if this exact item (tmdbId + seasonNumber) is already in ranking
-                const isInRanked = recipientRanking.items.some((item) => {
-                  if (item.tmdbId !== addedItemMetadata.tmdbId) {
-                    return false;
+                  // Add item to unranked if it was added to collection
+                  if (addedItemMetadata !== undefined) {
+                    // Check if this exact item (tmdbId + seasonNumber) is already in ranking
+                    const isInRanked = recipientRanking.items.some((item) => {
+                      if (item.tmdbId !== addedItemMetadata.tmdbId) {
+                        return false;
+                      }
+                      if (addedItemMetadata.mediaType === "movie") {
+                        return true;
+                      }
+                      return (
+                        item.seasonNumber === addedItemMetadata.seasonNumber
+                      );
+                    });
+
+                    const isInUnranked = updatedUnrankedItems.some((item) => {
+                      if (item.tmdbId !== addedItemMetadata.tmdbId) {
+                        return false;
+                      }
+                      if (addedItemMetadata.mediaType === "movie") {
+                        return true;
+                      }
+                      return (
+                        item.seasonNumber === addedItemMetadata.seasonNumber
+                      );
+                    });
+
+                    if (!isInRanked && !isInUnranked) {
+                      updatedUnrankedItems.push(addedItemMetadata);
+                    }
                   }
-                  if (addedItemMetadata.mediaType === "movie") {
-                    return true;
+
+                  // Remove item from unranked if it was removed from collection
+                  if (removedItemMetadata !== undefined) {
+                    updatedUnrankedItems = updatedUnrankedItems.filter(
+                      (item) => {
+                        // Must match tmdbId first
+                        if (item.tmdbId !== removedItemMetadata.tmdbId) {
+                          return true; // Keep items with different tmdbId
+                        }
+
+                        // For movies, tmdbId match is sufficient to remove
+                        if (removedItemMetadata.mediaType === "movie") {
+                          return false; // Remove this item
+                        }
+
+                        // For TV shows, must also match seasonNumber
+                        const itemSeason = item.seasonNumber;
+                        const removedSeason = removedItemMetadata.seasonNumber;
+
+                        // If both are undefined, they match (remove whole show)
+                        if (
+                          itemSeason === undefined &&
+                          removedSeason === undefined
+                        ) {
+                          return false; // Remove this item
+                        }
+
+                        // If one is undefined and the other isn't, they don't match (keep)
+                        if (
+                          itemSeason === undefined ||
+                          removedSeason === undefined
+                        ) {
+                          return true; // Keep this item
+                        }
+
+                        // Both have seasonNumber, compare them
+                        return itemSeason !== removedSeason; // Keep if different season
+                      }
+                    );
                   }
-                  return item.seasonNumber === addedItemMetadata.seasonNumber;
-                });
-                
-                const isInUnranked = updatedUnrankedItems.some((item) => {
-                  if (item.tmdbId !== addedItemMetadata.tmdbId) {
-                    return false;
+
+                  // Update recipient ranking if unranked items changed
+                  if (
+                    JSON.stringify(
+                      updatedUnrankedItems.map((i) => i.tmdbId).sort()
+                    ) !==
+                    JSON.stringify(
+                      (recipientRanking.unrankedItems || [])
+                        .map((i) => i.tmdbId)
+                        .sort()
+                    )
+                  ) {
+                    await this.updateDocument<Ranking>(
+                      DbTable.RANKINGS,
+                      recipientRankingId,
+                      {
+                        unrankedItems: updatedUnrankedItems,
+                        updatedAt: new Date(),
+                      }
+                    );
                   }
-                  if (addedItemMetadata.mediaType === "movie") {
-                    return true;
-                  }
-                  return item.seasonNumber === addedItemMetadata.seasonNumber;
-                });
-                
-                if (!isInRanked && !isInUnranked) {
-                  updatedUnrankedItems.push(addedItemMetadata);
                 }
-              }
+              );
 
-              // Remove item from unranked if it was removed from collection
-              if (removedItemMetadata !== undefined) {
-                updatedUnrankedItems = updatedUnrankedItems.filter((item) => {
-                  // Must match tmdbId first
-                  if (item.tmdbId !== removedItemMetadata.tmdbId) {
-                    return true; // Keep items with different tmdbId
-                  }
-                  
-                  // For movies, tmdbId match is sufficient to remove
-                  if (removedItemMetadata.mediaType === "movie") {
-                    return false; // Remove this item
-                  }
-                  
-                  // For TV shows, must also match seasonNumber
-                  const itemSeason = item.seasonNumber;
-                  const removedSeason = removedItemMetadata.seasonNumber;
-                  
-                  // If both are undefined, they match (remove whole show)
-                  if (itemSeason === undefined && removedSeason === undefined) {
-                    return false; // Remove this item
-                  }
-                  
-                  // If one is undefined and the other isn't, they don't match (keep)
-                  if (itemSeason === undefined || removedSeason === undefined) {
-                    return true; // Keep this item
-                  }
-                  
-                  // Both have seasonNumber, compare them
-                  return itemSeason !== removedSeason; // Keep if different season
-                });
-              }
-
-              // Update recipient ranking if unranked items changed
-              if (
-                JSON.stringify(updatedUnrankedItems.map((i) => i.tmdbId).sort()) !==
-                JSON.stringify((recipientRanking.unrankedItems || []).map((i) => i.tmdbId).sort())
-              ) {
-                await this.updateDocument<Ranking>(DbTable.RANKINGS, recipientRankingId, {
-                  unrankedItems: updatedUnrankedItems,
-                  updatedAt: new Date(),
-                });
-              }
-            });
-
-            await Promise.all(recipientUpdates);
-          } catch (error) {
-            // Log error but don't fail the sync operation
-            ErrorHandler.handle(error, `Sync Collection to Recipient Rankings (${parentRankingId})`);
+              await Promise.all(recipientUpdates);
+            } catch (error) {
+              // Log error but don't fail the sync operation
+              ErrorHandler.handle(
+                error,
+                `Sync Collection to Recipient Rankings (${parentRankingId})`
+              );
+            }
           }
-        });
+        );
 
         await Promise.all(recipientUpdatePromises);
       }
@@ -1920,13 +2005,19 @@ export class FirestoreService {
 
       // Check if there's already a pending request
       const existingRequest = await this.getFriendRequest(fromUserId, toUserId);
-      if (existingRequest && existingRequest.status === FRIEND_REQUEST_STATUS.PENDING) {
+      if (
+        existingRequest &&
+        existingRequest.status === FRIEND_REQUEST_STATUS.PENDING
+      ) {
         throw new Error("Friend request already exists");
       }
 
       // Check if there's a reverse pending request
       const reverseRequest = await this.getFriendRequest(toUserId, fromUserId);
-      if (reverseRequest && reverseRequest.status === FRIEND_REQUEST_STATUS.PENDING) {
+      if (
+        reverseRequest &&
+        reverseRequest.status === FRIEND_REQUEST_STATUS.PENDING
+      ) {
         throw new Error("This user has already sent you a friend request");
       }
 
@@ -1985,15 +2076,11 @@ export class FirestoreService {
         createdAt:
           request.createdAt instanceof Date
             ? request.createdAt
-            : (
-                request.createdAt as unknown as { toDate: () => Date }
-              ).toDate(),
+            : (request.createdAt as unknown as { toDate: () => Date }).toDate(),
         updatedAt:
           request.updatedAt instanceof Date
             ? request.updatedAt
-            : (
-                request.updatedAt as unknown as { toDate: () => Date }
-              ).toDate(),
+            : (request.updatedAt as unknown as { toDate: () => Date }).toDate(),
       };
     } catch (error) {
       ErrorHandler.handle(error, "Get Friend Request");
@@ -2012,9 +2099,7 @@ export class FirestoreService {
     status?: FriendRequest["status"]
   ): Promise<FriendRequest[]> {
     try {
-      const constraints: QueryConstraint[] = [
-        where("deleted", "==", false),
-      ];
+      const constraints: QueryConstraint[] = [where("deleted", "==", false)];
 
       if (status) {
         constraints.push(where("status", "==", status));
@@ -2042,15 +2127,11 @@ export class FirestoreService {
         createdAt:
           request.createdAt instanceof Date
             ? request.createdAt
-            : (
-                request.createdAt as unknown as { toDate: () => Date }
-              ).toDate(),
+            : (request.createdAt as unknown as { toDate: () => Date }).toDate(),
         updatedAt:
           request.updatedAt instanceof Date
             ? request.updatedAt
-            : (
-                request.updatedAt as unknown as { toDate: () => Date }
-              ).toDate(),
+            : (request.updatedAt as unknown as { toDate: () => Date }).toDate(),
       }));
     } catch (error) {
       ErrorHandler.handle(error, "Get Friend Requests");
@@ -2149,13 +2230,21 @@ export class FirestoreService {
       // Check both directions since friend requests are directional
       // Check if userId1 sent a request to userId2
       const request1 = await this.getFriendRequest(userId1, userId2);
-      if (request1 && request1.status === FRIEND_REQUEST_STATUS.ACCEPTED && !request1.deleted) {
+      if (
+        request1 &&
+        request1.status === FRIEND_REQUEST_STATUS.ACCEPTED &&
+        !request1.deleted
+      ) {
         return request1;
       }
 
       // Check if userId2 sent a request to userId1
       const request2 = await this.getFriendRequest(userId2, userId1);
-      if (request2 && request2.status === FRIEND_REQUEST_STATUS.ACCEPTED && !request2.deleted) {
+      if (
+        request2 &&
+        request2.status === FRIEND_REQUEST_STATUS.ACCEPTED &&
+        !request2.deleted
+      ) {
         return request2;
       }
 
@@ -2479,9 +2568,7 @@ export class FirestoreService {
         sentAcceptedQuery,
         (querySnapshot) => {
           // Remove old sent accepted requests
-          const requestIds = new Set(
-            querySnapshot.docs.map((doc) => doc.id)
-          );
+          const requestIds = new Set(querySnapshot.docs.map((doc) => doc.id));
           const filtered = allAcceptedRequests.filter(
             (req) => req.fromUserId !== userId || requestIds.has(req.id)
           );
@@ -2527,9 +2614,7 @@ export class FirestoreService {
         receivedAcceptedQuery,
         (querySnapshot) => {
           // Remove old received accepted requests
-          const requestIds = new Set(
-            querySnapshot.docs.map((doc) => doc.id)
-          );
+          const requestIds = new Set(querySnapshot.docs.map((doc) => doc.id));
           const filtered = allAcceptedRequests.filter(
             (req) => req.toUserId !== userId || requestIds.has(req.id)
           );
@@ -2627,8 +2712,17 @@ export class FirestoreService {
       }
 
       // Check if share request already exists (pending or accepted)
-      const existingRequest = await this.getShareRequest(listId, rankingId, fromUserId, toUserId);
-      if (existingRequest && (existingRequest.status === "pending" || existingRequest.status === "accepted")) {
+      const existingRequest = await this.getShareRequest(
+        listId,
+        rankingId,
+        fromUserId,
+        toUserId
+      );
+      if (
+        existingRequest &&
+        (existingRequest.status === "pending" ||
+          existingRequest.status === "accepted")
+      ) {
         throw new Error("Collection is already shared with this user");
       }
 
@@ -2705,15 +2799,11 @@ export class FirestoreService {
         createdAt:
           request.createdAt instanceof Date
             ? request.createdAt
-            : (
-                request.createdAt as unknown as { toDate: () => Date }
-              ).toDate(),
+            : (request.createdAt as unknown as { toDate: () => Date }).toDate(),
         updatedAt:
           request.updatedAt instanceof Date
             ? request.updatedAt
-            : (
-                request.updatedAt as unknown as { toDate: () => Date }
-              ).toDate(),
+            : (request.updatedAt as unknown as { toDate: () => Date }).toDate(),
       };
     } catch (error) {
       ErrorHandler.handle(error, "Get Share Request");
@@ -2761,7 +2851,7 @@ export class FirestoreService {
               shareRequest.toUserId,
               shareRequest.rankingId
             );
-            
+
             // Only create if it doesn't already exist
             if (!existingRecipientRanking) {
               await this.getOrCreateRecipientRanking(
@@ -2871,14 +2961,17 @@ export class FirestoreService {
             where("userId", "==", toUserId),
             where("deleted", "==", false)
           );
-          const recipientRankingsSnapshot = await getDocs(recipientRankingsQuery);
-          
+          const recipientRankingsSnapshot = await getDocs(
+            recipientRankingsQuery
+          );
+
           // Delete all recipient rankings for this user
-          const deletePromises = recipientRankingsSnapshot.docs.map((docSnapshot) =>
-            this.updateDocument<Ranking>(DbTable.RANKINGS, docSnapshot.id, {
-              deleted: true,
-              updatedAt: new Date(),
-            })
+          const deletePromises = recipientRankingsSnapshot.docs.map(
+            (docSnapshot) =>
+              this.updateDocument<Ranking>(DbTable.RANKINGS, docSnapshot.id, {
+                deleted: true,
+                updatedAt: new Date(),
+              })
           );
           await Promise.all(deletePromises);
         } catch (error) {
@@ -2903,7 +2996,9 @@ export class FirestoreService {
    * @param userId ID of the user
    * @returns Array of share requests
    */
-  static async getShareRequestsForUser(userId: string): Promise<ShareRequest[]> {
+  static async getShareRequestsForUser(
+    userId: string
+  ): Promise<ShareRequest[]> {
     try {
       const requests = await this.getCollection<ShareRequest>(
         DbTable.SHARE_REQUESTS,
@@ -2917,15 +3012,11 @@ export class FirestoreService {
         createdAt:
           request.createdAt instanceof Date
             ? request.createdAt
-            : (
-                request.createdAt as unknown as { toDate: () => Date }
-              ).toDate(),
+            : (request.createdAt as unknown as { toDate: () => Date }).toDate(),
         updatedAt:
           request.updatedAt instanceof Date
             ? request.updatedAt
-            : (
-                request.updatedAt as unknown as { toDate: () => Date }
-              ).toDate(),
+            : (request.updatedAt as unknown as { toDate: () => Date }).toDate(),
       }));
     } catch (error) {
       ErrorHandler.handle(error, "Get Share Requests for User");
@@ -2938,7 +3029,9 @@ export class FirestoreService {
    * @param userId ID of the user
    * @returns Array of accepted share requests
    */
-  static async getAcceptedShareRequests(userId: string): Promise<ShareRequest[]> {
+  static async getAcceptedShareRequests(
+    userId: string
+  ): Promise<ShareRequest[]> {
     try {
       const requests = await this.getCollection<ShareRequest>(
         DbTable.SHARE_REQUESTS,
@@ -2952,15 +3045,11 @@ export class FirestoreService {
         createdAt:
           request.createdAt instanceof Date
             ? request.createdAt
-            : (
-                request.createdAt as unknown as { toDate: () => Date }
-              ).toDate(),
+            : (request.createdAt as unknown as { toDate: () => Date }).toDate(),
         updatedAt:
           request.updatedAt instanceof Date
             ? request.updatedAt
-            : (
-                request.updatedAt as unknown as { toDate: () => Date }
-              ).toDate(),
+            : (request.updatedAt as unknown as { toDate: () => Date }).toDate(),
       }));
     } catch (error) {
       ErrorHandler.handle(error, "Get Accepted Share Requests");
@@ -2973,7 +3062,9 @@ export class FirestoreService {
    * @param listId ID of the list
    * @returns Array of share requests
    */
-  static async getShareRequestsByListId(listId: string): Promise<ShareRequest[]> {
+  static async getShareRequestsByListId(
+    listId: string
+  ): Promise<ShareRequest[]> {
     try {
       const requests = await this.getCollection<ShareRequest>(
         DbTable.SHARE_REQUESTS,
@@ -2986,15 +3077,11 @@ export class FirestoreService {
         createdAt:
           request.createdAt instanceof Date
             ? request.createdAt
-            : (
-                request.createdAt as unknown as { toDate: () => Date }
-              ).toDate(),
+            : (request.createdAt as unknown as { toDate: () => Date }).toDate(),
         updatedAt:
           request.updatedAt instanceof Date
             ? request.updatedAt
-            : (
-                request.updatedAt as unknown as { toDate: () => Date }
-              ).toDate(),
+            : (request.updatedAt as unknown as { toDate: () => Date }).toDate(),
       }));
     } catch (error) {
       ErrorHandler.handle(error, "Get Share Requests by List ID");
@@ -3007,7 +3094,9 @@ export class FirestoreService {
    * @param rankingId ID of the ranking
    * @returns Array of share requests
    */
-  static async getShareRequestsByRankingId(rankingId: string): Promise<ShareRequest[]> {
+  static async getShareRequestsByRankingId(
+    rankingId: string
+  ): Promise<ShareRequest[]> {
     try {
       const requests = await this.getCollection<ShareRequest>(
         DbTable.SHARE_REQUESTS,
@@ -3020,15 +3109,11 @@ export class FirestoreService {
         createdAt:
           request.createdAt instanceof Date
             ? request.createdAt
-            : (
-                request.createdAt as unknown as { toDate: () => Date }
-              ).toDate(),
+            : (request.createdAt as unknown as { toDate: () => Date }).toDate(),
         updatedAt:
           request.updatedAt instanceof Date
             ? request.updatedAt
-            : (
-                request.updatedAt as unknown as { toDate: () => Date }
-              ).toDate(),
+            : (request.updatedAt as unknown as { toDate: () => Date }).toDate(),
       }));
     } catch (error) {
       ErrorHandler.handle(error, "Get Share Requests by Ranking ID");
@@ -3088,7 +3173,7 @@ export class FirestoreService {
             allShareRequests.set(doc.id, shareRequest);
             currentRecipientIds.add(doc.id);
           });
-          
+
           // Remove documents that are no longer in recipient query
           recipientRequestIds.forEach((id) => {
             if (!currentRecipientIds.has(id) && !senderRequestIds.has(id)) {
@@ -3097,7 +3182,7 @@ export class FirestoreService {
           });
           recipientRequestIds.clear();
           currentRecipientIds.forEach((id) => recipientRequestIds.add(id));
-          
+
           mergeAndCallback();
         },
         (error) => {
@@ -3122,7 +3207,7 @@ export class FirestoreService {
             allShareRequests.set(doc.id, shareRequest);
             currentSenderIds.add(doc.id);
           });
-          
+
           // Remove documents that are no longer in sender query
           senderRequestIds.forEach((id) => {
             if (!currentSenderIds.has(id) && !recipientRequestIds.has(id)) {
@@ -3131,7 +3216,7 @@ export class FirestoreService {
           });
           senderRequestIds.clear();
           currentSenderIds.forEach((id) => senderRequestIds.add(id));
-          
+
           mergeAndCallback();
         },
         (error) => {
@@ -3255,11 +3340,16 @@ export class FirestoreService {
 
   /**
    * Creates a new import request
+   * @param userId User ID who requested the import
+   * @param tmdbId TMDB ID of the requested item
+   * @param mediaType Media type (movie or TV series)
+   * @param seasonNumber Optional season number for TV series (undefined for movies or entire series)
    */
   static async createImportRequest(
     userId: string,
     tmdbId: number,
-    mediaType: "movie" | "tv"
+    mediaType: "movie" | "tv",
+    seasonNumber?: number
   ): Promise<ImportRequest> {
     try {
       const now = new Date();
@@ -3267,6 +3357,7 @@ export class FirestoreService {
         userId,
         tmdbId,
         mediaType,
+        ...(seasonNumber !== undefined && { seasonNumber }),
         createdAt: now,
         updatedAt: now,
         deleted: false,
@@ -3370,29 +3461,39 @@ export class FirestoreService {
   /**
    * Deletes all import requests for a specific tmdbId and mediaType
    * Used when an item is deleted from the library
+   * @param tmdbId TMDB ID of the item
+   * @param mediaType Media type (movie or TV series)
+   * @param seasonNumber Optional season number for TV series (if provided, only deletes requests for that season)
    */
   static async deleteImportRequestsByItem(
     tmdbId: number,
-    mediaType: "movie" | "tv"
+    mediaType: "movie" | "tv",
+    seasonNumber?: number
   ): Promise<void> {
     try {
-      const importRequestsQuery = query(
-        collection(db, DbTable.IMPORT_REQUESTS),
+      const constraints: QueryConstraint[] = [
         where("tmdbId", "==", tmdbId),
         where("mediaType", "==", mediaType),
-        where("deleted", "==", false)
+        where("deleted", "==", false),
+      ];
+
+      // For TV series, if seasonNumber is provided, only delete requests for that specific season
+      // If seasonNumber is undefined, delete all requests (both those with and without seasonNumber)
+      if (mediaType === "tv" && seasonNumber !== undefined) {
+        constraints.push(where("seasonNumber", "==", seasonNumber));
+      }
+
+      const importRequestsQuery = query(
+        collection(db, DbTable.IMPORT_REQUESTS),
+        ...constraints
       );
 
       const querySnapshot = await getDocs(importRequestsQuery);
       const deletePromises = querySnapshot.docs.map((doc) =>
-        this.updateDocument<ImportRequest>(
-          DbTable.IMPORT_REQUESTS,
-          doc.id,
-          {
-            deleted: true,
-            updatedAt: new Date(),
-          }
-        )
+        this.updateDocument<ImportRequest>(DbTable.IMPORT_REQUESTS, doc.id, {
+          deleted: true,
+          updatedAt: new Date(),
+        })
       );
 
       await Promise.all(deletePromises);
@@ -3401,5 +3502,4 @@ export class FirestoreService {
       throw error;
     }
   }
-
 }
