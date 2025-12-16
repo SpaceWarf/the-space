@@ -81,8 +81,7 @@ export function ImportNotificationItem({
       // For TV shows, also check grandparentTitle (series title)
       const plexSeriesTitle = plexItem.grandparentTitle?.toLowerCase().trim();
       return (
-        plexTitle === normalizedTitle ||
-        plexSeriesTitle === normalizedTitle
+        plexTitle === normalizedTitle || plexSeriesTitle === normalizedTitle
       );
     });
     if (matchByTitle) {
@@ -110,7 +109,9 @@ export function ImportNotificationItem({
         return plexLibraryItems.find((plexItem) => {
           const plexTitle = plexItem.title?.toLowerCase().trim();
           // For TV shows, also check grandparentTitle (series title)
-          const plexSeriesTitle = plexItem.grandparentTitle?.toLowerCase().trim();
+          const plexSeriesTitle = plexItem.grandparentTitle
+            ?.toLowerCase()
+            .trim();
           return (
             plexTitle === normalizedDownloaderTitle ||
             plexSeriesTitle === normalizedDownloaderTitle
@@ -131,19 +132,22 @@ export function ImportNotificationItem({
         try {
           PlexService.openForPlayback(matchingPlexItem);
           setShouldAutoPlay(false);
-          
+
           // Dismiss the notification
           await FirestoreService.dismissNotification(notification.id);
           onDismiss();
-          
+
           toast("Opening for playback", "success");
         } catch (error) {
-          const errorMessage = ErrorHandler.handle(error, "Open Item for Playback");
+          const errorMessage = ErrorHandler.handle(
+            error,
+            "Open Item for Playback"
+          );
           toast(errorMessage, "error");
           setShouldAutoPlay(false);
         }
       };
-      
+
       openAndDismiss();
     }
 
@@ -165,7 +169,6 @@ export function ImportNotificationItem({
   }
 
   const { title, service, mediaType, year, tmdbId } = notification.importData;
-  const mediaTypeName = mediaType === "movie" ? "Movie" : "TV Series";
 
   /**
    * Handles dismissing the notification
@@ -238,12 +241,15 @@ export function ImportNotificationItem({
     if (matchingPlexItem) {
       try {
         PlexService.openForPlayback(matchingPlexItem);
-        
+
         // Dismiss the notification
         await FirestoreService.dismissNotification(notification.id);
         onDismiss();
       } catch (error) {
-        const errorMessage = ErrorHandler.handle(error, "Open Item for Playback");
+        const errorMessage = ErrorHandler.handle(
+          error,
+          "Open Item for Playback"
+        );
         toast(errorMessage, "error");
       }
       return;
@@ -254,7 +260,7 @@ export function ImportNotificationItem({
       setIsRefreshing(true);
       setShouldAutoPlay(true);
       await refreshRadarrSonarr();
-      
+
       // The useEffect will automatically open the item when matchingPlexItem becomes available
       // If it doesn't become available, the user will see the button enabled when it does
     } catch (error) {
@@ -280,7 +286,7 @@ export function ImportNotificationItem({
             </div>
             <div className="notifications-dropdown__import-info">
               <p className="notifications-dropdown__sender-name">
-                New {mediaTypeName} Added On Server
+                Download Completed
               </p>
               <p className="notifications-dropdown__import-title">
                 {libraryItem.title}
@@ -317,7 +323,7 @@ export function ImportNotificationItem({
             </div>
             <div className="notifications-dropdown__sender-info">
               <p className="notifications-dropdown__sender-name">
-                New {mediaTypeName} Added On Server
+                Download Completed
               </p>
               <p className="notifications-dropdown__request-text">
                 {title} ({year})
