@@ -422,7 +422,7 @@ const PosterComponent = function Poster({
           {item.mediaType === "tv" && item.seasonNumber !== undefined && (
             <span className="poster__season-badge">S{item.seasonNumber}</span>
           )}
-          {item.voteAverage && item.voteAverage > 0 && (
+          {item.voteAverage != null && item.voteAverage > 0 && (
             <div className="poster__rating">
               <span className="poster__rating-value">
                 {item.voteAverage.toFixed(1)}
