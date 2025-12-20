@@ -124,7 +124,7 @@ const RankingItemComponent = function RankingItem({
               S{item.seasonNumber}
             </span>
           )}
-          {item.voteAverage && item.voteAverage > 0 && (
+          {item.voteAverage != null && item.voteAverage > 0 && (
             <div className="ranking-item__rating">
               <span className="ranking-item__rating-value">
                 {item.voteAverage.toFixed(1)}
