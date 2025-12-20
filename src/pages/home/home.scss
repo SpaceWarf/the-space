@@ -5,16 +5,12 @@
 // ============================================================================
 
 .home {
-  padding: $spacing-xl $spacing-lg;
+  padding: $spacing-lg $spacing-md;
   max-width: 2000px;
   margin: 0 auto;
 
   @include respond-to-max("md") {
-    padding: $spacing-lg $spacing-md;
-  }
-
-  @include respond-to-max("sm") {
-    padding: $spacing-md $spacing-sm;
+    padding: $spacing-md;
   }
 }
 
