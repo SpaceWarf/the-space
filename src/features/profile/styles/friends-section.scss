@@ -5,11 +5,18 @@
 // ============================================================================
 
 .friends-section {
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+
   &__card {
     background-color: $bg-secondary;
     border: 1px solid $border-primary;
     border-radius: $radius-lg;
     padding: $spacing-xl;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
   }
 
   &__title {
@@ -56,7 +63,7 @@
 
   &__error-text {
     color: $text-primary;
-    font-size: $font-size-base;
+    font-size: $font-size-sm;
   }
 
   &__empty {
@@ -64,29 +71,27 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
+    padding: $spacing-xl;
     text-align: center;
-    padding: $spacing-2xl;
-    gap: $spacing-md;
   }
 
   &__empty-icon {
-    font-size: 3rem;
+    font-size: $font-size-3xl;
     color: $text-tertiary;
-    margin-bottom: $spacing-sm;
+    margin-bottom: $spacing-md;
   }
 
   &__empty-text {
-    font-size: $font-size-lg;
-    font-weight: $font-weight-semibold;
-    color: $text-primary;
-    margin: 0;
+    font-size: $font-size-base;
+    font-weight: $font-weight-medium;
+    color: $text-secondary;
+    margin: 0 0 $spacing-xs 0;
   }
 
   &__empty-description {
-    font-size: $font-size-base;
-    color: $text-secondary;
+    font-size: $font-size-sm;
+    color: $text-tertiary;
     margin: 0;
-    max-width: 400px;
   }
 
   &__list {
@@ -103,15 +108,21 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: $spacing-lg;
+    gap: $spacing-md;
     padding: $spacing-md;
-    background-color: $bg-tertiary;
+    background-color: $bg-primary;
     border: 1px solid $border-primary;
     border-radius: $radius-md;
 
     &--pending {
       background-color: rgba($brand-red, 0.05);
       border-color: rgba($brand-red, 0.2);
+    }
+
+    @include respond-to-max("md") {
+      flex-direction: column;
+      align-items: stretch;
+      gap: $spacing-sm;
     }
   }
 
@@ -121,6 +132,10 @@
     gap: $spacing-md;
     flex: 1;
     min-width: 0;
+
+    @include respond-to-max("md") {
+      width: 100%;
+    }
   }
 
   &__item-avatar {
@@ -128,13 +143,14 @@
     height: 40px;
     border-radius: $radius-full;
     background-color: $brand-red;
-    color: $text-primary;
+    color: #fff;
     font-size: $font-size-sm;
     font-weight: $font-weight-semibold;
     display: flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
+    line-height: 1;
   }
 
   &__item-info {
@@ -143,19 +159,24 @@
     gap: $spacing-xs;
     flex: 1;
     min-width: 0;
+    overflow: hidden;
   }
 
   &__item-name {
     font-size: $font-size-base;
-    font-weight: $font-weight-semibold;
+    font-weight: $font-weight-medium;
     color: $text-primary;
     margin: 0;
+    @include truncate;
   }
 
   &__item-code {
     font-size: $font-size-sm;
     color: $text-secondary;
     margin: 0;
+    @include truncate;
+    word-break: break-word;
+    overflow-wrap: break-word;
   }
 
   &__item-status {
@@ -170,17 +191,35 @@
     display: flex;
     align-items: center;
     gap: $spacing-xs;
-    padding: $spacing-sm $spacing-md;
-    flex-shrink: 0;
+    padding: $spacing-xs $spacing-md;
+    font-size: $font-size-sm;
     white-space: nowrap;
+    flex-shrink: 0;
 
     &:disabled {
       opacity: 0.6;
       cursor: not-allowed;
     }
 
-    i {
-      font-size: $font-size-xs;
+    @include respond-to-max("md") {
+      width: 100%;
+      justify-content: center;
+      padding: $spacing-sm $spacing-md;
+    }
+
+    @include respond-to-max("sm") {
+      padding: $spacing-sm;
+      min-width: 40px;
+      width: auto;
+
+      span {
+        display: none;
+      }
+
+      i {
+        font-size: $font-size-base;
+        margin: 0;
+      }
     }
   }
 
@@ -195,7 +234,8 @@
     display: flex;
     align-items: center;
     gap: $spacing-xs;
-    padding: $spacing-sm $spacing-md;
+    padding: $spacing-xs $spacing-md;
+    font-size: $font-size-sm;
     white-space: nowrap;
 
     &:disabled {
@@ -203,8 +243,25 @@
       cursor: not-allowed;
     }
 
-    i {
-      font-size: $font-size-xs;
+    @include respond-to-max("md") {
+      width: 100%;
+      justify-content: center;
+      padding: $spacing-sm $spacing-md;
+    }
+
+    @include respond-to-max("sm") {
+      padding: $spacing-sm;
+      min-width: 40px;
+      width: auto;
+
+      span {
+        display: none;
+      }
+
+      i {
+        font-size: $font-size-base;
+        margin: 0;
+      }
     }
   }
 
@@ -228,27 +285,39 @@
       padding: $spacing-lg;
     }
 
-    &__item {
-      flex-direction: column;
-      align-items: stretch;
-      gap: $spacing-md;
-    }
-
-    &__remove,
-    &__cancel {
-      width: 100%;
-      justify-content: center;
+    &__title {
+      font-size: $font-size-lg;
     }
 
     &__request-actions {
       width: 100%;
       flex-direction: column;
     }
+  }
+}
 
-    &__accept,
-    &__deny {
-      width: 100%;
-      justify-content: center;
+@include respond-to-max("sm") {
+  .friends-section {
+    &__card {
+      padding: $spacing-md;
+    }
+
+    &__item {
+      padding: $spacing-sm;
+    }
+
+    &__item-avatar {
+      width: 36px;
+      height: 36px;
+      font-size: $font-size-xs;
+    }
+
+    &__item-name {
+      font-size: $font-size-sm;
+    }
+
+    &__item-code {
+      font-size: $font-size-xs;
     }
   }
 }

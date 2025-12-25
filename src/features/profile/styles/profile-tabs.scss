@@ -1,0 +1,81 @@
+@use "../../../styles/theme" as *;
+
+// ============================================================================
+// PROFILE TABS
+// ============================================================================
+
+.profile-tabs {
+  width: 100%;
+}
+
+.profile-tabs__header {
+  border-bottom: 1px solid $border-primary;
+  margin-bottom: $spacing-xl;
+}
+
+.profile-tabs__tabs {
+  display: flex;
+  gap: $spacing-md;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+
+  @include respond-to-max("sm") {
+    gap: $spacing-sm;
+  }
+}
+
+.profile-tabs__tab {
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  padding: $spacing-md $spacing-lg;
+  font-size: $font-size-base;
+  font-weight: $font-weight-medium;
+  color: $text-secondary;
+  cursor: pointer;
+  transition: color $transition-base, border-color $transition-base;
+  white-space: nowrap;
+  position: relative;
+
+  @include respond-to-max("sm") {
+    padding: $spacing-sm $spacing-md;
+    font-size: $font-size-sm;
+  }
+
+  &:hover {
+    color: $text-primary;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $border-focus;
+    outline-offset: -2px;
+    border-radius: $radius-sm;
+  }
+
+  &--active {
+    color: $text-primary;
+    border-bottom-color: $brand-red;
+    font-weight: $font-weight-semibold;
+  }
+}
+
+.profile-tabs__content {
+  width: 100%;
+}
+
+.profile-tabs__panel {
+  width: 100%;
+  animation: fadeIn 0.2s ease-in-out;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
