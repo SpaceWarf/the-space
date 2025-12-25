@@ -15,6 +15,8 @@ type DeleteConfirmModalProps = {
   hasDownloadedFiles: boolean;
   /** Delete lock count - if > 0, file deletion is disabled */
   deleteLockCount?: number;
+  /** Whether the item is admin-locked - if true, file deletion is disabled */
+  isAdminLocked?: boolean;
   /** Current item status - used to determine if lock is from current user */
   itemStatus?: ItemStatus;
   /** Item's TMDB ID - used to count items in user's library */
@@ -49,6 +51,7 @@ export function DeleteConfirmModal({
   itemTitle,
   hasDownloadedFiles,
   deleteLockCount = 0,
+  isAdminLocked = false,
   itemTmdbId,
   userItems = [],
   itemMediaType,
@@ -87,11 +90,15 @@ export function DeleteConfirmModal({
   }, [itemMediaType, itemTmdbId, userItems]);
 
   // Check if file deletion is locked
+  // File deletion is locked if:
+  // 1. The item is admin-locked, OR
+  // 2. The delete lock count > userItemsCount (other users have items), OR
+  // 3. deleteLockCount > 0 and userItemsCount === 0 (user has no items but lock exists)
   // If the delete lock count equals the number of items in the user's library
   // with the same tmdbId in to_watch/watching status, then the user owns all
   // the items contributing to the lock count and should be able to delete.
-  // Otherwise, if lock count > userItemsCount, other users have items.
   const isFileDeletionLocked =
+    isAdminLocked ||
     deleteLockCount > userItemsCount ||
     (deleteLockCount > 0 && userItemsCount === 0);
 
@@ -212,8 +219,9 @@ export function DeleteConfirmModal({
             <div className="delete-confirm-modal__warning">
               <i className="fas fa-exclamation-triangle" />
               <p>
-                This item is in other user{"'"}s libraries and cannot have its
-                files removed. You can only remove it from your library.
+                {isAdminLocked
+                  ? "This item is locked by an admin and cannot have its files removed. You can only remove it from your library."
+                  : "This item is in other user's libraries and cannot have its files removed. You can only remove it from your library."}
               </p>
             </div>
           )}
@@ -246,7 +254,9 @@ export function DeleteConfirmModal({
                 disabled={isDeleting || isFileDeletionLocked}
                 title={
                   isFileDeletionLocked
-                    ? "File deletion is locked because this item is in other user's libraries"
+                    ? isAdminLocked
+                      ? "File deletion is locked by an admin"
+                      : "File deletion is locked because this item is in other user's libraries"
                     : undefined
                 }
               >
@@ -297,7 +307,9 @@ export function DeleteConfirmModal({
                 disabled={isDeleting || isFileDeletionLocked}
                 title={
                   isFileDeletionLocked
-                    ? "File deletion is locked because this item is in other user's libraries"
+                    ? isAdminLocked
+                      ? "File deletion is locked by an admin"
+                      : "File deletion is locked because this item is in other user's libraries"
                     : undefined
                 }
               >

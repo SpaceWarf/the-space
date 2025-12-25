@@ -42,6 +42,7 @@ export function Home() {
   const [deleteItemId, setDeleteItemId] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteLockCount, setDeleteLockCount] = useState<number>(0);
+  const [isAdminLocked, setIsAdminLocked] = useState<boolean>(false);
   const [editingCollection, setEditingCollection] = useState<List | null>(null);
   const [deleteCollectionId, setDeleteCollectionId] = useState<string | null>(null);
   const [isDeletingCollection, setIsDeletingCollection] = useState(false);
@@ -190,9 +191,11 @@ export function Home() {
       try {
         const lock = await FirestoreService.getDeleteLock(item.tmdbId);
         setDeleteLockCount(lock?.count ?? 0);
+        setIsAdminLocked(lock?.adminLocked ?? false);
       } catch (error) {
         ErrorHandler.handle(error, "Get Delete Lock");
         setDeleteLockCount(0);
+        setIsAdminLocked(false);
       }
     }
   };
@@ -518,6 +521,7 @@ export function Home() {
           itemTitle={getDeleteItemTitle()}
           hasDownloadedFiles={getDeleteItemHasFiles()}
           deleteLockCount={deleteLockCount}
+          isAdminLocked={isAdminLocked}
           itemStatus={getDeleteItem()?.status}
           itemTmdbId={getDeleteItem()?.tmdbId}
           userItems={items}
@@ -525,6 +529,7 @@ export function Home() {
           onClose={() => {
             setDeleteItemId(null);
             setDeleteLockCount(0);
+            setIsAdminLocked(false);
           }}
           onDeleteFiles={handleDeleteFiles}
           onDeleteFromLibrary={handleDeleteFromLibrary}

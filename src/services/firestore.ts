@@ -732,6 +732,7 @@ export class FirestoreService {
         id: doc.id,
         tmdbId: data.tmdbId,
         count: data.count,
+        adminLocked: data.adminLocked ?? false,
         createdAt: this.timestampToDate(data.createdAt),
         updatedAt: this.timestampToDate(data.updatedAt),
         deleted: data.deleted,
@@ -761,6 +762,7 @@ export class FirestoreService {
         const lockData: Omit<ItemDeleteLock, "id"> = {
           tmdbId,
           count: 1,
+          adminLocked: false,
           createdAt: now,
           updatedAt: now,
           deleted: false,
@@ -780,6 +782,52 @@ export class FirestoreService {
       }
     } catch (error) {
       ErrorHandler.handle(error, "Increment Delete Lock");
+      throw error;
+    }
+  }
+
+  /**
+   * Updates the adminLocked status for a delete lock
+   * Creates the lock if it doesn't exist
+   */
+  static async updateDeleteLockAdminStatus(
+    tmdbId: number,
+    adminLocked: boolean
+  ): Promise<void> {
+    try {
+      const lockQuery = query(
+        collection(db, DbTable.ITEM_DELETE_LOCKS),
+        where("tmdbId", "==", tmdbId),
+        where("deleted", "==", false)
+      );
+      const querySnapshot = await getDocs(lockQuery);
+
+      if (querySnapshot.empty) {
+        // Create new lock with adminLocked status
+        const now = new Date();
+        const lockData: Omit<ItemDeleteLock, "id"> = {
+          tmdbId,
+          count: 0,
+          adminLocked,
+          createdAt: now,
+          updatedAt: now,
+          deleted: false,
+        };
+        const docRef = doc(collection(db, DbTable.ITEM_DELETE_LOCKS));
+        const convertedData = this.convertDatesToTimestamps(
+          lockData as Record<string, unknown>
+        );
+        await setDoc(docRef, convertedData);
+      } else {
+        // Update existing lock
+        const lockDoc = querySnapshot.docs[0];
+        await updateDoc(lockDoc.ref, {
+          adminLocked,
+          updatedAt: this.toFirestoreTimestamp(new Date()),
+        });
+      }
+    } catch (error) {
+      ErrorHandler.handle(error, "Update Delete Lock Admin Status");
       throw error;
     }
   }
