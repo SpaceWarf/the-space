@@ -41,6 +41,7 @@ export function Library() {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [deleteItemId, setDeleteItemId] = useState<string | null>(null);
   const [deleteLockCount, setDeleteLockCount] = useState<number>(0);
+  const [isAdminLocked, setIsAdminLocked] = useState<boolean>(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
 
@@ -235,9 +236,11 @@ export function Library() {
       try {
         const lock = await FirestoreService.getDeleteLock(item.tmdbId);
         setDeleteLockCount(lock?.count ?? 0);
+        setIsAdminLocked(lock?.adminLocked ?? false);
       } catch (error) {
         ErrorHandler.handle(error, "Get Delete Lock");
         setDeleteLockCount(0);
+        setIsAdminLocked(false);
       }
     }
   };
@@ -442,6 +445,7 @@ export function Library() {
           itemTitle={getDeleteItemTitle()}
           hasDownloadedFiles={getDeleteItemHasFiles()}
           deleteLockCount={deleteLockCount}
+          isAdminLocked={isAdminLocked}
           itemStatus={getDeleteItem()?.status}
           itemTmdbId={getDeleteItem()?.tmdbId}
           userItems={items}
@@ -449,6 +453,7 @@ export function Library() {
           onClose={() => {
             setDeleteItemId(null);
             setDeleteLockCount(0);
+            setIsAdminLocked(false);
           }}
           onDeleteFiles={handleDeleteFiles}
           onDeleteFromLibrary={handleDeleteFromLibrary}

@@ -1,7 +1,13 @@
-import React, { useCallback, useContext, useMemo, useState } from "react";
+import React, {
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 import { ITEM_STATUS } from "../../constants";
 import { DataContext } from "../../contexts/DataContext";
-import { useToast } from "../../hooks";
+import { useToast, useUserRole } from "../../hooks";
 import { FirestoreService } from "../../services/firestore";
 import { PlexService } from "../../services/plex";
 import { RadarrService } from "../../services/radarr";
@@ -60,7 +66,10 @@ const PosterComponent = function Poster({
   const [isDownloading, setIsDownloading] = useState(false);
   const [isAddToListModalOpen, setIsAddToListModalOpen] = useState(false);
   const [isAddingToLibrary, setIsAddingToLibrary] = useState(false);
+  const [isAdminLocked, setIsAdminLocked] = useState(false);
+  const [isTogglingAdminLock, setIsTogglingAdminLock] = useState(false);
   const toast = useToast();
+  const { admin } = useUserRole();
 
   /**
    * Formats runtime for display
@@ -336,6 +345,59 @@ const PosterComponent = function Poster({
     [onAddToLibrary, item.tmdbId, item.mediaType, toast]
   );
 
+  /**
+   * Fetches admin lock status for the item
+   */
+  useEffect(() => {
+    if (!admin) {
+      return;
+    }
+
+    const fetchAdminLockStatus = async () => {
+      try {
+        const lock = await FirestoreService.getDeleteLock(item.tmdbId);
+        setIsAdminLocked(lock?.adminLocked ?? false);
+      } catch (error) {
+        ErrorHandler.handle(error, "Get Admin Lock Status");
+        setIsAdminLocked(false);
+      }
+    };
+
+    fetchAdminLockStatus();
+  }, [admin, item.tmdbId]);
+
+  /**
+   * Handles admin lock toggle button click
+   */
+  const handleAdminLockToggle = useCallback(
+    async (e: React.MouseEvent) => {
+      e.stopPropagation();
+      if (!admin) {
+        return;
+      }
+
+      try {
+        setIsTogglingAdminLock(true);
+        const newLockStatus = !isAdminLocked;
+        await FirestoreService.updateDeleteLockAdminStatus(
+          item.tmdbId,
+          newLockStatus
+        );
+        setIsAdminLocked(newLockStatus);
+        toast(
+          newLockStatus ? "Item admin locked" : "Item admin unlocked",
+          "success"
+        );
+      } catch (error) {
+        const errorMessage = ErrorHandler.getUserMessage(error);
+        toast(`Failed to update admin lock: ${errorMessage}`, "error");
+      } finally {
+        setIsTogglingAdminLock(false);
+      }
+    },
+    [admin, item.tmdbId, isAdminLocked, toast]
+  );
+
   return (
     <div
       className={`poster ${
@@ -405,6 +467,30 @@ const PosterComponent = function Poster({
             title="Add to list"
           >
             <i className="fas fa-list" />
+          </button>
+        )}
+        {admin && (
+          <button
+            type="button"
+            className={`poster__admin-lock ${
+              isAdminLocked ? "poster__admin-lock--locked" : ""
+            }`}
+            onClick={handleAdminLockToggle}
+            disabled={isTogglingAdminLock}
+            aria-label={
+              isAdminLocked ? "Unlock item (admin)" : "Lock item (admin)"
+            }
+            title={isAdminLocked ? "Unlock item (admin)" : "Lock item (admin)"}
+          >
+            <i
+              className={`fas ${
+                isTogglingAdminLock
+                  ? "fa-spinner fa-spin"
+                  : isAdminLocked
+                  ? "fa-lock"
+                  : "fa-unlock"
+              }`}
+            />
           </button>
         )}
         {onDelete && (

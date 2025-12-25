@@ -41,6 +41,7 @@ export function ItemDetail() {
   const [isDeleting, setIsDeleting] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
   const [deleteLockCount, setDeleteLockCount] = useState<number>(0);
+  const [isAdminLocked, setIsAdminLocked] = useState<boolean>(false);
 
   /**
    * Finds the item in the library by TMDB ID
@@ -135,9 +136,11 @@ export function ItemDetail() {
       try {
         const lock = await FirestoreService.getDeleteLock(item.tmdbId);
         setDeleteLockCount(lock?.count ?? 0);
+        setIsAdminLocked(lock?.adminLocked ?? false);
       } catch (error) {
         ErrorHandler.handle(error, "Get Delete Lock");
         setDeleteLockCount(0);
+        setIsAdminLocked(false);
       }
     }
   };
@@ -298,6 +301,7 @@ export function ItemDetail() {
           itemTitle={item.title}
           hasDownloadedFiles={isInDownloader}
           deleteLockCount={deleteLockCount}
+          isAdminLocked={isAdminLocked}
           itemStatus={item.status}
           itemTmdbId={item.tmdbId}
           userItems={items}
@@ -305,6 +309,7 @@ export function ItemDetail() {
           onClose={() => {
             setDeleteItemId(null);
             setDeleteLockCount(0);
+            setIsAdminLocked(false);
           }}
           onDeleteFiles={handleDeleteFiles}
           onDeleteFromLibrary={handleDeleteFromLibrary}

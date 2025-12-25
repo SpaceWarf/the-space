@@ -9,5 +9,6 @@ export interface ItemDeleteLock extends DbItem {
   tmdbId: number;
   /** Count of libraries that have this item in to_watch or watching status */
   count: number;
+  /** Whether the item is admin-locked */
+  adminLocked: boolean;
 }
-
