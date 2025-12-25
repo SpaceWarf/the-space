@@ -1,10 +1,9 @@
-import { useContext, useEffect, useMemo, useState } from "react";
+import { useContext, useMemo, useState } from "react";
 import { Spinner } from "../../../components/spinner/spinner";
 import { DataContext } from "../../../contexts/DataContext";
 import { FirestoreService } from "../../../services/firestore";
 import type { ShareRequest } from "../../../state/share-request";
 import type { User } from "../../../state/user";
-import { ErrorHandler } from "../../../utils/errorHandler";
 import "../styles/pending-share-requests-section.scss";
 
 /**
@@ -17,10 +16,11 @@ export function PendingShareRequestsSection() {
     allUsers,
     shareRequests,
     shareRequestsLoaded,
+    lists,
+    rankings,
   } = useContext(DataContext);
   const [error, setError] = useState<string | null>(null);
   const [cancelingRequestId, setCancelingRequestId] = useState<string | null>(null);
-  const [itemNames, setItemNames] = useState<Map<string, { name: string; type: "collection" | "ranking" }>>(new Map());
 
   /**
    * Gets pending share requests sent by the current user
@@ -38,41 +38,31 @@ export function PendingShareRequestsSection() {
   }, [shareRequests, userData]);
 
   /**
-   * Loads item names (list or ranking) for share requests
+   * Gets item names (list or ranking) for share requests from pre-loaded data
    */
-  useEffect(() => {
-    const loadItemNames = async () => {
-      if (pendingShareRequests.length === 0) {
-        setItemNames(new Map());
-        return;
-      }
+  const itemNames = useMemo(() => {
+    const namesMap = new Map<string, { name: string; type: "collection" | "ranking" }>();
 
-      const namesMap = new Map<string, { name: string; type: "collection" | "ranking" }>();
-
-      for (const request of pendingShareRequests) {
-        try {
-          if (request.listId) {
-            const list = await FirestoreService.getList(request.listId);
-            if (list) {
-              namesMap.set(request.id, { name: list.name, type: "collection" });
-            }
-          } else if (request.rankingId) {
-            const ranking = await FirestoreService.getRanking(request.rankingId);
-            if (ranking) {
-              namesMap.set(request.id, { name: ranking.name, type: "ranking" });
-            }
-          }
-        } catch (err) {
-          ErrorHandler.handle(err, "Load Item Name");
-          namesMap.set(request.id, { name: "Unknown", type: request.listId ? "collection" : "ranking" });
+    for (const request of pendingShareRequests) {
+      if (request.listId) {
+        const list = lists.find((l) => l.id === request.listId);
+        if (list) {
+          namesMap.set(request.id, { name: list.name, type: "collection" });
+        } else {
+          namesMap.set(request.id, { name: "Unknown", type: "collection" });
+        }
+      } else if (request.rankingId) {
+        const ranking = rankings.find((r) => r.id === request.rankingId);
+        if (ranking) {
+          namesMap.set(request.id, { name: ranking.name, type: "ranking" });
+        } else {
+          namesMap.set(request.id, { name: "Unknown", type: "ranking" });
         }
       }
+    }
 
-      setItemNames(namesMap);
-    };
-
-    loadItemNames();
-  }, [pendingShareRequests]);
+    return namesMap;
+  }, [pendingShareRequests, lists, rankings]);
 
   /**
    * Gets the recipient user for a share request
