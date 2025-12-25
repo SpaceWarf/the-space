@@ -833,6 +833,36 @@ export class FirestoreService {
   }
 
   /**
+   * Gets all admin-locked delete locks
+   */
+  static async getAdminLockedItems(): Promise<ItemDeleteLock[]> {
+    try {
+      const lockQuery = query(
+        collection(db, DbTable.ITEM_DELETE_LOCKS),
+        where("adminLocked", "==", true),
+        where("deleted", "==", false)
+      );
+      const querySnapshot = await getDocs(lockQuery);
+
+      return querySnapshot.docs.map((doc) => {
+        const data = doc.data();
+        return {
+          id: doc.id,
+          tmdbId: data.tmdbId,
+          count: data.count,
+          adminLocked: data.adminLocked ?? false,
+          createdAt: this.timestampToDate(data.createdAt),
+          updatedAt: this.timestampToDate(data.updatedAt),
+          deleted: data.deleted,
+        } as ItemDeleteLock;
+      });
+    } catch (error) {
+      ErrorHandler.handle(error, "Get Admin Locked Items");
+      throw error;
+    }
+  }
+
+  /**
    * Decrements the delete lock count for a tmdbId
    * Does nothing if lock doesn't exist or count is already 0
    */

@@ -4,6 +4,7 @@ import { DataContext } from "../../../contexts/DataContext";
 import { FirestoreService } from "../../../services/firestore";
 import type { ShareRequest } from "../../../state/share-request";
 import type { User } from "../../../state/user";
+import { ErrorHandler } from "../../../utils/errorHandler";
 import "../styles/active-shares-section.scss";
 
 /**

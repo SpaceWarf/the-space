@@ -1,6 +1,7 @@
 import "../styles/profile.scss";
 import { ActiveSharesSection } from "./ActiveSharesSection";
 import { AddFriendSection } from "./AddFriendSection";
+import { AdminLockedItemsSection } from "./AdminLockedItemsSection";
 import { FriendsSection } from "./FriendsSection";
 import { PendingShareRequestsSection } from "./PendingShareRequestsSection";
 import { ProfileInfo } from "./ProfileInfo";
@@ -30,7 +31,7 @@ export function ProfileForm() {
           }
           adminContent={
             <div className="profile-form__admin-content">
-              <p>Admin features coming soon...</p>
+              <AdminLockedItemsSection />
             </div>
           }
         />
