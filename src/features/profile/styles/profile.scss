@@ -22,51 +22,53 @@
   max-width: 1200px;
 }
 
-.profile-form__grid {
+.profile-form__friends-content {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: $spacing-xl;
   align-items: start;
-  align-content: start;
 
   @include respond-to-max("lg") {
     grid-template-columns: 1fr;
   }
 }
 
-.profile-form__sidebar {
-  display: flex;
-  flex-direction: column;
+.profile-form__share-requests-content {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: $spacing-xl;
-  align-items: stretch;
+  align-items: start;
+
+  @include respond-to-max("lg") {
+    grid-template-columns: 1fr;
+  }
+}
+
+.profile-form__admin-content {
+  padding: $spacing-xl;
+  text-align: center;
+  color: $text-secondary;
 }
 
 // ============================================================================
-// PROFILE CARD
+// PROFILE INFO
 // ============================================================================
 
-.profile-form__card {
+.profile-info {
+  width: 100%;
+}
+
+.profile-info__card {
   background-color: $bg-secondary;
   border-radius: $radius-xl;
   padding: $spacing-3xl;
   box-shadow: $shadow-xl;
   border: 1px solid $border-primary;
-  align-self: start;
+  max-width: 600px;
+  margin: 0 auto;
 
   @include respond-to-max("md") {
     padding: $spacing-xl;
-  }
-}
-
-.profile-form__title {
-  font-size: $font-size-3xl;
-  font-weight: $font-weight-bold;
-  color: $text-primary;
-  margin: 0 0 $spacing-xl 0;
-  text-align: center;
-
-  @include respond-to-max("md") {
-    font-size: $font-size-2xl;
   }
 }
 
@@ -74,6 +76,7 @@
 // ERROR AND SUCCESS MESSAGES
 // ============================================================================
 
+.profile-info__error,
 .profile-form__error {
   display: flex;
   align-items: center;
@@ -86,16 +89,19 @@
   color: $text-primary;
 }
 
+.profile-info__error-icon,
 .profile-form__error-icon {
   font-size: $font-size-lg;
   flex-shrink: 0;
 }
 
+.profile-info__error-text,
 .profile-form__error-text {
   font-size: $font-size-sm;
   line-height: $line-height-normal;
 }
 
+.profile-info__success,
 .profile-form__success {
   display: flex;
   align-items: center;
@@ -108,11 +114,13 @@
   color: $text-primary;
 }
 
+.profile-info__success-icon,
 .profile-form__success-icon {
   font-size: $font-size-lg;
   flex-shrink: 0;
 }
 
+.profile-info__success-text,
 .profile-form__success-text {
   font-size: $font-size-sm;
   line-height: $line-height-normal;
@@ -122,24 +130,28 @@
 // FORM
 // ============================================================================
 
+.profile-info__form,
 .profile-form__form {
   display: flex;
   flex-direction: column;
   gap: $spacing-xl;
 }
 
+.profile-info__field,
 .profile-form__field {
   display: flex;
   flex-direction: column;
   gap: $spacing-sm;
 }
 
+.profile-info__label,
 .profile-form__label {
   font-size: $font-size-sm;
   font-weight: $font-weight-medium;
   color: $text-primary;
 }
 
+.profile-info__input,
 .profile-form__input {
   width: 100%;
 }
@@ -148,6 +160,7 @@
 // READ-ONLY VALUES
 // ============================================================================
 
+.profile-info__readonly-value,
 .profile-form__readonly-value {
   padding: $spacing-md;
   background-color: $bg-primary;
@@ -164,6 +177,7 @@
 // FRIEND CODE DISPLAY
 // ============================================================================
 
+.profile-info__code-display,
 .profile-form__code-display {
   padding: $spacing-md;
   background-color: $bg-primary;
@@ -177,6 +191,7 @@
   position: relative;
 }
 
+.profile-info__code-value,
 .profile-form__code-value {
   font-size: $font-size-xl;
   font-weight: $font-weight-bold;
@@ -187,6 +202,7 @@
   text-align: center;
 }
 
+.profile-info__copy,
 .profile-form__copy {
   background-color: transparent;
   border: none;
@@ -221,6 +237,7 @@
   }
 }
 
+.profile-info__code-description,
 .profile-form__code-description {
   font-size: $font-size-xs;
   color: $text-secondary;
@@ -232,6 +249,7 @@
 // ACTION BUTTONS
 // ============================================================================
 
+.profile-info__actions,
 .profile-form__actions {
   display: flex;
   gap: $spacing-md;
@@ -245,6 +263,7 @@
   }
 }
 
+.profile-info__cancel,
 .profile-form__cancel {
   padding: $spacing-md $spacing-lg;
   font-size: $font-size-base;
@@ -257,6 +276,7 @@
   }
 }
 
+.profile-info__submit,
 .profile-form__submit {
   padding: $spacing-md $spacing-lg;
   font-size: $font-size-base;
@@ -278,6 +298,7 @@
   }
 }
 
+.profile-info__submit-content,
 .profile-form__submit-content {
   display: flex;
   align-items: center;
@@ -285,6 +306,7 @@
   gap: $spacing-sm;
 }
 
+.profile-info__spinner,
 .profile-form__spinner {
   display: inline-flex;
 }
