@@ -45,9 +45,8 @@
 }
 
 .profile-form__admin-content {
-  padding: $spacing-xl;
-  text-align: center;
-  color: $text-secondary;
+  max-width: 600px;
+  margin: 0 auto;
 }
 
 // ============================================================================
