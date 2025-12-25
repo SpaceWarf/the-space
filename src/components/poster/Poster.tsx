@@ -402,7 +402,7 @@ const PosterComponent = function Poster({
     <div
       className={`poster ${
         item.status === ITEM_STATUS.WATCHED ? "poster--watched" : ""
-      }`}
+      } ${admin ? "poster--admin" : ""}`}
       onClick={handleClick}
       role="button"
       tabIndex={0}
