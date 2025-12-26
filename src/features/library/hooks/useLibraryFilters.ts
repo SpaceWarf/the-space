@@ -135,36 +135,25 @@ export function useLibraryFilters(
       });
     }
 
-    // Production country filter
+    // Production country filter (checks all production countries)
     if (selectedProductionCountry) {
       const selectedCountry = selectedProductionCountry.trim();
       if (selectedCountry) {
         filtered = filtered.filter((item) => {
           if (
             !item.productionCountries ||
-            !Array.isArray(item.productionCountries)
+            !Array.isArray(item.productionCountries) ||
+            item.productionCountries.length === 0
           ) {
             return false;
           }
-          return item.productionCountries.some((country: unknown) => {
+          // Check all production countries
+          return item.productionCountries.some((country) => {
             if (!country) {
               return false;
             }
-            // Handle object format {name: string, iso_3166_1: string}
-            if (
-              typeof country === "object" &&
-              country !== null &&
-              "name" in country
-            ) {
-              const countryObj = country as { name?: unknown };
-              if (typeof countryObj.name === "string") {
-                return countryObj.name.trim() === selectedCountry;
-              }
-              return false;
-            }
-            // Handle string format (fallback)
-            if (typeof country === "string") {
-              return country.trim() === selectedCountry;
+            if (country.name && typeof country.name === "string") {
+              return country.name.trim() === selectedCountry;
             }
             return false;
           });
