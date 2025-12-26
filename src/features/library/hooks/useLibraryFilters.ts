@@ -1,6 +1,4 @@
 import { useContext, useMemo } from "react";
-import { DataContext } from "../../../contexts/DataContext";
-import type { Item } from "../../../state/item";
 import type {
   DownloadStatusFilter,
   LengthInterval,
@@ -9,6 +7,8 @@ import type {
   SortOption,
   YearInterval,
 } from "../../../components/filters";
+import { DataContext } from "../../../contexts/DataContext";
+import type { Item } from "../../../state/item";
 
 /**
  * Hook for filtering and sorting library items
@@ -140,17 +140,27 @@ export function useLibraryFilters(
       const selectedCountry = selectedProductionCountry.trim();
       if (selectedCountry) {
         filtered = filtered.filter((item) => {
-          if (!item.productionCountries || !Array.isArray(item.productionCountries)) {
+          if (
+            !item.productionCountries ||
+            !Array.isArray(item.productionCountries)
+          ) {
             return false;
           }
-          return item.productionCountries.some((country) => {
+          return item.productionCountries.some((country: unknown) => {
             if (!country) {
               return false;
             }
             // Handle object format {name: string, iso_3166_1: string}
-            if (typeof country === "object" && "name" in country) {
-              const countryName = (country as { name?: string }).name;
-              return countryName && countryName.trim() === selectedCountry;
+            if (
+              typeof country === "object" &&
+              country !== null &&
+              "name" in country
+            ) {
+              const countryObj = country as { name?: unknown };
+              if (typeof countryObj.name === "string") {
+                return countryObj.name.trim() === selectedCountry;
+              }
+              return false;
             }
             // Handle string format (fallback)
             if (typeof country === "string") {
@@ -193,7 +203,7 @@ export function useLibraryFilters(
           return false;
         }
         const releaseYear = new Date(item.releaseDate).getFullYear();
-        
+
         return yearIntervals.some((interval) => {
           switch (interval) {
             case "before_1940":
