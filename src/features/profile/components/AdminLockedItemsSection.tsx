@@ -1,5 +1,4 @@
 import { useContext, useEffect, useState } from "react";
-import { useNavigate } from "react-router";
 import { Spinner } from "../../../components/spinner/spinner";
 import { DataContext } from "../../../contexts/DataContext";
 import { useToast } from "../../../hooks/useToast";
@@ -16,7 +15,6 @@ import "../styles/admin-locked-items-section.scss";
  */
 export function AdminLockedItemsSection() {
   const { items } = useContext(DataContext);
-  const navigate = useNavigate();
   const toast = useToast();
   const [adminLockedLocks, setAdminLockedLocks] = useState<ItemDeleteLock[]>(
     []
@@ -129,12 +127,6 @@ export function AdminLockedItemsSection() {
     }
   };
 
-  /**
-   * Handles clicking on an item to navigate to its detail page
-   */
-  const handleItemClick = (tmdbId: number, mediaType: "movie" | "tv") => {
-    navigate(`/item/${tmdbId}?mediaType=${mediaType}`);
-  };
 
   if (loading) {
     return (
@@ -183,13 +175,7 @@ export function AdminLockedItemsSection() {
 
               return (
                 <div key={lock.id} className="admin-locked-items-section__item">
-                  <div
-                    className="admin-locked-items-section__item-content"
-                    onClick={() =>
-                      itemDetail &&
-                      handleItemClick(lock.tmdbId, itemDetail.mediaType)
-                    }
-                  >
+                  <div className="admin-locked-items-section__item-content">
                     {itemDetail?.posterPath ? (
                       <img
                         src={TmdbService.getImageUrl(itemDetail.posterPath)}
@@ -227,10 +213,7 @@ export function AdminLockedItemsSection() {
                   <button
                     type="button"
                     className="admin-locked-items-section__unlock btn-secondary"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleUnlock(lock.tmdbId);
-                    }}
+                    onClick={() => handleUnlock(lock.tmdbId)}
                     disabled={isUnlocking}
                     title="Unlock item"
                   >
