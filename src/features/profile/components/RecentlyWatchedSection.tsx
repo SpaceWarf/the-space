@@ -18,7 +18,7 @@ export function RecentlyWatchedSection() {
     return [...items]
       .filter((item) => item.status === ITEM_STATUS.WATCHED)
       .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())
-      .slice(0, 8); // Limit to 8 most recent
+      .slice(0, 7); // Limit to 7 most recent
   }, [items]);
 
   return (

@@ -57,6 +57,12 @@ export function useListDetailFilters(listItems: Item[]) {
     const companyParam = searchParams.get("productionCompany");
     return companyParam || null;
   });
+  const [selectedProductionCountry, setSelectedProductionCountry] = useState<
+    string | null
+  >(() => {
+    const countryParam = searchParams.get("productionCountry");
+    return countryParam || null;
+  });
   const [ratingFilter, setRatingFilter] = useState<RatingFilter>(
     (searchParams.get("rating") as RatingFilter) || "all"
   );
@@ -122,6 +128,19 @@ export function useListDetailFilters(listItems: Item[]) {
   }, [listItems]);
 
   /**
+   * Gets available production countries from list items
+   */
+  const availableProductionCountries = useMemo(() => {
+    const countries = listItems
+      .filter((item) => item.productionCountries && item.productionCountries.length > 0)
+      .flatMap((item) =>
+        item.productionCountries?.map((country) => country.name) || []
+      )
+      .filter((country): country is string => country !== undefined && country !== null);
+    return Array.from(new Set(countries)).sort();
+  }, [listItems]);
+
+  /**
    * Gets available genres from list items
    */
   const availableGenres = useMemo(() => {
@@ -175,6 +194,24 @@ export function useListDetailFilters(listItems: Item[]) {
       filtered = filtered.filter(
         (item) => item.productionCompany === selectedProductionCompany
       );
+    }
+
+    // Production country filter
+    if (selectedProductionCountry !== null && selectedProductionCountry.trim() !== "") {
+      const selectedCountry = selectedProductionCountry.trim();
+      filtered = filtered.filter((item) => {
+        if (item.productionCountries && Array.isArray(item.productionCountries) && item.productionCountries.length > 0) {
+          return item.productionCountries.some(
+            (country) => 
+              country && 
+              typeof country === "object" && 
+              country.name && 
+              typeof country.name === "string" &&
+              country.name.trim() === selectedCountry
+          );
+        }
+        return false;
+      });
     }
 
     // Rating filter
@@ -342,6 +379,7 @@ export function useListDetailFilters(listItems: Item[]) {
     mediaTypeFilter,
     selectedDirector,
     selectedProductionCompany,
+    selectedProductionCountry,
     ratingFilter,
     selectedGenres,
     yearIntervals,
@@ -368,6 +406,8 @@ export function useListDetailFilters(listItems: Item[]) {
     if (selectedDirector) params.set("director", selectedDirector);
     if (selectedProductionCompany)
       params.set("productionCompany", selectedProductionCompany);
+    if (selectedProductionCountry)
+      params.set("productionCountry", selectedProductionCountry);
     if (ratingFilter !== "all") params.set("rating", ratingFilter);
     if (selectedGenres.length > 0)
       params.set("genres", selectedGenres.join(","));
@@ -386,6 +426,7 @@ export function useListDetailFilters(listItems: Item[]) {
     downloadStatusFilter,
     selectedDirector,
     selectedProductionCompany,
+    selectedProductionCountry,
     ratingFilter,
     selectedGenres,
     yearIntervals,
@@ -407,6 +448,9 @@ export function useListDetailFilters(listItems: Item[]) {
     setSelectedDirector,
     selectedProductionCompany,
     setSelectedProductionCompany,
+    selectedProductionCountry,
+    setSelectedProductionCountry,
+    availableProductionCountries,
     ratingFilter,
     setRatingFilter,
     selectedGenres,

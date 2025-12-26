@@ -61,6 +61,9 @@ export function Library() {
     setSelectedDirector,
     selectedProductionCompany,
     setSelectedProductionCompany,
+    selectedProductionCountry,
+    setSelectedProductionCountry,
+    availableProductionCountries,
     ratingFilter,
     setRatingFilter,
     selectedGenres,
@@ -85,6 +88,7 @@ export function Library() {
     downloadStatusFilter,
     selectedDirector,
     selectedProductionCompany,
+    selectedProductionCountry,
     ratingFilter,
     selectedGenres,
     yearIntervals
@@ -413,6 +417,9 @@ export function Library() {
           availableProductionCompanies={availableProductionCompanies}
           selectedProductionCompany={selectedProductionCompany}
           onProductionCompanyChange={setSelectedProductionCompany}
+          availableProductionCountries={availableProductionCountries}
+          selectedProductionCountry={selectedProductionCountry}
+          onProductionCountryChange={setSelectedProductionCountry}
           ratingFilter={ratingFilter}
           onRatingChange={setRatingFilter}
           availableGenres={availableGenres}

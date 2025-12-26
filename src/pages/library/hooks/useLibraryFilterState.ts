@@ -59,6 +59,12 @@ export function useLibraryFilterState({ items }: UseLibraryFilterStateProps) {
     const companyParam = searchParams.get("productionCompany");
     return companyParam || null;
   });
+  const [selectedProductionCountry, setSelectedProductionCountry] = useState<
+    string | null
+  >(() => {
+    const countryParam = searchParams.get("productionCountry");
+    return countryParam || null;
+  });
   const [ratingFilter, setRatingFilter] = useState<RatingFilter>(
     (searchParams.get("rating") as RatingFilter) || "all"
   );
@@ -129,6 +135,32 @@ export function useLibraryFilterState({ items }: UseLibraryFilterStateProps) {
   }, [items]);
 
   /**
+   * Gets available production countries from library items
+   */
+  const availableProductionCountries = useMemo(() => {
+    const countries = items
+      .filter((item) => item.productionCountries && Array.isArray(item.productionCountries) && item.productionCountries.length > 0)
+      .flatMap((item) => {
+        if (!item.productionCountries) {
+          return [];
+        }
+        return item.productionCountries
+          .map((country) => {
+            // Handle both object format {name: string} and potential string format
+            if (typeof country === "string") {
+              return country;
+            }
+            if (country && typeof country === "object" && country.name && typeof country.name === "string") {
+              return country.name;
+            }
+            return null;
+          })
+          .filter((name): name is string => name !== null && name !== undefined);
+      });
+    return Array.from(new Set(countries)).sort();
+  }, [items]);
+
+  /**
    * Gets available genres from library items
    */
   const availableGenres = useMemo(() => {
@@ -157,6 +189,7 @@ export function useLibraryFilterState({ items }: UseLibraryFilterStateProps) {
       downloadStatusFilter !== "all" ||
       selectedDirector !== null ||
       selectedProductionCompany !== null ||
+      selectedProductionCountry !== null ||
       ratingFilter !== "all" ||
       selectedGenres.length > 0 ||
       yearIntervals.length > 0
@@ -169,6 +202,7 @@ export function useLibraryFilterState({ items }: UseLibraryFilterStateProps) {
     downloadStatusFilter,
     selectedDirector,
     selectedProductionCompany,
+    selectedProductionCountry,
     ratingFilter,
     selectedGenres,
     yearIntervals,
@@ -185,6 +219,7 @@ export function useLibraryFilterState({ items }: UseLibraryFilterStateProps) {
     setDownloadStatusFilter("all");
     setSelectedDirector(null);
     setSelectedProductionCompany(null);
+    setSelectedProductionCountry(null);
     setRatingFilter("all");
     setSelectedGenres([]);
     setYearIntervals([]);
@@ -206,6 +241,8 @@ export function useLibraryFilterState({ items }: UseLibraryFilterStateProps) {
     if (selectedDirector) params.set("director", selectedDirector);
     if (selectedProductionCompany)
       params.set("productionCompany", selectedProductionCompany);
+    if (selectedProductionCountry)
+      params.set("productionCountry", selectedProductionCountry);
     if (ratingFilter !== "all") params.set("rating", ratingFilter);
     if (selectedGenres.length > 0)
       params.set("genres", selectedGenres.join(","));
@@ -221,6 +258,7 @@ export function useLibraryFilterState({ items }: UseLibraryFilterStateProps) {
     downloadStatusFilter,
     selectedDirector,
     selectedProductionCompany,
+    selectedProductionCountry,
     ratingFilter,
     selectedGenres,
     yearIntervals,
@@ -242,6 +280,9 @@ export function useLibraryFilterState({ items }: UseLibraryFilterStateProps) {
     setSelectedDirector,
     selectedProductionCompany,
     setSelectedProductionCompany,
+    selectedProductionCountry,
+    setSelectedProductionCountry,
+    availableProductionCountries,
     ratingFilter,
     setRatingFilter,
     selectedGenres,

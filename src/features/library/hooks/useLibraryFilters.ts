@@ -22,6 +22,7 @@ export function useLibraryFilters(
   downloadStatusFilter: DownloadStatusFilter,
   selectedDirector: string | null,
   selectedProductionCompany: string | null,
+  selectedProductionCountry: string | null,
   ratingFilter: RatingFilter,
   selectedGenres: number[],
   yearIntervals: YearInterval[]
@@ -134,6 +135,33 @@ export function useLibraryFilters(
       });
     }
 
+    // Production country filter
+    if (selectedProductionCountry) {
+      const selectedCountry = selectedProductionCountry.trim();
+      if (selectedCountry) {
+        filtered = filtered.filter((item) => {
+          if (!item.productionCountries || !Array.isArray(item.productionCountries)) {
+            return false;
+          }
+          return item.productionCountries.some((country) => {
+            if (!country) {
+              return false;
+            }
+            // Handle object format {name: string, iso_3166_1: string}
+            if (typeof country === "object" && "name" in country) {
+              const countryName = (country as { name?: string }).name;
+              return countryName && countryName.trim() === selectedCountry;
+            }
+            // Handle string format (fallback)
+            if (typeof country === "string") {
+              return country.trim() === selectedCountry;
+            }
+            return false;
+          });
+        });
+      }
+    }
+
     // Rating filter
     if (ratingFilter !== "all") {
       const minRating = parseFloat(ratingFilter);
@@ -235,6 +263,7 @@ export function useLibraryFilters(
     downloadStatusFilter,
     selectedDirector,
     selectedProductionCompany,
+    selectedProductionCountry,
     ratingFilter,
     selectedGenres,
     yearIntervals,

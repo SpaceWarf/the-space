@@ -44,17 +44,10 @@
   }
 }
 
-.profile-form__profile-content {
-  display: grid;
-  grid-template-columns: 400px 1fr;
-  gap: $spacing-xl;
-  align-items: start;
+
+.profile-form__stats-content {
   max-width: 1200px;
   margin: 0 auto;
-
-  @include respond-to-max("lg") {
-    grid-template-columns: 1fr;
-  }
 }
 
 .profile-form__admin-content {

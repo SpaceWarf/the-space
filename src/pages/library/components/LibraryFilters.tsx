@@ -27,6 +27,9 @@ type LibraryFiltersProps = {
   availableProductionCompanies: string[];
   selectedProductionCompany: string | null;
   onProductionCompanyChange: (company: string | null) => void;
+  availableProductionCountries: string[];
+  selectedProductionCountry: string | null;
+  onProductionCountryChange: (country: string | null) => void;
   ratingFilter: RatingFilter;
   onRatingChange: (filter: RatingFilter) => void;
   availableGenres: Genre[];
@@ -59,6 +62,9 @@ export function LibraryFilters({
   availableProductionCompanies,
   selectedProductionCompany,
   onProductionCompanyChange,
+  availableProductionCountries,
+  selectedProductionCountry,
+  onProductionCountryChange,
   ratingFilter,
   onRatingChange,
   availableGenres,
@@ -173,6 +179,9 @@ export function LibraryFilters({
             availableProductionCompanies={availableProductionCompanies}
             selectedProductionCompany={selectedProductionCompany}
             onProductionCompanyChange={onProductionCompanyChange}
+            availableProductionCountries={availableProductionCountries}
+            selectedProductionCountry={selectedProductionCountry}
+            onProductionCountryChange={onProductionCountryChange}
             ratingFilter={ratingFilter}
             onRatingChange={onRatingChange}
             availableGenres={availableGenres}

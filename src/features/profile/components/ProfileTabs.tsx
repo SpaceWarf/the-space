@@ -1,11 +1,12 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router";
 import { useUserRole } from "../../../hooks";
 import "../styles/profile-tabs.scss";
 
 /**
  * Profile tab type
  */
-type ProfileTab = "profile" | "friends" | "share-requests" | "admin";
+type ProfileTab = "profile" | "friends" | "share-requests" | "stats" | "admin";
 
 /**
  * Profile tabs component props
@@ -17,6 +18,8 @@ type ProfileTabsProps = {
   friendsContent: React.ReactNode;
   /** Content for Share Requests tab */
   shareRequestsContent: React.ReactNode;
+  /** Content for Stats tab */
+  statsContent: React.ReactNode;
   /** Content for Admin tab */
   adminContent: React.ReactNode;
 };
@@ -29,10 +32,61 @@ export function ProfileTabs({
   profileContent,
   friendsContent,
   shareRequestsContent,
+  statsContent,
   adminContent,
 }: ProfileTabsProps) {
   const { admin } = useUserRole();
-  const [activeTab, setActiveTab] = useState<ProfileTab>("profile");
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  /**
+   * Maps URL tab parameter to ProfileTab type
+   */
+  const getTabFromUrl = (): ProfileTab => {
+    const tabParam = searchParams.get("tab");
+    const validTabs: ProfileTab[] = ["profile", "friends", "share-requests", "stats", "admin"];
+    if (tabParam && validTabs.includes(tabParam as ProfileTab)) {
+      // Only allow admin tab if user is admin
+      if (tabParam === "admin" && !admin) {
+        return "profile";
+      }
+      return tabParam as ProfileTab;
+    }
+    return "profile";
+  };
+
+  const [activeTab, setActiveTab] = useState<ProfileTab>(getTabFromUrl);
+
+  /**
+   * Syncs active tab when URL changes (e.g., browser back/forward)
+   */
+  useEffect(() => {
+    const tabFromUrl = getTabFromUrl();
+    if (tabFromUrl !== activeTab) {
+      setActiveTab(tabFromUrl);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams]);
+
+  /**
+   * Updates URL when tab changes
+   */
+  useEffect(() => {
+    const currentTab = searchParams.get("tab");
+    const expectedTab = activeTab === "profile" ? null : activeTab;
+    
+    // Only update URL if it doesn't match the current tab
+    if (currentTab !== expectedTab) {
+      const params = new URLSearchParams(searchParams);
+      if (activeTab === "profile") {
+        // Remove tab param for default tab
+        params.delete("tab");
+      } else {
+        params.set("tab", activeTab);
+      }
+      setSearchParams(params, { replace: true });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTab]);
 
   /**
    * Handles tab selection
@@ -86,6 +140,19 @@ export function ProfileTabs({
           >
             Sharing
           </button>
+          <button
+            type="button"
+            role="tab"
+            className={`profile-tabs__tab ${
+              activeTab === "stats" ? "profile-tabs__tab--active" : ""
+            }`}
+            onClick={() => handleTabChange("stats")}
+            aria-selected={activeTab === "stats"}
+            aria-controls="stats-panel"
+            id="stats-tab"
+          >
+            Stats
+          </button>
           {admin && (
             <button
               type="button"
@@ -132,6 +199,16 @@ export function ProfileTabs({
             className="profile-tabs__panel"
           >
             {shareRequestsContent}
+          </div>
+        )}
+        {activeTab === "stats" && (
+          <div
+            role="tabpanel"
+            id="stats-panel"
+            aria-labelledby="stats-tab"
+            className="profile-tabs__panel"
+          >
+            {statsContent}
           </div>
         )}
         {admin && activeTab === "admin" && (
