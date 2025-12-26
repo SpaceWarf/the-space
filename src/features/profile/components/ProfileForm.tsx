@@ -6,6 +6,7 @@ import { FriendsSection } from "./FriendsSection";
 import { PendingShareRequestsSection } from "./PendingShareRequestsSection";
 import { ProfileInfo } from "./ProfileInfo";
 import { ProfileTabs } from "./ProfileTabs";
+import { RecentlyWatchedSection } from "./RecentlyWatchedSection";
 
 /**
  * Profile form component
@@ -16,7 +17,12 @@ export function ProfileForm() {
     <div className="profile-form">
       <div className="profile-form__container">
         <ProfileTabs
-          profileContent={<ProfileInfo />}
+          profileContent={
+            <div className="profile-form__profile-content">
+              <ProfileInfo />
+              <RecentlyWatchedSection />
+            </div>
+          }
           friendsContent={
             <div className="profile-form__friends-content">
               <FriendsSection />

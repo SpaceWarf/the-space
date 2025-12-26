@@ -185,7 +185,7 @@ export function ProfileInfo() {
               </button>
             </div>
             <p className="profile-info__code-description">
-              Share this code with others so they can add you as a friend
+              Share this code so others can add you as a friend
             </p>
           </div>
 
@@ -227,4 +227,3 @@ export function ProfileInfo() {
     </div>
   );
 }
-

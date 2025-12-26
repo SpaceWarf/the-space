@@ -1,0 +1,124 @@
+@use "../../../styles/theme" as *;
+
+// ============================================================================
+// RECENTLY WATCHED SECTION
+// ============================================================================
+
+.recently-watched-section {
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+
+  &__card {
+    background-color: $bg-secondary;
+    border: 1px solid $border-primary;
+    border-radius: $radius-lg;
+    padding: $spacing-xl;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  &__title {
+    font-size: $font-size-xl;
+    font-weight: $font-weight-semibold;
+    color: $text-primary;
+    margin: 0 0 $spacing-lg 0;
+  }
+
+  &__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: $spacing-lg;
+    width: 100%;
+
+    @include respond-to-max("lg") {
+      grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+      gap: $spacing-md;
+    }
+
+    @include respond-to-max("md") {
+      grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+      gap: $spacing-sm;
+    }
+
+    @include respond-to-max("sm") {
+      grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+      gap: $spacing-xs;
+    }
+
+    // Disable all hover actions on posters in readonly mode
+    .poster {
+      // Hide all action buttons that appear on hover
+      .poster__download,
+      .poster__play,
+      .poster__add-to-list,
+      .poster__add-to-library,
+      .poster__admin-lock,
+      .poster__delete {
+        display: none !important;
+      }
+
+      // Disable hover transform effect
+      &:hover {
+        transform: none;
+        box-shadow: none;
+      }
+
+      // Disable click actions
+      cursor: default;
+      pointer-events: none;
+
+      // Re-enable pointer events for child elements that might need them
+      // (though there shouldn't be any interactive elements left)
+      * {
+        pointer-events: none;
+      }
+    }
+  }
+
+  &__empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: $spacing-xl;
+    text-align: center;
+  }
+
+  &__empty-icon {
+    font-size: $font-size-3xl;
+    color: $text-tertiary;
+    margin-bottom: $spacing-md;
+  }
+
+  &__empty-text {
+    font-size: $font-size-base;
+    font-weight: $font-weight-medium;
+    color: $text-secondary;
+    margin: 0 0 $spacing-xs 0;
+  }
+
+  &__empty-description {
+    font-size: $font-size-sm;
+    color: $text-tertiary;
+    margin: 0;
+  }
+}
+
+// ============================================================================
+// RESPONSIVE
+// ============================================================================
+
+@include respond-to-max("md") {
+  .recently-watched-section {
+    &__card {
+      padding: $spacing-lg;
+    }
+
+    &__title {
+      font-size: $font-size-lg;
+    }
+  }
+}
+

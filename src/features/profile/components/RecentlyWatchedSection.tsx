@@ -1,0 +1,53 @@
+import { useMemo } from "react";
+import { Poster } from "../../../components/poster";
+import { ITEM_STATUS } from "../../../constants";
+import { useLibraryItems } from "../../../features/library/hooks/useLibraryItems";
+import "../styles/recently-watched-section.scss";
+
+/**
+ * Recently watched section component
+ * Displays recently watched items sorted by most recently updated
+ */
+export function RecentlyWatchedSection() {
+  const { items } = useLibraryItems();
+
+  /**
+   * Gets recently watched items, sorted by most recently updated
+   */
+  const recentlyWatched = useMemo(() => {
+    return [...items]
+      .filter((item) => item.status === ITEM_STATUS.WATCHED)
+      .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())
+      .slice(0, 8); // Limit to 8 most recent
+  }, [items]);
+
+  return (
+    <div className="recently-watched-section">
+      <div className="recently-watched-section__card">
+        <h2 className="recently-watched-section__title">Recently Watched</h2>
+
+        {recentlyWatched.length === 0 ? (
+          <div className="recently-watched-section__empty">
+            <i className="fas fa-check-circle recently-watched-section__empty-icon" />
+            <p className="recently-watched-section__empty-text">
+              No watched items yet
+            </p>
+            <p className="recently-watched-section__empty-description">
+              Items you mark as watched will appear here
+            </p>
+          </div>
+        ) : (
+          <div className="recently-watched-section__grid">
+            {recentlyWatched.map((item) => (
+              <Poster
+                key={item.id}
+                item={item}
+                onClick={() => {}} // Disable click actions
+              />
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
