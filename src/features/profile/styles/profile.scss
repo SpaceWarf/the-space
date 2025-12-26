@@ -66,14 +66,18 @@
 .profile-info__card {
   background-color: $bg-secondary;
   border-radius: $radius-xl;
-  padding: $spacing-3xl;
+  padding: $spacing-xl;
   box-shadow: $shadow-xl;
   border: 1px solid $border-primary;
   max-width: 600px;
   margin: 0 auto;
 
   @include respond-to-max("md") {
-    padding: $spacing-xl;
+    padding: $spacing-lg;
+  }
+
+  @include respond-to-max("sm") {
+    padding: $spacing-md;
   }
 }
 
