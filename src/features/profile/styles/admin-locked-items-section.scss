@@ -76,12 +76,6 @@
     gap: $spacing-md;
     flex: 1;
     min-width: 0;
-    cursor: pointer;
-    transition: opacity $transition-base;
-
-    &:hover {
-      opacity: 0.8;
-    }
 
     @include respond-to-max("md") {
       width: 100%;
