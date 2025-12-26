@@ -6,4 +6,5 @@ export const AuthContext = createContext<AuthContextProps>({
   loading: true,
   login: () => Promise.resolve(undefined),
   logout: () => Promise.resolve(undefined),
+  updatePassword: () => Promise.resolve(undefined),
 });

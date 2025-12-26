@@ -118,6 +118,8 @@ export function ProfileInfo() {
   return (
     <div className="profile-info">
       <div className="profile-info__card">
+        <h2 className="profile-info__title">Profile</h2>
+
         {error && (
           <div className="profile-info__error" role="alert">
             <span className="profile-info__error-icon">⚠</span>
@@ -161,9 +163,12 @@ export function ProfileInfo() {
               aria-required="true"
               aria-describedby="username-description"
             />
-            <span id="username-description" className="sr-only">
+            <p
+              id="username-description"
+              className="profile-info__input-description"
+            >
               Username must be between 1 and 50 characters
-            </span>
+            </p>
           </div>
 
           {/* Friend Code Display (Read-only) */}
