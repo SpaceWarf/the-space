@@ -77,6 +77,13 @@
   }
 }
 
+.profile-info__title {
+  font-size: $font-size-xl;
+  font-weight: $font-weight-semibold;
+  color: $text-primary;
+  margin: 0 0 $spacing-lg 0;
+}
+
 // ============================================================================
 // ERROR AND SUCCESS MESSAGES
 // ============================================================================
@@ -250,6 +257,13 @@
   line-height: $line-height-normal;
 }
 
+.profile-info__input-description {
+  font-size: $font-size-xs;
+  color: $text-secondary;
+  margin: $spacing-xs 0 0 0;
+  line-height: $line-height-normal;
+}
+
 // ============================================================================
 // ACTION BUTTONS
 // ============================================================================
@@ -314,4 +328,21 @@
 .profile-info__spinner,
 .profile-form__spinner {
   display: inline-flex;
+}
+
+// ============================================================================
+// PROFILE CONTENT LAYOUT
+// ============================================================================
+
+.profile-form__profile-content {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: $spacing-xl;
+  align-items: start;
+  max-width: 1200px;
+  margin: 0 auto;
+
+  @include respond-to-max("lg") {
+    grid-template-columns: 1fr;
+  }
 }

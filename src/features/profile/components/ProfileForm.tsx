@@ -4,6 +4,7 @@ import { AddFriendSection } from "./AddFriendSection";
 import { AdminLockedItemsSection } from "./AdminLockedItemsSection";
 import { FriendsSection } from "./FriendsSection";
 import { LibraryStatsSection } from "./LibraryStatsSection";
+import { PasswordChangeSection } from "./PasswordChangeSection";
 import { PendingShareRequestsSection } from "./PendingShareRequestsSection";
 import { ProfileInfo } from "./ProfileInfo";
 import { ProfileTabs } from "./ProfileTabs";
@@ -17,7 +18,12 @@ export function ProfileForm() {
     <div className="profile-form">
       <div className="profile-form__container">
         <ProfileTabs
-          profileContent={<ProfileInfo />}
+          profileContent={
+            <div className="profile-form__profile-content">
+              <ProfileInfo />
+              <PasswordChangeSection />
+            </div>
+          }
           friendsContent={
             <div className="profile-form__friends-content">
               <FriendsSection />
