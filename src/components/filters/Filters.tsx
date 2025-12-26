@@ -12,6 +12,7 @@ import { GenreFilter } from "./GenreFilter";
 import { LengthFilter } from "./LengthFilter";
 import { MediaTypeFilter as MediaTypeFilterComponent } from "./MediaTypeFilter";
 import { ProductionCompanyFilter } from "./ProductionCompanyFilter";
+import { ProductionCountryFilter } from "./ProductionCountryFilter";
 import { RatingFilter as RatingFilterComponent } from "./RatingFilter";
 import { SearchInput } from "./SearchInput";
 import { SortFilter } from "./SortFilter";
@@ -54,6 +55,12 @@ type FiltersProps = {
   selectedProductionCompany: string | null;
   /** Production company change handler */
   onProductionCompanyChange: (company: string | null) => void;
+  /** Available production countries */
+  availableProductionCountries: string[];
+  /** Selected production country */
+  selectedProductionCountry: string | null;
+  /** Production country change handler */
+  onProductionCountryChange: (country: string | null) => void;
   /** Current rating filter */
   ratingFilter: RatingFilter;
   /** Rating filter change handler */
@@ -93,6 +100,9 @@ export function Filters({
   availableProductionCompanies,
   selectedProductionCompany,
   onProductionCompanyChange,
+  availableProductionCountries,
+  selectedProductionCountry,
+  onProductionCountryChange,
   ratingFilter,
   onRatingChange,
   availableGenres,
@@ -145,6 +155,12 @@ export function Filters({
         onProductionCompanyChange={onProductionCompanyChange}
       />
 
+      <ProductionCountryFilter
+        availableProductionCountries={availableProductionCountries}
+        selectedProductionCountry={selectedProductionCountry}
+        onProductionCountryChange={onProductionCountryChange}
+      />
+
       <RatingFilterComponent
         ratingFilter={ratingFilter}
         onRatingChange={onRatingChange}
@@ -194,6 +210,7 @@ Filters.Length = LengthFilter;
 Filters.DownloadStatus = DownloadStatusFilterComponent;
 Filters.Director = DirectorFilter;
 Filters.ProductionCompany = ProductionCompanyFilter;
+Filters.ProductionCountry = ProductionCountryFilter;
 Filters.Rating = RatingFilterComponent;
 Filters.Genre = GenreFilter;
 Filters.Year = YearFilter;

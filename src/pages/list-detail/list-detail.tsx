@@ -251,6 +251,9 @@ export function ListDetail() {
     setSelectedDirector,
     selectedProductionCompany,
     setSelectedProductionCompany,
+    selectedProductionCountry,
+    setSelectedProductionCountry,
+    availableProductionCountries,
     ratingFilter,
     setRatingFilter,
     selectedGenres,
@@ -280,6 +283,7 @@ export function ListDetail() {
     downloadStatusFilter !== "all" ||
     selectedDirector !== null ||
     selectedProductionCompany !== null ||
+    selectedProductionCountry !== null ||
     ratingFilter !== "all" ||
     selectedGenres.length > 0 ||
     yearIntervals.length > 0;
@@ -295,6 +299,7 @@ export function ListDetail() {
     setDownloadStatusFilter("all");
     setSelectedDirector(null);
     setSelectedProductionCompany(null);
+    setSelectedProductionCountry(null);
     setRatingFilter("all");
     setSelectedGenres([]);
     setYearIntervals([]);
@@ -636,6 +641,9 @@ export function ListDetail() {
           availableProductionCompanies={availableProductionCompanies}
           selectedProductionCompany={selectedProductionCompany}
           onProductionCompanyChange={setSelectedProductionCompany}
+          availableProductionCountries={availableProductionCountries}
+          selectedProductionCountry={selectedProductionCountry}
+          onProductionCountryChange={setSelectedProductionCountry}
           ratingFilter={ratingFilter}
           onRatingChange={setRatingFilter}
           availableGenres={availableGenres}
