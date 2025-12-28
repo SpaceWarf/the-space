@@ -21,7 +21,10 @@ export function HomeStats({ items }: HomeStatsProps) {
 
   /**
    * Calculates library statistics, counting TV shows as unique items
-   * For TV shows with multiple seasons, checks all seasons to determine status
+   * For TV shows with multiple seasons, applies these rules:
+   * - Count as "watching" if ANY season has status "watching"
+   * - Count as "watched" if ALL seasons have status "watched"
+   * - Count as "toWatch" if ANY season has status "toWatch" and NO season has status "watching"
    */
   const stats = useMemo(() => {
     // Group TV shows by tmdbId
@@ -44,20 +47,32 @@ export function HomeStats({ items }: HomeStatsProps) {
       (seasons) => seasons[0]
     );
 
-    // Count statuses for TV shows - a show has a status if ANY season has that status
-    const tvShowsToWatch = uniqueTvShows.filter((show) => {
-      const seasons = tvShowMap.get(show.tmdbId) || [];
-      return seasons.some((season) => season.status === ITEM_STATUS.TO_WATCH);
-    });
-
+    // Count statuses for TV shows according to the rules
     const tvShowsWatching = uniqueTvShows.filter((show) => {
       const seasons = tvShowMap.get(show.tmdbId) || [];
+      // Count as "watching" if ANY season has status "watching"
       return seasons.some((season) => season.status === ITEM_STATUS.WATCHING);
     });
 
     const tvShowsWatched = uniqueTvShows.filter((show) => {
       const seasons = tvShowMap.get(show.tmdbId) || [];
-      return seasons.some((season) => season.status === ITEM_STATUS.WATCHED);
+      // Count as "watched" if ALL seasons have status "watched"
+      return (
+        seasons.length > 0 &&
+        seasons.every((season) => season.status === ITEM_STATUS.WATCHED)
+      );
+    });
+
+    const tvShowsToWatch = uniqueTvShows.filter((show) => {
+      const seasons = tvShowMap.get(show.tmdbId) || [];
+      // Count as "toWatch" if ANY season has status "toWatch" and NO season has status "watching"
+      const hasToWatch = seasons.some(
+        (season) => season.status === ITEM_STATUS.TO_WATCH
+      );
+      const hasWatching = seasons.some(
+        (season) => season.status === ITEM_STATUS.WATCHING
+      );
+      return hasToWatch && !hasWatching;
     });
 
     // Count statuses for movies
