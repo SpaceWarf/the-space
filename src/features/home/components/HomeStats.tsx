@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { useNavigate } from "react-router";
 import { ITEM_STATUS, ROUTES } from "../../../constants";
 import type { Item } from "../../../state/item";
@@ -19,16 +20,43 @@ export function HomeStats({ items }: HomeStatsProps) {
   const navigate = useNavigate();
 
   /**
-   * Calculates library statistics
+   * Gets unique items, grouping TV shows by tmdbId
+   * For TV shows, only counts each show once (not per season)
    */
-  const stats = {
-    total: items.length,
-    movies: items.filter((item) => item.mediaType === "movie").length,
-    tvSeries: items.filter((item) => item.mediaType === "tv").length,
-    toWatch: items.filter((item) => item.status === ITEM_STATUS.TO_WATCH).length,
-    watching: items.filter((item) => item.status === ITEM_STATUS.WATCHING).length,
-    watched: items.filter((item) => item.status === ITEM_STATUS.WATCHED).length,
-  };
+  const uniqueItems = useMemo(() => {
+    // For TV shows, group by tmdbId to count each show only once
+    const tvShowMap = new Map<number, Item>();
+    const uniqueItemsList: Item[] = [];
+
+    items.forEach((item) => {
+      if (item.mediaType === "tv") {
+        // For TV shows, only keep one item per tmdbId (prefer item without seasonNumber or first one)
+        if (!tvShowMap.has(item.tmdbId)) {
+          tvShowMap.set(item.tmdbId, item);
+          uniqueItemsList.push(item);
+        }
+      } else {
+        // Movies are always unique
+        uniqueItemsList.push(item);
+      }
+    });
+
+    return uniqueItemsList;
+  }, [items]);
+
+  /**
+   * Calculates library statistics using unique items
+   */
+  const stats = useMemo(() => {
+    return {
+      total: uniqueItems.length,
+      movies: uniqueItems.filter((item) => item.mediaType === "movie").length,
+      tvSeries: uniqueItems.filter((item) => item.mediaType === "tv").length,
+      toWatch: uniqueItems.filter((item) => item.status === ITEM_STATUS.TO_WATCH).length,
+      watching: uniqueItems.filter((item) => item.status === ITEM_STATUS.WATCHING).length,
+      watched: uniqueItems.filter((item) => item.status === ITEM_STATUS.WATCHED).length,
+    };
+  }, [uniqueItems]);
 
   /**
    * Handles stat card click - navigates to library with relevant filters
