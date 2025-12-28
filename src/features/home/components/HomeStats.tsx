@@ -20,43 +20,66 @@ export function HomeStats({ items }: HomeStatsProps) {
   const navigate = useNavigate();
 
   /**
-   * Gets unique items, grouping TV shows by tmdbId
-   * For TV shows, only counts each show once (not per season)
+   * Calculates library statistics, counting TV shows as unique items
+   * For TV shows with multiple seasons, checks all seasons to determine status
    */
-  const uniqueItems = useMemo(() => {
-    // For TV shows, group by tmdbId to count each show only once
-    const tvShowMap = new Map<number, Item>();
-    const uniqueItemsList: Item[] = [];
+  const stats = useMemo(() => {
+    // Group TV shows by tmdbId
+    const tvShowMap = new Map<number, Item[]>();
+    const movies: Item[] = [];
 
     items.forEach((item) => {
       if (item.mediaType === "tv") {
-        // For TV shows, only keep one item per tmdbId (prefer item without seasonNumber or first one)
         if (!tvShowMap.has(item.tmdbId)) {
-          tvShowMap.set(item.tmdbId, item);
-          uniqueItemsList.push(item);
+          tvShowMap.set(item.tmdbId, []);
         }
+        tvShowMap.get(item.tmdbId)?.push(item);
       } else {
-        // Movies are always unique
-        uniqueItemsList.push(item);
+        movies.push(item);
       }
     });
 
-    return uniqueItemsList;
-  }, [items]);
+    // Get unique TV shows (one representative per show)
+    const uniqueTvShows: Item[] = Array.from(tvShowMap.values()).map(
+      (seasons) => seasons[0]
+    );
 
-  /**
-   * Calculates library statistics using unique items
-   */
-  const stats = useMemo(() => {
+    // Count statuses for TV shows - a show has a status if ANY season has that status
+    const tvShowsToWatch = uniqueTvShows.filter((show) => {
+      const seasons = tvShowMap.get(show.tmdbId) || [];
+      return seasons.some((season) => season.status === ITEM_STATUS.TO_WATCH);
+    });
+
+    const tvShowsWatching = uniqueTvShows.filter((show) => {
+      const seasons = tvShowMap.get(show.tmdbId) || [];
+      return seasons.some((season) => season.status === ITEM_STATUS.WATCHING);
+    });
+
+    const tvShowsWatched = uniqueTvShows.filter((show) => {
+      const seasons = tvShowMap.get(show.tmdbId) || [];
+      return seasons.some((season) => season.status === ITEM_STATUS.WATCHED);
+    });
+
+    // Count statuses for movies
+    const moviesToWatch = movies.filter(
+      (item) => item.status === ITEM_STATUS.TO_WATCH
+    );
+    const moviesWatching = movies.filter(
+      (item) => item.status === ITEM_STATUS.WATCHING
+    );
+    const moviesWatched = movies.filter(
+      (item) => item.status === ITEM_STATUS.WATCHED
+    );
+
     return {
-      total: uniqueItems.length,
-      movies: uniqueItems.filter((item) => item.mediaType === "movie").length,
-      tvSeries: uniqueItems.filter((item) => item.mediaType === "tv").length,
-      toWatch: uniqueItems.filter((item) => item.status === ITEM_STATUS.TO_WATCH).length,
-      watching: uniqueItems.filter((item) => item.status === ITEM_STATUS.WATCHING).length,
-      watched: uniqueItems.filter((item) => item.status === ITEM_STATUS.WATCHED).length,
+      total: movies.length + uniqueTvShows.length,
+      movies: movies.length,
+      tvSeries: uniqueTvShows.length,
+      toWatch: moviesToWatch.length + tvShowsToWatch.length,
+      watching: moviesWatching.length + tvShowsWatching.length,
+      watched: moviesWatched.length + tvShowsWatched.length,
     };
-  }, [uniqueItems]);
+  }, [items]);
 
   /**
    * Handles stat card click - navigates to library with relevant filters
