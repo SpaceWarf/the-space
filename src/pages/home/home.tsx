@@ -52,11 +52,12 @@ export function Home() {
   const [sharingList, setSharingList] = useState<List | null>(null);
 
   /**
-   * Gets currently watching items (TV series only)
+   * Gets currently watching items (TV series only, sorted by updatedAt)
    */
   const currentlyWatching = useMemo(() => {
-    return items
+    return [...items]
       .filter((item) => item.status === "watching" && item.mediaType === "tv")
+      .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())
       .slice(0, 10); // Limit to 10 items
   }, [items]);
 
