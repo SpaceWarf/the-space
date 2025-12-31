@@ -1,10 +1,13 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Spinner } from "../../../components/spinner/spinner";
 import { useToast } from "../../../hooks/useToast";
 import { FirestoreService } from "../../../services/firestore";
 import { TmdbService } from "../../../services/tmdb";
 import type { ItemDeleteLock } from "../../../state/item-delete-lock";
-import type { TmdbEnrichedItem, TmdbMultiSearchResult } from "../../../state/tmdb";
+import type {
+  TmdbEnrichedItem,
+  TmdbMultiSearchResult,
+} from "../../../state/tmdb";
 import { ErrorHandler } from "../../../utils/errorHandler";
 import "../styles/manage-item-lock-section.scss";
 
@@ -15,9 +18,13 @@ import "../styles/manage-item-lock-section.scss";
 export function ManageItemLockSection() {
   const toast = useToast();
   const [searchQuery, setSearchQuery] = useState<string>("");
-  const [searchResults, setSearchResults] = useState<TmdbMultiSearchResult[]>([]);
+  const [searchResults, setSearchResults] = useState<TmdbMultiSearchResult[]>(
+    []
+  );
   const [isSearching, setIsSearching] = useState<boolean>(false);
-  const [selectedItem, setSelectedItem] = useState<TmdbEnrichedItem | null>(null);
+  const [selectedItem, setSelectedItem] = useState<TmdbEnrichedItem | null>(
+    null
+  );
   const [lockInfo, setLockInfo] = useState<ItemDeleteLock | null>(null);
   const [loadingLock, setLoadingLock] = useState<boolean>(false);
   const [resettingLock, setResettingLock] = useState<boolean>(false);
@@ -46,7 +53,10 @@ export function ManageItemLockSection() {
           setError(null);
           // Try movie first, then TV
           try {
-            const enriched = await TmdbService.enrichItemFromId(tmdbId, "movie");
+            const enriched = await TmdbService.enrichItemFromId(
+              tmdbId,
+              "movie"
+            );
             setSelectedItem(enriched);
             setSearchResults([]);
             await loadLockInfo(tmdbId);
@@ -80,7 +90,8 @@ export function ManageItemLockSection() {
         const response = await TmdbService.search(searchQuery.trim(), 1);
         // Filter to only movies and TV shows
         const filteredResults = response.results.filter(
-          (result) => result.media_type === "movie" || result.media_type === "tv"
+          (result) =>
+            result.media_type === "movie" || result.media_type === "tv"
         );
         setSearchResults(filteredResults);
         setSelectedItem(null);
@@ -225,14 +236,14 @@ export function ManageItemLockSection() {
   return (
     <div className="manage-item-lock-section">
       <div className="manage-item-lock-section__card">
-        <h2 className="manage-item-lock-section__title">
-          Manage Item Lock
-        </h2>
+        <h2 className="manage-item-lock-section__title">Manage Item Lock</h2>
 
         {error && (
           <div className="manage-item-lock-section__error" role="alert">
             <span className="manage-item-lock-section__error-icon">⚠</span>
-            <span className="manage-item-lock-section__error-text">{error}</span>
+            <span className="manage-item-lock-section__error-text">
+              {error}
+            </span>
           </div>
         )}
 
@@ -437,4 +448,3 @@ export function ManageItemLockSection() {
     </div>
   );
 }
-
