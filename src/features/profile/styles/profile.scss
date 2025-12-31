@@ -51,8 +51,14 @@
 }
 
 .profile-form__admin-content {
-  max-width: 600px;
-  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: $spacing-xl;
+  align-items: start;
+
+  @include respond-to-max("lg") {
+    grid-template-columns: 1fr;
+  }
 }
 
 // ============================================================================

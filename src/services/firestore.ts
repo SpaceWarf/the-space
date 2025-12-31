@@ -863,6 +863,132 @@ export class FirestoreService {
   }
 
   /**
+   * Gets all items across all users with a specific tmdbId
+   * Used for syncing lock counts
+   */
+  static async getAllItemsByTmdbId(tmdbId: number): Promise<Item[]> {
+    try {
+      const itemsQuery = query(
+        collection(db, DbTable.ITEMS),
+        where("tmdbId", "==", tmdbId),
+        where("deleted", "==", false)
+      );
+      const querySnapshot = await getDocs(itemsQuery);
+
+      return querySnapshot.docs.map((doc) => {
+        const data = doc.data();
+        const item = { id: doc.id, ...data } as unknown as Item;
+
+        // Convert Firestore timestamps to Date objects
+        return {
+          ...item,
+          createdAt: this.timestampToDate(item.createdAt),
+          updatedAt: this.timestampToDate(item.updatedAt),
+        };
+      });
+    } catch (error) {
+      ErrorHandler.handle(error, "Get All Items by TMDB ID");
+      throw error;
+    }
+  }
+
+  /**
+   * Syncs the delete lock count by counting all items with to_watch or watching status
+   * @param tmdbId The TMDB ID to sync
+   * @returns The synced count
+   */
+  static async syncDeleteLockCount(tmdbId: number): Promise<number> {
+    try {
+      const items = await this.getAllItemsByTmdbId(tmdbId);
+      const count = items.filter(
+        (item) => item.status === "to_watch" || item.status === "watching"
+      ).length;
+
+      // Update or create the lock with the synced count
+      const lockQuery = query(
+        collection(db, DbTable.ITEM_DELETE_LOCKS),
+        where("tmdbId", "==", tmdbId),
+        where("deleted", "==", false)
+      );
+      const querySnapshot = await getDocs(lockQuery);
+
+      if (querySnapshot.empty) {
+        // Create new lock with synced count
+        const now = new Date();
+        const lockData: Omit<ItemDeleteLock, "id"> = {
+          tmdbId,
+          count,
+          adminLocked: false,
+          createdAt: now,
+          updatedAt: now,
+          deleted: false,
+        };
+        const docRef = doc(collection(db, DbTable.ITEM_DELETE_LOCKS));
+        const convertedData = this.convertDatesToTimestamps(
+          lockData as Record<string, unknown>
+        );
+        await setDoc(docRef, convertedData);
+      } else {
+        // Update existing lock with synced count
+        const lockDoc = querySnapshot.docs[0];
+        await updateDoc(lockDoc.ref, {
+          count,
+          updatedAt: this.toFirestoreTimestamp(new Date()),
+        });
+      }
+
+      return count;
+    } catch (error) {
+      ErrorHandler.handle(error, "Sync Delete Lock Count");
+      throw error;
+    }
+  }
+
+  /**
+   * Resets the delete lock count to 0 for a tmdbId
+   * Creates the lock if it doesn't exist
+   * This preserves the adminLocked property and maintains a record of all items
+   */
+  static async resetDeleteLockCount(tmdbId: number): Promise<void> {
+    try {
+      const lockQuery = query(
+        collection(db, DbTable.ITEM_DELETE_LOCKS),
+        where("tmdbId", "==", tmdbId),
+        where("deleted", "==", false)
+      );
+      const querySnapshot = await getDocs(lockQuery);
+
+      if (querySnapshot.empty) {
+        // Create new lock with count 0
+        const now = new Date();
+        const lockData: Omit<ItemDeleteLock, "id"> = {
+          tmdbId,
+          count: 0,
+          adminLocked: false,
+          createdAt: now,
+          updatedAt: now,
+          deleted: false,
+        };
+        const docRef = doc(collection(db, DbTable.ITEM_DELETE_LOCKS));
+        const convertedData = this.convertDatesToTimestamps(
+          lockData as Record<string, unknown>
+        );
+        await setDoc(docRef, convertedData);
+      } else {
+        // Reset count to 0
+        const lockDoc = querySnapshot.docs[0];
+        await updateDoc(lockDoc.ref, {
+          count: 0,
+          updatedAt: this.toFirestoreTimestamp(new Date()),
+        });
+      }
+    } catch (error) {
+      ErrorHandler.handle(error, "Reset Delete Lock Count");
+      throw error;
+    }
+  }
+
+  /**
    * Decrements the delete lock count for a tmdbId
    * Never deletes the lock - sets count to 0 if it would go below 0
    * This preserves the adminLocked property and maintains a record of all items

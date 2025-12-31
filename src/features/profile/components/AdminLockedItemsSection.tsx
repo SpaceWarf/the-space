@@ -1,4 +1,4 @@
-import { useContext, useEffect, useState } from "react";
+import { useContext, useEffect, useMemo, useState } from "react";
 import { Spinner } from "../../../components/spinner/spinner";
 import { DataContext } from "../../../contexts/DataContext";
 import { useToast } from "../../../hooks/useToast";
@@ -25,6 +25,7 @@ export function AdminLockedItemsSection() {
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [unlockingTmdbId, setUnlockingTmdbId] = useState<number | null>(null);
+  const [searchQuery, setSearchQuery] = useState<string>("");
 
   /**
    * Loads all admin-locked items
@@ -100,6 +101,24 @@ export function AdminLockedItemsSection() {
   }, [items]);
 
   /**
+   * Filters admin locked items based on search query
+   */
+  const filteredLocks = useMemo(() => {
+    if (!searchQuery.trim()) {
+      return adminLockedLocks;
+    }
+
+    const query = searchQuery.toLowerCase().trim();
+    return adminLockedLocks.filter((lock) => {
+      const itemDetail = itemDetails.get(lock.tmdbId);
+      const title = itemDetail?.title?.toLowerCase() || "";
+      const tmdbId = lock.tmdbId.toString();
+
+      return title.includes(query) || tmdbId.includes(query);
+    });
+  }, [adminLockedLocks, itemDetails, searchQuery]);
+
+  /**
    * Handles unlocking an item
    */
   const handleUnlock = async (tmdbId: number) => {
@@ -157,6 +176,30 @@ export function AdminLockedItemsSection() {
           </div>
         )}
 
+        {adminLockedLocks.length > 0 && (
+          <div className="admin-locked-items-section__search">
+            <input
+              type="text"
+              className="admin-locked-items-section__search-input input-primary"
+              placeholder="Search by title or TMDB ID..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              aria-label="Search admin locked items"
+            />
+            {searchQuery.trim() !== "" && (
+              <button
+                type="button"
+                className="admin-locked-items-section__search-clear"
+                onClick={() => setSearchQuery("")}
+                aria-label="Clear search"
+                title="Clear search"
+              >
+                <i className="fas fa-times" />
+              </button>
+            )}
+          </div>
+        )}
+
         {adminLockedLocks.length === 0 ? (
           <div className="admin-locked-items-section__empty">
             <i className="fas fa-lock admin-locked-items-section__empty-icon" />
@@ -167,9 +210,19 @@ export function AdminLockedItemsSection() {
               Items that are admin-locked will appear here
             </p>
           </div>
+        ) : filteredLocks.length === 0 ? (
+          <div className="admin-locked-items-section__empty">
+            <i className="fas fa-search admin-locked-items-section__empty-icon" />
+            <p className="admin-locked-items-section__empty-text">
+              No items found
+            </p>
+            <p className="admin-locked-items-section__empty-description">
+              Try adjusting your search query
+            </p>
+          </div>
         ) : (
           <div className="admin-locked-items-section__list">
-            {adminLockedLocks.map((lock) => {
+            {filteredLocks.map((lock) => {
               const itemDetail = itemDetails.get(lock.tmdbId);
               const isUnlocking = unlockingTmdbId === lock.tmdbId;
 
