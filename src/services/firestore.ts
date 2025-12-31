@@ -864,7 +864,8 @@ export class FirestoreService {
 
   /**
    * Decrements the delete lock count for a tmdbId
-   * Does nothing if lock doesn't exist or count is already 0
+   * Never deletes the lock - sets count to 0 if it would go below 0
+   * This preserves the adminLocked property and maintains a record of all items
    */
   static async decrementDeleteLock(tmdbId: number): Promise<void> {
     try {
@@ -884,9 +885,10 @@ export class FirestoreService {
       const currentCount = lockDoc.data().count;
 
       if (currentCount <= 1) {
-        // Delete the lock if count would be 0 or less
+        // Set count to 0 instead of deleting the lock
+        // This preserves the adminLocked property and maintains a record
         await updateDoc(lockDoc.ref, {
-          deleted: true,
+          count: 0,
           updatedAt: this.toFirestoreTimestamp(new Date()),
         });
       } else {
