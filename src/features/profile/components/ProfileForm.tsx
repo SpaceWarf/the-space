@@ -4,6 +4,7 @@ import { AddFriendSection } from "./AddFriendSection";
 import { AdminLockedItemsSection } from "./AdminLockedItemsSection";
 import { FriendsSection } from "./FriendsSection";
 import { LibraryStatsSection } from "./LibraryStatsSection";
+import { ManageItemLockSection } from "./ManageItemLockSection";
 import { PasswordChangeSection } from "./PasswordChangeSection";
 import { PendingShareRequestsSection } from "./PendingShareRequestsSection";
 import { ProfileInfo } from "./ProfileInfo";
@@ -44,6 +45,7 @@ export function ProfileForm() {
           adminContent={
             <div className="profile-form__admin-content">
               <AdminLockedItemsSection />
+              <ManageItemLockSection />
             </div>
           }
         />
