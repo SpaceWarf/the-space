@@ -400,7 +400,10 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
 
       // Refresh media data to get the newly imported item
       refreshRadarrSonarr().catch((error) => {
-        ErrorHandler.handle(error, "Auto-refresh Media Data on Import Notification");
+        ErrorHandler.handle(
+          error,
+          "Auto-refresh Media Data on Import Notification"
+        );
       });
     }
   }, [notifications, notificationsLoaded, refreshRadarrSonarr]);
@@ -470,6 +473,14 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
     // Set up real-time snapshot listeners
     setupItemsListener(firebaseUser.uid);
     // Rankings listener will be set up when share requests are available (see useEffect below)
+
+    // Cleanup function to unsubscribe when effect re-runs or component unmounts
+    return () => {
+      if (itemsUnsubscribeRef.current) {
+        itemsUnsubscribeRef.current();
+        itemsUnsubscribeRef.current = null;
+      }
+    };
   }, [firebaseUser, setupItemsListener]);
 
   /**
@@ -479,11 +490,24 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
    */
   useEffect(() => {
     if (!firebaseUser || !shareRequestsLoaded) {
+      // Clean up listener if conditions are no longer met
+      if (listsUnsubscribeRef.current) {
+        listsUnsubscribeRef.current();
+        listsUnsubscribeRef.current = null;
+      }
       return;
     }
 
     // Use the memoized acceptedShareRequests which only includes requests where user is recipient
     setupListsListener(firebaseUser.uid, acceptedShareRequests);
+
+    // Cleanup function to unsubscribe when effect re-runs or component unmounts
+    return () => {
+      if (listsUnsubscribeRef.current) {
+        listsUnsubscribeRef.current();
+        listsUnsubscribeRef.current = null;
+      }
+    };
   }, [
     firebaseUser,
     shareRequestsLoaded,
@@ -498,11 +522,24 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
    */
   useEffect(() => {
     if (!firebaseUser || !shareRequestsLoaded) {
+      // Clean up listener if conditions are no longer met
+      if (rankingsUnsubscribeRef.current) {
+        rankingsUnsubscribeRef.current();
+        rankingsUnsubscribeRef.current = null;
+      }
       return;
     }
 
     // Use the memoized acceptedShareRequests which only includes requests where user is recipient
     setupRankingsListener(firebaseUser.uid, acceptedShareRequests);
+
+    // Cleanup function to unsubscribe when effect re-runs or component unmounts
+    return () => {
+      if (rankingsUnsubscribeRef.current) {
+        rankingsUnsubscribeRef.current();
+        rankingsUnsubscribeRef.current = null;
+      }
+    };
   }, [
     firebaseUser,
     shareRequestsLoaded,
