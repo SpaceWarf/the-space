@@ -1,0 +1,42 @@
+@use "../../styles/theme" as *;
+
+// ============================================================================
+// ANNOUNCEMENT BANNER
+// ============================================================================
+
+.announcement-banner {
+  background-color: $brand-red;
+  color: #ffffff;
+  width: 100%;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+  box-shadow: $shadow-sm;
+}
+
+.announcement-banner__container {
+  max-width: 2000px;
+  margin: 0 auto;
+  padding: $spacing-sm $spacing-md;
+}
+
+.announcement-banner__content {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+  justify-content: center;
+}
+
+.announcement-banner__icon {
+  font-size: $font-size-base;
+  flex-shrink: 0;
+  color: #ffffff;
+}
+
+.announcement-banner__message {
+  margin: 0;
+  font-size: $font-size-sm;
+  font-weight: $font-weight-medium;
+  text-align: center;
+  line-height: 1.5;
+  color: #ffffff;
+}
+

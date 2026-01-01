@@ -1,6 +1,7 @@
 import "../styles/profile.scss";
 import { ActiveSharesSection } from "./ActiveSharesSection";
 import { AddFriendSection } from "./AddFriendSection";
+import { AdminAnnouncementSection } from "./AdminAnnouncementSection";
 import { AdminLockedItemsSection } from "./AdminLockedItemsSection";
 import { FriendsSection } from "./FriendsSection";
 import { LibraryStatsSection } from "./LibraryStatsSection";
@@ -45,7 +46,10 @@ export function ProfileForm() {
           adminContent={
             <div className="profile-form__admin-content">
               <AdminLockedItemsSection />
-              <ManageItemLockSection />
+              <div className="profile-form__admin-column">
+                <ManageItemLockSection />
+                <AdminAnnouncementSection />
+              </div>
             </div>
           }
         />

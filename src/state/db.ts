@@ -19,4 +19,5 @@ export const DbTable = {
   NOTIFICATIONS: "notifications",
   IMPORT_REQUESTS: "import_requests",
   ITEM_DELETE_LOCKS: "item_delete_locks",
+  ANNOUNCEMENTS: "announcements",
 } as const;
