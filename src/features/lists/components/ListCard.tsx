@@ -129,8 +129,25 @@ const ListCardComponent = function ListCard({
       .map((item) => {
         const posterUrl = TmdbService.getImageUrl(item.posterPath);
         // Try to find matching item in library for status badges
-        const libraryItem = listItems.find((libItem) => libItem.tmdbId === item.tmdbId);
+        // For TV shows, match by both tmdbId and seasonNumber
+        const libraryItem = listItems.find((libItem) => {
+          if (libItem.tmdbId !== item.tmdbId) {
+            return false;
+          }
+          // For TV shows, must also match seasonNumber
+          if (item.mediaType === "tv") {
+            return libItem.seasonNumber === item.seasonNumber;
+          }
+          // For movies, tmdbId match is sufficient
+          return true;
+        });
+        // Create unique key: for TV shows include seasonNumber, for movies just tmdbId
+        const uniqueKey =
+          item.mediaType === "tv" && item.seasonNumber !== undefined
+            ? `${item.tmdbId}-${item.seasonNumber}`
+            : `${item.tmdbId}`;
         return {
+          uniqueKey,
           tmdbId: item.tmdbId,
           title: item.title,
           posterUrl,
@@ -321,7 +338,7 @@ const ListCardComponent = function ListCard({
         {previewItems.length > 0 ? (
           <div className="list-card__preview-grid">
             {previewItems.map((item) => (
-              <div key={item.tmdbId} className="list-card__preview-item">
+              <div key={item.uniqueKey} className="list-card__preview-item">
                 <img
                   src={item.posterUrl}
                   alt={item.title}
