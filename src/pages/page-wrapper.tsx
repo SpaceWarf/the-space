@@ -1,3 +1,4 @@
+import { AnnouncementBanner } from "../components/announcement-banner";
 import { Header } from "../components/header";
 import { SkipLink } from "../components/skip-link";
 
@@ -10,6 +11,7 @@ export function PageWrapper({ children }: OwnProps) {
     <div className="page-wrapper">
       <SkipLink />
       <Header />
+      <AnnouncementBanner />
       <main id="main-content" className="page-wrapper__content" tabIndex={-1}>
         {children}
       </main>

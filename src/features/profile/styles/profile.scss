@@ -52,13 +52,19 @@
 
 .profile-form__admin-content {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: $spacing-xl;
   align-items: start;
 
   @include respond-to-max("lg") {
     grid-template-columns: 1fr;
   }
+}
+
+.profile-form__admin-column {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-xl;
 }
 
 // ============================================================================
