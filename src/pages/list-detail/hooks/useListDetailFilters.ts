@@ -166,10 +166,8 @@ export function useListDetailFilters(listItems: Item[]) {
     // Search filter
     if (searchQuery.trim() !== "") {
       const query = searchQuery.toLowerCase().trim();
-      filtered = filtered.filter(
-        (item) =>
-          item.title.toLowerCase().includes(query) ||
-          item.overview?.toLowerCase().includes(query)
+      filtered = filtered.filter((item) =>
+        item.title.toLowerCase().includes(query)
       );
     }
 
