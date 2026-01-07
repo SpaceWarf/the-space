@@ -182,7 +182,7 @@ const LibrarySectionsComponent = function LibrarySections({
       <CollapsibleSection
         title="Watched"
         count={itemsByStatus.watched.length}
-        defaultExpanded={expandedStatus ? expandedStatus === ITEM_STATUS.WATCHED : false}
+        defaultExpanded={expandedStatus ? expandedStatus === ITEM_STATUS.WATCHED : !!libraryItemsMap}
         icon="fa-check-circle"
       >
         {itemsByStatus.watched.length > 0 ? (
