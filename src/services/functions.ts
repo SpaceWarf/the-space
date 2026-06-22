@@ -1,7 +1,7 @@
 import { getFunctions, httpsCallable } from "firebase/functions";
 import type { PlexLibraryMetadata } from "../state/plex";
-import type { RadarrMovie } from "../state/radarr";
-import type { SonarrSeries } from "../state/sonarr";
+import type { RadarrMovie, RadarrQueueItem } from "../state/radarr";
+import type { SonarrSeries, SonarrQueueItem } from "../state/sonarr";
 import { PlexService } from "./plex";
 import { RadarrService } from "./radarr";
 import { SonarrService } from "./sonarr";
@@ -69,6 +69,8 @@ type GetMediaDataRequest = {
   plexUrl: string;
   radarrUrl: string;
   sonarrUrl: string;
+  radarrQueueUrl: string;
+  sonarrQueueUrl: string;
 };
 
 /**
@@ -78,6 +80,8 @@ type GetMediaDataResponse = {
   plex: PlexLibraryMetadata;
   radarr: RadarrMovie[];
   sonarr: SonarrSeries[];
+  radarrQueue: RadarrQueueItem[];
+  sonarrQueue: SonarrQueueItem[];
 };
 
 /**
@@ -98,6 +102,8 @@ export async function getMediaData(): Promise<GetMediaDataResult> {
   const plexUrl = PlexService.getLibraryUrl();
   const radarrUrl = RadarrService.getMoviesUrl();
   const sonarrUrl = SonarrService.getSeriesUrl();
+  const radarrQueueUrl = RadarrService.getQueueUrl();
+  const sonarrQueueUrl = SonarrService.getQueueUrl();
 
   const callable = httpsCallable<GetMediaDataRequest, GetMediaDataResponse>(
     functions,
@@ -109,6 +115,8 @@ export async function getMediaData(): Promise<GetMediaDataResult> {
       plexUrl,
       radarrUrl,
       sonarrUrl,
+      radarrQueueUrl,
+      sonarrQueueUrl,
     });
     return { data: res.data };
   } catch (error) {

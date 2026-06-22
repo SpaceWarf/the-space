@@ -4,10 +4,10 @@ import type { Item } from "../state/item";
 import type { List } from "../state/list";
 import type { Notification } from "../state/notification";
 import type { PlexLibraryItem } from "../state/plex";
-import type { RadarrMovie } from "../state/radarr";
+import type { RadarrMovie, RadarrQueueItem } from "../state/radarr";
 import type { Ranking } from "../state/ranking";
 import type { ShareRequest } from "../state/share-request";
-import type { SonarrSeries } from "../state/sonarr";
+import type { SonarrSeries, SonarrQueueItem } from "../state/sonarr";
 import type { User } from "../state/user";
 
 /**
@@ -37,6 +37,10 @@ export interface DataContextProps {
   radarrSonarrLoaded: boolean;
   /** Sonarr series */
   sonarrSeries: SonarrSeries[];
+  /** Radarr download queue items */
+  radarrQueue: RadarrQueueItem[];
+  /** Sonarr download queue items */
+  sonarrQueue: SonarrQueueItem[];
   /** Plex library items */
   plexLibraryItems: PlexLibraryItem[];
   /** Whether Plex data has been loaded at least once */
@@ -85,6 +89,8 @@ export const DataContext = createContext<DataContextProps>({
   radarrMovies: [],
   radarrSonarrLoaded: false,
   sonarrSeries: [],
+  radarrQueue: [],
+  sonarrQueue: [],
   plexLibraryItems: [],
   plexLoaded: false,
   friendRequests: [],

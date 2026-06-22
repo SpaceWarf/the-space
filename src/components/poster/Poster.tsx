@@ -15,6 +15,10 @@ import { SonarrService } from "../../services/sonarr";
 import { TmdbService } from "../../services/tmdb";
 import type { Item, ItemStatus } from "../../state/item";
 import type { List } from "../../state/list";
+import {
+  DOWNLOAD_STATUS_LABELS,
+  getItemDownloadStatus,
+} from "../../utils/downloadStatus";
 import { ErrorHandler } from "../../utils/errorHandler";
 import { AddToListModal } from "../add-to-list-modal";
 import { ItemActions } from "../item-actions";
@@ -59,6 +63,8 @@ const PosterComponent = function Poster({
   const {
     radarrMovies,
     sonarrSeries,
+    radarrQueue,
+    sonarrQueue,
     plexLibraryItems,
     refreshRadarrSonarr,
     userData,
@@ -118,30 +124,17 @@ const PosterComponent = function Poster({
   /**
    * Determines download status for the item
    */
-  const downloadStatus = useMemo((): "fetching" | "downloaded" | null => {
-    if (item.mediaType === "movie") {
-      const radarrMovie = radarrMovies.find(
-        (movie) => movie.tmdbId === item.tmdbId
-      );
-      if (radarrMovie) {
-        if (radarrMovie.statistics.movieFileCount > 0) {
-          return "downloaded";
-        }
-        return "fetching";
-      }
-    } else if (item.mediaType === "tv") {
-      const sonarrSeriesItem = sonarrSeries.find(
-        (series) => series.tmdbId === item.tmdbId
-      );
-      if (sonarrSeriesItem) {
-        if (sonarrSeriesItem.statistics.episodeFileCount > 0) {
-          return "downloaded";
-        }
-        return "fetching";
-      }
-    }
-    return null;
-  }, [item.mediaType, item.tmdbId, radarrMovies, sonarrSeries]);
+  const downloadStatus = useMemo(
+    () =>
+      getItemDownloadStatus(
+        item,
+        radarrMovies,
+        sonarrSeries,
+        radarrQueue,
+        sonarrQueue
+      ),
+    [item, radarrMovies, sonarrSeries, radarrQueue, sonarrQueue]
+  );
 
   const isInDownloader = downloadStatus !== null;
 
@@ -423,12 +416,12 @@ const PosterComponent = function Poster({
         {downloadStatus && (
           <div
             className={`poster__download-indicator poster__download-indicator--${downloadStatus}`}
-            title={downloadStatus === "downloaded" ? "Downloaded" : "Fetching"}
-            aria-label={
-              downloadStatus === "downloaded" ? "Downloaded" : "Fetching"
-            }
+            aria-label={DOWNLOAD_STATUS_LABELS[downloadStatus]}
           >
             <i className="fas fa-download" />
+            <span className="poster__download-indicator-tooltip" role="tooltip">
+              {DOWNLOAD_STATUS_LABELS[downloadStatus]}
+            </span>
           </div>
         )}
         {!isInDownloader && (
