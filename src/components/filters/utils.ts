@@ -68,10 +68,14 @@ export function getDownloadStatusLabel(filter: DownloadStatusFilter): string {
   switch (filter) {
     case "all":
       return "All Statuses";
-    case "fetching":
-      return "Fetching";
     case "downloaded":
       return "Downloaded";
+    case "queued":
+      return "Queued";
+    case "missing":
+      return "Missing";
+    case "unreleased":
+      return "Unreleased";
     case "none":
       return "Not Downloaded";
   }

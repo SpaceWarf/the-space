@@ -53,3 +53,16 @@ export interface RadarrMovie {
     percentOfMovies: number;
   };
 }
+
+/**
+ * Radarr queue item type
+ * Represents a movie currently being downloaded / processed in the queue
+ */
+export interface RadarrQueueItem {
+  /** Queue record ID */
+  id: number;
+  /** ID of the movie this queue record belongs to */
+  movieId: number;
+  /** Current status of the queue item (e.g. "downloading", "queued") */
+  status: string;
+}

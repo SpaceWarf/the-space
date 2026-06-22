@@ -7,10 +7,10 @@ import type { Item } from "../state/item";
 import type { List } from "../state/list";
 import type { Notification } from "../state/notification";
 import type { PlexLibraryItem } from "../state/plex";
-import type { RadarrMovie } from "../state/radarr";
+import type { RadarrMovie, RadarrQueueItem } from "../state/radarr";
 import type { Ranking } from "../state/ranking";
 import type { ShareRequest } from "../state/share-request";
-import type { SonarrSeries } from "../state/sonarr";
+import type { SonarrSeries, SonarrQueueItem } from "../state/sonarr";
 import type { User } from "../state/user";
 import { ErrorHandler } from "../utils/errorHandler";
 import { DataContext } from "./DataContext";
@@ -57,6 +57,8 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
   const [radarrMovies, setRadarrMovies] = useState<RadarrMovie[]>([]);
   const [radarrSonarrLoaded, setRadarrSonarrLoaded] = useState<boolean>(false);
   const [sonarrSeries, setSonarrSeries] = useState<SonarrSeries[]>([]);
+  const [radarrQueue, setRadarrQueue] = useState<RadarrQueueItem[]>([]);
+  const [sonarrQueue, setSonarrQueue] = useState<SonarrQueueItem[]>([]);
   const [plexLibraryItems, setPlexLibraryItems] = useState<PlexLibraryItem[]>(
     []
   );
@@ -123,12 +125,16 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
             plex: { MediaContainer: { Metadata: [] } },
             radarr: [],
             sonarr: [],
+            radarrQueue: [],
+            sonarrQueue: [],
           },
         };
       });
 
       setRadarrMovies(response.data.radarr);
       setSonarrSeries(response.data.sonarr);
+      setRadarrQueue(response.data.radarrQueue);
+      setSonarrQueue(response.data.sonarrQueue);
       setPlexLibraryItems(response.data.plex.MediaContainer.Metadata);
       setRadarrSonarrLoaded(true);
       setPlexLoaded(true);
@@ -636,6 +642,8 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
         radarrMovies,
         radarrSonarrLoaded,
         sonarrSeries,
+        radarrQueue,
+        sonarrQueue,
         plexLibraryItems,
         plexLoaded,
         friendRequests,

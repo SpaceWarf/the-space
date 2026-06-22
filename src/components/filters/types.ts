@@ -43,7 +43,13 @@ export type YearInterval =
 /**
  * Download status filter
  */
-export type DownloadStatusFilter = "all" | "fetching" | "downloaded" | "none";
+export type DownloadStatusFilter =
+  | "all"
+  | "downloaded"
+  | "queued"
+  | "missing"
+  | "unreleased"
+  | "none";
 
 /**
  * Rating filter (minimum rating)

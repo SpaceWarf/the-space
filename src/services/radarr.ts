@@ -53,6 +53,14 @@ export class RadarrService {
     return this.buildUrl("movie");
   }
 
+  /**
+   * Builds the Radarr download queue URL.
+   * A large page size is requested so the full queue is returned in one call.
+   */
+  static getQueueUrl(): string {
+    return this.buildUrl("queue?pageSize=1000");
+  }
+
   static async getMovieById(tmdbId: number): Promise<RadarrMovie> {
     try {
       const url = this.buildUrl(`movie/lookup?term=tmdb:${tmdbId}`);
