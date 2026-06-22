@@ -416,10 +416,12 @@ const PosterComponent = function Poster({
         {downloadStatus && (
           <div
             className={`poster__download-indicator poster__download-indicator--${downloadStatus}`}
-            title={DOWNLOAD_STATUS_LABELS[downloadStatus]}
             aria-label={DOWNLOAD_STATUS_LABELS[downloadStatus]}
           >
             <i className="fas fa-download" />
+            <span className="poster__download-indicator-tooltip" role="tooltip">
+              {DOWNLOAD_STATUS_LABELS[downloadStatus]}
+            </span>
           </div>
         )}
         {!isInDownloader && (
