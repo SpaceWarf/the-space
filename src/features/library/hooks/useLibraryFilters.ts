@@ -9,6 +9,7 @@ import type {
 } from "../../../components/filters";
 import { DataContext } from "../../../contexts/DataContext";
 import type { Item } from "../../../state/item";
+import { getItemDownloadStatus } from "../../../utils/downloadStatus";
 
 /**
  * Hook for filtering and sorting library items
@@ -27,7 +28,8 @@ export function useLibraryFilters(
   selectedGenres: number[],
   yearIntervals: YearInterval[]
 ) {
-  const { radarrMovies, sonarrSeries } = useContext(DataContext);
+  const { radarrMovies, sonarrSeries, radarrQueue, sonarrQueue } =
+    useContext(DataContext);
   /**
    * Filters and sorts items
    */
@@ -76,40 +78,18 @@ export function useLibraryFilters(
     // Download status filter
     if (downloadStatusFilter !== "all") {
       filtered = filtered.filter((item) => {
-        if (item.mediaType === "movie") {
-          const radarrMovie = radarrMovies.find(
-            (movie) => movie.tmdbId === item.tmdbId
-          );
-          if (downloadStatusFilter === "none") {
-            return !radarrMovie;
-          }
-          if (!radarrMovie) {
-            return false;
-          }
-          if (downloadStatusFilter === "downloaded") {
-            return radarrMovie.statistics.movieFileCount > 0;
-          }
-          if (downloadStatusFilter === "fetching") {
-            return radarrMovie.statistics.movieFileCount === 0;
-          }
-        } else if (item.mediaType === "tv") {
-          const sonarrSeriesItem = sonarrSeries.find(
-            (series) => series.tmdbId === item.tmdbId
-          );
-          if (downloadStatusFilter === "none") {
-            return !sonarrSeriesItem;
-          }
-          if (!sonarrSeriesItem) {
-            return false;
-          }
-          if (downloadStatusFilter === "downloaded") {
-            return sonarrSeriesItem.statistics.episodeFileCount > 0;
-          }
-          if (downloadStatusFilter === "fetching") {
-            return sonarrSeriesItem.statistics.episodeFileCount === 0;
-          }
+        const status = getItemDownloadStatus(
+          item,
+          radarrMovies,
+          sonarrSeries,
+          radarrQueue,
+          sonarrQueue
+        );
+        // "none" matches items that are not present in Radarr/Sonarr
+        if (downloadStatusFilter === "none") {
+          return status === null;
         }
-        return false;
+        return status === downloadStatusFilter;
       });
     }
 
@@ -268,6 +248,8 @@ export function useLibraryFilters(
     yearIntervals,
     radarrMovies,
     sonarrSeries,
+    radarrQueue,
+    sonarrQueue,
   ]);
 
   return filteredAndSortedItems;

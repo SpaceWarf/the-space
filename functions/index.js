@@ -109,14 +109,30 @@ exports.serverSideDelete = functions.https.onRequest(
 exports.getMediaData = functions.https.onRequest(async (request, response) => {
   cors(request, response, async () => {
     try {
-      const { plexUrl, radarrUrl, sonarrUrl } = request.body.data;
+      const {
+        plexUrl,
+        radarrUrl,
+        sonarrUrl,
+        radarrQueueUrl,
+        sonarrQueueUrl,
+      } = request.body.data;
 
       if (!plexUrl || !radarrUrl || !sonarrUrl) {
         throw new Error("plexUrl, radarrUrl, and sonarrUrl are required");
       }
 
-      // Query all three services in parallel
-      const [plexResponse, radarrResponse, sonarrResponse] = await Promise.all([
+      if (!radarrQueueUrl || !sonarrQueueUrl) {
+        throw new Error("radarrQueueUrl and sonarrQueueUrl are required");
+      }
+
+      // Query all services in parallel
+      const [
+        plexResponse,
+        radarrResponse,
+        sonarrResponse,
+        radarrQueueResponse,
+        sonarrQueueResponse,
+      ] = await Promise.all([
         axiosWithRetry(() =>
           axios.get(plexUrl, {
             timeout: AXIOS_TIMEOUT,
@@ -144,6 +160,24 @@ exports.getMediaData = functions.https.onRequest(async (request, response) => {
           // Return empty array on error
           return { data: [] };
         }),
+        axiosWithRetry(() =>
+          axios.get(radarrQueueUrl, {
+            timeout: AXIOS_TIMEOUT,
+          })
+        ).catch((err) => {
+          console.log("Radarr queue query error:", err.message);
+          // Return empty paged structure on error
+          return { data: { records: [] } };
+        }),
+        axiosWithRetry(() =>
+          axios.get(sonarrQueueUrl, {
+            timeout: AXIOS_TIMEOUT,
+          })
+        ).catch((err) => {
+          console.log("Sonarr queue query error:", err.message);
+          // Return empty paged structure on error
+          return { data: { records: [] } };
+        }),
       ]);
 
       response.status(200).json({
@@ -151,6 +185,9 @@ exports.getMediaData = functions.https.onRequest(async (request, response) => {
           plex: plexResponse.data,
           radarr: radarrResponse.data,
           sonarr: sonarrResponse.data,
+          // The queue endpoint returns a paged object; expose just the records
+          radarrQueue: radarrQueueResponse.data.records || [],
+          sonarrQueue: sonarrQueueResponse.data.records || [],
         },
       });
     } catch (error) {

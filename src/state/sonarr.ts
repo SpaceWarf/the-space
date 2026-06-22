@@ -68,3 +68,16 @@ export interface SonarrSeries {
     percentOfEpisodes: number;
   };
 }
+
+/**
+ * Sonarr queue item type
+ * Represents an episode currently being downloaded / processed in the queue
+ */
+export interface SonarrQueueItem {
+  /** Queue record ID */
+  id: number;
+  /** ID of the series this queue record belongs to */
+  seriesId: number;
+  /** Current status of the queue item (e.g. "downloading", "queued") */
+  status: string;
+}

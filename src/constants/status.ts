@@ -16,8 +16,10 @@ export const ITEM_STATUS = {
 } as const;
 
 export const DOWNLOAD_STATUS = {
-  FETCHING: "fetching",
   DOWNLOADED: "downloaded",
+  QUEUED: "queued",
+  MISSING: "missing",
+  UNRELEASED: "unreleased",
 } as const;
 
 export type FriendRequestStatus =

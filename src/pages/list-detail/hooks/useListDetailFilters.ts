@@ -10,13 +10,35 @@ import type {
   YearInterval,
 } from "../../../components/filters";
 import type { Item } from "../../../state/item";
+import { getItemDownloadStatus } from "../../../utils/downloadStatus";
+
+/**
+ * Parses the download status URL param, mapping the legacy "fetching" value to
+ * its replacement "queued".
+ */
+function parseDownloadStatusParam(value: string | null): DownloadStatusFilter {
+  if (value === "fetching") {
+    return "queued";
+  }
+  if (
+    value === "downloaded" ||
+    value === "queued" ||
+    value === "missing" ||
+    value === "unreleased" ||
+    value === "none"
+  ) {
+    return value;
+  }
+  return "all";
+}
 
 /**
  * Hook for managing filter state and logic in ListDetail
  */
 export function useListDetailFilters(listItems: Item[]) {
   const [searchParams] = useSearchParams();
-  const { radarrMovies, sonarrSeries } = useContext(DataContext);
+  const { radarrMovies, sonarrSeries, radarrQueue, sonarrQueue } =
+    useContext(DataContext);
 
   // Filter and sort state - initialize from URL params
   const [searchQuery, setSearchQuery] = useState(
@@ -43,7 +65,7 @@ export function useListDetailFilters(listItems: Item[]) {
   );
   const [downloadStatusFilter, setDownloadStatusFilter] =
     useState<DownloadStatusFilter>(
-      (searchParams.get("downloadStatus") as DownloadStatusFilter) || "all"
+      parseDownloadStatusParam(searchParams.get("downloadStatus"))
     );
   const [selectedDirector, setSelectedDirector] = useState<string | null>(
     () => {
@@ -297,40 +319,18 @@ export function useListDetailFilters(listItems: Item[]) {
     // Download status filter
     if (downloadStatusFilter !== "all") {
       filtered = filtered.filter((item) => {
-        if (item.mediaType === "movie") {
-          const radarrMovie = radarrMovies.find(
-            (movie) => movie.tmdbId === item.tmdbId
-          );
-          if (downloadStatusFilter === "none") {
-            return !radarrMovie;
-          }
-          if (!radarrMovie) {
-            return false;
-          }
-          if (downloadStatusFilter === "downloaded") {
-            return radarrMovie.statistics.movieFileCount > 0;
-          }
-          if (downloadStatusFilter === "fetching") {
-            return radarrMovie.statistics.movieFileCount === 0;
-          }
-        } else if (item.mediaType === "tv") {
-          const sonarrSeriesItem = sonarrSeries.find(
-            (series) => series.tmdbId === item.tmdbId
-          );
-          if (downloadStatusFilter === "none") {
-            return !sonarrSeriesItem;
-          }
-          if (!sonarrSeriesItem) {
-            return false;
-          }
-          if (downloadStatusFilter === "downloaded") {
-            return sonarrSeriesItem.statistics.episodeFileCount > 0;
-          }
-          if (downloadStatusFilter === "fetching") {
-            return sonarrSeriesItem.statistics.episodeFileCount === 0;
-          }
+        const status = getItemDownloadStatus(
+          item,
+          radarrMovies,
+          sonarrSeries,
+          radarrQueue,
+          sonarrQueue
+        );
+        // "none" matches items that are not present in Radarr/Sonarr
+        if (downloadStatusFilter === "none") {
+          return status === null;
         }
-        return false;
+        return status === downloadStatusFilter;
       });
     }
 
@@ -386,6 +386,8 @@ export function useListDetailFilters(listItems: Item[]) {
     sortOption,
     radarrMovies,
     sonarrSeries,
+    radarrQueue,
+    sonarrQueue,
   ]);
 
   /**
