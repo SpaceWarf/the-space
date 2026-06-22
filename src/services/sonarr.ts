@@ -53,6 +53,14 @@ export class SonarrService {
     return this.buildUrl("series");
   }
 
+  /**
+   * Builds the Sonarr download queue URL.
+   * A large page size is requested so the full queue is returned in one call.
+   */
+  static getQueueUrl(): string {
+    return this.buildUrl("queue?pageSize=1000");
+  }
+
   static async getSeriesById(tmdbId: number): Promise<SonarrSeries> {
     try {
       const url = this.buildUrl(`series/lookup?term=tmdb:${tmdbId}`);

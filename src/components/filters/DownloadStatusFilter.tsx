@@ -29,8 +29,10 @@ export function DownloadStatusFilter({
 
   const downloadStatuses: DownloadStatusFilter[] = [
     "all",
-    "fetching",
     "downloaded",
+    "queued",
+    "missing",
+    "unreleased",
     "none",
   ];
 

@@ -31,6 +31,8 @@ export function ItemDetail() {
   const {
     radarrMovies,
     sonarrSeries,
+    radarrQueue,
+    sonarrQueue,
     plexLibraryItems,
     refreshRadarrSonarr,
     userData,
@@ -59,7 +61,14 @@ export function ItemDetail() {
    * Get download status and related information
    */
   const { matchingPlexItem, downloaderId, canPlay, isInDownloader } =
-    useItemDownloadStatus(item, radarrMovies, sonarrSeries, plexLibraryItems);
+    useItemDownloadStatus(
+      item,
+      radarrMovies,
+      sonarrSeries,
+      radarrQueue,
+      sonarrQueue,
+      plexLibraryItems
+    );
 
   /**
    * Handles status change
