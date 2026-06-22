@@ -40,10 +40,11 @@ export function getMovieDownloadStatus(
  * Determines the download status for a Sonarr series.
  *
  * Resolution order:
- * 1. All aired/available episodes downloaded -> downloaded
+ * 1. At least one episode downloaded -> downloaded (the series is playable,
+ *    even if only a subset of seasons/episodes is present)
  * 2. Present in the active download queue -> queued
  * 3. No episodes have aired yet -> unreleased
- * 4. Otherwise (some aired episodes missing) -> missing
+ * 4. Otherwise (episodes have aired but none are downloaded) -> missing
  *
  * @param series - The Sonarr series record
  * @param sonarrQueue - Current Sonarr download queue items
@@ -54,7 +55,7 @@ export function getSeriesDownloadStatus(
   sonarrQueue: SonarrQueueItem[]
 ): DownloadStatus {
   const { episodeFileCount, episodeCount } = series.statistics;
-  if (episodeCount > 0 && episodeFileCount >= episodeCount) {
+  if (episodeFileCount > 0) {
     return DOWNLOAD_STATUS.DOWNLOADED;
   }
   const isQueued = sonarrQueue.some(
