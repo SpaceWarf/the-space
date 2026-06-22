@@ -3,6 +3,7 @@ import type { FriendRequest } from "../state/friend-request";
 import type { Item } from "../state/item";
 import type { List } from "../state/list";
 import type { Notification } from "../state/notification";
+import type { GetMediaDataResponse } from "../services/functions";
 import type { PlexLibraryItem } from "../state/plex";
 import type { RadarrMovie, RadarrQueueItem } from "../state/radarr";
 import type { Ranking } from "../state/ranking";
@@ -69,8 +70,8 @@ export interface DataContextProps {
   refreshLists: () => Promise<void>;
   /** Function to refresh rankings */
   refreshRankings: () => Promise<void>;
-  /** Function to refresh Radarr and Sonarr data */
-  refreshRadarrSonarr: () => Promise<void>;
+  /** Function to refresh Radarr and Sonarr data, returning the latest data */
+  refreshRadarrSonarr: () => Promise<GetMediaDataResponse | null>;
   /** Function to refresh all users data */
   refreshAllUsers: () => Promise<void>;
   /** Function to refresh share requests */
@@ -103,7 +104,7 @@ export const DataContext = createContext<DataContextProps>({
   refreshItems: () => Promise.resolve(undefined),
   refreshLists: () => Promise.resolve(undefined),
   refreshRankings: () => Promise.resolve(undefined),
-  refreshRadarrSonarr: () => Promise.resolve(undefined),
+  refreshRadarrSonarr: () => Promise.resolve(null),
   refreshAllUsers: () => Promise.resolve(undefined),
   refreshShareRequests: () => Promise.resolve(undefined),
   notifications: [],

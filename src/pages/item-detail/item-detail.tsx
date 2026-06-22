@@ -12,6 +12,11 @@ import { SonarrService } from "../../services/sonarr";
 import { TmdbService } from "../../services/tmdb";
 import type { Item, ItemStatus } from "../../state/item";
 import { ErrorHandler } from "../../utils/errorHandler";
+import {
+  getStatusFromMediaData,
+  isQueuedOrDownloaded,
+  pollForQueuedStatus,
+} from "../../utils/pollForQueuedStatus";
 import { PageWrapper } from "../page-wrapper";
 import { ItemActions } from "./components/ItemActions";
 import { ItemDetails } from "./components/ItemDetails";
@@ -116,8 +121,15 @@ export function ItemDetail() {
       }
 
       // Refresh Radarr/Sonarr data to update the UI
-      await refreshRadarrSonarr();
+      const mediaData = await refreshRadarrSonarr();
       toast("Item added to download queue", "success");
+
+      // Radarr/Sonarr grab releases asynchronously, so the item is usually not
+      // in the queue yet. Poll a few times so the UI reflects the queued status
+      // once the torrent is picked up.
+      if (!isQueuedOrDownloaded(getStatusFromMediaData(item, mediaData))) {
+        await pollForQueuedStatus(item, refreshRadarrSonarr);
+      }
     } catch (error) {
       const errorMessage = ErrorHandler.getUserMessage(error);
       toast(`Failed to add item: ${errorMessage}`, "error");

@@ -2,6 +2,7 @@ import type { User as FirebaseUser } from "firebase/auth";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FirestoreService } from "../services/firestore";
 import { getMediaData } from "../services/functions";
+import type { GetMediaDataResponse } from "../services/functions";
 import type { FriendRequest } from "../state/friend-request";
 import type { Item } from "../state/item";
 import type { List } from "../state/list";
@@ -115,42 +116,49 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
   /**
    * Fetches Radarr, Sonarr, and Plex data together using a single call
    */
-  const fetchRadarrSonarr = useCallback(async (): Promise<void> => {
-    try {
-      const response = await getMediaData().catch((err) => {
-        ErrorHandler.handle(err, "Media Data Fetching");
-        // Return empty data structure on error
-        return {
-          data: {
-            plex: { MediaContainer: { Metadata: [] } },
-            radarr: [],
-            sonarr: [],
-            radarrQueue: [],
-            sonarrQueue: [],
-          },
-        };
-      });
+  const fetchRadarrSonarr =
+    useCallback(async (): Promise<GetMediaDataResponse | null> => {
+      try {
+        const response = await getMediaData().catch((err) => {
+          ErrorHandler.handle(err, "Media Data Fetching");
+          // Return empty data structure on error
+          const emptyData: { data: GetMediaDataResponse } = {
+            data: {
+              plex: { MediaContainer: { size: 0, totalSize: 0, Metadata: [] } },
+              radarr: [],
+              sonarr: [],
+              radarrQueue: [],
+              sonarrQueue: [],
+            },
+          };
+          return emptyData;
+        });
 
-      setRadarrMovies(response.data.radarr);
-      setSonarrSeries(response.data.sonarr);
-      setRadarrQueue(response.data.radarrQueue);
-      setSonarrQueue(response.data.sonarrQueue);
-      setPlexLibraryItems(response.data.plex.MediaContainer.Metadata);
-      setRadarrSonarrLoaded(true);
-      setPlexLoaded(true);
-    } catch (err) {
-      ErrorHandler.handle(err, "Radarr/Sonarr/Plex Data Fetching");
-      setRadarrSonarrLoaded(true); // Mark as loaded even on error to prevent infinite retries
-      setPlexLoaded(true);
-    }
-  }, []);
+        setRadarrMovies(response.data.radarr);
+        setSonarrSeries(response.data.sonarr);
+        setRadarrQueue(response.data.radarrQueue);
+        setSonarrQueue(response.data.sonarrQueue);
+        setPlexLibraryItems(response.data.plex.MediaContainer.Metadata);
+        setRadarrSonarrLoaded(true);
+        setPlexLoaded(true);
+        return response.data;
+      } catch (err) {
+        ErrorHandler.handle(err, "Radarr/Sonarr/Plex Data Fetching");
+        setRadarrSonarrLoaded(true); // Mark as loaded even on error to prevent infinite retries
+        setPlexLoaded(true);
+        return null;
+      }
+    }, []);
 
   /**
    * Refreshes Radarr, Sonarr, and Plex data
+   *
+   * @returns The latest media data response, or null when fetching failed
    */
-  const refreshRadarrSonarr = useCallback(async (): Promise<void> => {
-    await fetchRadarrSonarr();
-  }, [fetchRadarrSonarr]);
+  const refreshRadarrSonarr =
+    useCallback(async (): Promise<GetMediaDataResponse | null> => {
+      return await fetchRadarrSonarr();
+    }, [fetchRadarrSonarr]);
 
   /**
    * Fetches all users from Firestore
