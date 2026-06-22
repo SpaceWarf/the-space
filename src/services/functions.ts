@@ -76,7 +76,7 @@ type GetMediaDataRequest = {
 /**
  * Response data from getMediaData function
  */
-type GetMediaDataResponse = {
+export type GetMediaDataResponse = {
   plex: PlexLibraryMetadata;
   radarr: RadarrMovie[];
   sonarr: SonarrSeries[];

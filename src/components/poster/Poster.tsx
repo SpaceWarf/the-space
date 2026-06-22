@@ -20,6 +20,11 @@ import {
   getItemDownloadStatus,
 } from "../../utils/downloadStatus";
 import { ErrorHandler } from "../../utils/errorHandler";
+import {
+  getStatusFromMediaData,
+  isQueuedOrDownloaded,
+  pollForQueuedStatus,
+} from "../../utils/pollForQueuedStatus";
 import { AddToListModal } from "../add-to-list-modal";
 import { ItemActions } from "../item-actions";
 import "./poster.scss";
@@ -258,8 +263,15 @@ const PosterComponent = function Poster({
         }
 
         // Refresh Radarr/Sonarr data to update the UI
-        await refreshRadarrSonarr();
+        const mediaData = await refreshRadarrSonarr();
         toast("Item added to download queue", "success");
+
+        // Radarr/Sonarr grab releases asynchronously, so the item is usually
+        // not in the queue yet. Poll a few times so the UI reflects the queued
+        // status once the torrent is picked up.
+        if (!isQueuedOrDownloaded(getStatusFromMediaData(item, mediaData))) {
+          await pollForQueuedStatus(item, refreshRadarrSonarr);
+        }
       } catch (error) {
         const errorMessage = ErrorHandler.getUserMessage(error);
         toast(`Failed to add item: ${errorMessage}`, "error");
@@ -270,9 +282,7 @@ const PosterComponent = function Poster({
     [
       isDownloading,
       isInDownloader,
-      item.mediaType,
-      item.title,
-      item.tmdbId,
+      item,
       refreshRadarrSonarr,
       toast,
     ]
