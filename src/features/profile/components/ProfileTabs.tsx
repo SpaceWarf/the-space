@@ -6,7 +6,13 @@ import "../styles/profile-tabs.scss";
 /**
  * Profile tab type
  */
-type ProfileTab = "profile" | "friends" | "share-requests" | "stats" | "admin";
+type ProfileTab =
+  | "profile"
+  | "integrations"
+  | "friends"
+  | "share-requests"
+  | "stats"
+  | "admin";
 
 /**
  * Profile tabs component props
@@ -14,6 +20,8 @@ type ProfileTab = "profile" | "friends" | "share-requests" | "stats" | "admin";
 type ProfileTabsProps = {
   /** Content for Profile tab */
   profileContent: React.ReactNode;
+  /** Content for Integrations tab */
+  integrationsContent: React.ReactNode;
   /** Content for Friends tab */
   friendsContent: React.ReactNode;
   /** Content for Share Requests tab */
@@ -30,6 +38,7 @@ type ProfileTabsProps = {
  */
 export function ProfileTabs({
   profileContent,
+  integrationsContent,
   friendsContent,
   shareRequestsContent,
   statsContent,
@@ -43,7 +52,14 @@ export function ProfileTabs({
    */
   const getTabFromUrl = (): ProfileTab => {
     const tabParam = searchParams.get("tab");
-    const validTabs: ProfileTab[] = ["profile", "friends", "share-requests", "stats", "admin"];
+    const validTabs: ProfileTab[] = [
+      "profile",
+      "integrations",
+      "friends",
+      "share-requests",
+      "stats",
+      "admin",
+    ];
     if (tabParam && validTabs.includes(tabParam as ProfileTab)) {
       // Only allow admin tab if user is admin
       if (tabParam === "admin" && !admin) {
@@ -116,6 +132,19 @@ export function ProfileTabs({
             type="button"
             role="tab"
             className={`profile-tabs__tab ${
+              activeTab === "integrations" ? "profile-tabs__tab--active" : ""
+            }`}
+            onClick={() => handleTabChange("integrations")}
+            aria-selected={activeTab === "integrations"}
+            aria-controls="integrations-panel"
+            id="integrations-tab"
+          >
+            Integrations
+          </button>
+          <button
+            type="button"
+            role="tab"
+            className={`profile-tabs__tab ${
               activeTab === "friends" ? "profile-tabs__tab--active" : ""
             }`}
             onClick={() => handleTabChange("friends")}
@@ -179,6 +208,16 @@ export function ProfileTabs({
             className="profile-tabs__panel"
           >
             {profileContent}
+          </div>
+        )}
+        {activeTab === "integrations" && (
+          <div
+            role="tabpanel"
+            id="integrations-panel"
+            aria-labelledby="integrations-tab"
+            className="profile-tabs__panel"
+          >
+            {integrationsContent}
           </div>
         )}
         {activeTab === "friends" && (

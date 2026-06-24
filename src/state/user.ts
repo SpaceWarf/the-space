@@ -16,4 +16,6 @@ export interface User extends DbItem {
   code: string;
   /** User's role (defaults to "user" if not specified) */
   role?: UserRole;
+  /** Letterboxd account username used to personalize Discover (optional) */
+  letterboxdUsername?: string;
 }
