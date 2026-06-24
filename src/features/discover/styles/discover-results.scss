@@ -1,0 +1,64 @@
+@use "../../../styles/theme" as *;
+
+.discover-results {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: $spacing-lg;
+
+  @include respond-to-max("md") {
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    gap: $spacing-md;
+  }
+
+  @include respond-to-max("sm") {
+    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+    gap: $spacing-sm;
+  }
+}
+
+.discover-results__card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  // Confine the heart badge z-index to this card so it sits above the poster
+  // overlays without escaping above page-level elements (e.g. filter dropdowns).
+  isolation: isolate;
+}
+
+.discover-results__badges {
+  position: absolute;
+  top: $spacing-sm;
+  right: $spacing-sm;
+  // Above the poster's download indicator (5) and action buttons (10).
+  z-index: 11;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: $spacing-xs;
+  pointer-events: none;
+}
+
+.discover-results__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px $spacing-sm;
+  border-radius: $radius-sm;
+  color: $text-primary;
+  font-size: $font-size-xs;
+  font-weight: $font-weight-bold;
+  box-shadow: $shadow-sm;
+
+  &--favorites {
+    background-color: rgba(0, 0, 0, 0.8);
+    border: 1px solid $border-primary;
+    // Re-enable hover so the native title tooltip works (the badges container
+    // disables pointer events so clicks pass through to the poster).
+    pointer-events: auto;
+    cursor: help;
+
+    i {
+      color: $brand-red;
+    }
+  }
+}

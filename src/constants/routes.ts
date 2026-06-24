@@ -8,6 +8,7 @@ export const ROUTES = {
   LOGIN: "/login",
   SIGNUP: "/signup",
   PROFILE: "/profile",
+  DISCOVER: "/discover",
   LIBRARY: "/library",
   LIBRARY_ITEM: (tmdbId: string | number) => `/library/${tmdbId}`,
   COLLECTIONS: "/collections",

@@ -49,6 +49,8 @@ type PosterProps = {
   onAddToList?: (listId: string, itemId: string) => Promise<void>;
   /** Handler for adding item to library (for items not in library) */
   onAddToLibrary?: (tmdbId: number, mediaType: "movie" | "tv") => Promise<void>;
+  /** Whether to show the admin lock action (defaults to true) */
+  enableAdminLock?: boolean;
 };
 
 /**
@@ -64,6 +66,7 @@ const PosterComponent = function Poster({
   listsLoading,
   onAddToList,
   onAddToLibrary,
+  enableAdminLock = true,
 }: PosterProps) {
   const {
     radarrMovies,
@@ -352,7 +355,7 @@ const PosterComponent = function Poster({
    * Fetches admin lock status for the item
    */
   useEffect(() => {
-    if (!admin) {
+    if (!admin || !enableAdminLock) {
       return;
     }
 
@@ -367,7 +370,7 @@ const PosterComponent = function Poster({
     };
 
     fetchAdminLockStatus();
-  }, [admin, item.tmdbId]);
+  }, [admin, item.tmdbId, enableAdminLock]);
 
   /**
    * Handles admin lock toggle button click
@@ -472,7 +475,7 @@ const PosterComponent = function Poster({
             <i className="fas fa-list" />
           </button>
         )}
-        {admin && (
+        {admin && enableAdminLock && (
           <button
             type="button"
             className={`poster__admin-lock ${

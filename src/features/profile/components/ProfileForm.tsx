@@ -4,6 +4,7 @@ import { AddFriendSection } from "./AddFriendSection";
 import { AdminAnnouncementSection } from "./AdminAnnouncementSection";
 import { AdminLockedItemsSection } from "./AdminLockedItemsSection";
 import { FriendsSection } from "./FriendsSection";
+import { LetterboxdIntegrationSection } from "./LetterboxdIntegrationSection";
 import { LibraryStatsSection } from "./LibraryStatsSection";
 import { ManageItemLockSection } from "./ManageItemLockSection";
 import { PasswordChangeSection } from "./PasswordChangeSection";
@@ -24,6 +25,11 @@ export function ProfileForm() {
             <div className="profile-form__profile-content">
               <ProfileInfo />
               <PasswordChangeSection />
+            </div>
+          }
+          integrationsContent={
+            <div className="profile-form__integrations-content">
+              <LetterboxdIntegrationSection />
             </div>
           }
           friendsContent={
