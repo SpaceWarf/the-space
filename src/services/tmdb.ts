@@ -272,6 +272,29 @@ export class TmdbService {
   }
 
   /**
+   * Gets movie recommendations for a given movie (TMDB's "recommendations"
+   * graph, i.e. people who liked this also liked).
+   * @param tmdbId - The seed movie's TMDB id
+   * @param page - The page of results to request (defaults to 1)
+   * @returns The paginated recommendations response
+   */
+  static async getMovieRecommendations(
+    tmdbId: number,
+    page: number = 1
+  ): Promise<TmdbDiscoverResponse> {
+    try {
+      const response = await axios.get<TmdbDiscoverResponse>(
+        buildUrl(`/movie/${tmdbId}/recommendations`, { page }),
+        getAuthConfig()
+      );
+      return response.data;
+    } catch (error) {
+      ErrorHandler.handle(error, "Fetch Movie Recommendations");
+      throw error;
+    }
+  }
+
+  /**
    * Gets the list of official TMDB movie genres (id + name).
    * @returns The list of movie genres
    */
