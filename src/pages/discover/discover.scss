@@ -1,0 +1,161 @@
+@use "../../styles/theme" as *;
+
+// ============================================================================
+// DISCOVER PAGE
+// ============================================================================
+
+.discover {
+  padding: $spacing-lg $spacing-md;
+  max-width: 2000px;
+  margin: 0 auto;
+
+  @include respond-to-max("md") {
+    padding: $spacing-md;
+  }
+}
+
+// ============================================================================
+// HEADER (mirrors the shared page header layout)
+// ============================================================================
+
+.discover-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $spacing-md;
+  margin-bottom: $spacing-lg;
+
+  @include respond-to-max("sm") {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: $spacing-md;
+  }
+}
+
+.discover-header__heading {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-xs;
+}
+
+.discover-header__title {
+  font-size: $font-size-3xl;
+  font-weight: $font-weight-bold;
+  color: $text-primary;
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: $spacing-sm;
+}
+
+.discover-header__beta {
+  font-size: $font-size-xs;
+  font-weight: $font-weight-semibold;
+  text-transform: uppercase;
+  letter-spacing: $letter-spacing-wide;
+  color: $brand-red;
+  background-color: rgba(229, 9, 20, 0.15);
+  border: 1px solid $brand-red;
+  border-radius: $radius-sm;
+  padding: 2px $spacing-sm;
+  align-self: center;
+}
+
+.discover-header__subtitle {
+  font-size: $font-size-base;
+  color: $text-secondary;
+  margin: 0;
+}
+
+.discover__rec-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: $spacing-sm;
+  flex-shrink: 0;
+  white-space: nowrap;
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+.discover__rec-prompt {
+  display: inline-flex;
+  align-items: center;
+  gap: $spacing-sm;
+  flex-shrink: 0;
+  font-size: $font-size-sm;
+  color: $text-secondary;
+  text-decoration: none;
+  transition: color $transition-base;
+
+  &:hover {
+    color: $text-primary;
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $border-focus;
+    outline-offset: 2px;
+    border-radius: $radius-sm;
+  }
+}
+
+.discover__letterboxd-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.discover__letterboxd-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: $radius-full;
+  display: inline-block;
+
+  &--orange {
+    background-color: #ff8000;
+  }
+
+  &--green {
+    background-color: #00e054;
+  }
+
+  &--blue {
+    background-color: #40bcf4;
+  }
+}
+
+.discover__notice {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+  margin-bottom: $spacing-lg;
+  padding: $spacing-sm $spacing-md;
+  border-radius: $radius-md;
+  background-color: $bg-tertiary;
+  border: 1px solid $border-primary;
+  color: $text-secondary;
+  font-size: $font-size-sm;
+
+  i {
+    color: $text-tertiary;
+    flex-shrink: 0;
+  }
+}
+
+.discover__results {
+  margin-top: $spacing-sm;
+}
+
+.discover__sentinel {
+  width: 100%;
+  height: 1px;
+}
+
+.discover__loading-more {
+  display: flex;
+  justify-content: center;
+  padding: $spacing-xl 0;
+}

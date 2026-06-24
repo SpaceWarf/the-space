@@ -1,0 +1,255 @@
+@use "../../../styles/theme" as *;
+
+// ============================================================================
+// LETTERBOXD INTEGRATION CARD
+// ============================================================================
+
+.letterboxd-integration {
+  width: 100%;
+}
+
+.letterboxd-integration__card {
+  background-color: $bg-secondary;
+  border-radius: $radius-xl;
+  padding: $spacing-xl;
+  box-shadow: $shadow-xl;
+  border: 1px solid $border-primary;
+  height: 100%;
+
+  @include respond-to-max("md") {
+    padding: $spacing-lg;
+  }
+
+  @include respond-to-max("sm") {
+    padding: $spacing-md;
+  }
+}
+
+// ----------------------------------------------------------------------------
+// HEADER
+// ----------------------------------------------------------------------------
+
+.letterboxd-integration__header {
+  display: flex;
+  align-items: center;
+  gap: $spacing-md;
+  margin-bottom: $spacing-md;
+}
+
+.letterboxd-integration__logo {
+  display: inline-flex;
+  align-items: center;
+  gap: $spacing-xs;
+  flex-shrink: 0;
+}
+
+.letterboxd-integration__dot {
+  width: 16px;
+  height: 16px;
+  border-radius: $radius-full;
+  display: inline-block;
+
+  &--orange {
+    background-color: #ff8000;
+  }
+
+  &--green {
+    background-color: #00e054;
+  }
+
+  &--blue {
+    background-color: #40bcf4;
+  }
+}
+
+.letterboxd-integration__heading {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-xs;
+}
+
+.letterboxd-integration__title {
+  font-size: $font-size-xl;
+  font-weight: $font-weight-semibold;
+  color: $text-primary;
+  margin: 0;
+}
+
+.letterboxd-integration__status {
+  display: inline-flex;
+  align-items: center;
+  gap: $spacing-xs;
+  font-size: $font-size-xs;
+  font-weight: $font-weight-medium;
+
+  &--connected {
+    color: $success;
+  }
+
+  &--disconnected {
+    color: $text-tertiary;
+  }
+}
+
+.letterboxd-integration__status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: $radius-full;
+  background-color: currentColor;
+  display: inline-block;
+}
+
+// ----------------------------------------------------------------------------
+// BODY
+// ----------------------------------------------------------------------------
+
+.letterboxd-integration__description {
+  font-size: $font-size-sm;
+  color: $text-secondary;
+  line-height: $line-height-normal;
+  margin: 0 0 $spacing-lg 0;
+}
+
+// ----------------------------------------------------------------------------
+// BANNERS
+// ----------------------------------------------------------------------------
+
+.letterboxd-integration__error,
+.letterboxd-integration__success {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+  padding: $spacing-md;
+  margin-bottom: $spacing-lg;
+  border-radius: $radius-md;
+  color: $text-primary;
+}
+
+.letterboxd-integration__error {
+  background-color: rgba(229, 9, 20, 0.1);
+  border: 1px solid rgba(229, 9, 20, 0.3);
+}
+
+.letterboxd-integration__success {
+  background-color: rgba(34, 197, 94, 0.1);
+  border: 1px solid rgba(34, 197, 94, 0.3);
+}
+
+.letterboxd-integration__error-icon,
+.letterboxd-integration__success-icon {
+  font-size: $font-size-lg;
+  flex-shrink: 0;
+}
+
+.letterboxd-integration__error-text,
+.letterboxd-integration__success-text {
+  font-size: $font-size-sm;
+  line-height: $line-height-normal;
+}
+
+// ----------------------------------------------------------------------------
+// FORM
+// ----------------------------------------------------------------------------
+
+.letterboxd-integration__form {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-lg;
+}
+
+.letterboxd-integration__field {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-sm;
+}
+
+.letterboxd-integration__label {
+  font-size: $font-size-sm;
+  font-weight: $font-weight-medium;
+  color: $text-primary;
+}
+
+.letterboxd-integration__input {
+  width: 100%;
+}
+
+.letterboxd-integration__input-description {
+  font-size: $font-size-xs;
+  color: $text-secondary;
+  margin: $spacing-xs 0 0 0;
+  line-height: $line-height-normal;
+
+  strong {
+    color: $text-primary;
+    font-weight: $font-weight-semibold;
+  }
+}
+
+// ----------------------------------------------------------------------------
+// ACTIONS
+// ----------------------------------------------------------------------------
+
+.letterboxd-integration__actions {
+  display: flex;
+  gap: $spacing-md;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  margin-top: $spacing-sm;
+  padding-top: $spacing-lg;
+  border-top: 1px solid $border-primary;
+
+  @include respond-to-max("sm") {
+    flex-direction: column-reverse;
+  }
+}
+
+.letterboxd-integration__remove,
+.letterboxd-integration__cancel,
+.letterboxd-integration__verify,
+.letterboxd-integration__submit {
+  padding: $spacing-md $spacing-lg;
+  font-size: $font-size-base;
+  font-weight: $font-weight-semibold;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: $spacing-sm;
+  flex: 0 0 auto;
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  @include respond-to-max("sm") {
+    width: 100%;
+  }
+}
+
+// Push the disconnect action to the opposite side of the primary actions.
+.letterboxd-integration__remove {
+  margin-right: auto;
+  color: $text-secondary;
+
+  &:hover:not(:disabled) {
+    color: $brand-red;
+    border-color: $brand-red;
+    background-color: rgba(229, 9, 20, 0.1);
+  }
+
+  @include respond-to-max("sm") {
+    margin-right: 0;
+  }
+}
+
+.letterboxd-integration__button-content {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: $spacing-sm;
+}
+
+.letterboxd-integration__spinner {
+  display: inline-flex;
+}

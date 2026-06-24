@@ -154,6 +154,7 @@ export function Header() {
         <nav className="header__nav" aria-label="Main navigation">
           <NavLink
             to="/"
+            end
             className={({ isActive }: { isActive: boolean }) =>
               `header__nav-button ${
                 isActive ? "header__nav-button--active" : ""
@@ -199,6 +200,18 @@ export function Header() {
           >
             <i className="fas fa-ranking-star" aria-hidden="true" />
             <span data-text="Rankings">Rankings</span>
+          </NavLink>
+          <NavLink
+            to="/discover"
+            className={({ isActive }: { isActive: boolean }) =>
+              `header__nav-button ${
+                isActive ? "header__nav-button--active" : ""
+              }`
+            }
+            aria-label="Discover"
+          >
+            <i className="fas fa-compass" aria-hidden="true" />
+            <span data-text="Discover">Discover</span>
           </NavLink>
         </nav>
 

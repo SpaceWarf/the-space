@@ -1,9 +1,19 @@
 import axios from "axios";
 import type {
+  LengthInterval,
+  YearInterval,
+} from "../components/filters/types";
+import type { DiscoverFilters } from "../state/discover";
+import type {
   TmdbCreditsResponse,
+  TmdbDiscoverResponse,
   TmdbEnrichedItem,
+  TmdbGenre,
+  TmdbGenreListResponse,
   TmdbMovieDetailsResponse,
   TmdbMultiSearchResult,
+  TmdbPersonSearchResponse,
+  TmdbPersonSearchResult,
   TmdbSeason,
   TmdbTvSeriesDetailsResponse,
 } from "../state/tmdb";
@@ -99,6 +109,236 @@ export class TmdbService {
       return response.data;
     } catch (error) {
       ErrorHandler.handle(error, "Failed to search TMDB");
+      throw error;
+    }
+  }
+
+  /**
+   * Maps a year decade interval to an inclusive [start, end] year range.
+   * A null bound means "open" (no lower/upper limit).
+   * @param interval - The year interval
+   * @returns The start and end years (null = unbounded)
+   */
+  private static yearIntervalRange(interval: YearInterval): {
+    start: number | null;
+    end: number | null;
+  } {
+    const currentYear = new Date().getFullYear();
+    switch (interval) {
+      case "before_1940":
+        return { start: null, end: 1939 };
+      case "1940s":
+        return { start: 1940, end: 1949 };
+      case "1950s":
+        return { start: 1950, end: 1959 };
+      case "1960s":
+        return { start: 1960, end: 1969 };
+      case "1970s":
+        return { start: 1970, end: 1979 };
+      case "1980s":
+        return { start: 1980, end: 1989 };
+      case "1990s":
+        return { start: 1990, end: 1999 };
+      case "2000s":
+        return { start: 2000, end: 2009 };
+      case "2010s":
+        return { start: 2010, end: 2019 };
+      case "2020s":
+        return { start: 2020, end: currentYear };
+    }
+  }
+
+  /**
+   * Maps a runtime-length interval to an inclusive [start, end] minute range.
+   * A null bound means "open" (no lower/upper limit).
+   * @param interval - The length interval
+   * @returns The start and end minutes (null = unbounded)
+   */
+  private static lengthIntervalRange(interval: LengthInterval): {
+    start: number | null;
+    end: number | null;
+  } {
+    switch (interval) {
+      case "less_than_60":
+        return { start: 0, end: 59 };
+      case "60_90":
+        return { start: 60, end: 90 };
+      case "90_120":
+        return { start: 90, end: 120 };
+      case "more_than_120":
+        return { start: 120, end: null };
+    }
+  }
+
+  /**
+   * Builds the TMDB /discover/movie query parameters from Discover filters.
+   *
+   * Year and length intervals are collapsed into a single bounding range (TMDB
+   * discover only supports one date/runtime range), so disjoint selections are
+   * treated as the span from the earliest start to the latest end.
+   *
+   * @param filters - The active Discover filters
+   * @param page - The page of results to request
+   * @returns A params record consumable by buildUrl
+   */
+  private static buildDiscoverParams(
+    filters: DiscoverFilters,
+    page: number
+  ): Record<string, string | number> {
+    const params: Record<string, string | number> = {
+      include_adult: "false",
+      include_video: "false",
+      language: "en-US",
+      page,
+      sort_by: filters.sortBy,
+      // Require a minimum number of votes so results are not dominated by
+      // obscure titles with a single high rating.
+      "vote_count.gte": 100,
+    };
+
+    if (filters.genreIds.length > 0) {
+      params.with_genres = filters.genreIds.join(",");
+    }
+
+    if (filters.yearIntervals.length > 0) {
+      const ranges = filters.yearIntervals.map((interval) =>
+        this.yearIntervalRange(interval)
+      );
+      const hasOpenStart = ranges.some((range) => range.start === null);
+      const starts = ranges
+        .map((range) => range.start)
+        .filter((start): start is number => start !== null);
+      const ends = ranges
+        .map((range) => range.end)
+        .filter((end): end is number => end !== null);
+
+      if (!hasOpenStart && starts.length > 0) {
+        params["primary_release_date.gte"] = `${Math.min(...starts)}-01-01`;
+      }
+      if (ends.length > 0) {
+        params["primary_release_date.lte"] = `${Math.max(...ends)}-12-31`;
+      }
+    }
+
+    if (filters.ratingFilter !== "all") {
+      params["vote_average.gte"] = Number.parseInt(filters.ratingFilter, 10);
+    }
+
+    if (filters.lengthIntervals.length > 0) {
+      const ranges = filters.lengthIntervals.map((interval) =>
+        this.lengthIntervalRange(interval)
+      );
+      const hasOpenEnd = ranges.some((range) => range.end === null);
+      const starts = ranges
+        .map((range) => range.start)
+        .filter((start): start is number => start !== null);
+      const ends = ranges
+        .map((range) => range.end)
+        .filter((end): end is number => end !== null);
+
+      if (starts.length > 0) {
+        params["with_runtime.gte"] = Math.min(...starts);
+      }
+      if (!hasOpenEnd && ends.length > 0) {
+        params["with_runtime.lte"] = Math.max(...ends);
+      }
+    }
+
+    if (filters.originalLanguage !== null) {
+      params.with_original_language = filters.originalLanguage;
+    }
+
+    if (filters.cast.length > 0) {
+      // Pipe-separated cast ids are OR-combined by TMDB (any of the actors).
+      params.with_cast = filters.cast.map((person) => person.id).join("|");
+    }
+
+    return params;
+  }
+
+  /**
+   * Discovers movies matching the supplied filters.
+   * @param filters - The active Discover filters
+   * @param page - The page of results to request (defaults to 1)
+   * @returns The paginated discover response
+   */
+  static async discoverMovies(
+    filters: DiscoverFilters,
+    page: number = 1
+  ): Promise<TmdbDiscoverResponse> {
+    try {
+      const response = await axios.get<TmdbDiscoverResponse>(
+        buildUrl("/discover/movie", this.buildDiscoverParams(filters, page)),
+        getAuthConfig()
+      );
+      return response.data;
+    } catch (error) {
+      ErrorHandler.handle(error, "Discover Movies");
+      throw error;
+    }
+  }
+
+  /**
+   * Gets movie recommendations for a given movie (TMDB's "recommendations"
+   * graph, i.e. people who liked this also liked).
+   * @param tmdbId - The seed movie's TMDB id
+   * @param page - The page of results to request (defaults to 1)
+   * @returns The paginated recommendations response
+   */
+  static async getMovieRecommendations(
+    tmdbId: number,
+    page: number = 1
+  ): Promise<TmdbDiscoverResponse> {
+    try {
+      const response = await axios.get<TmdbDiscoverResponse>(
+        buildUrl(`/movie/${tmdbId}/recommendations`, { page }),
+        getAuthConfig()
+      );
+      return response.data;
+    } catch (error) {
+      ErrorHandler.handle(error, "Fetch Movie Recommendations");
+      throw error;
+    }
+  }
+
+  /**
+   * Searches TMDB people by name, limited to actors (for the Discover cast
+   * filter), ordered by popularity.
+   * @param query - The person search query
+   * @returns Matching actors
+   */
+  static async searchPeople(query: string): Promise<TmdbPersonSearchResult[]> {
+    const trimmed = query.trim();
+    if (!trimmed) {
+      return [];
+    }
+    try {
+      const response = await axios.get<TmdbPersonSearchResponse>(
+        buildUrl("/search/person", { query: trimmed, page: 1 }),
+        getAuthConfig()
+      );
+      return response.data.results
+        .filter((person) => person.known_for_department === "Acting")
+        .sort((a, b) => b.popularity - a.popularity);
+    } catch (error) {
+      ErrorHandler.handle(error, "Search TMDB People");
+      throw error;
+    }
+  }
+
+  /**
+   * Gets the list of official TMDB movie genres (id + name).
+   * @returns The list of movie genres
+   */
+  static async getMovieGenres(): Promise<TmdbGenre[]> {
+    try {
+      const response = await axios.get<TmdbGenreListResponse>(
+        buildUrl("/genre/movie/list", { language: "en" }),
+        getAuthConfig()
+      );
+      return response.data.genres;
+    } catch (error) {
+      ErrorHandler.handle(error, "Fetch Movie Genres");
       throw error;
     }
   }

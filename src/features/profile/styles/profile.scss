@@ -362,3 +362,20 @@
     grid-template-columns: 1fr;
   }
 }
+
+// ============================================================================
+// INTEGRATIONS CONTENT LAYOUT
+// ============================================================================
+
+.profile-form__integrations-content {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  gap: $spacing-xl;
+  align-items: start;
+  max-width: 1200px;
+  margin: 0 auto;
+
+  @include respond-to-max("sm") {
+    grid-template-columns: 1fr;
+  }
+}
