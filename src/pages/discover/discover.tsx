@@ -258,6 +258,16 @@ export function Discover() {
           showSearch={!inRecommendationsMode}
         />
 
+        {inRecommendationsMode && (
+          <div className="discover__notice">
+            <i className="fas fa-circle-info" aria-hidden="true" />
+            <span>
+              Recommendations are based on the last 50 movies you rated on
+              Letterboxd.
+            </span>
+          </div>
+        )}
+
         <div className="discover__results">
           {renderResults()}
           {!inRecommendationsMode &&
