@@ -235,6 +235,27 @@ export interface TmdbGenreListResponse {
 }
 
 /**
+ * A person result from the TMDB person search endpoint.
+ */
+export interface TmdbPersonSearchResult {
+  id: number;
+  name: string;
+  known_for_department: string;
+  profile_path: string | null;
+  popularity: number;
+}
+
+/**
+ * Response shape for the TMDB person search endpoint.
+ */
+export interface TmdbPersonSearchResponse {
+  page: number;
+  results: TmdbPersonSearchResult[];
+  total_pages: number;
+  total_results: number;
+}
+
+/**
  * Enriched item data combining search results with detailed information
  * This type includes all essential fields for storing in the database
  */

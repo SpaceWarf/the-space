@@ -1,0 +1,31 @@
+@use "../../../styles/theme" as *;
+
+.tag-search-filter__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacing-xs;
+  padding: $spacing-xs 0 $spacing-sm 0;
+}
+
+.tag-search-filter__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: $spacing-xs;
+  padding: $spacing-xs $spacing-sm;
+  border-radius: $radius-full;
+  border: 1px solid $brand-red;
+  background-color: rgba(229, 9, 20, 0.15);
+  color: $text-primary;
+  font-size: $font-size-xs;
+  cursor: pointer;
+  transition: background-color $transition-fast;
+
+  &:hover {
+    background-color: rgba(229, 9, 20, 0.3);
+  }
+
+  i {
+    font-size: $font-size-xs;
+    color: $text-secondary;
+  }
+}

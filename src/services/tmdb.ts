@@ -12,6 +12,8 @@ import type {
   TmdbGenreListResponse,
   TmdbMovieDetailsResponse,
   TmdbMultiSearchResult,
+  TmdbPersonSearchResponse,
+  TmdbPersonSearchResult,
   TmdbSeason,
   TmdbTvSeriesDetailsResponse,
 } from "../state/tmdb";
@@ -246,6 +248,11 @@ export class TmdbService {
       params.with_original_language = filters.originalLanguage;
     }
 
+    if (filters.cast.length > 0) {
+      // Pipe-separated cast ids are OR-combined by TMDB (any of the actors).
+      params.with_cast = filters.cast.map((person) => person.id).join("|");
+    }
+
     return params;
   }
 
@@ -290,6 +297,31 @@ export class TmdbService {
       return response.data;
     } catch (error) {
       ErrorHandler.handle(error, "Fetch Movie Recommendations");
+      throw error;
+    }
+  }
+
+  /**
+   * Searches TMDB people by name, limited to actors (for the Discover cast
+   * filter), ordered by popularity.
+   * @param query - The person search query
+   * @returns Matching actors
+   */
+  static async searchPeople(query: string): Promise<TmdbPersonSearchResult[]> {
+    const trimmed = query.trim();
+    if (!trimmed) {
+      return [];
+    }
+    try {
+      const response = await axios.get<TmdbPersonSearchResponse>(
+        buildUrl("/search/person", { query: trimmed, page: 1 }),
+        getAuthConfig()
+      );
+      return response.data.results
+        .filter((person) => person.known_for_department === "Acting")
+        .sort((a, b) => b.popularity - a.popularity);
+    } catch (error) {
+      ErrorHandler.handle(error, "Search TMDB People");
       throw error;
     }
   }
