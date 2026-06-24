@@ -49,13 +49,24 @@ export function DiscoverResults({
 
         return (
           <div key={scored.result.id} className="discover-results__card">
-            {(showMatch || showBase || showWeight) && (
+            {(showMatch || showBase || showWeight || showRecommendedBy) && (
               <div className="discover-results__badges">
-                {showMatch && (
-                  <span className="discover-results__badge discover-results__badge--match">
-                    {scored.matchPercent}% match
-                  </span>
-                )}
+                <div className="discover-results__badge-row">
+                  {showMatch && (
+                    <span className="discover-results__badge discover-results__badge--match">
+                      {scored.matchPercent}% match
+                    </span>
+                  )}
+                  {showRecommendedBy && (
+                    <span
+                      className="discover-results__badge discover-results__badge--favorites"
+                      title={`${scored.recommendedByCount} of the films you rated highly on Letterboxd list this as a similar movie`}
+                    >
+                      <i className="fas fa-heart" aria-hidden="true" />
+                      {scored.recommendedByCount}
+                    </span>
+                  )}
+                </div>
                 {showBase && (
                   <span
                     className="discover-results__badge discover-results__badge--base"
@@ -79,12 +90,6 @@ export function DiscoverResults({
               onAddToLibrary={onAddToLibrary}
               enableAdminLock={false}
             />
-            {showRecommendedBy && (
-              <p className="discover-results__caption">
-                <i className="fas fa-heart" aria-hidden="true" />
-                Recommended by {scored.recommendedByCount} of your favorites
-              </p>
-            )}
           </div>
         );
       })}

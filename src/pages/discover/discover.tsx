@@ -1,4 +1,5 @@
 import { useContext, useMemo, useState } from "react";
+import { Button } from "../../components/button";
 import { EmptyState } from "../../components/empty-state";
 import { Spinner } from "../../components/spinner/spinner";
 import { DataContext } from "../../contexts/DataContext";
@@ -49,9 +50,12 @@ export function Discover() {
 
   const { genres, genresById, loading: genresLoading } = useMovieGenres();
   const {
-    results,
+    batches,
     loading: discoverLoading,
+    loadingMore,
     error: discoverError,
+    hasMore,
+    loadMore,
   } = useDiscover(filters);
   const { profile, loading: profileLoading } = useLetterboxdProfile(
     username,
@@ -80,23 +84,29 @@ export function Discover() {
   }, [libraryTmdbIds, personalized, profile]);
 
   /**
-   * Final scored + ordered results for display.
+   * Final scored + ordered results for display. Each load batch is scored and
+   * sorted independently, then concatenated, so loading more never reorders the
+   * results already on screen.
    */
   const scoredResults = useMemo(() => {
-    return scoreDiscoverResults({
-      results,
-      profile,
-      excludedTmdbIds,
-      personalize: personalized,
-    });
-  }, [results, profile, excludedTmdbIds, personalized]);
+    return batches.flatMap((batch) =>
+      scoreDiscoverResults({
+        results: batch,
+        profile,
+        excludedTmdbIds,
+        personalize: personalized,
+      })
+    );
+  }, [batches, profile, excludedTmdbIds, personalized]);
 
   /**
    * Number of fetched results hidden by the exclusion set.
    */
   const hiddenCount = useMemo<number>(() => {
-    return results.filter((result) => excludedTmdbIds.has(result.id)).length;
-  }, [results, excludedTmdbIds]);
+    return batches
+      .flat()
+      .filter((result) => excludedTmdbIds.has(result.id)).length;
+  }, [batches, excludedTmdbIds]);
 
   /**
    * Adds a discovered movie to the user's library by enriching it from TMDB.
@@ -225,7 +235,23 @@ export function Discover() {
           </div>
         )}
 
-        <div className="discover__results">{renderResults()}</div>
+        <div className="discover__results">
+          {renderResults()}
+          {!discoverLoading &&
+            !discoverError &&
+            scoredResults.length > 0 &&
+            hasMore && (
+              <div className="discover__load-more">
+                <Button
+                  variant="secondary"
+                  onClick={loadMore}
+                  disabled={loadingMore}
+                >
+                  {loadingMore ? "Loading..." : "Load more"}
+                </Button>
+              </div>
+            )}
+        </div>
       </div>
     </PageWrapper>
   );

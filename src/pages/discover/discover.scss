@@ -127,3 +127,9 @@
 .discover__results {
   margin-top: $spacing-sm;
 }
+
+.discover__load-more {
+  display: flex;
+  justify-content: center;
+  margin-top: $spacing-xl;
+}
