@@ -1,36 +1,36 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useState } from "react";
 
 /**
- * Attaches an IntersectionObserver to a sentinel element and invokes the
- * callback whenever the sentinel scrolls into view, enabling infinite scroll.
+ * Observes a sentinel element and invokes the callback whenever it is visible
+ * and loading is enabled, enabling infinite scroll.
  *
- * @param onLoadMore - Called when the sentinel becomes visible
- * @param enabled - Whether observation is active (e.g. more pages remain)
+ * Visibility is tracked as state (rather than firing only on the
+ * enter-viewport event), and the trigger effect re-runs when `onLoadMore`
+ * changes identity (e.g. after a page loads). Together this keeps loading the
+ * next page while the sentinel remains in view — even when the user scrolls
+ * past it quickly or it stays visible after a load completes.
+ *
+ * @param onLoadMore - Called to load the next page
+ * @param enabled - Whether more pages remain and loading is allowed
  * @param rootMargin - Margin around the viewport used to pre-trigger loading
- * @returns A ref to attach to the sentinel element
+ * @returns A callback ref to attach to the sentinel element
  */
 export function useInfiniteScroll(
   onLoadMore: () => void,
   enabled: boolean,
-  rootMargin: string = "400px"
-): React.RefObject<HTMLDivElement | null> {
-  const sentinelRef = useRef<HTMLDivElement | null>(null);
-
-  // Keep the latest callback without re-subscribing the observer each render.
-  const onLoadMoreRef = useRef<() => void>(onLoadMore);
-  onLoadMoreRef.current = onLoadMore;
+  rootMargin: string = "600px"
+): (node: HTMLDivElement | null) => void {
+  const [sentinel, setSentinel] = useState<HTMLDivElement | null>(null);
+  const [isIntersecting, setIsIntersecting] = useState<boolean>(false);
 
   useEffect(() => {
-    const sentinel = sentinelRef.current;
-    if (!sentinel || !enabled) {
+    if (!sentinel) {
       return;
     }
 
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          onLoadMoreRef.current();
-        }
+        setIsIntersecting(entries.some((entry) => entry.isIntersecting));
       },
       { rootMargin }
     );
@@ -40,7 +40,13 @@ export function useInfiniteScroll(
     return () => {
       observer.disconnect();
     };
-  }, [enabled, rootMargin]);
+  }, [sentinel, rootMargin]);
 
-  return sentinelRef;
+  useEffect(() => {
+    if (enabled && isIntersecting) {
+      onLoadMore();
+    }
+  }, [enabled, isIntersecting, onLoadMore]);
+
+  return setSentinel;
 }

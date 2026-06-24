@@ -120,9 +120,13 @@ export function Discover() {
    * Sentinel for infinite scroll (discover feed only): loads the next page when
    * scrolled near the bottom while more results remain.
    */
-  const sentinelRef = useInfiniteScroll(
+  const setSentinelRef = useInfiniteScroll(
     loadMore,
-    !inRecommendationsMode && hasMore && !discoverLoading && !discoverError
+    !inRecommendationsMode &&
+      hasMore &&
+      !discoverLoading &&
+      !loadingMore &&
+      !discoverError
   );
 
   /**
@@ -277,7 +281,7 @@ export function Discover() {
               <>
                 {hasMore && (
                   <div
-                    ref={sentinelRef}
+                    ref={setSentinelRef}
                     className="discover__sentinel"
                     aria-hidden="true"
                   />
