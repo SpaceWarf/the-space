@@ -7,6 +7,7 @@ export { useDiscover } from "./hooks/useDiscover";
 export { useInfiniteScroll } from "./hooks/useInfiniteScroll";
 export { useLetterboxdRecommendations } from "./hooks/useLetterboxdRecommendations";
 export { useMovieGenres } from "./hooks/useMovieGenres";
+export { useRecentlyAdded } from "./hooks/useRecentlyAdded";
 
 // Utils
 export { matchesDiscoverFilters } from "./utils/clientFilter";

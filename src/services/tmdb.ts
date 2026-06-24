@@ -8,6 +8,7 @@ import type {
   TmdbCreditsResponse,
   TmdbDiscoverResponse,
   TmdbEnrichedItem,
+  TmdbFindResponse,
   TmdbGenre,
   TmdbGenreListResponse,
   TmdbMovieDetailsResponse,
@@ -298,6 +299,62 @@ export class TmdbService {
     } catch (error) {
       ErrorHandler.handle(error, "Fetch Movie Recommendations");
       throw error;
+    }
+  }
+
+  /**
+   * Resolves an IMDb id to a TMDB movie id via the /find endpoint.
+   * @param imdbId - The IMDb id (e.g. "tt0133093")
+   * @returns The matching TMDB movie id, or null if none/unavailable
+   */
+  static async findByImdbId(imdbId: string): Promise<number | null> {
+    const trimmed = imdbId.trim();
+    if (!trimmed) {
+      return null;
+    }
+    try {
+      const response = await axios.get<TmdbFindResponse>(
+        buildUrl(`/find/${trimmed}`, { external_source: "imdb_id" }),
+        getAuthConfig()
+      );
+      return response.data.movie_results[0]?.id ?? null;
+    } catch (error) {
+      ErrorHandler.handle(error, "TMDB Find by IMDb");
+      return null;
+    }
+  }
+
+  /**
+   * Searches for a movie by title (and optional year) and returns the top
+   * match's TMDB id. Fuzzy fallback used when no external id is available.
+   * @param title - The movie title
+   * @param year - The release year (optional, improves accuracy)
+   * @returns The top match's TMDB id, or null if none/unavailable
+   */
+  static async searchMovieByTitleYear(
+    title: string,
+    year?: number
+  ): Promise<number | null> {
+    const trimmed = title.trim();
+    if (!trimmed) {
+      return null;
+    }
+    try {
+      const params: Record<string, string | number> = {
+        query: trimmed,
+        page: 1,
+      };
+      if (year !== undefined) {
+        params.primary_release_year = year;
+      }
+      const response = await axios.get<TmdbDiscoverResponse>(
+        buildUrl("/search/movie", params),
+        getAuthConfig()
+      );
+      return response.data.results[0]?.id ?? null;
+    } catch (error) {
+      ErrorHandler.handle(error, "TMDB Search Movie");
+      return null;
     }
   }
 

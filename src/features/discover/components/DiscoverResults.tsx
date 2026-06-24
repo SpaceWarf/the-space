@@ -34,6 +34,11 @@ interface DiscoverResultsProps {
    * shown.
    */
   recommendationInfo?: ReadonlyMap<number, RecommendationInfo>;
+  /**
+   * TMDB ids already in the user's library. Results in this set do not show the
+   * "Add to Library" action.
+   */
+  libraryTmdbIds?: ReadonlySet<number>;
 }
 
 /**
@@ -46,11 +51,13 @@ export function DiscoverResults({
   userId,
   onAddToLibrary,
   recommendationInfo,
+  libraryTmdbIds,
 }: DiscoverResultsProps) {
   return (
     <div className="discover-results">
       {results.map((result) => {
         const info = recommendationInfo?.get(result.id);
+        const inLibrary = libraryTmdbIds?.has(result.id) ?? false;
         return (
           <div key={result.id} className="discover-results__card">
             {info && info.count > 0 && (
@@ -70,6 +77,7 @@ export function DiscoverResults({
               item={discoverResultToItem(result, genresById, userId)}
               onAddToLibrary={onAddToLibrary}
               enableAdminLock={false}
+              inLibrary={inLibrary}
             />
           </div>
         );
