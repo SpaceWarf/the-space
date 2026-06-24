@@ -1,0 +1,78 @@
+@use "../../../styles/theme" as *;
+
+.personalize-toggle {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+}
+
+.personalize-toggle__switch {
+  flex-shrink: 0;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+    border-radius: $radius-full;
+  }
+}
+
+.personalize-toggle__track {
+  display: inline-flex;
+  align-items: center;
+  width: 44px;
+  height: 24px;
+  border-radius: $radius-full;
+  background-color: $bg-hover;
+  padding: 2px;
+  transition: background-color $transition-base;
+
+  .personalize-toggle__switch--on & {
+    background-color: $brand-red;
+  }
+}
+
+.personalize-toggle__thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: $radius-full;
+  background-color: $text-primary;
+  transition: transform $transition-base;
+
+  .personalize-toggle__switch--on & {
+    transform: translateX(20px);
+  }
+}
+
+.personalize-toggle__text {
+  display: flex;
+  flex-direction: column;
+  line-height: $line-height-tight;
+}
+
+.personalize-toggle__label {
+  font-size: $font-size-sm;
+  font-weight: $font-weight-medium;
+  color: $text-primary;
+}
+
+.personalize-toggle__hint {
+  font-size: $font-size-xs;
+  color: $text-tertiary;
+
+  &--link {
+    color: $brand-red;
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}
