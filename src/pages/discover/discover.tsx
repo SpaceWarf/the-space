@@ -255,6 +255,7 @@ export function Discover() {
           genresLoading={genresLoading}
           showSort={!inRecommendationsMode}
           showLength={!inRecommendationsMode}
+          showSearch={!inRecommendationsMode}
         />
 
         <div className="discover__results">

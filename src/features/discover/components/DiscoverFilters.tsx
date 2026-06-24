@@ -4,8 +4,10 @@ import { GenreFilter } from "../../../components/filters/GenreFilter";
 import { LengthFilter } from "../../../components/filters/LengthFilter";
 import { RatingFilter as RatingFilterComponent } from "../../../components/filters/RatingFilter";
 import { YearFilter } from "../../../components/filters/YearFilter";
+import { TmdbService } from "../../../services/tmdb";
 import type { DiscoverFilters as DiscoverFiltersState } from "../../../state/discover";
 import type { TmdbGenre } from "../../../state/tmdb";
+import { TagSearchFilter } from "./TagSearchFilter";
 import {
   DEFAULT_DISCOVER_FILTERS,
   LANGUAGE_OPTIONS,
@@ -39,6 +41,8 @@ interface DiscoverFiltersProps {
   showSort?: boolean;
   /** Whether to show the Length control (defaults to true) */
   showLength?: boolean;
+  /** Whether to show the keyword/cast search controls (defaults to true) */
+  showSearch?: boolean;
 }
 
 /**
@@ -53,6 +57,7 @@ function hasActiveFilters(filters: DiscoverFiltersState): boolean {
     filters.ratingFilter !== "all" ||
     filters.lengthIntervals.length > 0 ||
     filters.originalLanguage !== null ||
+    filters.cast.length > 0 ||
     filters.sortBy !== DEFAULT_DISCOVER_FILTERS.sortBy
   );
 }
@@ -68,6 +73,7 @@ export function DiscoverFilters({
   genresLoading,
   showSort = true,
   showLength = true,
+  showSearch = true,
 }: DiscoverFiltersProps) {
   const getInitialExpandedState = (): boolean => {
     if (typeof window === "undefined") {
@@ -226,6 +232,22 @@ export function DiscoverFilters({
                 </button>
               ))}
             </Dropdown>
+
+            {showSearch && (
+              <TagSearchFilter
+                label="Actor"
+                placeholder="Search actors..."
+                selected={filters.cast}
+                onChange={(cast) => onChange({ ...filters, cast })}
+                search={async (query) => {
+                  const found = await TmdbService.searchPeople(query);
+                  return found.map((person) => ({
+                    id: person.id,
+                    name: person.name,
+                  }));
+                }}
+              />
+            )}
 
             {showSort && (
               <Dropdown

@@ -14,6 +14,15 @@ export type DiscoverSortBy =
   | "revenue.desc";
 
 /**
+ * A selected keyword or person, carrying both its TMDB id (for the query) and
+ * its display name (for chips).
+ */
+export interface DiscoverTag {
+  id: number;
+  name: string;
+}
+
+/**
  * User-controlled filters for the Discover feed. Year, rating, and length use
  * the same interval-based models as the Library filters; they are translated to
  * TMDB /discover/movie query parameters when the request is built.
@@ -29,6 +38,8 @@ export interface DiscoverFilters {
   lengthIntervals: LengthInterval[];
   /** ISO 639-1 original language code, or null for any language */
   originalLanguage: string | null;
+  /** Selected actors to refine by (OR-combined) */
+  cast: DiscoverTag[];
   /** Sort order for results */
   sortBy: DiscoverSortBy;
 }

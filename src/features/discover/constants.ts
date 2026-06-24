@@ -9,6 +9,7 @@ export const DEFAULT_DISCOVER_FILTERS: DiscoverFilters = {
   ratingFilter: "all",
   lengthIntervals: [],
   originalLanguage: null,
+  cast: [],
   sortBy: "popularity.desc",
 };
 
