@@ -2,12 +2,17 @@
 
 .discover-results {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   gap: $spacing-lg;
 
-  @include respond-to-max("sm") {
-    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  @include respond-to-max("md") {
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
     gap: $spacing-md;
+  }
+
+  @include respond-to-max("sm") {
+    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+    gap: $spacing-sm;
   }
 }
 
