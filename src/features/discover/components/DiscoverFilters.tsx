@@ -35,6 +35,10 @@ interface DiscoverFiltersProps {
   genres: TmdbGenre[];
   /** Whether the genre list is still loading */
   genresLoading: boolean;
+  /** Whether to show the Sort By control (defaults to true) */
+  showSort?: boolean;
+  /** Whether to show the Length control (defaults to true) */
+  showLength?: boolean;
 }
 
 /**
@@ -62,6 +66,8 @@ export function DiscoverFilters({
   onChange,
   genres,
   genresLoading,
+  showSort = true,
+  showLength = true,
 }: DiscoverFiltersProps) {
   const getInitialExpandedState = (): boolean => {
     if (typeof window === "undefined") {
@@ -185,12 +191,14 @@ export function DiscoverFilters({
               }
             />
 
-            <LengthFilter
-              lengthIntervals={filters.lengthIntervals}
-              onLengthIntervalsChange={(lengthIntervals) =>
-                onChange({ ...filters, lengthIntervals })
-              }
-            />
+            {showLength && (
+              <LengthFilter
+                lengthIntervals={filters.lengthIntervals}
+                onLengthIntervalsChange={(lengthIntervals) =>
+                  onChange({ ...filters, lengthIntervals })
+                }
+              />
+            )}
 
             <Dropdown
               label="Language"
@@ -219,37 +227,39 @@ export function DiscoverFilters({
               ))}
             </Dropdown>
 
-            <Dropdown
-              label="Sort By"
-              displayText={sortLabel}
-              isOpen={openDropdown === "sort"}
-              onToggle={() => toggleDropdown("sort")}
-              showClear={filters.sortBy !== DEFAULT_DISCOVER_FILTERS.sortBy}
-              onClear={() =>
-                onChange({
-                  ...filters,
-                  sortBy: DEFAULT_DISCOVER_FILTERS.sortBy,
-                })
-              }
-            >
-              {SORT_OPTIONS.map((option) => (
-                <button
-                  key={option.value}
-                  type="button"
-                  className={`filters__dropdown-option ${
-                    filters.sortBy === option.value
-                      ? "filters__dropdown-option--selected"
-                      : ""
-                  }`}
-                  onClick={() => {
-                    onChange({ ...filters, sortBy: option.value });
-                    setOpenDropdown(null);
-                  }}
-                >
-                  <span>{option.label}</span>
-                </button>
-              ))}
-            </Dropdown>
+            {showSort && (
+              <Dropdown
+                label="Sort By"
+                displayText={sortLabel}
+                isOpen={openDropdown === "sort"}
+                onToggle={() => toggleDropdown("sort")}
+                showClear={filters.sortBy !== DEFAULT_DISCOVER_FILTERS.sortBy}
+                onClear={() =>
+                  onChange({
+                    ...filters,
+                    sortBy: DEFAULT_DISCOVER_FILTERS.sortBy,
+                  })
+                }
+              >
+                {SORT_OPTIONS.map((option) => (
+                  <button
+                    key={option.value}
+                    type="button"
+                    className={`filters__dropdown-option ${
+                      filters.sortBy === option.value
+                        ? "filters__dropdown-option--selected"
+                        : ""
+                    }`}
+                    onClick={() => {
+                      onChange({ ...filters, sortBy: option.value });
+                      setOpenDropdown(null);
+                    }}
+                  >
+                    <span>{option.label}</span>
+                  </button>
+                ))}
+              </Dropdown>
+            )}
           </div>
         </div>
       )}

@@ -1,15 +1,20 @@
 import { useContext, useMemo, useState } from "react";
+import { Link } from "react-router";
 import { EmptyState } from "../../components/empty-state";
 import { Spinner } from "../../components/spinner/spinner";
+import { ROUTES } from "../../constants";
 import { DataContext } from "../../contexts/DataContext";
 import {
   DEFAULT_DISCOVER_FILTERS,
   DiscoverFilters,
   DiscoverResults,
+  matchesDiscoverFilters,
   useDiscover,
   useInfiniteScroll,
+  useLetterboxdRecommendations,
   useMovieGenres,
 } from "../../features/discover";
+import type { RecommendationInfo } from "../../features/discover/components/DiscoverResults";
 import { FirestoreService } from "../../services/firestore";
 import { TmdbService } from "../../services/tmdb";
 import type { DiscoverFilters as DiscoverFiltersState } from "../../state/discover";
@@ -22,14 +27,22 @@ import "./discover.scss";
  * Discover page component.
  *
  * Lets the user browse movies via TMDB filters, with paginated results and the
- * ability to add a movie to their library. Films already in the library are
- * excluded from the feed.
+ * ability to add a movie to their library. A "Letterboxd Recommendations"
+ * toggle swaps the feed for movies recommended (via TMDB) by the films the user
+ * rated highly on their Letterboxd RSS feed, using the same filters minus sort.
+ * Films already in the library are excluded from both views.
  */
 export function Discover() {
   const { userData, items, refreshItems } = useContext(DataContext);
   const [filters, setFilters] = useState<DiscoverFiltersState>(
     DEFAULT_DISCOVER_FILTERS
   );
+  const [showRecommendations, setShowRecommendations] =
+    useState<boolean>(false);
+
+  const username = userData?.letterboxdUsername ?? null;
+  const hasUsername = Boolean(username && username.trim());
+  const inRecommendationsMode = showRecommendations && hasUsername;
 
   const { genres, genresById, loading: genresLoading } = useMovieGenres();
   const {
@@ -40,31 +53,76 @@ export function Discover() {
     hasMore,
     loadMore,
   } = useDiscover(filters);
+  const {
+    recommendations,
+    loading: recommendationsLoading,
+    error: recommendationsError,
+  } = useLetterboxdRecommendations(username, inRecommendationsMode);
 
   /**
-   * TMDB ids already present in the user's library (excluded from the feed).
+   * TMDB ids already present in the user's library (excluded from both views).
    */
   const libraryTmdbIds = useMemo<Set<number>>(() => {
     return new Set(items.map((item) => item.tmdbId));
   }, [items]);
 
   /**
-   * Discover results across all loaded batches (in TMDB order), excluding films
-   * already in the user's library.
+   * The results to display. In recommendations mode, the Letterboxd-derived
+   * recommendations are filtered client-side by the active filters (sort is not
+   * applied). Otherwise, the TMDB discover feed is shown. Library items are
+   * always excluded.
    */
   const results = useMemo<TmdbDiscoverMovieResult[]>(() => {
+    if (inRecommendationsMode) {
+      return recommendations
+        .filter(
+          (recommendation) =>
+            !libraryTmdbIds.has(recommendation.movie.id) &&
+            matchesDiscoverFilters(recommendation.movie, filters)
+        )
+        .map((recommendation) => recommendation.movie);
+    }
     return discoverResults.filter(
       (result) => !libraryTmdbIds.has(result.id)
     );
-  }, [discoverResults, libraryTmdbIds]);
+  }, [
+    inRecommendationsMode,
+    recommendations,
+    discoverResults,
+    filters,
+    libraryTmdbIds,
+  ]);
 
   /**
-   * Sentinel for infinite scroll: loads the next page when scrolled near the
-   * bottom while more results remain.
+   * Heart-badge attribution keyed by TMDB id (recommendations mode only).
+   */
+  const recommendationInfo = useMemo<
+    ReadonlyMap<number, RecommendationInfo>
+  >(() => {
+    const map = new Map<number, RecommendationInfo>();
+    if (inRecommendationsMode) {
+      recommendations.forEach((recommendation) => {
+        map.set(recommendation.movie.id, {
+          count: recommendation.recommendedByCount,
+          seeds: recommendation.recommendedBy,
+        });
+      });
+    }
+    return map;
+  }, [inRecommendationsMode, recommendations]);
+
+  const isLoading = inRecommendationsMode
+    ? recommendationsLoading
+    : discoverLoading;
+  const error = inRecommendationsMode ? recommendationsError : discoverError;
+
+  /**
+   * Sentinel for infinite scroll (discover feed only): loads the next page when
+   * scrolled near the bottom while more results remain.
    */
   const sentinelRef = useInfiniteScroll(
     loadMore,
-    hasMore && !discoverLoading && !discoverError
+    !inRecommendationsMode && hasMore && !discoverLoading && !discoverError
   );
 
   /**
@@ -96,16 +154,26 @@ export function Discover() {
    * @returns The results content
    */
   const renderResults = (): React.ReactNode => {
-    if (discoverLoading) {
-      return <Spinner size="large" text="Finding movies..." centered />;
+    if (isLoading) {
+      return (
+        <Spinner
+          size="large"
+          text={
+            inRecommendationsMode
+              ? "Building your recommendations..."
+              : "Finding movies..."
+          }
+          centered
+        />
+      );
     }
 
-    if (discoverError) {
+    if (error) {
       return (
         <EmptyState
           icon="fa-triangle-exclamation"
           title="Couldn't load movies"
-          description={discoverError}
+          description={error}
         />
       );
     }
@@ -115,7 +183,11 @@ export function Discover() {
         <EmptyState
           icon="fa-film"
           title="No movies found"
-          description="Try adjusting your filters to widen the search."
+          description={
+            inRecommendationsMode
+              ? "No recommendations match these filters. Try widening them, or rate more films highly on Letterboxd."
+              : "Try adjusting your filters to widen the search."
+          }
         />
       );
     }
@@ -126,6 +198,9 @@ export function Discover() {
         genresById={genresById}
         userId={userData?.id ?? ""}
         onAddToLibrary={handleAddToLibrary}
+        recommendationInfo={
+          inRecommendationsMode ? recommendationInfo : undefined
+        }
       />
     );
   };
@@ -136,8 +211,41 @@ export function Discover() {
         <div className="discover-header">
           <div className="discover-header__heading">
             <h1 className="discover-header__title">Discover</h1>
-            <p className="discover-header__subtitle">Find movies to watch</p>
+            <p className="discover-header__subtitle">
+              {inRecommendationsMode
+                ? "Recommended from your Letterboxd ratings"
+                : "Find movies to watch"}
+            </p>
           </div>
+          {hasUsername ? (
+            <button
+              type="button"
+              className={`discover__rec-toggle ${
+                inRecommendationsMode ? "btn-primary" : "btn-secondary"
+              }`}
+              onClick={() => setShowRecommendations((previous) => !previous)}
+              aria-pressed={inRecommendationsMode}
+            >
+              <span className="discover__letterboxd-logo" aria-hidden="true">
+                <span className="discover__letterboxd-dot discover__letterboxd-dot--orange" />
+                <span className="discover__letterboxd-dot discover__letterboxd-dot--green" />
+                <span className="discover__letterboxd-dot discover__letterboxd-dot--blue" />
+              </span>
+              <span>Letterboxd Recommendations</span>
+            </button>
+          ) : (
+            <Link
+              to={`${ROUTES.PROFILE}?tab=integrations`}
+              className="discover__rec-prompt"
+            >
+              <span className="discover__letterboxd-logo" aria-hidden="true">
+                <span className="discover__letterboxd-dot discover__letterboxd-dot--orange" />
+                <span className="discover__letterboxd-dot discover__letterboxd-dot--green" />
+                <span className="discover__letterboxd-dot discover__letterboxd-dot--blue" />
+              </span>
+              <span>Connect Letterboxd for recommendations</span>
+            </Link>
+          )}
         </div>
 
         <DiscoverFilters
@@ -145,22 +253,31 @@ export function Discover() {
           onChange={setFilters}
           genres={genres}
           genresLoading={genresLoading}
+          showSort={!inRecommendationsMode}
+          showLength={!inRecommendationsMode}
         />
 
         <div className="discover__results">
           {renderResults()}
-          {!discoverLoading && !discoverError && results.length > 0 && (
-            <>
-              {hasMore && (
-                <div ref={sentinelRef} className="discover__sentinel" aria-hidden="true" />
-              )}
-              {loadingMore && (
-                <div className="discover__loading-more">
-                  <Spinner size="small" variant="dots" />
-                </div>
-              )}
-            </>
-          )}
+          {!inRecommendationsMode &&
+            !discoverLoading &&
+            !discoverError &&
+            results.length > 0 && (
+              <>
+                {hasMore && (
+                  <div
+                    ref={sentinelRef}
+                    className="discover__sentinel"
+                    aria-hidden="true"
+                  />
+                )}
+                {loadingMore && (
+                  <div className="discover__loading-more">
+                    <Spinner size="small" variant="dots" />
+                  </div>
+                )}
+              </>
+            )}
         </div>
       </div>
     </PageWrapper>
