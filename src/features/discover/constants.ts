@@ -1,13 +1,6 @@
 import type { DiscoverFilters, DiscoverSortBy } from "../../state/discover";
 
 /**
- * Number of TMDB pages (20 results each) to fetch per Discover query. The feed
- * is capped at this many pages so the full candidate pool can be ranked once
- * and displayed without pagination (avoiding re-rank "jumbling").
- */
-export const DISCOVER_MAX_PAGES = 5;
-
-/**
  * Default filter state for the Discover feed.
  */
 export const DEFAULT_DISCOVER_FILTERS: DiscoverFilters = {
