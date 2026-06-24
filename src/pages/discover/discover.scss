@@ -19,17 +19,7 @@
 // ============================================================================
 
 .discover-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: $spacing-md;
   margin-bottom: $spacing-lg;
-
-  @include respond-to-max("sm") {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: $spacing-md;
-  }
 }
 
 .discover-header__heading {
@@ -65,73 +55,6 @@
   font-size: $font-size-base;
   color: $text-secondary;
   margin: 0;
-}
-
-.discover-header__actions {
-  display: flex;
-  align-items: center;
-  gap: $spacing-sm;
-  flex-wrap: wrap;
-}
-
-.discover__view-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: $spacing-sm;
-  flex-shrink: 0;
-  white-space: nowrap;
-
-  &:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-  }
-}
-
-.discover__rec-prompt {
-  display: inline-flex;
-  align-items: center;
-  gap: $spacing-sm;
-  flex-shrink: 0;
-  font-size: $font-size-sm;
-  color: $text-secondary;
-  text-decoration: none;
-  transition: color $transition-base;
-
-  &:hover {
-    color: $text-primary;
-    text-decoration: underline;
-  }
-
-  &:focus-visible {
-    outline: 2px solid $border-focus;
-    outline-offset: 2px;
-    border-radius: $radius-sm;
-  }
-}
-
-.discover__letterboxd-logo {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-}
-
-.discover__letterboxd-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: $radius-full;
-  display: inline-block;
-
-  &--orange {
-    background-color: #ff8000;
-  }
-
-  &--green {
-    background-color: #00e054;
-  }
-
-  &--blue {
-    background-color: #40bcf4;
-  }
 }
 
 .discover__notice {

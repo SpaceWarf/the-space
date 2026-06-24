@@ -1,0 +1,133 @@
+import { useContext, useMemo } from "react";
+import { EmptyState } from "../../../components/empty-state";
+import { Spinner } from "../../../components/spinner/spinner";
+import { DataContext } from "../../../contexts/DataContext";
+import type { DiscoverFilters as DiscoverFiltersState } from "../../../state/discover";
+import type { TmdbDiscoverMovieResult } from "../../../state/tmdb";
+import type { SortOption } from "../constants";
+import { useAddToLibrary } from "../hooks/useAddToLibrary";
+import { useDiscover } from "../hooks/useDiscover";
+import { useGenres } from "../hooks/useMovieGenres";
+import { useInfiniteScroll } from "../hooks/useInfiniteScroll";
+import { useLibraryTmdbIds } from "../hooks/useLibraryTmdbIds";
+import { DiscoverFilters } from "./DiscoverFilters";
+import { DiscoverResults } from "./DiscoverResults";
+
+/**
+ * Props for the DiscoverFeedTab component.
+ */
+interface DiscoverFeedTabProps {
+  /** Whether this feed discovers movies or TV series */
+  mediaType: "movie" | "tv";
+  /** The current filter state */
+  filters: DiscoverFiltersState;
+  /** Called with the next filter state when a control changes */
+  onFiltersChange: (filters: DiscoverFiltersState) => void;
+  /** Sort options for the filter panel */
+  sortOptions: ReadonlyArray<SortOption>;
+  /** Whether to show the Length filter */
+  showLength: boolean;
+  /** Whether to show the Actor search filter */
+  showSearch: boolean;
+  /** Whether to show the Language filter */
+  showLanguage: boolean;
+  /** Noun used in loading/empty copy (e.g. "movies", "TV series") */
+  noun: string;
+}
+
+/**
+ * A paginated TMDB discover feed (movies or TV) with its own filter panel and
+ * infinite scroll. Used by the Movies and TV Series tabs.
+ */
+export function DiscoverFeedTab({
+  mediaType,
+  filters,
+  onFiltersChange,
+  sortOptions,
+  showLength,
+  showSearch,
+  showLanguage,
+  noun,
+}: DiscoverFeedTabProps) {
+  const { userData } = useContext(DataContext);
+  const { genres, genresById, loading: genresLoading } = useGenres(mediaType);
+  const {
+    results: discoverResults,
+    loading,
+    loadingMore,
+    error,
+    hasMore,
+    loadMore,
+  } = useDiscover(filters, mediaType);
+  const libraryTmdbIds = useLibraryTmdbIds();
+  const addToLibrary = useAddToLibrary();
+
+  const results = useMemo<TmdbDiscoverMovieResult[]>(() => {
+    return discoverResults.filter(
+      (result) => !libraryTmdbIds.has(result.id)
+    );
+  }, [discoverResults, libraryTmdbIds]);
+
+  const setSentinelRef = useInfiniteScroll(
+    loadMore,
+    hasMore && !loading && !loadingMore && !error
+  );
+
+  return (
+    <>
+      <DiscoverFilters
+        filters={filters}
+        onChange={onFiltersChange}
+        genres={genres}
+        genresLoading={genresLoading}
+        sortOptions={sortOptions}
+        showLength={showLength}
+        showSearch={showSearch}
+        showLanguage={showLanguage}
+      />
+
+      <div className="discover__results">
+        {loading ? (
+          <Spinner size="large" text={`Finding ${noun}...`} centered />
+        ) : error ? (
+          <EmptyState
+            icon="fa-triangle-exclamation"
+            title="Couldn't load results"
+            description={error}
+          />
+        ) : results.length === 0 ? (
+          <EmptyState
+            icon="fa-film"
+            title="No results found"
+            description="Try adjusting your filters to widen the search."
+          />
+        ) : (
+          <DiscoverResults
+            results={results}
+            genresById={genresById}
+            userId={userData?.id ?? ""}
+            onAddToLibrary={addToLibrary}
+            libraryTmdbIds={libraryTmdbIds}
+          />
+        )}
+
+        {!loading && !error && results.length > 0 && (
+          <>
+            {hasMore && (
+              <div
+                ref={setSentinelRef}
+                className="discover__sentinel"
+                aria-hidden="true"
+              />
+            )}
+            {loadingMore && (
+              <div className="discover__loading-more">
+                <Spinner size="small" variant="dots" />
+              </div>
+            )}
+          </>
+        )}
+      </div>
+    </>
+  );
+}

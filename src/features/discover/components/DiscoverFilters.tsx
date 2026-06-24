@@ -11,7 +11,8 @@ import { TagSearchFilter } from "./TagSearchFilter";
 import {
   DEFAULT_DISCOVER_FILTERS,
   LANGUAGE_OPTIONS,
-  SORT_OPTIONS,
+  MOVIE_SORT_OPTIONS,
+  type SortOption,
 } from "../constants";
 // The shared filter sub-components rely on these styles, which are normally
 // pulled in by the Filters wrapper. Import them here so the Discover route
@@ -43,6 +44,10 @@ interface DiscoverFiltersProps {
   showLength?: boolean;
   /** Whether to show the keyword/cast search controls (defaults to true) */
   showSearch?: boolean;
+  /** Whether to show the Language control (defaults to true) */
+  showLanguage?: boolean;
+  /** Sort options to present (defaults to the movie sort options) */
+  sortOptions?: ReadonlyArray<SortOption>;
 }
 
 /**
@@ -74,6 +79,8 @@ export function DiscoverFilters({
   showSort = true,
   showLength = true,
   showSearch = true,
+  showLanguage = true,
+  sortOptions = MOVIE_SORT_OPTIONS,
 }: DiscoverFiltersProps) {
   const getInitialExpandedState = (): boolean => {
     if (typeof window === "undefined") {
@@ -114,7 +121,7 @@ export function DiscoverFilters({
       (option) => option.value === filters.originalLanguage
     )?.label ?? "Any language";
   const sortLabel =
-    SORT_OPTIONS.find((option) => option.value === filters.sortBy)?.label ??
+    sortOptions.find((option) => option.value === filters.sortBy)?.label ??
     "Popularity";
 
   return (
@@ -206,32 +213,36 @@ export function DiscoverFilters({
               />
             )}
 
-            <Dropdown
-              label="Language"
-              displayText={languageLabel}
-              isOpen={openDropdown === "language"}
-              onToggle={() => toggleDropdown("language")}
-              showClear={filters.originalLanguage !== null}
-              onClear={() => onChange({ ...filters, originalLanguage: null })}
-            >
-              {LANGUAGE_OPTIONS.map((option) => (
-                <button
-                  key={option.label}
-                  type="button"
-                  className={`filters__dropdown-option ${
-                    filters.originalLanguage === option.value
-                      ? "filters__dropdown-option--selected"
-                      : ""
-                  }`}
-                  onClick={() => {
-                    onChange({ ...filters, originalLanguage: option.value });
-                    setOpenDropdown(null);
-                  }}
-                >
-                  <span>{option.label}</span>
-                </button>
-              ))}
-            </Dropdown>
+            {showLanguage && (
+              <Dropdown
+                label="Language"
+                displayText={languageLabel}
+                isOpen={openDropdown === "language"}
+                onToggle={() => toggleDropdown("language")}
+                showClear={filters.originalLanguage !== null}
+                onClear={() =>
+                  onChange({ ...filters, originalLanguage: null })
+                }
+              >
+                {LANGUAGE_OPTIONS.map((option) => (
+                  <button
+                    key={option.label}
+                    type="button"
+                    className={`filters__dropdown-option ${
+                      filters.originalLanguage === option.value
+                        ? "filters__dropdown-option--selected"
+                        : ""
+                    }`}
+                    onClick={() => {
+                      onChange({ ...filters, originalLanguage: option.value });
+                      setOpenDropdown(null);
+                    }}
+                  >
+                    <span>{option.label}</span>
+                  </button>
+                ))}
+              </Dropdown>
+            )}
 
             {showSearch && (
               <TagSearchFilter
@@ -263,7 +274,7 @@ export function DiscoverFilters({
                   })
                 }
               >
-                {SORT_OPTIONS.map((option) => (
+                {sortOptions.map((option) => (
                   <button
                     key={option.value}
                     type="button"

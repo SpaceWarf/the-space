@@ -24,11 +24,12 @@ export function discoverResultToItem(
     .filter((genre): genre is TmdbGenre => genre !== undefined);
 
   const now = new Date();
+  const mediaType = result.mediaType ?? "movie";
 
   // Note: Item overrides TmdbEnrichedItem's string `status` with ItemStatus, so
   // the TMDB release status is intentionally not represented here.
   const item: Item = {
-    id: `discover-${result.id}`,
+    id: `discover-${mediaType}-${result.id}`,
     userId,
     status: "to_watch",
     createdAt: now,
@@ -36,7 +37,7 @@ export function discoverResultToItem(
     deleted: false,
     tmdbId: result.id,
     title: result.title,
-    mediaType: "movie",
+    mediaType,
     posterPath: result.poster_path,
     backdropPath: result.backdrop_path,
     overview: result.overview,

@@ -217,6 +217,36 @@ export interface TmdbDiscoverMovieResult {
   video: boolean;
   /** Runtime in minutes (not returned by discover/recommendations endpoints) */
   runtime?: number;
+  /** Media type; defaults to "movie" when absent (TV results set this to "tv") */
+  mediaType?: "movie" | "tv";
+}
+
+/**
+ * A single TV result from the TMDB /discover/tv endpoint (raw shape).
+ */
+export interface TmdbDiscoverTvResult {
+  id: number;
+  name: string;
+  original_name: string;
+  overview: string;
+  poster_path: string | null;
+  backdrop_path: string | null;
+  first_air_date: string;
+  vote_average: number;
+  vote_count: number;
+  popularity: number;
+  genre_ids: number[];
+  original_language: string;
+}
+
+/**
+ * Paginated response shape for the TMDB /discover/tv endpoint.
+ */
+export interface TmdbDiscoverTvResponse {
+  page: number;
+  results: TmdbDiscoverTvResult[];
+  total_pages: number;
+  total_results: number;
 }
 
 /**

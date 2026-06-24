@@ -4,9 +4,11 @@ import type {
   YearInterval,
 } from "../components/filters/types";
 import type { DiscoverFilters } from "../state/discover";
+import type { DiscoverSortBy } from "../state/discover";
 import type {
   TmdbCreditsResponse,
   TmdbDiscoverResponse,
+  TmdbDiscoverTvResponse,
   TmdbEnrichedItem,
   TmdbFindResponse,
   TmdbGenre,
@@ -172,6 +174,42 @@ export class TmdbService {
   }
 
   /**
+   * Maps a neutral sort key to the TMDB sort_by value for movie discovery.
+   * @param sortBy - The neutral sort key
+   * @returns The TMDB sort_by value
+   */
+  private static movieSortParam(sortBy: DiscoverSortBy): string {
+    switch (sortBy) {
+      case "popularity":
+        return "popularity.desc";
+      case "rating":
+        return "vote_average.desc";
+      case "newest":
+        return "primary_release_date.desc";
+      case "revenue":
+        return "revenue.desc";
+    }
+  }
+
+  /**
+   * Maps a neutral sort key to the TMDB sort_by value for TV discovery.
+   * "revenue" is not supported for TV and falls back to popularity.
+   * @param sortBy - The neutral sort key
+   * @returns The TMDB sort_by value
+   */
+  private static tvSortParam(sortBy: DiscoverSortBy): string {
+    switch (sortBy) {
+      case "rating":
+        return "vote_average.desc";
+      case "newest":
+        return "first_air_date.desc";
+      case "popularity":
+      case "revenue":
+        return "popularity.desc";
+    }
+  }
+
+  /**
    * Builds the TMDB /discover/movie query parameters from Discover filters.
    *
    * Year and length intervals are collapsed into a single bounding range (TMDB
@@ -191,7 +229,7 @@ export class TmdbService {
       include_video: "false",
       language: "en-US",
       page,
-      sort_by: filters.sortBy,
+      sort_by: this.movieSortParam(filters.sortBy),
       // Require a minimum number of votes so results are not dominated by
       // obscure titles with a single high rating.
       "vote_count.gte": 100,
@@ -275,6 +313,102 @@ export class TmdbService {
       return response.data;
     } catch (error) {
       ErrorHandler.handle(error, "Discover Movies");
+      throw error;
+    }
+  }
+
+  /**
+   * Builds the TMDB /discover/tv query parameters from Discover filters. Uses
+   * first-air-date bounds for the year range and a TV-specific sort. Cast is not
+   * supported by the TV discover endpoint.
+   * @param filters - The active Discover filters
+   * @param page - The page of results to request
+   * @returns A params record consumable by buildUrl
+   */
+  private static buildDiscoverTvParams(
+    filters: DiscoverFilters,
+    page: number
+  ): Record<string, string | number> {
+    const params: Record<string, string | number> = {
+      include_adult: "false",
+      language: "en-US",
+      page,
+      sort_by: this.tvSortParam(filters.sortBy),
+      // TV titles accrue fewer votes than movies, so use a lower floor.
+      "vote_count.gte": 50,
+    };
+
+    if (filters.genreIds.length > 0) {
+      params.with_genres = filters.genreIds.join(",");
+    }
+
+    if (filters.yearIntervals.length > 0) {
+      const ranges = filters.yearIntervals.map((interval) =>
+        this.yearIntervalRange(interval)
+      );
+      const hasOpenStart = ranges.some((range) => range.start === null);
+      const starts = ranges
+        .map((range) => range.start)
+        .filter((start): start is number => start !== null);
+      const ends = ranges
+        .map((range) => range.end)
+        .filter((end): end is number => end !== null);
+
+      if (!hasOpenStart && starts.length > 0) {
+        params["first_air_date.gte"] = `${Math.min(...starts)}-01-01`;
+      }
+      if (ends.length > 0) {
+        params["first_air_date.lte"] = `${Math.max(...ends)}-12-31`;
+      }
+    }
+
+    if (filters.ratingFilter !== "all") {
+      params["vote_average.gte"] = Number.parseInt(filters.ratingFilter, 10);
+    }
+
+    return params;
+  }
+
+  /**
+   * Discovers TV series matching the supplied filters. TV results are mapped
+   * into the shared discover-result shape (with mediaType "tv").
+   * @param filters - The active Discover filters
+   * @param page - The page of results to request (defaults to 1)
+   * @returns The paginated discover response (movie-shaped)
+   */
+  static async discoverTv(
+    filters: DiscoverFilters,
+    page: number = 1
+  ): Promise<TmdbDiscoverResponse> {
+    try {
+      const response = await axios.get<TmdbDiscoverTvResponse>(
+        buildUrl("/discover/tv", this.buildDiscoverTvParams(filters, page)),
+        getAuthConfig()
+      );
+      return {
+        page: response.data.page,
+        total_pages: response.data.total_pages,
+        total_results: response.data.total_results,
+        results: response.data.results.map((tv) => ({
+          id: tv.id,
+          title: tv.name,
+          original_title: tv.original_name,
+          overview: tv.overview,
+          poster_path: tv.poster_path,
+          backdrop_path: tv.backdrop_path,
+          release_date: tv.first_air_date,
+          vote_average: tv.vote_average,
+          vote_count: tv.vote_count,
+          popularity: tv.popularity,
+          genre_ids: tv.genre_ids,
+          original_language: tv.original_language,
+          adult: false,
+          video: false,
+          mediaType: "tv",
+        })),
+      };
+    } catch (error) {
+      ErrorHandler.handle(error, "Discover TV");
       throw error;
     }
   }
@@ -379,6 +513,23 @@ export class TmdbService {
         .sort((a, b) => b.popularity - a.popularity);
     } catch (error) {
       ErrorHandler.handle(error, "Search TMDB People");
+      throw error;
+    }
+  }
+
+  /**
+   * Gets the list of official TMDB TV genres (id + name).
+   * @returns The list of TV genres
+   */
+  static async getTvGenres(): Promise<TmdbGenre[]> {
+    try {
+      const response = await axios.get<TmdbGenreListResponse>(
+        buildUrl("/genre/tv/list", { language: "en" }),
+        getAuthConfig()
+      );
+      return response.data.genres;
+    } catch (error) {
+      ErrorHandler.handle(error, "Fetch TV Genres");
       throw error;
     }
   }
