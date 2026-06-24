@@ -215,6 +215,8 @@ export interface TmdbDiscoverMovieResult {
   original_language: string;
   adult: boolean;
   video: boolean;
+  /** Runtime in minutes (not returned by discover/recommendations endpoints) */
+  runtime?: number;
 }
 
 /**

@@ -55,6 +55,7 @@ function detailsToDiscoverResult(
     original_language: details.original_language,
     adult: details.adult,
     video: details.video,
+    runtime: details.runtime,
   };
 }
 
