@@ -27,15 +27,19 @@ interface UseDiscoverResult {
 /**
  * Fetches paginated TMDB discover results for the supplied filters, one page
  * (20 results) at a time. The first page loads (and replaces results) whenever
- * the filters change; `loadMore` appends the next page.
+ * the filters (or media type) change; `loadMore` appends the next page.
  *
  * The caller is expected to keep `filters` referentially stable between
  * unrelated renders (e.g. by storing it in state) so this does not over-fetch.
  *
  * @param filters - The active Discover filters
+ * @param mediaType - Whether to discover movies or TV series (defaults to movie)
  * @returns The results, pagination state, and load/reload functions
  */
-export function useDiscover(filters: DiscoverFilters): UseDiscoverResult {
+export function useDiscover(
+  filters: DiscoverFilters,
+  mediaType: "movie" | "tv" = "movie"
+): UseDiscoverResult {
   const [results, setResults] = useState<TmdbDiscoverMovieResult[]>([]);
   const [page, setPage] = useState<number>(1);
   const [totalPages, setTotalPages] = useState<number>(1);
@@ -60,7 +64,10 @@ export function useDiscover(filters: DiscoverFilters): UseDiscoverResult {
       setLoadingMore(false);
       setError(null);
       try {
-        const response = await TmdbService.discoverMovies(filters, 1);
+        const response =
+          mediaType === "tv"
+            ? await TmdbService.discoverTv(filters, 1)
+            : await TmdbService.discoverMovies(filters, 1);
         if (isStale()) {
           return;
         }
@@ -87,7 +94,7 @@ export function useDiscover(filters: DiscoverFilters): UseDiscoverResult {
     return () => {
       cancelled = true;
     };
-  }, [filters, reloadKey]);
+  }, [filters, mediaType, reloadKey]);
 
   const hasMore = page < totalPages;
 
@@ -103,7 +110,10 @@ export function useDiscover(filters: DiscoverFilters): UseDiscoverResult {
       setLoadingMore(true);
       setError(null);
       try {
-        const response = await TmdbService.discoverMovies(filters, nextPage);
+        const response =
+          mediaType === "tv"
+            ? await TmdbService.discoverTv(filters, nextPage)
+            : await TmdbService.discoverMovies(filters, nextPage);
         // Discard if the filters changed (new first-page load) meanwhile.
         if (requestId !== requestIdRef.current) {
           return;
@@ -130,7 +140,7 @@ export function useDiscover(filters: DiscoverFilters): UseDiscoverResult {
     };
 
     loadNextPage();
-  }, [filters, page, totalPages, loading, loadingMore]);
+  }, [filters, mediaType, page, totalPages, loading, loadingMore]);
 
   const reload = useCallback((): void => {
     setReloadKey((previous) => previous + 1);

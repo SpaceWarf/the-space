@@ -4,15 +4,18 @@ import type { TmdbGenre } from "../../../state/tmdb";
 import { ErrorHandler } from "../../../utils/errorHandler";
 
 /**
- * Module-level cache so the genre list is fetched at most once per session.
+ * Module-level caches so each genre list is fetched at most once per session.
  */
-let cachedGenres: TmdbGenre[] | null = null;
+const genreCache: Record<"movie" | "tv", TmdbGenre[] | null> = {
+  movie: null,
+  tv: null,
+};
 
 /**
- * Return shape for the useMovieGenres hook.
+ * Return shape for the useGenres hook.
  */
-interface UseMovieGenresResult {
-  /** The list of TMDB movie genres */
+interface UseGenresResult {
+  /** The list of TMDB genres for the media type */
   genres: TmdbGenre[];
   /** Lookup of genre id to genre object */
   genresById: ReadonlyMap<number, TmdbGenre>;
@@ -23,17 +26,28 @@ interface UseMovieGenresResult {
 }
 
 /**
- * Loads the TMDB movie genre list (cached for the session) and exposes a
- * convenient id-to-genre lookup map.
+ * Loads the TMDB genre list for the given media type (cached for the session)
+ * and exposes a convenient id-to-genre lookup map.
+ * @param mediaType - Whether to load movie or TV genres (defaults to movie)
  * @returns The genres, lookup map, and loading/error state
  */
-export function useMovieGenres(): UseMovieGenresResult {
-  const [genres, setGenres] = useState<TmdbGenre[]>(cachedGenres ?? []);
-  const [loading, setLoading] = useState<boolean>(cachedGenres === null);
+export function useGenres(
+  mediaType: "movie" | "tv" = "movie"
+): UseGenresResult {
+  const [genres, setGenres] = useState<TmdbGenre[]>(
+    genreCache[mediaType] ?? []
+  );
+  const [loading, setLoading] = useState<boolean>(
+    genreCache[mediaType] === null
+  );
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (cachedGenres !== null) {
+    const cached = genreCache[mediaType];
+    if (cached !== null) {
+      setGenres(cached);
+      setLoading(false);
+      setError(null);
       return;
     }
 
@@ -43,8 +57,11 @@ export function useMovieGenres(): UseMovieGenresResult {
       setLoading(true);
       setError(null);
       try {
-        const fetched = await TmdbService.getMovieGenres();
-        cachedGenres = fetched;
+        const fetched =
+          mediaType === "tv"
+            ? await TmdbService.getTvGenres()
+            : await TmdbService.getMovieGenres();
+        genreCache[mediaType] = fetched;
         if (!cancelled) {
           setGenres(fetched);
         }
@@ -64,7 +81,7 @@ export function useMovieGenres(): UseMovieGenresResult {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [mediaType]);
 
   const genresById = useMemo<ReadonlyMap<number, TmdbGenre>>(() => {
     const map = new Map<number, TmdbGenre>();
@@ -73,4 +90,12 @@ export function useMovieGenres(): UseMovieGenresResult {
   }, [genres]);
 
   return { genres, genresById, loading, error };
+}
+
+/**
+ * Backwards-compatible movie-genre hook.
+ * @returns Movie genres and loading/error state
+ */
+export function useMovieGenres(): UseGenresResult {
+  return useGenres("movie");
 }

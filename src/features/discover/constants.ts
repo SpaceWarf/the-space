@@ -10,20 +10,34 @@ export const DEFAULT_DISCOVER_FILTERS: DiscoverFilters = {
   lengthIntervals: [],
   originalLanguage: null,
   cast: [],
-  sortBy: "popularity.desc",
+  sortBy: "popularity",
 };
 
 /**
- * Sort options presented in the Discover filter panel.
+ * A selectable sort option.
  */
-export const SORT_OPTIONS: ReadonlyArray<{
+export interface SortOption {
   value: DiscoverSortBy;
   label: string;
-}> = [
-  { value: "popularity.desc", label: "Popularity" },
-  { value: "vote_average.desc", label: "Rating" },
-  { value: "primary_release_date.desc", label: "Newest" },
-  { value: "revenue.desc", label: "Box office" },
+}
+
+/**
+ * Sort options for the Movies feed.
+ */
+export const MOVIE_SORT_OPTIONS: ReadonlyArray<SortOption> = [
+  { value: "popularity", label: "Popularity" },
+  { value: "rating", label: "Rating" },
+  { value: "newest", label: "Newest" },
+  { value: "revenue", label: "Box office" },
+];
+
+/**
+ * Sort options for the TV Series feed (no box office).
+ */
+export const TV_SORT_OPTIONS: ReadonlyArray<SortOption> = [
+  { value: "popularity", label: "Popularity" },
+  { value: "rating", label: "Rating" },
+  { value: "newest", label: "Newest" },
 ];
 
 /**

@@ -5,13 +5,11 @@ import type {
 } from "../components/filters/types";
 
 /**
- * Supported sort orders for the Discover feed, matching TMDB's sort_by values.
+ * Neutral sort keys for the Discover feed. These are translated to the correct
+ * TMDB sort_by value per media type (movie vs tv) when the request is built.
+ * "revenue" is movie-only.
  */
-export type DiscoverSortBy =
-  | "popularity.desc"
-  | "vote_average.desc"
-  | "primary_release_date.desc"
-  | "revenue.desc";
+export type DiscoverSortBy = "popularity" | "rating" | "newest" | "revenue";
 
 /**
  * A selected keyword or person, carrying both its TMDB id (for the query) and
