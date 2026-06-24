@@ -49,6 +49,7 @@ export function discoverResultToItem(
     originalTitle: result.original_title,
     tagline: "",
     homepage: "",
+    ...(result.runtime !== undefined && { runtime: result.runtime }),
   };
 
   return item;
