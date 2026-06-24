@@ -67,7 +67,14 @@
   margin: 0;
 }
 
-.discover__rec-toggle {
+.discover-header__actions {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+  flex-wrap: wrap;
+}
+
+.discover__view-toggle {
   display: inline-flex;
   align-items: center;
   gap: $spacing-sm;

@@ -235,6 +235,13 @@ export interface TmdbGenreListResponse {
 }
 
 /**
+ * Response shape for the TMDB /find/{external_id} endpoint (movie results only).
+ */
+export interface TmdbFindResponse {
+  movie_results: TmdbDiscoverMovieResult[];
+}
+
+/**
  * A person result from the TMDB person search endpoint.
  */
 export interface TmdbPersonSearchResult {

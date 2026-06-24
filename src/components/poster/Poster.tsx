@@ -51,6 +51,8 @@ type PosterProps = {
   onAddToLibrary?: (tmdbId: number, mediaType: "movie" | "tv") => Promise<void>;
   /** Whether to show the admin lock action (defaults to true) */
   enableAdminLock?: boolean;
+  /** Whether this item is already in the user's library (shows an indicator) */
+  inLibrary?: boolean;
 };
 
 /**
@@ -67,6 +69,7 @@ const PosterComponent = function Poster({
   onAddToList,
   onAddToLibrary,
   enableAdminLock = true,
+  inLibrary = false,
 }: PosterProps) {
   const {
     radarrMovies,
@@ -125,7 +128,7 @@ const PosterComponent = function Poster({
 
   const posterUrl = useMemo(
     () => TmdbService.getImageUrl(item.posterPath),
-    [item.posterPath]
+    [item.posterPath],
   );
   const hasPoster = Boolean(item.posterPath);
 
@@ -139,9 +142,9 @@ const PosterComponent = function Poster({
         radarrMovies,
         sonarrSeries,
         radarrQueue,
-        sonarrQueue
+        sonarrQueue,
       ),
-    [item, radarrMovies, sonarrSeries, radarrQueue, sonarrQueue]
+    [item, radarrMovies, sonarrSeries, radarrQueue, sonarrQueue],
   );
 
   const isInDownloader = downloadStatus !== null;
@@ -153,7 +156,7 @@ const PosterComponent = function Poster({
     // First try to match by tmdbId
     if (item.tmdbId) {
       const matchByTmdbId = plexLibraryItems.find(
-        (plexItem) => plexItem.tmdbId === item.tmdbId
+        (plexItem) => plexItem.tmdbId === item.tmdbId,
       );
       if (matchByTmdbId) {
         return matchByTmdbId;
@@ -180,12 +183,12 @@ const PosterComponent = function Poster({
 
       if (item.mediaType === "movie") {
         const radarrMovie = radarrMovies.find(
-          (movie) => movie.tmdbId === item.tmdbId
+          (movie) => movie.tmdbId === item.tmdbId,
         );
         downloaderTitle = radarrMovie?.title;
       } else if (item.mediaType === "tv") {
         const sonarrSeriesItem = sonarrSeries.find(
-          (series) => series.tmdbId === item.tmdbId
+          (series) => series.tmdbId === item.tmdbId,
         );
         downloaderTitle = sonarrSeriesItem?.title;
       }
@@ -257,7 +260,7 @@ const PosterComponent = function Poster({
             await FirestoreService.createImportRequest(
               userData.id,
               item.tmdbId,
-              item.mediaType
+              item.mediaType,
             );
           } catch (error) {
             // Log error but don't fail the import if request creation fails
@@ -282,13 +285,7 @@ const PosterComponent = function Poster({
         setIsDownloading(false);
       }
     },
-    [
-      isDownloading,
-      isInDownloader,
-      item,
-      refreshRadarrSonarr,
-      toast,
-    ]
+    [isDownloading, isInDownloader, item, refreshRadarrSonarr, toast],
   );
 
   /**
@@ -301,7 +298,7 @@ const PosterComponent = function Poster({
         PlexService.openForPlayback(matchingPlexItem);
       }
     },
-    [matchingPlexItem]
+    [matchingPlexItem],
   );
 
   /**
@@ -314,7 +311,7 @@ const PosterComponent = function Poster({
         onDelete(item.id);
       }
     },
-    [onDelete, item.id]
+    [onDelete, item.id],
   );
 
   /**
@@ -348,7 +345,7 @@ const PosterComponent = function Poster({
         setIsAddingToLibrary(false);
       }
     },
-    [onAddToLibrary, item.tmdbId, item.mediaType, toast]
+    [onAddToLibrary, item.tmdbId, item.mediaType, toast],
   );
 
   /**
@@ -387,12 +384,12 @@ const PosterComponent = function Poster({
         const newLockStatus = !isAdminLocked;
         await FirestoreService.updateDeleteLockAdminStatus(
           item.tmdbId,
-          newLockStatus
+          newLockStatus,
         );
         setIsAdminLocked(newLockStatus);
         toast(
           newLockStatus ? "Item admin locked" : "Item admin unlocked",
-          "success"
+          "success",
         );
       } catch (error) {
         const errorMessage = ErrorHandler.getUserMessage(error);
@@ -401,7 +398,7 @@ const PosterComponent = function Poster({
         setIsTogglingAdminLock(false);
       }
     },
-    [admin, item.tmdbId, isAdminLocked, toast]
+    [admin, item.tmdbId, isAdminLocked, toast],
   );
 
   return (
@@ -493,8 +490,8 @@ const PosterComponent = function Poster({
                 isTogglingAdminLock
                   ? "fa-spinner fa-spin"
                   : isAdminLocked
-                  ? "fa-lock"
-                  : "fa-unlock"
+                    ? "fa-lock"
+                    : "fa-unlock"
               }`}
             />
           </button>
@@ -553,7 +550,15 @@ const PosterComponent = function Poster({
         {onStatusChange && (
           <ItemActions item={item} onStatusChange={onStatusChange} />
         )}
-        {onAddToLibrary && !onStatusChange && (
+        {inLibrary && !onStatusChange && (
+          <div className="item-actions">
+            <div className="poster__in-library" aria-label="In Library">
+              <i className="fas fa-check" aria-hidden="true" />
+              <span>In Library</span>
+            </div>
+          </div>
+        )}
+        {onAddToLibrary && !onStatusChange && !inLibrary && (
           <div className="item-actions" onClick={(e) => e.stopPropagation()}>
             <button
               type="button"

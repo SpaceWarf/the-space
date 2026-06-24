@@ -636,3 +636,28 @@
   white-space: nowrap;
   flex-shrink: 0;
 }
+
+.poster__in-library {
+  // Match the dimensions of .item-actions__button (+ btn-secondary border).
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: $spacing-sm;
+  width: 100%;
+  padding: $spacing-xs $spacing-sm;
+  border: 1px solid rgba(70, 211, 105, 0.4);
+  border-radius: $radius-md;
+  background-color: rgba(70, 211, 105, 0.12);
+  color: $success;
+  font-size: $font-size-xs;
+  font-weight: $font-weight-medium;
+  white-space: nowrap;
+
+  i {
+    font-size: $font-size-xs;
+  }
+
+  span {
+    font-size: $font-size-xs;
+  }
+}
