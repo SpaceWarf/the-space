@@ -1,0 +1,129 @@
+@use "../../styles/theme" as *;
+
+// ============================================================================
+// DISCOVER PAGE
+// ============================================================================
+
+.discover {
+  padding: $spacing-lg $spacing-md;
+  max-width: 2000px;
+  margin: 0 auto;
+
+  @include respond-to-max("md") {
+    padding: $spacing-md;
+  }
+}
+
+// ============================================================================
+// HEADER (mirrors the shared page header layout)
+// ============================================================================
+
+.discover-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $spacing-md;
+  margin-bottom: $spacing-lg;
+
+  @include respond-to-max("sm") {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: $spacing-md;
+  }
+}
+
+.discover-header__heading {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-xs;
+}
+
+.discover-header__title {
+  font-size: $font-size-3xl;
+  font-weight: $font-weight-bold;
+  color: $text-primary;
+  margin: 0;
+}
+
+.discover-header__subtitle {
+  font-size: $font-size-base;
+  color: $text-secondary;
+  margin: 0;
+}
+
+// ============================================================================
+// SUMMARY PILL
+// ============================================================================
+
+.discover__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $spacing-md;
+  margin-bottom: $spacing-lg;
+  flex-wrap: wrap;
+}
+
+.discover__summary {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+  padding: $spacing-sm $spacing-md;
+  border-radius: $radius-md;
+  background-color: rgba(34, 197, 94, 0.1);
+  border: 1px solid rgba(34, 197, 94, 0.3);
+  color: $text-secondary;
+  font-size: $font-size-sm;
+
+  i {
+    color: $success;
+  }
+}
+
+.discover__detail-controls {
+  display: flex;
+  align-items: center;
+  gap: $spacing-xs;
+  flex-shrink: 0;
+}
+
+.discover__detail-toggle {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+  font-size: $font-size-sm;
+  color: $text-secondary;
+  cursor: pointer;
+
+  input[type="checkbox"] {
+    cursor: pointer;
+    accent-color: $brand-red;
+  }
+}
+
+.discover__detail-info {
+  display: inline-flex;
+  align-items: center;
+  color: $text-tertiary;
+  cursor: help;
+  transition: color $transition-base;
+
+  &:hover,
+  &:focus-visible {
+    color: $text-primary;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $border-focus;
+    outline-offset: 2px;
+    border-radius: $radius-sm;
+  }
+
+  i {
+    font-size: $font-size-sm;
+  }
+}
+
+.discover__results {
+  margin-top: $spacing-sm;
+}

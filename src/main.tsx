@@ -33,6 +33,11 @@ const Profile = lazy(() =>
     default: module.Profile,
   }))
 );
+const Discover = lazy(() =>
+  import("./pages/discover/discover").then((module) => ({
+    default: module.Discover,
+  }))
+);
 const Library = lazy(() =>
   import("./pages/library/library").then((module) => ({
     default: module.Library,
@@ -115,6 +120,7 @@ function App() {
         <Route path={ROUTES.HOME} element={<ProtectedRoute />}>
           <Route index element={<Home />} />
           <Route path="profile" element={<Profile />} />
+          <Route path="discover" element={<Discover />} />
           <Route path="library" element={<Library />} />
           <Route path="library/:tmdbId" element={<ItemDetail />} />
           <Route path="collections" element={<Lists />} />

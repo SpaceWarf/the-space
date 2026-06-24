@@ -196,6 +196,45 @@ export interface TmdbSearchResponse {
 }
 
 /**
+ * A single movie result from the TMDB discover and recommendations endpoints.
+ * These endpoints return genre ids (not full genre objects) and omit details
+ * such as runtime.
+ */
+export interface TmdbDiscoverMovieResult {
+  id: number;
+  title: string;
+  original_title: string;
+  overview: string;
+  poster_path: string | null;
+  backdrop_path: string | null;
+  release_date: string;
+  vote_average: number;
+  vote_count: number;
+  popularity: number;
+  genre_ids: number[];
+  original_language: string;
+  adult: boolean;
+  video: boolean;
+}
+
+/**
+ * Paginated response shape for the discover and recommendations endpoints.
+ */
+export interface TmdbDiscoverResponse {
+  page: number;
+  results: TmdbDiscoverMovieResult[];
+  total_pages: number;
+  total_results: number;
+}
+
+/**
+ * Response shape for the TMDB movie genre list endpoint.
+ */
+export interface TmdbGenreListResponse {
+  genres: TmdbGenre[];
+}
+
+/**
  * Enriched item data combining search results with detailed information
  * This type includes all essential fields for storing in the database
  */

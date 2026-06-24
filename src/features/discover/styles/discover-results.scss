@@ -1,0 +1,64 @@
+@use "../../../styles/theme" as *;
+
+.discover-results {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: $spacing-lg;
+
+  @include respond-to-max("sm") {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: $spacing-md;
+  }
+}
+
+.discover-results__card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.discover-results__badges {
+  position: absolute;
+  top: $spacing-sm;
+  right: $spacing-sm;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: $spacing-xs;
+  pointer-events: none;
+}
+
+.discover-results__badge {
+  padding: 2px $spacing-sm;
+  border-radius: $radius-sm;
+  color: $text-primary;
+  font-size: $font-size-xs;
+  font-weight: $font-weight-bold;
+  box-shadow: $shadow-sm;
+
+  &--match {
+    background-color: $brand-red;
+  }
+
+  &--base,
+  &--weight {
+    background-color: rgba(0, 0, 0, 0.8);
+    border: 1px solid $border-primary;
+    font-weight: $font-weight-medium;
+  }
+}
+
+.discover-results__caption {
+  display: flex;
+  align-items: center;
+  gap: $spacing-xs;
+  margin: $spacing-xs 0 0 0;
+  font-size: $font-size-xs;
+  color: $text-secondary;
+  line-height: $line-height-tight;
+
+  i {
+    color: $brand-red;
+  }
+}
