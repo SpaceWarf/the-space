@@ -40,7 +40,7 @@ const SCORE_INFO_TEXT: string = [
 export function Discover() {
   const { userData, items, refreshItems } = useContext(DataContext);
   const [filters, setFilters] = useState<DiscoverFiltersState>(
-    DEFAULT_DISCOVER_FILTERS
+    DEFAULT_DISCOVER_FILTERS,
   );
   const [personalizeOn, setPersonalizeOn] = useState<boolean>(true);
   const [showScoreDetails, setShowScoreDetails] = useState<boolean>(false);
@@ -59,7 +59,7 @@ export function Discover() {
   } = useDiscover(filters);
   const { profile, loading: profileLoading } = useLetterboxdProfile(
     username,
-    personalizeOn && hasUsername
+    personalizeOn && hasUsername,
   );
 
   const personalized = personalizeOn && hasUsername && profile !== null;
@@ -95,18 +95,9 @@ export function Discover() {
         profile,
         excludedTmdbIds,
         personalize: personalized,
-      })
+      }),
     );
   }, [batches, profile, excludedTmdbIds, personalized]);
-
-  /**
-   * Number of fetched results hidden by the exclusion set.
-   */
-  const hiddenCount = useMemo<number>(() => {
-    return batches
-      .flat()
-      .filter((result) => excludedTmdbIds.has(result.id)).length;
-  }, [batches, excludedTmdbIds]);
 
   /**
    * Adds a discovered movie to the user's library by enriching it from TMDB.
@@ -115,7 +106,7 @@ export function Discover() {
    */
   const handleAddToLibrary = async (
     tmdbId: number,
-    mediaType: "movie" | "tv"
+    mediaType: "movie" | "tv",
   ): Promise<void> => {
     if (!userData) {
       throw new Error("User not authenticated");
@@ -206,9 +197,6 @@ export function Discover() {
               <i className="fas fa-circle-info" aria-hidden="true" />
               <span>
                 Weighted by your latest {profile.ratedCount} rated films
-                {hiddenCount > 0
-                  ? ` - ${hiddenCount} already-watched hidden`
-                  : ""}
               </span>
             </div>
             <div className="discover__detail-controls">
