@@ -1,5 +1,4 @@
 import { useContext, useMemo, useState } from "react";
-import { Button } from "../../components/button";
 import { EmptyState } from "../../components/empty-state";
 import { Spinner } from "../../components/spinner/spinner";
 import { DataContext } from "../../contexts/DataContext";
@@ -8,6 +7,7 @@ import {
   DiscoverFilters,
   DiscoverResults,
   useDiscover,
+  useInfiniteScroll,
   useMovieGenres,
 } from "../../features/discover";
 import { FirestoreService } from "../../services/firestore";
@@ -57,6 +57,15 @@ export function Discover() {
       (result) => !libraryTmdbIds.has(result.id)
     );
   }, [discoverResults, libraryTmdbIds]);
+
+  /**
+   * Sentinel for infinite scroll: loads the next page when scrolled near the
+   * bottom while more results remain.
+   */
+  const sentinelRef = useInfiniteScroll(
+    loadMore,
+    hasMore && !discoverLoading && !discoverError
+  );
 
   /**
    * Adds a discovered movie to the user's library by enriching it from TMDB.
@@ -140,20 +149,18 @@ export function Discover() {
 
         <div className="discover__results">
           {renderResults()}
-          {!discoverLoading &&
-            !discoverError &&
-            results.length > 0 &&
-            hasMore && (
-              <div className="discover__load-more">
-                <Button
-                  variant="secondary"
-                  onClick={loadMore}
-                  disabled={loadingMore}
-                >
-                  {loadingMore ? "Loading..." : "Load more"}
-                </Button>
-              </div>
-            )}
+          {!discoverLoading && !discoverError && results.length > 0 && (
+            <>
+              {hasMore && (
+                <div ref={sentinelRef} className="discover__sentinel" aria-hidden="true" />
+              )}
+              {loadingMore && (
+                <div className="discover__loading-more">
+                  <Spinner size="small" variant="dots" />
+                </div>
+              )}
+            </>
+          )}
         </div>
       </div>
     </PageWrapper>
