@@ -47,8 +47,14 @@ export interface TasteProfile {
   recommendationScoreByTmdbId: Map<number, number>;
   /** How many highly-rated films recommended each candidate TMDB id */
   recommendedByCountByTmdbId: Map<number, number>;
+  /** Titles of the highly-rated films that recommended each candidate TMDB id */
+  recommendedBySeedsByTmdbId: Map<number, string[]>;
   /** Genre affinity weight keyed by genre id (can be negative) */
   genreAffinityByGenreId: Map<number, number>;
+  /** Robust recommendation-score reference (high percentile) for absolute normalization */
+  recommendationReference: number;
+  /** Largest genre affinity magnitude in the profile, for absolute normalization */
+  genreReference: number;
 }
 
 /**
@@ -61,6 +67,8 @@ export interface ScoredDiscoverResult {
   score: number;
   /** Number of the user's favorites that recommended this title (0 if none) */
   recommendedByCount: number;
+  /** Titles of the user's favorites that recommended this title */
+  recommendedBy: string[];
   /** Normalized taste-match percentage (0-100), present when personalized */
   matchPercent: number | null;
   /** Base popularity component as a TMDB-rank percentile (0-100), present when personalized */

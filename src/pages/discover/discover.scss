@@ -80,6 +80,13 @@
   }
 }
 
+.discover__controls {
+  display: flex;
+  align-items: center;
+  gap: $spacing-lg;
+  flex-wrap: wrap;
+}
+
 .discover__detail-controls {
   display: flex;
   align-items: center;

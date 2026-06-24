@@ -60,7 +60,13 @@ export function DiscoverResults({
                   {showRecommendedBy && (
                     <span
                       className="discover-results__badge discover-results__badge--favorites"
-                      title={`${scored.recommendedByCount} of the films you rated highly on Letterboxd list this as a similar movie`}
+                      title={
+                        scored.recommendedBy.length > 0
+                          ? `Recommended because you rated these highly: ${scored.recommendedBy.join(
+                              ", "
+                            )}`
+                          : `${scored.recommendedByCount} of the films you rated highly on Letterboxd list this as a similar movie`
+                      }
                     >
                       <i className="fas fa-heart" aria-hidden="true" />
                       {scored.recommendedByCount}
