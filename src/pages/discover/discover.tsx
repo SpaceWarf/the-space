@@ -36,6 +36,8 @@ export function Discover() {
   );
   const [recommendationFilters, setRecommendationFilters] =
     useState<DiscoverFiltersState>(DEFAULT_DISCOVER_FILTERS);
+  const [recentlyAddedFilters, setRecentlyAddedFilters] =
+    useState<DiscoverFiltersState>(DEFAULT_DISCOVER_FILTERS);
 
   /**
    * Renders the content for the active tab.
@@ -50,7 +52,12 @@ export function Discover() {
       case "tv":
         return <TvTab filters={tvFilters} onFiltersChange={setTvFilters} />;
       case "recently-added":
-        return <RecentlyAddedTab />;
+        return (
+          <RecentlyAddedTab
+            filters={recentlyAddedFilters}
+            onFiltersChange={setRecentlyAddedFilters}
+          />
+        );
       case "recommendations":
         return (
           <RecommendationsTab

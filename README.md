@@ -68,7 +68,6 @@ A personal media library management application for tracking movies and TV serie
    ```
 
 3. **Configure Firebase**
-
    - Create a Firebase project at [Firebase Console](https://console.firebase.google.com/)
    - Enable Authentication (Email/Password)
    - Create a Firestore database
@@ -76,7 +75,6 @@ A personal media library management application for tracking movies and TV serie
    - Update `src/config/firebase.ts` with your Firebase config
 
 4. **Configure TMDB API**
-
    - Get your TMDB access token from [TMDB](https://www.themoviedb.org/settings/api)
    - Set your access token in the environment or configuration file
 
@@ -233,6 +231,7 @@ VITE_ENV_SONARR_FOLDER_PATH=/path/to/tv
 VITE_ENV_PLEX_API_URL=http://localhost:32400
 VITE_ENV_PLEX_TOKEN=your_plex_token
 VITE_ENV_PLEX_SERVER_ID=your_plex_server_id
+VITE_ENV_PLEX_MOVIES_SECTION_ID=1
 ```
 
 ## Server Functions
