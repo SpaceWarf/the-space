@@ -14,6 +14,7 @@ import type { ShareRequest } from "../state/share-request";
 import type { SonarrSeries, SonarrQueueItem } from "../state/sonarr";
 import type { User } from "../state/user";
 import { ErrorHandler } from "../utils/errorHandler";
+import { withPlexExternalIds } from "../utils/plexGuids";
 import { DataContext } from "./DataContext";
 
 /**
@@ -138,7 +139,9 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
         setSonarrSeries(response.data.sonarr);
         setRadarrQueue(response.data.radarrQueue);
         setSonarrQueue(response.data.sonarrQueue);
-        setPlexLibraryItems(response.data.plex.MediaContainer.Metadata);
+        setPlexLibraryItems(
+          response.data.plex.MediaContainer.Metadata.map(withPlexExternalIds)
+        );
         setRadarrSonarrLoaded(true);
         setPlexLoaded(true);
         return response.data;
