@@ -894,6 +894,38 @@ export class FirestoreService {
   }
 
   /**
+   * Gets every non-deleted library item across all users.
+   * Intended for admin tooling (e.g. finding downloads not present in any
+   * user's library). Returns the full Item list so callers can reduce it to
+   * whatever shape they need (such as a Set of tmdbIds).
+   * @returns Promise resolving to all non-deleted library items
+   */
+  static async getAllLibraryItems(): Promise<Item[]> {
+    try {
+      const itemsQuery = query(
+        collection(db, DbTable.ITEMS),
+        where("deleted", "==", false)
+      );
+      const querySnapshot = await getDocs(itemsQuery);
+
+      return querySnapshot.docs.map((doc) => {
+        const data = doc.data();
+        const item = { id: doc.id, ...data } as unknown as Item;
+
+        // Convert Firestore timestamps to Date objects
+        return {
+          ...item,
+          createdAt: this.timestampToDate(item.createdAt),
+          updatedAt: this.timestampToDate(item.updatedAt),
+        };
+      });
+    } catch (error) {
+      ErrorHandler.handle(error, "Get All Library Items");
+      throw error;
+    }
+  }
+
+  /**
    * Syncs the delete lock count by counting all items with to_watch or watching status
    * @param tmdbId The TMDB ID to sync
    * @returns The synced count

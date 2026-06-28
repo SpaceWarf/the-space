@@ -1,0 +1,367 @@
+@use "../../../styles/theme" as *;
+
+// ============================================================================
+// ADMIN ORPHANED DOWNLOADS SECTION
+// ============================================================================
+
+.admin-orphaned-downloads-section {
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+
+  &__card {
+    background-color: $bg-secondary;
+    border: 1px solid $border-primary;
+    border-radius: $radius-lg;
+    padding: $spacing-xl;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  &__title {
+    font-size: $font-size-xl;
+    font-weight: $font-weight-semibold;
+    color: $text-primary;
+    margin: 0 0 $spacing-xs 0;
+  }
+
+  &__description {
+    font-size: $font-size-sm;
+    color: $text-secondary;
+    margin: 0 0 $spacing-lg 0;
+  }
+
+  &__error {
+    display: flex;
+    align-items: center;
+    gap: $spacing-sm;
+    padding: $spacing-md;
+    background-color: rgba(229, 9, 20, 0.1);
+    border: 1px solid rgba(229, 9, 20, 0.3);
+    border-radius: $radius-md;
+    margin-bottom: $spacing-lg;
+  }
+
+  &__error-icon {
+    font-size: $font-size-lg;
+    color: $brand-red;
+  }
+
+  &__error-text {
+    color: $text-primary;
+    font-size: $font-size-sm;
+  }
+
+  &__subsection {
+    margin-top: $spacing-lg;
+
+    &:first-of-type {
+      margin-top: 0;
+    }
+  }
+
+  &__subsection-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: $spacing-sm;
+    flex-wrap: wrap;
+  }
+
+  &__subsection-title {
+    font-size: $font-size-base;
+    font-weight: $font-weight-semibold;
+    color: $text-primary;
+    margin: 0;
+  }
+
+  &__subsection-meta {
+    font-size: $font-size-xs;
+    color: $text-secondary;
+    white-space: nowrap;
+  }
+
+  &__subsection-description {
+    font-size: $font-size-xs;
+    color: $text-tertiary;
+    margin: 0 0 $spacing-sm 0;
+  }
+
+  &__subsection-empty {
+    font-size: $font-size-sm;
+    color: $text-tertiary;
+    margin: 0;
+    padding: $spacing-sm 0;
+  }
+
+  &__search {
+    position: relative;
+    margin-bottom: $spacing-md;
+    width: 100%;
+  }
+
+  &__search-input {
+    width: 100%;
+    padding: $spacing-sm $spacing-md;
+    padding-right: 40px;
+    font-size: $font-size-sm;
+    box-sizing: border-box;
+  }
+
+  &__search-clear {
+    position: absolute;
+    right: $spacing-sm;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    color: $text-secondary;
+    cursor: pointer;
+    padding: $spacing-xs;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: color 0.2s ease;
+
+    &:hover {
+      color: $text-primary;
+    }
+
+    i {
+      font-size: $font-size-sm;
+    }
+  }
+
+  &__list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: $spacing-sm;
+    width: 100%;
+    align-items: start;
+
+    @include respond-to-max("lg") {
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    }
+
+    @include respond-to-max("md") {
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    }
+
+    @include respond-to-max("sm") {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  &__item {
+    display: flex;
+    flex-direction: column;
+    gap: $spacing-sm;
+    padding: $spacing-sm;
+    background-color: $bg-primary;
+    border: 1px solid $border-primary;
+    border-radius: $radius-md;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  &__item-content {
+    display: flex;
+    align-items: center;
+    gap: $spacing-sm;
+    flex: 1;
+    min-width: 0;
+
+    &--link {
+      text-decoration: none;
+      color: inherit;
+      cursor: pointer;
+      border-radius: $radius-sm;
+
+      // Override the global `a:hover` rule (main.scss) which underlines and
+      // recolors the whole anchor; only the title should react to hover.
+      &:hover {
+        color: inherit;
+        text-decoration: none;
+
+        .admin-orphaned-downloads-section__item-name {
+          text-decoration: underline;
+        }
+      }
+    }
+  }
+
+  &__item-poster {
+    width: 45px;
+    height: 67px;
+    object-fit: cover;
+    border-radius: $radius-sm;
+    flex-shrink: 0;
+    background-color: $bg-tertiary;
+
+    &--placeholder {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-color: $bg-tertiary;
+      color: $text-tertiary;
+      font-size: $font-size-lg;
+    }
+  }
+
+  &__item-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  &__item-name {
+    font-size: $font-size-sm;
+    font-weight: $font-weight-medium;
+    color: $text-primary;
+    margin: 0;
+    @include truncate;
+  }
+
+  &__item-details {
+    font-size: $font-size-xs;
+    color: $text-secondary;
+    margin: 0;
+    @include truncate;
+    word-break: break-word;
+    overflow-wrap: break-word;
+  }
+
+  &__item-type {
+    font-weight: $font-weight-medium;
+  }
+
+  &__item-year {
+    color: $text-primary;
+  }
+
+  &__item-size {
+    font-size: $font-size-xs;
+    color: $text-tertiary;
+    margin: 0;
+  }
+
+  &__delete {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: $spacing-xs;
+    padding: $spacing-xs $spacing-sm;
+    font-size: $font-size-xs;
+    line-height: 1.4;
+    white-space: nowrap;
+    width: 100%;
+    height: 28px;
+    box-sizing: border-box;
+
+    span {
+      font-size: $font-size-xs;
+      line-height: 1.4;
+    }
+
+    i {
+      font-size: $font-size-xs;
+    }
+
+    &:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+  }
+
+  &__empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: $spacing-xl;
+    text-align: center;
+  }
+
+  &__empty-icon {
+    font-size: $font-size-3xl;
+    color: $text-tertiary;
+    margin-bottom: $spacing-md;
+  }
+
+  &__empty-text {
+    font-size: $font-size-base;
+    font-weight: $font-weight-medium;
+    color: $text-secondary;
+    margin: 0 0 $spacing-xs 0;
+  }
+
+  &__empty-description {
+    font-size: $font-size-sm;
+    color: $text-tertiary;
+    margin: 0;
+  }
+
+  &__confirm {
+    display: flex;
+    flex-direction: column;
+    gap: $spacing-md;
+  }
+
+  &__confirm-checkbox {
+    display: flex;
+    align-items: center;
+    gap: $spacing-sm;
+    font-size: $font-size-sm;
+    color: $text-primary;
+    cursor: pointer;
+
+    input {
+      cursor: pointer;
+    }
+  }
+}
+
+// ============================================================================
+// RESPONSIVE
+// ============================================================================
+
+@include respond-to-max("md") {
+  .admin-orphaned-downloads-section {
+    &__card {
+      padding: $spacing-lg;
+    }
+
+    &__title {
+      font-size: $font-size-lg;
+    }
+  }
+}
+
+@include respond-to-max("sm") {
+  .admin-orphaned-downloads-section {
+    &__card {
+      padding: $spacing-md;
+    }
+
+    &__item {
+      padding: $spacing-sm;
+    }
+
+    &__item-poster {
+      width: 50px;
+      height: 75px;
+    }
+
+    &__item-name {
+      font-size: $font-size-sm;
+    }
+
+    &__item-details {
+      font-size: $font-size-xs;
+    }
+  }
+}

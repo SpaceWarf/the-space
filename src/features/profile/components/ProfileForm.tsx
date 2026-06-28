@@ -3,6 +3,7 @@ import { ActiveSharesSection } from "./ActiveSharesSection";
 import { AddFriendSection } from "./AddFriendSection";
 import { AdminAnnouncementSection } from "./AdminAnnouncementSection";
 import { AdminLockedItemsSection } from "./AdminLockedItemsSection";
+import { AdminOrphanedDownloadsSection } from "./AdminOrphanedDownloadsSection";
 import { FriendsSection } from "./FriendsSection";
 import { LetterboxdIntegrationSection } from "./LetterboxdIntegrationSection";
 import { LibraryStatsSection } from "./LibraryStatsSection";
@@ -51,10 +52,13 @@ export function ProfileForm() {
           }
           adminContent={
             <div className="profile-form__admin-content">
-              <AdminLockedItemsSection />
               <div className="profile-form__admin-column">
-                <ManageItemLockSection />
                 <AdminAnnouncementSection />
+                <ManageItemLockSection />
+                <AdminLockedItemsSection />
+              </div>
+              <div className="profile-form__admin-column">
+                <AdminOrphanedDownloadsSection />
               </div>
             </div>
           }
