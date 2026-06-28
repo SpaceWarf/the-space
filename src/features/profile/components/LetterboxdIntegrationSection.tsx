@@ -6,73 +6,73 @@ import { LetterboxdService } from "../../../services/letterboxd";
 import "../styles/letterboxd-integration-section.scss";
 
 /**
+ * Selectable positive-rating threshold options (half-star steps from 0.5 to 5).
+ */
+const THRESHOLD_OPTIONS: number[] =
+  LetterboxdService.getPositiveRatingThresholdOptions();
+
+/**
  * Letterboxd integration card.
  *
  * Lets the user connect their Letterboxd account by storing their username on
- * their user document. The username powers Discover personalization. A "Verify"
- * action confirms the public RSS feed is readable before saving, and reports
- * how many rated films were found.
+ * their user document, and configure the minimum star rating used to seed
+ * Discover recommendations. The username powers Discover personalization.
  */
 export function LetterboxdIntegrationSection() {
   const { userData, loading: dataLoading, refreshAllUsers } =
     useContext(DataContext);
 
+  const savedThreshold: number = LetterboxdService.normalizePositiveRatingThreshold(
+    userData?.letterboxdPositiveRatingThreshold
+  );
+
   const [username, setUsername] = useState<string>(
     userData?.letterboxdUsername || ""
   );
+  const [threshold, setThreshold] = useState<number>(savedThreshold);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState<boolean>(false);
-  const [isVerifying, setIsVerifying] = useState<boolean>(false);
   const [isRemoving, setIsRemoving] = useState<boolean>(false);
 
   /**
-   * Syncs local input state when the persisted username changes.
+   * Syncs local input state when the persisted settings change.
    */
   useEffect(() => {
     setUsername(userData?.letterboxdUsername || "");
+    setThreshold(
+      LetterboxdService.normalizePositiveRatingThreshold(
+        userData?.letterboxdPositiveRatingThreshold
+      )
+    );
   }, [userData]);
 
   const savedUsername: string = userData?.letterboxdUsername || "";
   const trimmedUsername: string = username.trim();
   const isConnected: boolean = savedUsername.length > 0;
-  const hasChanges: boolean = trimmedUsername !== savedUsername;
-  const isBusy: boolean = isSaving || isVerifying || isRemoving;
+  const hasChanges: boolean =
+    trimmedUsername !== savedUsername || threshold !== savedThreshold;
+  const isBusy: boolean = isSaving || isRemoving;
 
   /**
-   * Verifies the entered username against the public Letterboxd RSS feed.
+   * Handles selection of a new positive-rating threshold.
+   * @param event - The select change event
    */
-  const handleVerify = async (): Promise<void> => {
+  const handleThresholdChange = (
+    event: React.ChangeEvent<HTMLSelectElement>
+  ): void => {
     setError(null);
     setSuccess(null);
-
-    if (!trimmedUsername) {
-      setError("Enter a Letterboxd username to verify");
-      return;
-    }
-
-    setIsVerifying(true);
-
-    try {
-      const result = await LetterboxdService.verifyUsername(trimmedUsername);
-      if (result.ratedCount === 0) {
-        setSuccess(
-          "Feed found, but no rated films were detected in the latest entries"
-        );
-        return;
-      }
-      setSuccess(`Verified - found ${result.ratedCount} rated films`);
-    } catch {
-      setError(
-        "Could not read that Letterboxd feed. Check the username is correct and the profile is public."
-      );
-    } finally {
-      setIsVerifying(false);
-    }
+    setThreshold(
+      LetterboxdService.normalizePositiveRatingThreshold(
+        Number.parseFloat(event.target.value)
+      )
+    );
   };
 
   /**
-   * Persists the entered username (or clears it) to the user document.
+   * Persists the entered username (or clears it) and the recommendation
+   * threshold to the user document.
    * @param event - The form submit event
    */
   const handleSubmit = async (
@@ -97,12 +97,14 @@ export function LetterboxdIntegrationSection() {
     try {
       await FirestoreService.setUser(userData.id, {
         letterboxdUsername: trimmedUsername,
+        letterboxdPositiveRatingThreshold: threshold,
       });
       await refreshAllUsers();
+      const wasDisconnected = !trimmedUsername && isConnected;
       setSuccess(
-        trimmedUsername
-          ? "Letterboxd account connected"
-          : "Letterboxd account disconnected"
+        wasDisconnected
+          ? "Letterboxd account disconnected"
+          : "Letterboxd settings saved"
       );
     } catch (err) {
       const errorMessage =
@@ -116,10 +118,11 @@ export function LetterboxdIntegrationSection() {
   };
 
   /**
-   * Resets the input back to the persisted value.
+   * Resets the inputs back to the persisted values.
    */
   const handleCancel = (): void => {
     setUsername(savedUsername);
+    setThreshold(savedThreshold);
     setError(null);
     setSuccess(null);
   };
@@ -248,6 +251,38 @@ export function LetterboxdIntegrationSection() {
             </p>
           </div>
 
+          {isConnected && (
+            <div className="letterboxd-integration__field">
+              <label
+                htmlFor="letterboxd-threshold"
+                className="letterboxd-integration__label"
+              >
+                Positive Rating Threshold
+              </label>
+              <select
+                id="letterboxd-threshold"
+                className="letterboxd-integration__input input-primary"
+                value={threshold}
+                onChange={handleThresholdChange}
+                disabled={isBusy}
+                aria-describedby="letterboxd-threshold-description"
+              >
+                {THRESHOLD_OPTIONS.map((option) => (
+                  <option key={option} value={option}>
+                    {`${option.toFixed(1)} ★ and above`}
+                  </option>
+                ))}
+              </select>
+              <p
+                id="letterboxd-threshold-description"
+                className="letterboxd-integration__input-description"
+              >
+                Only films you rated at or above this many stars are used to
+                seed your Discover recommendations.
+              </p>
+            </div>
+          )}
+
           <div className="letterboxd-integration__actions">
             {isConnected && (
               <button
@@ -282,26 +317,6 @@ export function LetterboxdIntegrationSection() {
                 Cancel
               </button>
             )}
-            <button
-              type="button"
-              className="letterboxd-integration__verify btn-secondary"
-              onClick={handleVerify}
-              disabled={isBusy || !trimmedUsername}
-              aria-label="Verify Letterboxd username"
-            >
-              {isVerifying ? (
-                <span className="letterboxd-integration__button-content">
-                  <Spinner
-                    size="small"
-                    variant="dots"
-                    className="letterboxd-integration__spinner"
-                  />
-                  <span>Verifying...</span>
-                </span>
-              ) : (
-                "Verify"
-              )}
-            </button>
             <button
               type="submit"
               className="letterboxd-integration__submit btn-primary"
