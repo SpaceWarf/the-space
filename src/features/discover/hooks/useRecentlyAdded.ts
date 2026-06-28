@@ -60,10 +60,24 @@ function detailsToDiscoverResult(
 }
 
 /**
+ * Collects every guid string associated with a Plex item: the top-level `guid`
+ * plus the external-id `Guid[]` array returned with `includeGuids=1`. The
+ * modern Plex agent stores the real tmdb://, imdb:// (and tvdb://) identifiers
+ * in the array rather than in the top-level guid (which is a `plex://` id).
+ * @param movie - The Plex library item
+ * @returns The combined guid strings, separated by spaces, for matching
+ */
+function collectGuidStrings(movie: PlexLibraryItem): string {
+  const guids = [movie.guid ?? "", ...(movie.Guid ?? []).map((entry) => entry.id)];
+  return guids.join(" ");
+}
+
+/**
  * Resolves a Plex movie to a TMDB id, trying the most reliable sources first:
- * an explicit tmdbId, a tmdb:// guid, an IMDb id (field or imdb:// guid) via
- * the /find endpoint, then a title+year search as a fuzzy fallback. Resolution
- * is cached per Plex rating key.
+ * an explicit tmdbId, a tmdb:// guid (from the includeGuids array or top-level
+ * guid), an IMDb id (field or imdb:// guid) via the /find endpoint, then a
+ * title+year search as a fuzzy fallback. Resolution is cached per Plex rating
+ * key.
  * @param movie - The Plex library item
  * @returns The resolved TMDB id, or null when no match is found
  */
@@ -79,14 +93,14 @@ async function resolvePlexTmdbId(
     return cached;
   }
 
-  const guid = movie.guid ?? "";
+  const guids = collectGuidStrings(movie);
   let resolved: number | null = null;
 
-  const tmdbMatch = guid.match(/tmdb:\/\/(\d+)/);
+  const tmdbMatch = guids.match(/tmdb:\/\/(\d+)/);
   if (tmdbMatch) {
     resolved = Number.parseInt(tmdbMatch[1], 10);
   } else {
-    const imdbMatch = guid.match(/imdb:\/\/(tt\d+)/);
+    const imdbMatch = guids.match(/imdb:\/\/(tt\d+)/);
     const imdbId = movie.imdbId ?? (imdbMatch ? imdbMatch[1] : null);
     if (imdbId) {
       resolved = await TmdbService.findByImdbId(imdbId);
