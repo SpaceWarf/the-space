@@ -24,8 +24,6 @@ export const UI_CONSTANTS = {
   Z_INDEX_DROPDOWN: 1000,
   /** Number of preview items to show in cards */
   PREVIEW_ITEMS_COUNT: 6,
-  /** Number of skeleton loaders to show when loading */
-  SKELETON_LOADER_COUNT: 6,
   /** Maximum number to show in badge before showing "99+" */
   BADGE_MAX_COUNT: 99,
   /** Disabled element opacity */

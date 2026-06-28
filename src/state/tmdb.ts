@@ -184,17 +184,6 @@ export interface TmdbMultiSearchResult {
   vote_average?: number;
 }
 
-export type TmdbSearchResult =
-  | TmdbMovieDetailsResponse
-  | TmdbTvSeriesDetailsResponse;
-
-export interface TmdbSearchResponse {
-  page: number;
-  results: TmdbSearchResult[];
-  total_pages: number;
-  total_results: number;
-}
-
 /**
  * A single movie result from the TMDB discover and recommendations endpoints.
  * These endpoints return genre ids (not full genre objects) and omit details

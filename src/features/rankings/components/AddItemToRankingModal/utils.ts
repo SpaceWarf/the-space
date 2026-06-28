@@ -34,40 +34,6 @@ export const getVoteAverage = (result: TmdbMultiSearchResult): number | null =>
   result.vote_average && result.vote_average > 0 ? result.vote_average : null;
 
 /**
- * Formats date for display
- */
-export const formatDate = (dateString: string | null | undefined): string => {
-  if (!dateString) {
-    return "N/A";
-  }
-  try {
-    const date = new Date(dateString);
-    return date.toLocaleDateString("en-US", {
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-    });
-  } catch {
-    return dateString;
-  }
-};
-
-/**
- * Formats runtime for display
- */
-export const formatRuntime = (minutes: number | undefined): string => {
-  if (!minutes) {
-    return "N/A";
-  }
-  const hours = Math.floor(minutes / 60);
-  const mins = minutes % 60;
-  if (hours > 0) {
-    return `${hours}h ${mins}m`;
-  }
-  return `${mins}m`;
-};
-
-/**
  * Formats currency for display
  */
 export const formatCurrency = (amount: number | undefined): string => {
