@@ -89,9 +89,10 @@ const PosterComponent = function Poster({
   const { admin } = useUserRole();
 
   /**
-   * Formats runtime for display
+   * Formats runtime for display, or null when no runtime is available (so the
+   * label can be omitted rather than showing a placeholder).
    */
-  const formattedRuntime = useMemo((): string => {
+  const formattedRuntime = useMemo((): string | null => {
     if (item.mediaType === "movie" && item.runtime) {
       const hours = Math.floor(item.runtime / 60);
       const minutes = item.runtime % 60;
@@ -108,7 +109,7 @@ const PosterComponent = function Poster({
       const avgRuntime = item.episodeRunTime[0];
       return `${avgRuntime}m`;
     }
-    return "N/A";
+    return null;
   }, [item.mediaType, item.runtime, item.episodeRunTime]);
 
   /**
@@ -531,7 +532,7 @@ const PosterComponent = function Poster({
           </span>
           <span className="poster__separator">•</span>
           <span className="poster__year">{formattedYear}</span>
-          {item.mediaType === "movie" && (
+          {item.mediaType === "movie" && formattedRuntime !== null && (
             <>
               <span className="poster__separator">•</span>
               <span className="poster__runtime">{formattedRuntime}</span>
