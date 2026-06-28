@@ -17,7 +17,7 @@ import { DiscoverResults } from "./DiscoverResults";
 /**
  * Maximum number of recently-added Plex movies to show.
  */
-const RECENTLY_ADDED_LIMIT = 40;
+const RECENTLY_ADDED_LIMIT = 50;
 
 /**
  * Props for the RecentlyAddedTab component.
