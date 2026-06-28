@@ -1,19 +1,19 @@
 import { useContext, useMemo } from "react";
+import { Link } from "react-router";
 import { EmptyState } from "../../../components/empty-state";
 import { Spinner } from "../../../components/spinner/spinner";
+import { ROUTES } from "../../../constants";
 import { DataContext } from "../../../contexts/DataContext";
+import { LetterboxdService } from "../../../services/letterboxd";
 import type { DiscoverFilters as DiscoverFiltersState } from "../../../state/discover";
 import type { TmdbDiscoverMovieResult } from "../../../state/tmdb";
 import { useAddToLibrary } from "../hooks/useAddToLibrary";
-import { useGenres } from "../hooks/useMovieGenres";
 import { useLetterboxdRecommendations } from "../hooks/useLetterboxdRecommendations";
 import { useLibraryTmdbIds } from "../hooks/useLibraryTmdbIds";
+import { useGenres } from "../hooks/useMovieGenres";
 import { matchesDiscoverFilters } from "../utils/clientFilter";
 import { DiscoverFilters } from "./DiscoverFilters";
-import {
-  DiscoverResults,
-  type RecommendationInfo,
-} from "./DiscoverResults";
+import { DiscoverResults, type RecommendationInfo } from "./DiscoverResults";
 
 /**
  * Props for the RecommendationsTab component.
@@ -36,10 +36,15 @@ export function RecommendationsTab({
 }: RecommendationsTabProps) {
   const { userData } = useContext(DataContext);
   const username = userData?.letterboxdUsername ?? null;
+  const positiveRatingThreshold =
+    LetterboxdService.normalizePositiveRatingThreshold(
+      userData?.letterboxdPositiveRatingThreshold,
+    );
 
   const { recommendations, loading, error } = useLetterboxdRecommendations(
     username,
-    true
+    positiveRatingThreshold,
+    true,
   );
   const { genres, genresById, loading: genresLoading } = useGenres("movie");
   const libraryTmdbIds = useLibraryTmdbIds();
@@ -50,7 +55,7 @@ export function RecommendationsTab({
       .filter(
         (recommendation) =>
           !libraryTmdbIds.has(recommendation.movie.id) &&
-          matchesDiscoverFilters(recommendation.movie, filters)
+          matchesDiscoverFilters(recommendation.movie, filters),
       )
       .map((recommendation) => recommendation.movie);
   }, [recommendations, libraryTmdbIds, filters]);
@@ -82,10 +87,18 @@ export function RecommendationsTab({
 
       <div className="discover__notice">
         <i className="fas fa-circle-info" aria-hidden="true" />
-        <span>
-          Recommendations are based on the last 50 movies you rated on
-          Letterboxd.
+        <span className="discover__notice-text">
+          Built from your latest 50 Letterboxd ratings: films you rated{" "}
+          {positiveRatingThreshold.toFixed(1)}★ or higher are used as seeds for
+          the recommendations.
         </span>
+        <Link
+          className="discover__notice-link"
+          to={`${ROUTES.PROFILE}?tab=integrations`}
+        >
+          <i className="fas fa-sliders" aria-hidden="true" />
+          <span>Configure</span>
+        </Link>
       </div>
 
       <div className="discover__results">

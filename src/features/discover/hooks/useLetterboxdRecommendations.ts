@@ -5,14 +5,9 @@ import type { TmdbDiscoverMovieResult } from "../../../state/tmdb";
 import { ErrorHandler } from "../../../utils/errorHandler";
 
 /**
- * Films rated at or above this threshold are used as recommendation seeds.
- */
-const POSITIVE_RATING_THRESHOLD = 3.5;
-
-/**
  * Recommendations considered per seed.
  */
-const MAX_RECS_PER_SEED = 10;
+const MAX_RECS_PER_SEED = 5;
 
 /**
  * A recommended movie together with which Letterboxd favorites generated it.
@@ -49,16 +44,20 @@ interface UseLetterboxdRecommendationsResult {
 
 /**
  * Builds a Letterboxd-derived recommendations list for the given username by
- * reading the public RSS feed, taking the highly-rated films (>= 4 stars) as
- * seeds, and unioning their TMDB recommendations (excluding films already rated
- * on Letterboxd). Results are cached per username for the session.
+ * reading the public RSS feed, taking the highly-rated films (rated at or above
+ * the given positive-rating threshold) as seeds, and unioning their TMDB
+ * recommendations (excluding films already rated on Letterboxd). Results are
+ * cached per username and threshold for the session.
  *
  * @param username - The member's Letterboxd username (or null/empty)
+ * @param positiveRatingThreshold - Minimum star rating (0.5 - 5) for a film to
+ *   be used as a recommendation seed
  * @param enabled - Whether the recommendations view is active
  * @returns The recommendations and loading/error state
  */
 export function useLetterboxdRecommendations(
   username: string | null | undefined,
+  positiveRatingThreshold: number,
   enabled: boolean,
 ): UseLetterboxdRecommendationsResult {
   const [recommendations, setRecommendations] = useState<
@@ -69,6 +68,9 @@ export function useLetterboxdRecommendations(
 
   useEffect(() => {
     const trimmed = username ? username.trim() : "";
+    const threshold = LetterboxdService.normalizePositiveRatingThreshold(
+      positiveRatingThreshold,
+    );
 
     if (!enabled || !trimmed) {
       setError(null);
@@ -76,7 +78,8 @@ export function useLetterboxdRecommendations(
       return;
     }
 
-    const cacheKey = trimmed.toLowerCase();
+    // Include the threshold in the cache key so changing it rebuilds the list.
+    const cacheKey = `${trimmed.toLowerCase()}::${threshold}`;
     const cached = recommendationsCache.get(cacheKey);
     if (cached) {
       setRecommendations(cached);
@@ -96,7 +99,7 @@ export function useLetterboxdRecommendations(
           ratings.map((rating) => rating.tmdbId),
         );
         const seeds = ratings.filter(
-          (rating) => rating.rating >= POSITIVE_RATING_THRESHOLD,
+          (rating) => rating.rating >= threshold,
         );
 
         const seedResponses = await Promise.all(
@@ -173,7 +176,7 @@ export function useLetterboxdRecommendations(
     return () => {
       cancelled = true;
     };
-  }, [username, enabled]);
+  }, [username, positiveRatingThreshold, enabled]);
 
   return { recommendations, loading, error };
 }

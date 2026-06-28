@@ -37,6 +37,64 @@ export class LetterboxdService {
   /** Base URL for a member's public RSS feed */
   private static readonly RSS_BASE_URL = "https://letterboxd.com";
 
+  /** Lowest possible Letterboxd member rating (half a star). */
+  static readonly MIN_RATING = 0.5;
+
+  /** Highest possible Letterboxd member rating (five stars). */
+  static readonly MAX_RATING = 5;
+
+  /** Increment between adjacent Letterboxd ratings (half-star steps). */
+  static readonly RATING_STEP = 0.5;
+
+  /**
+   * Default positive-rating threshold used when a user has not configured their
+   * own. Films rated at or above this value are used as recommendation seeds.
+   */
+  static readonly DEFAULT_POSITIVE_RATING_THRESHOLD = 3.5;
+
+  /**
+   * Normalizes a (possibly missing or invalid) stored positive-rating threshold
+   * into a usable value. Non-finite values fall back to
+   * {@link LetterboxdService.DEFAULT_POSITIVE_RATING_THRESHOLD}; in-range values
+   * are snapped to the nearest valid half-star step and clamped to the
+   * 0.5 - 5 star range.
+   *
+   * @param value - The stored threshold, if any
+   * @returns A valid threshold within the Letterboxd rating range
+   */
+  static normalizePositiveRatingThreshold(
+    value: number | null | undefined,
+  ): number {
+    if (typeof value !== "number" || !Number.isFinite(value)) {
+      return this.DEFAULT_POSITIVE_RATING_THRESHOLD;
+    }
+
+    const clamped = Math.min(Math.max(value, this.MIN_RATING), this.MAX_RATING);
+
+    // Snap to the nearest half-star to keep the value on the rating scale.
+    const snapped = Math.round(clamped / this.RATING_STEP) * this.RATING_STEP;
+    return Number(snapped.toFixed(1));
+  }
+
+  /**
+   * Builds the ordered list of selectable positive-rating threshold options
+   * (every half-star from {@link LetterboxdService.MIN_RATING} to
+   * {@link LetterboxdService.MAX_RATING}, inclusive).
+   *
+   * @returns The selectable threshold values, ascending
+   */
+  static getPositiveRatingThresholdOptions(): number[] {
+    const options: number[] = [];
+    for (
+      let value = this.MIN_RATING;
+      value <= this.MAX_RATING + Number.EPSILON;
+      value += this.RATING_STEP
+    ) {
+      options.push(Number(value.toFixed(1)));
+    }
+    return options;
+  }
+
   /**
    * Builds the public RSS feed URL for a given username.
    * @param username - The Letterboxd account username
@@ -63,9 +121,7 @@ export class LetterboxdService {
 
     // Fallback: match on local name (after the namespace prefix) for parsers
     // that expose namespaced elements without the prefix.
-    const localName = tagName.includes(":")
-      ? tagName.split(":")[1]
-      : tagName;
+    const localName = tagName.includes(":") ? tagName.split(":")[1] : tagName;
     const all = item.getElementsByTagName("*");
     for (let index = 0; index < all.length; index += 1) {
       const element = all[index];
@@ -199,7 +255,7 @@ export class LetterboxdService {
    * @throws Error if the feed cannot be fetched or parsed
    */
   static async verifyUsername(
-    username: string
+    username: string,
   ): Promise<LetterboxdVerifyResult> {
     const ratings = await this.getRatings(username);
     return {
