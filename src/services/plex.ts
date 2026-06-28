@@ -76,7 +76,10 @@ export class PlexService {
   }
 
   static getLibraryUrl(): string {
-    return this.buildUrl("library/all");
+    // includeGuids=1 returns each item's external-id guids (tmdb://, imdb://) so
+    // library items can be matched to TMDB/downloader items by id rather than by
+    // brittle title comparison.
+    return this.buildUrl("library/all?includeGuids=1");
   }
 
   /**
