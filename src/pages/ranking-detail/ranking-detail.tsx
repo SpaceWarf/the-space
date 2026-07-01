@@ -18,6 +18,7 @@ import type { User } from "../../state/user";
 import { ErrorHandler } from "../../utils/errorHandler";
 import { RankedSection } from "./components/RankedSection";
 import { SegmentedControl } from "../../components/segmented-control";
+import { Spinner } from "../../components/spinner/spinner";
 import { RankingDetailHeader } from "./components/RankingDetailHeader";
 import { UnrankedSection } from "./components/UnrankedSection";
 import { ReadOnlyRankingView } from "./components/ReadOnlyRankingView";
@@ -36,6 +37,7 @@ export function RankingDetail() {
   const {
     userData,
     rankings: cachedRankings,
+    rankingsLoaded,
     shareRequests,
     allUsers,
     refreshRankings,
@@ -795,6 +797,18 @@ export function RankingDetail() {
   };
 
   if (!ranking) {
+    // Show a spinner while rankings are still loading, or while a matching
+    // cached ranking exists but has not yet been synced into local state.
+    // Only fall through to "not found" once loading has completed.
+    if (!rankingsLoaded || cachedRanking) {
+      return (
+        <PageWrapper>
+          <div className="ranking-detail">
+            <Spinner centered size="large" text="Loading ranking..." />
+          </div>
+        </PageWrapper>
+      );
+    }
     return (
       <PageWrapper>
         <div className="ranking-detail">

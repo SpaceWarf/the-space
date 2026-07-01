@@ -26,6 +26,7 @@ import type { Ranking } from "../../state/ranking";
 import { ErrorHandler } from "../../utils/errorHandler";
 import { SegmentedControl } from "../../components/segmented-control";
 import { SortMenu } from "../../components/sort-menu";
+import { Spinner } from "../../components/spinner/spinner";
 import { SORT_MENU_OPTIONS } from "../../components/filters";
 import { ViewControls, type GroupByMode } from "../../components/view-controls";
 import { ListDetailFilters } from "./components/ListDetailFilters";
@@ -44,6 +45,7 @@ export function ListDetail() {
   const {
     userData,
     lists: cachedLists,
+    listsLoaded,
     rankings: cachedRankings,
     shareRequests,
     allUsers,
@@ -814,6 +816,18 @@ export function ListDetail() {
   };
 
   if (!list) {
+    // Show a spinner while collections are still loading, or while a matching
+    // cached collection exists but has not yet been synced into local state.
+    // Only fall through to "not found" once loading has completed.
+    if (!listsLoaded || cachedList) {
+      return (
+        <PageWrapper>
+          <div className="list-detail">
+            <Spinner centered size="large" text="Loading collection..." />
+          </div>
+        </PageWrapper>
+      );
+    }
     return (
       <PageWrapper>
         <div className="list-detail">

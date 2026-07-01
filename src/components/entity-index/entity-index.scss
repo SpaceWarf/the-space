@@ -164,11 +164,17 @@
     grid-template-columns: 1fr;
   }
 
+  $stagger-count: 10;
+
   .entity-card {
     width: 100%;
 
-    // Staggered entrance for the first row of cards
-    @for $i from 1 through 8 {
+    // Staggered entrance. Cards beyond the explicit range fall back to the
+    // final delay so they animate with the last staggered batch instead of
+    // appearing immediately (which would flash them in before the rest).
+    animation-delay: #{$stagger-count * 40}ms;
+
+    @for $i from 1 through $stagger-count {
       &:nth-child(#{$i}) {
         animation-delay: #{$i * 40}ms;
       }

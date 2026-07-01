@@ -32,7 +32,9 @@
   display: inline-flex;
   align-items: center;
   gap: $spacing-sm;
-  padding: $spacing-xs $spacing-sm $spacing-xs $spacing-md;
+  // Vertical padding matches the group toggle's stacked padding (container
+  // $spacing-xs + segment $spacing-xs) so both controls are the same height.
+  padding: $spacing-sm $spacing-sm $spacing-sm $spacing-md;
   background-color: $bg-secondary;
   border: 1px solid $border-primary;
   border-radius: $radius-full;
