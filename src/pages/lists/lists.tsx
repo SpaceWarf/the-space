@@ -5,7 +5,6 @@ import { DataContext } from "../../contexts/DataContext";
 import {
   CreateListModal,
   DeleteListModal,
-  FeaturedCollectionHero,
   ListCard,
   ShareListModal,
   useLists,
@@ -270,38 +269,6 @@ export function Lists() {
       });
   }, [lists, searchQuery]);
 
-  /**
-   * Selects the collection to spotlight in the featured hero.
-   * Prefers a pinned collection, otherwise the most recently updated one.
-   * Suppressed while a search query is active.
-   */
-  const featuredList = useMemo((): List | null => {
-    if (searchQuery.trim()) {
-      return null;
-    }
-    const candidates = lists.filter((list) => !list.deleted);
-    if (candidates.length === 0) {
-      return null;
-    }
-    const pinned = candidates.filter((list) => list.pinned);
-    const pool = pinned.length > 0 ? pinned : candidates;
-    return (
-      [...pool].sort(
-        (a, b) => b.updatedAt.getTime() - a.updatedAt.getTime()
-      )[0] ?? null
-    );
-  }, [lists, searchQuery]);
-
-  /**
-   * Collections rendered in the masonry grid (excludes the featured one).
-   */
-  const gridLists = useMemo(() => {
-    if (!featuredList) {
-      return filteredAndSortedLists;
-    }
-    return filteredAndSortedLists.filter((list) => list.id !== featuredList.id);
-  }, [filteredAndSortedLists, featuredList]);
-
   return (
     <PageWrapper>
       <div className="lists">
@@ -341,45 +308,36 @@ export function Lists() {
         </div>
 
         {filteredAndSortedLists.length > 0 ? (
-          <>
-            {featuredList && (
-              <div className="lists__featured">
-                <FeaturedCollectionHero list={featuredList} />
-              </div>
-            )}
-            {gridLists.length > 0 && (
-              <div className="lists__masonry">
-                {gridLists.map((list) => {
-                  const sharedInfo = sharedListMap.get(list.id);
-                  const isShared = sharedInfo !== undefined;
-                  const sharedBy = isShared
-                    ? allUsers.find((u) => u.id === sharedInfo.sharedBy) || null
-                    : null;
-                  const shareCount = shareCountMap.get(list.id) || 0;
-                  const isOwned = !isShared && list.userId === userData?.id;
+          <div className="lists__masonry">
+            {filteredAndSortedLists.map((list) => {
+              const sharedInfo = sharedListMap.get(list.id);
+              const isShared = sharedInfo !== undefined;
+              const sharedBy = isShared
+                ? allUsers.find((u) => u.id === sharedInfo.sharedBy) || null
+                : null;
+              const shareCount = shareCountMap.get(list.id) || 0;
+              const isOwned = !isShared && list.userId === userData?.id;
 
-                  return (
-                    <ListCard
-                      key={list.id}
-                      list={list}
-                      {...(isOwned && {
-                        onEdit: setEditingList,
-                        onDelete: handleDeleteClick,
-                        onTogglePin: handleTogglePin,
-                        onShare: handleShare,
-                      })}
-                      {...(isShared && {
-                        onRemoveShared: handleRemoveShared,
-                      })}
-                      isShared={isShared}
-                      sharedBy={sharedBy}
-                      shareCount={shareCount}
-                    />
-                  );
-                })}
-              </div>
-            )}
-          </>
+              return (
+                <ListCard
+                  key={list.id}
+                  list={list}
+                  {...(isOwned && {
+                    onEdit: setEditingList,
+                    onDelete: handleDeleteClick,
+                    onTogglePin: handleTogglePin,
+                    onShare: handleShare,
+                  })}
+                  {...(isShared && {
+                    onRemoveShared: handleRemoveShared,
+                  })}
+                  isShared={isShared}
+                  sharedBy={sharedBy}
+                  shareCount={shareCount}
+                />
+              );
+            })}
+          </div>
         ) : (
           <EmptyState
             icon="fa-list"

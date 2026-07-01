@@ -6,7 +6,6 @@ import { useLists } from "../../features/lists";
 import {
   CreateRankingModal,
   DeleteRankingModal,
-  FeaturedRankingHero,
   RankingCard,
   ShareRankingModal,
   useRankings,
@@ -259,43 +258,6 @@ export function Rankings() {
       });
   }, [rankings, searchQuery]);
 
-  /**
-   * Selects the ranking to spotlight in the featured hero.
-   * Prefers a pinned ranking, otherwise the most recently updated one.
-   * Recipient copies (parentRankingId) and deleted rankings are excluded.
-   * Suppressed while a search query is active.
-   */
-  const featuredRanking = useMemo((): Ranking | null => {
-    if (searchQuery.trim()) {
-      return null;
-    }
-    const candidates = rankings.filter(
-      (ranking) => !ranking.deleted && !ranking.parentRankingId
-    );
-    if (candidates.length === 0) {
-      return null;
-    }
-    const pinned = candidates.filter((ranking) => ranking.pinned);
-    const pool = pinned.length > 0 ? pinned : candidates;
-    return (
-      [...pool].sort(
-        (a, b) => b.updatedAt.getTime() - a.updatedAt.getTime()
-      )[0] ?? null
-    );
-  }, [rankings, searchQuery]);
-
-  /**
-   * Rankings rendered in the masonry grid (excludes the featured one).
-   */
-  const gridRankings = useMemo(() => {
-    if (!featuredRanking) {
-      return filteredAndSortedRankings;
-    }
-    return filteredAndSortedRankings.filter(
-      (ranking) => ranking.id !== featuredRanking.id
-    );
-  }, [filteredAndSortedRankings, featuredRanking]);
-
   return (
     <PageWrapper>
       <div className="rankings">
@@ -335,43 +297,32 @@ export function Rankings() {
         </div>
 
         {filteredAndSortedRankings.length > 0 ? (
-          <>
-            {featuredRanking && (
-              <div className="rankings__featured">
-                <FeaturedRankingHero ranking={featuredRanking} />
-              </div>
-            )}
-            {gridRankings.length > 0 && (
-              <div className="rankings__masonry">
-                {gridRankings.map((ranking) => {
-                  const sharedInfo = sharedRankingMap.get(ranking.id);
-                  const isShared = !!sharedInfo;
-                  const sharedBy = sharedInfo
-                    ? allUsers.find((u) => u.id === sharedInfo.sharedBy) || null
-                    : null;
-                  const shareCount = shareCountMap.get(ranking.id) || 0;
-                  const isOwned = ranking.userId === userData?.id && !isShared;
+          <div className="rankings__masonry">
+            {filteredAndSortedRankings.map((ranking) => {
+              const sharedInfo = sharedRankingMap.get(ranking.id);
+              const isShared = !!sharedInfo;
+              const sharedBy = sharedInfo
+                ? allUsers.find((u) => u.id === sharedInfo.sharedBy) || null
+                : null;
+              const shareCount = shareCountMap.get(ranking.id) || 0;
+              const isOwned = ranking.userId === userData?.id && !isShared;
 
-                  return (
-                    <RankingCard
-                      key={ranking.id}
-                      ranking={ranking}
-                      onEdit={isOwned ? setEditingRanking : undefined}
-                      onDelete={isOwned ? setDeleteRankingId : undefined}
-                      onTogglePin={isOwned ? handleTogglePin : undefined}
-                      onShare={isOwned ? handleShare : undefined}
-                      onRemoveShared={
-                        isShared ? handleRemoveShared : undefined
-                      }
-                      isShared={isShared}
-                      sharedBy={sharedBy}
-                      shareCount={shareCount}
-                    />
-                  );
-                })}
-              </div>
-            )}
-          </>
+              return (
+                <RankingCard
+                  key={ranking.id}
+                  ranking={ranking}
+                  onEdit={isOwned ? setEditingRanking : undefined}
+                  onDelete={isOwned ? setDeleteRankingId : undefined}
+                  onTogglePin={isOwned ? handleTogglePin : undefined}
+                  onShare={isOwned ? handleShare : undefined}
+                  onRemoveShared={isShared ? handleRemoveShared : undefined}
+                  isShared={isShared}
+                  sharedBy={sharedBy}
+                  shareCount={shareCount}
+                />
+              );
+            })}
+          </div>
         ) : (
           <EmptyState
             icon="fa-ranking-star"
