@@ -32,7 +32,7 @@
     padding: $spacing-md;
     background-color: rgba(229, 9, 20, 0.1);
     border: 1px solid rgba(229, 9, 20, 0.3);
-    border-radius: $radius-md;
+    border-radius: $radius-lg;
     margin-bottom: $spacing-lg;
   }
 
@@ -53,7 +53,7 @@
     padding: $spacing-md;
     background-color: rgba(40, 167, 69, 0.1);
     border: 1px solid rgba(40, 167, 69, 0.3);
-    border-radius: $radius-md;
+    border-radius: $radius-lg;
     margin-bottom: $spacing-lg;
   }
 
@@ -104,7 +104,7 @@
     padding: $spacing-lg;
     background-color: $bg-tertiary;
     border: 1px solid $border-primary;
-    border-radius: $radius-md;
+    border-radius: $radius-lg;
   }
 
   &__user-info {
@@ -156,7 +156,7 @@
     padding: $spacing-sm $spacing-md;
     background-color: $bg-secondary;
     border: 1px solid $border-primary;
-    border-radius: $radius-md;
+    border-radius: $radius-full;
     font-size: $font-size-sm;
     color: $text-secondary;
     margin-bottom: $spacing-md;
