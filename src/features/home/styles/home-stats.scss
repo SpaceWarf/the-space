@@ -18,7 +18,7 @@
   gap: $spacing-sm;
   padding: $spacing-md;
   background-color: $bg-secondary;
-  border-radius: $radius-lg;
+  border-radius: $radius-xl;
   border: 1px solid $border-primary;
   transition: transform $transition-base, box-shadow $transition-base,
     border-color $transition-base;
@@ -27,9 +27,9 @@
   width: 100%;
 
   &:hover {
-    transform: translateY(-2px);
-    box-shadow: $shadow-md;
-    border-color: $border-focus;
+    transform: translateY(-3px);
+    box-shadow: $shadow-glow-red;
+    border-color: rgba($brand-red, 0.5);
   }
 
   &:focus-visible {
@@ -51,9 +51,14 @@
   justify-content: center;
   width: 48px;
   height: 48px;
-  background-color: transparent;
-  border-radius: $radius-md;
-  color: $text-secondary;
+  background: radial-gradient(
+    circle at 50% 40%,
+    rgba($brand-red, 0.16) 0%,
+    rgba($brand-red, 0.05) 70%,
+    transparent 100%
+  );
+  border-radius: $radius-full;
+  color: $brand-red;
   font-size: 1.5rem;
   flex-shrink: 0;
 

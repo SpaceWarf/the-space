@@ -10,18 +10,19 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background-color: rgba(0, 0, 0, 0.7);
+  background-color: $bg-overlay;
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 1000;
+  z-index: $z-index-modal;
   padding: $spacing-md;
-  backdrop-filter: blur(4px);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
 }
 
 .create-ranking-modal__content {
   background-color: $bg-secondary;
-  border-radius: $radius-lg;
+  border-radius: $radius-2xl;
   border: 1px solid $border-primary;
   width: 100%;
   max-width: 500px;

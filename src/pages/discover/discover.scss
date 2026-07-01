@@ -29,13 +29,23 @@
 }
 
 .discover-header__title {
-  font-size: $font-size-3xl;
+  font-family: $font-heading;
+  font-size: $font-size-4xl;
   font-weight: $font-weight-bold;
   color: $text-primary;
   margin: 0;
+  letter-spacing: $letter-spacing-tight;
   display: inline-flex;
   align-items: center;
   gap: $spacing-sm;
+
+  @include respond-to-max("md") {
+    font-size: $font-size-3xl;
+  }
+
+  @include respond-to-max("sm") {
+    font-size: $font-size-2xl;
+  }
 }
 
 .discover-header__beta {
@@ -46,7 +56,7 @@
   color: $brand-red;
   background-color: rgba(229, 9, 20, 0.15);
   border: 1px solid $brand-red;
-  border-radius: $radius-sm;
+  border-radius: $radius-full;
   padding: 2px $spacing-sm;
   align-self: center;
 }
@@ -64,7 +74,7 @@
   flex-wrap: wrap;
   margin-bottom: $spacing-lg;
   padding: $spacing-sm $spacing-md;
-  border-radius: $radius-md;
+  border-radius: $radius-lg;
   background-color: $bg-tertiary;
   border: 1px solid $border-primary;
   color: $text-secondary;

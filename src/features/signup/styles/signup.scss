@@ -49,13 +49,18 @@
 
 .signup-form__card {
   background-color: $bg-secondary;
-  border-radius: $radius-xl;
+  border-radius: $radius-2xl;
   padding: $spacing-3xl;
   box-shadow: $shadow-xl;
   border: 1px solid $border-primary;
+  animation: card-in $transition-spring both;
 
   @include respond-to-max("md") {
     padding: $spacing-xl;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
   }
 }
 
@@ -96,7 +101,7 @@
   margin-bottom: $spacing-lg;
   background-color: rgba(229, 9, 20, 0.1);
   border: 1px solid rgba(229, 9, 20, 0.3);
-  border-radius: $radius-md;
+  border-radius: $radius-lg;
   color: $text-primary;
 }
 
@@ -144,7 +149,7 @@
   padding: $spacing-md;
   background-color: $bg-primary;
   border: 1px solid $border-primary;
-  border-radius: $radius-md;
+  border-radius: $radius-lg;
   min-height: 48px;
   display: flex;
   align-items: center;

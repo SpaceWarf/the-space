@@ -9,11 +9,12 @@
   flex-direction: column;
   gap: 0;
   position: relative;
-  background-color: $bg-primary;
-  border-radius: $radius-md;
+  background-color: $bg-secondary;
+  border-radius: $radius-lg;
   border: 1px solid $border-primary;
   overflow: hidden;
-  transition: transform $transition-base, box-shadow $transition-base;
+  transition: transform $transition-base, box-shadow $transition-base,
+    border-color $transition-base;
 
   &--shared {
     cursor: default;
@@ -25,25 +26,15 @@
   top: $spacing-xs;
   left: $spacing-xs;
   z-index: 10;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  background-color: $brand-red;
-  color: $text-primary;
-  font-size: $font-size-xs;
-  font-weight: $font-weight-bold;
-  border-radius: $radius-full;
-  border: 2px solid $bg-secondary;
-  box-shadow: $shadow-sm;
+  @include rank-badge(28px);
+  font-size: $font-size-sm;
 }
 
 .ranking-item__poster-container {
   position: relative;
   width: 100%;
   aspect-ratio: 2 / 3;
-  border-radius: $radius-md $radius-md 0 0;
+  border-radius: $radius-lg $radius-lg 0 0;
   overflow: hidden;
   background-color: $bg-tertiary;
 }

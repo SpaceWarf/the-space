@@ -104,7 +104,7 @@
   padding: $spacing-sm $spacing-md;
   background-color: $bg-secondary;
   border: 1px solid $border-primary;
-  border-radius: $radius-md;
+  border-radius: $radius-lg;
   color: $text-primary;
   font-size: $font-size-base;
   cursor: pointer;
@@ -193,10 +193,9 @@
   top: calc(100% + $spacing-xs);
   left: 0;
   right: 0;
-  background-color: $bg-secondary;
-  border: 1px solid $border-primary;
-  border-radius: $radius-md;
-  box-shadow: $shadow-lg;
+  @include glass-surface($bg-secondary, 0.94, 16px);
+  border-radius: $radius-lg;
+  box-shadow: $shadow-xl;
   z-index: 1001;
   padding: $spacing-sm;
   display: flex;
@@ -264,7 +263,7 @@
   padding: $spacing-sm;
   background-color: transparent;
   border: none;
-  border-radius: $radius-sm;
+  border-radius: $radius-md;
   text-align: left;
   cursor: pointer;
   transition: background-color $transition-base;

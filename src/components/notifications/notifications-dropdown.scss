@@ -4,10 +4,9 @@
   position: absolute;
   top: calc(100% + $spacing-sm);
   right: 0;
-  background-color: $bg-secondary;
-  border: 1px solid $border-primary;
-  border-radius: $radius-lg;
-  box-shadow: $shadow-lg;
+  @include glass-surface($bg-secondary, 0.92, 16px);
+  border-radius: $radius-xl;
+  box-shadow: $shadow-xl;
   min-width: 320px;
   max-width: 400px;
   max-height: 500px;
@@ -55,7 +54,7 @@
 .notifications-dropdown__dismiss-all {
   padding: $spacing-xs $spacing-sm;
   border: 1px solid $border-primary;
-  border-radius: $radius-md;
+  border-radius: $radius-full;
   background-color: transparent;
   color: $text-secondary;
   font-size: $font-size-xs;
@@ -193,7 +192,7 @@
   flex: 1;
   padding: $spacing-xs $spacing-sm;
   border: 1px solid $border-primary;
-  border-radius: $radius-md;
+  border-radius: $radius-full;
   background-color: transparent;
   color: $text-primary;
   font-size: $font-size-sm;
