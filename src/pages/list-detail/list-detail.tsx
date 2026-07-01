@@ -25,6 +25,8 @@ import { listItemMetadataToDisplayItem } from "../../state/list";
 import type { Ranking } from "../../state/ranking";
 import { ErrorHandler } from "../../utils/errorHandler";
 import { SegmentedControl } from "../../components/segmented-control";
+import { SortMenu } from "../../components/sort-menu";
+import { SORT_MENU_OPTIONS } from "../../components/filters";
 import { ViewControls, type GroupByMode } from "../../components/view-controls";
 import { ListDetailFilters } from "./components/ListDetailFilters";
 import { ListDetailHeader } from "./components/ListDetailHeader";
@@ -288,7 +290,6 @@ export function ListDetail() {
    */
   const hasActiveFilters =
     searchQuery.trim() !== "" ||
-    sortOption !== "title_asc" ||
     mediaTypeFilter !== "all" ||
     lengthIntervals.length > 0 ||
     downloadStatusFilter !== "all" ||
@@ -300,11 +301,11 @@ export function ListDetail() {
     yearIntervals.length > 0;
 
   /**
-   * Resets all filters to default state
+   * Resets all filters to default state. Sort is intentionally excluded since
+   * it is a standalone toolbar control rather than part of the filter panel.
    */
   const handleResetFilters = () => {
     setSearchQuery("");
-    setSortOption("title_asc");
     setMediaTypeFilter("all");
     setLengthIntervals([]);
     setDownloadStatusFilter("all");
@@ -870,8 +871,6 @@ export function ListDetail() {
           onReset={handleResetFilters}
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
-          sortOption={sortOption}
-          onSortChange={setSortOption}
           mediaTypeFilter={mediaTypeFilter}
           onMediaTypeChange={setMediaTypeFilter}
           lengthIntervals={lengthIntervals}
@@ -897,6 +896,11 @@ export function ListDetail() {
         />
 
         <div className="list-detail__view-controls">
+          <SortMenu
+            options={SORT_MENU_OPTIONS}
+            value={sortOption}
+            onChange={setSortOption}
+          />
           <ViewControls groupBy={groupBy} onGroupByChange={setGroupBy} />
         </div>
 

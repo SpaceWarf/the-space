@@ -6,7 +6,6 @@ import {
   SegmentedControl,
   type SegmentedControlItem,
 } from "../../components/segmented-control";
-import { SortMenu, type SortOption } from "../../components/sort-menu";
 import { DataContext } from "../../contexts/DataContext";
 import {
   CreateListModal,
@@ -30,14 +29,6 @@ const LISTS_HUB_SEGMENTS: SegmentedControlItem[] = [
   { id: "rankings", label: "Rankings", to: "/rankings", icon: "fas fa-ranking-star" },
 ];
 
-/** Sort options for the collections grid (applied after pinned-first). */
-type CollectionSort = "name" | "updated" | "size";
-const COLLECTION_SORT_OPTIONS: SortOption<CollectionSort>[] = [
-  { id: "name", label: "Name (A-Z)" },
-  { id: "updated", label: "Recently updated" },
-  { id: "size", label: "Most items" },
-];
-
 /**
  * Lists page component
  * Displays user's collections in a responsive card grid
@@ -54,7 +45,6 @@ export function Lists() {
   const [isDeleting, setIsDeleting] = useState(false);
   const [sharedUsers, setSharedUsers] = useState<User[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
-  const [sortOption, setSortOption] = useState<CollectionSort>("name");
   const [sharingList, setSharingList] = useState<List | null>(null);
 
   /**
@@ -225,21 +215,12 @@ export function Lists() {
         return true;
       })
       .sort((a, b) => {
-        // Pinned lists first
+        // Pinned lists first, then alphabetical by name
         if (a.pinned && !b.pinned) return -1;
         if (!a.pinned && b.pinned) return 1;
-        // Then by the selected sort option
-        switch (sortOption) {
-          case "updated":
-            return b.updatedAt.getTime() - a.updatedAt.getTime();
-          case "size":
-            return b.items.length - a.items.length;
-          case "name":
-          default:
-            return a.name.localeCompare(b.name);
-        }
+        return a.name.localeCompare(b.name);
       });
-  }, [lists, searchQuery, sortOption]);
+  }, [lists, searchQuery]);
 
   return (
     <PageWrapper>
@@ -257,13 +238,6 @@ export function Lists() {
             items={LISTS_HUB_SEGMENTS}
             activeId="collections"
             ariaLabel="Lists views"
-          />
-        }
-        toolbar={
-          <SortMenu
-            options={COLLECTION_SORT_OPTIONS}
-            value={sortOption}
-            onChange={setSortOption}
           />
         }
         items={filteredAndSortedLists}

@@ -5,7 +5,6 @@ import type {
   LengthInterval,
   MediaTypeFilter,
   RatingFilter,
-  SortOption,
   YearInterval,
 } from "../../../components/filters";
 type Genre = { id: number; name: string };
@@ -13,8 +12,6 @@ type Genre = { id: number; name: string };
 type LibraryFiltersProps = {
   searchQuery: string;
   onSearchChange: (query: string) => void;
-  sortOption: SortOption;
-  onSortChange: (option: SortOption) => void;
   mediaTypeFilter: MediaTypeFilter;
   onMediaTypeChange: (filter: MediaTypeFilter) => void;
   lengthIntervals: LengthInterval[];
@@ -48,8 +45,6 @@ type LibraryFiltersProps = {
 export function LibraryFilters({
   searchQuery,
   onSearchChange,
-  sortOption,
-  onSortChange,
   mediaTypeFilter,
   onMediaTypeChange,
   lengthIntervals,
@@ -165,8 +160,6 @@ export function LibraryFilters({
           <Filters
             searchQuery={searchQuery}
             onSearchChange={onSearchChange}
-            sortOption={sortOption}
-            onSortChange={onSortChange}
             mediaTypeFilter={mediaTypeFilter}
             onMediaTypeChange={onMediaTypeChange}
             lengthIntervals={lengthIntervals}
@@ -189,7 +182,6 @@ export function LibraryFilters({
             onGenresChange={onGenresChange}
             yearIntervals={yearIntervals}
             onYearIntervalsChange={onYearIntervalsChange}
-            defaultSortOption="added_date_desc"
           />
         </div>
       )}

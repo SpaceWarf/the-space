@@ -549,6 +549,9 @@
   transition: transform $transition-base, opacity $transition-base,
     box-shadow $transition-base;
   position: relative;
+  // Match the inner MediaTile radius so the hover glow ring (box-shadow spread)
+  // follows the rounded corners instead of rendering as a square outline.
+  border-radius: $radius-xl;
 
   &:active {
     cursor: grabbing;
