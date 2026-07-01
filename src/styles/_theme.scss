@@ -262,16 +262,18 @@ $z-index-tooltip: 1070;
   background-color: $brand-red;
   color: $text-primary;
   border: none;
-  border-radius: $radius-md;
+  border-radius: $radius-full;
   padding: $spacing-sm $spacing-lg;
-  font-weight: $font-weight-medium;
+  font-weight: $font-weight-semibold;
   font-size: $font-size-base;
   cursor: pointer;
-  transition: background-color $transition-base, transform $transition-fast;
+  transition: background-color $transition-base, transform $transition-fast,
+    box-shadow $transition-base;
 
   &:hover {
     background-color: $brand-red-dark;
     transform: translateY(-1px);
+    box-shadow: $shadow-glow-red;
   }
 
   &:active {
@@ -287,6 +289,7 @@ $z-index-tooltip: 1070;
     color: $text-disabled;
     cursor: not-allowed;
     transform: none;
+    box-shadow: none;
   }
 }
 
@@ -526,9 +529,9 @@ $z-index-tooltip: 1070;
   background-color: transparent;
   color: $text-primary;
   border: 1px solid $border-primary;
-  border-radius: $radius-md;
+  border-radius: $radius-full;
   padding: $spacing-sm $spacing-lg;
-  font-weight: $font-weight-medium;
+  font-weight: $font-weight-semibold;
   font-size: $font-size-base;
   cursor: pointer;
   transition: background-color $transition-base, border-color $transition-base,
@@ -536,7 +539,7 @@ $z-index-tooltip: 1070;
 
   &:hover {
     background-color: $bg-tertiary;
-    border-color: $border-focus;
+    border-color: rgba($brand-red, 0.5);
     transform: translateY(-1px);
   }
 

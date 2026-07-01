@@ -32,7 +32,7 @@
   padding: $spacing-sm $spacing-md;
   background-color: rgba($brand-red, 0.1);
   border: 1px solid rgba($brand-red, 0.3);
-  border-radius: $radius-md;
+  border-radius: $radius-lg;
   display: flex;
   align-items: center;
   gap: $spacing-sm;
@@ -100,7 +100,7 @@
   padding: $spacing-md;
   background-color: rgba($brand-red, 0.1);
   border: 1px solid rgba($brand-red, 0.3);
-  border-radius: $radius-md;
+  border-radius: $radius-lg;
   color: $text-primary;
   font-size: $font-size-sm;
   line-height: $line-height-relaxed;
@@ -172,7 +172,7 @@
   padding: $spacing-sm $spacing-md;
   background-color: $bg-secondary;
   border: 1px solid $border-primary;
-  border-radius: $radius-md;
+  border-radius: $radius-lg;
 }
 
 .unfriend-modal__shared-item-content {
@@ -204,7 +204,7 @@
   padding: $spacing-xs $spacing-sm;
   background-color: $bg-tertiary;
   border: 1px solid $border-primary;
-  border-radius: $radius-sm;
+  border-radius: $radius-full;
   font-size: $font-size-xs;
   font-weight: $font-weight-medium;
   color: $text-secondary;
@@ -219,11 +219,12 @@
 
 .unfriend-modal__button {
   padding: $spacing-sm $spacing-lg;
-  border-radius: $radius-md;
+  border-radius: $radius-full;
   font-size: $font-size-base;
-  font-weight: $font-weight-medium;
+  font-weight: $font-weight-semibold;
   cursor: pointer;
-  transition: all $transition-base;
+  transition: background-color $transition-base, border-color $transition-base,
+    transform $transition-fast, box-shadow $transition-base;
   border: 1px solid transparent;
   display: flex;
   align-items: center;
@@ -237,11 +238,12 @@
 
   &--secondary {
     background-color: transparent;
-    color: $text-secondary;
+    color: $text-primary;
     border-color: $border-primary;
 
     &:hover:not(:disabled) {
       background-color: $bg-tertiary;
+      border-color: rgba($brand-red, 0.5);
       color: $text-primary;
     }
 
@@ -257,8 +259,10 @@
     border-color: $brand-red;
 
     &:hover:not(:disabled) {
-      background-color: $brand-red-light;
-      border-color: $brand-red-light;
+      background-color: $brand-red-dark;
+      border-color: $brand-red-dark;
+      transform: translateY(-1px);
+      box-shadow: $shadow-glow-red;
     }
 
     &:focus-visible {
