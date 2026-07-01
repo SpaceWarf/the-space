@@ -39,7 +39,10 @@
 
 .list-detail__view-controls {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
+  gap: $spacing-sm;
+  flex-wrap: wrap;
   margin-bottom: $spacing-md;
 
   @include respond-to-max("sm") {

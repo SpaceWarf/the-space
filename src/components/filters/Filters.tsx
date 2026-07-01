@@ -3,7 +3,6 @@ import type {
   LengthInterval,
   MediaTypeFilter,
   RatingFilter,
-  SortOption,
   YearInterval,
 } from "./types";
 import { DirectorFilter } from "./DirectorFilter";
@@ -27,10 +26,6 @@ type FiltersProps = {
   searchQuery: string;
   /** Search query change handler */
   onSearchChange: (query: string) => void;
-  /** Current sort option */
-  sortOption: SortOption;
-  /** Sort option change handler */
-  onSortChange: (option: SortOption) => void;
   /** Current media type filter */
   mediaTypeFilter: MediaTypeFilter;
   /** Media type filter change handler */
@@ -75,8 +70,6 @@ type FiltersProps = {
   yearIntervals: YearInterval[];
   /** Year intervals change handler */
   onYearIntervalsChange: (intervals: YearInterval[]) => void;
-  /** Default sort option */
-  defaultSortOption?: SortOption;
 };
 
 /**
@@ -86,8 +79,6 @@ type FiltersProps = {
 export function Filters({
   searchQuery,
   onSearchChange,
-  sortOption,
-  onSortChange,
   mediaTypeFilter,
   onMediaTypeChange,
   lengthIntervals,
@@ -110,7 +101,6 @@ export function Filters({
   onGenresChange,
   yearIntervals,
   onYearIntervalsChange,
-  defaultSortOption = "added_date_desc",
 }: FiltersProps) {
   return (
     <div className="filters">
@@ -120,12 +110,6 @@ export function Filters({
         placeholder="Search by name..."
         id="search"
         label="Search"
-      />
-
-      <SortFilter
-        sortOption={sortOption}
-        onSortChange={onSortChange}
-        defaultSortOption={defaultSortOption}
       />
 
       <MediaTypeFilterComponent

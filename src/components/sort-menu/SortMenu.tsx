@@ -1,3 +1,4 @@
+import { useEffect, useId, useRef, useState } from "react";
 import "./sort-menu.scss";
 
 /**
@@ -23,8 +24,9 @@ type SortMenuProps<T extends string> = {
 
 /**
  * SortMenu component
- * A compact, accessible sort selector (native select styled as a pill) used in
- * browse toolbars. Kept generic over the option id union.
+ * A compact, accessible sort selector used in browse toolbars. Renders a custom
+ * dropdown (rather than a native select) so the menu matches the app's dropdown
+ * styling. Kept generic over the option id union.
  */
 export function SortMenu<T extends string>({
   options,
@@ -32,24 +34,107 @@ export function SortMenu<T extends string>({
   onChange,
   label = "Sort",
 }: SortMenuProps<T>) {
+  const [isOpen, setIsOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const listId = useId();
+
+  /**
+   * The label of the currently selected option (falls back to empty string).
+   */
+  const selectedLabel =
+    options.find((option) => option.id === value)?.label ?? "";
+
+  /**
+   * Closes the menu on outside click or Escape while it is open.
+   */
+  useEffect(() => {
+    if (!isOpen) {
+      return;
+    }
+
+    const handlePointerDown = (event: MouseEvent) => {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(event.target as Node)
+      ) {
+        setIsOpen(false);
+      }
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setIsOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isOpen]);
+
+  /**
+   * Selects an option and closes the menu.
+   */
+  const handleSelect = (id: T): void => {
+    onChange(id);
+    setIsOpen(false);
+  };
+
   return (
-    <label className="sort-menu">
-      <span className="sort-menu__label">
-        <i className="fas fa-arrow-down-wide-short" aria-hidden="true" />
+    <div className="sort-menu" ref={containerRef}>
+      <span className="sort-menu__label" id={`${listId}-label`}>
         {label}
       </span>
-      <select
-        className="sort-menu__select"
-        value={value}
-        onChange={(e) => onChange(e.target.value as T)}
-        aria-label={label}
-      >
-        {options.map((option) => (
-          <option key={option.id} value={option.id}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-    </label>
+      <div className="sort-menu__control">
+        <button
+          type="button"
+          className="sort-menu__trigger"
+          onClick={() => setIsOpen((previous) => !previous)}
+          aria-haspopup="listbox"
+          aria-expanded={isOpen}
+          aria-labelledby={`${listId}-label`}
+        >
+          <span className="sort-menu__value">{selectedLabel}</span>
+          <i
+            className={`fas fa-chevron-down sort-menu__caret ${
+              isOpen ? "sort-menu__caret--open" : ""
+            }`}
+            aria-hidden="true"
+          />
+        </button>
+        {isOpen && (
+          <ul
+            className="sort-menu__list"
+            role="listbox"
+            aria-labelledby={`${listId}-label`}
+          >
+            {options.map((option) => {
+              const isSelected = option.id === value;
+              return (
+                <li key={option.id} role="none">
+                  <button
+                    type="button"
+                    role="option"
+                    aria-selected={isSelected}
+                    className={`sort-menu__option ${
+                      isSelected ? "sort-menu__option--selected" : ""
+                    }`}
+                    onClick={() => handleSelect(option.id)}
+                  >
+                    <span>{option.label}</span>
+                    {isSelected && (
+                      <i className="fas fa-check" aria-hidden="true" />
+                    )}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+    </div>
   );
 }

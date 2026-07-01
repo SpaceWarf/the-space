@@ -1,5 +1,7 @@
 import { useContext, useState } from "react";
 import { DeleteConfirmModal } from "../../components/delete-confirm-modal";
+import { SortMenu } from "../../components/sort-menu";
+import { SORT_MENU_OPTIONS } from "../../components/filters";
 import { ViewControls, type GroupByMode } from "../../components/view-controls";
 import { DataContext } from "../../contexts/DataContext";
 import {
@@ -405,8 +407,6 @@ export function Library() {
         <LibraryFilters
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
-          sortOption={sortOption}
-          onSortChange={setSortOption}
           mediaTypeFilter={mediaTypeFilter}
           onMediaTypeChange={setMediaTypeFilter}
           lengthIntervals={lengthIntervals}
@@ -434,6 +434,11 @@ export function Library() {
         />
 
         <div className="library__view-controls">
+          <SortMenu
+            options={SORT_MENU_OPTIONS}
+            value={sortOption}
+            onChange={setSortOption}
+          />
           <ViewControls groupBy={groupBy} onGroupByChange={setGroupBy} />
         </div>
 

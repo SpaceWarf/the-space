@@ -101,7 +101,7 @@ const RankingItemComponent = function RankingItem({
         aria-label={`Move ${item.title} up`}
         title="Move up"
       >
-        <i className="fas fa-chevron-up" aria-hidden="true" />
+        <i className="fas fa-chevron-left" aria-hidden="true" />
       </button>
       <button
         type="button"
@@ -111,7 +111,7 @@ const RankingItemComponent = function RankingItem({
         aria-label={`Move ${item.title} down`}
         title="Move down"
       >
-        <i className="fas fa-chevron-down" aria-hidden="true" />
+        <i className="fas fa-chevron-right" aria-hidden="true" />
       </button>
     </div>
   ) : null;
