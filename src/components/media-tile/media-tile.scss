@@ -6,6 +6,9 @@
 
 .media-tile {
   position: relative;
+  // Contain the tile's overlay z-indexes (rank/actions/menu button) in their
+  // own stacking context so they never poke above page-level dropdowns.
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   gap: $spacing-sm;
@@ -189,6 +192,15 @@
 
   i {
     color: #fff;
+  }
+}
+
+// On touch devices (no hover), the delete overlay is always visible so it is
+// reachable without hover.
+@media (hover: none) {
+  .media-tile__delete {
+    opacity: 1;
+    pointer-events: auto;
   }
 }
 

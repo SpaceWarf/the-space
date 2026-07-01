@@ -6,7 +6,6 @@ import {
   AddItemToListModal,
   CreateListModal,
   DeleteListModal,
-  RemoveItemFromListModal,
   ShareListModal,
 } from "../../features/lists";
 import {
@@ -14,14 +13,19 @@ import {
   useLibraryGroups,
   useLibraryItems,
 } from "../../features/library";
+import { DeleteConfirmModal } from "../../components/delete-confirm-modal";
 import { useToast } from "../../hooks";
 import { FirestoreService } from "../../services/firestore";
+import { RadarrService } from "../../services/radarr";
+import { SonarrService } from "../../services/sonarr";
 import type { Item, ItemStatus } from "../../state/item";
 import type { List } from "../../state/list";
 import type { User } from "../../state/user";
 import { listItemMetadataToDisplayItem } from "../../state/list";
 import type { Ranking } from "../../state/ranking";
 import { ErrorHandler } from "../../utils/errorHandler";
+import { SegmentedControl } from "../../components/segmented-control";
+import { ViewControls, type GroupByMode } from "../../components/view-controls";
 import { ListDetailFilters } from "./components/ListDetailFilters";
 import { ListDetailHeader } from "./components/ListDetailHeader";
 import { useListDetailFilters } from "./hooks/useListDetailFilters";
@@ -42,6 +46,9 @@ export function ListDetail() {
     shareRequests,
     allUsers,
     refreshLists,
+    radarrMovies,
+    sonarrSeries,
+    refreshRadarrSonarr,
   } = useContext(DataContext);
   const { items, refreshItems } = useLibraryItems();
   const toast = useToast();
@@ -70,8 +77,12 @@ export function ListDetail() {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isFiltersExpanded, setIsFiltersExpanded] = useState(false);
+  const [groupBy, setGroupBy] = useState<GroupByMode>("status");
   const [removeItemId, setRemoveItemId] = useState<string | null>(null);
   const [isRemoving, setIsRemoving] = useState(false);
+  const [removeItemLockCount, setRemoveItemLockCount] = useState<number>(0);
+  const [isRemoveItemAdminLocked, setIsRemoveItemAdminLocked] =
+    useState<boolean>(false);
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [sharedUsers, setSharedUsers] = useState<User[]>([]);
 
@@ -320,16 +331,142 @@ export function ListDetail() {
   };
 
   /**
-   * Handles opening the remove item confirmation modal
+   * Handles opening the remove item confirmation modal.
+   * Also fetches the delete-lock state so the modal can gate server file deletion.
    */
-  const handleRemoveItemClick = (itemId: string) => {
+  const handleRemoveItemClick = async (itemId: string): Promise<void> => {
     setRemoveItemId(itemId);
+    const item = listItems.find((i) => i.id === itemId);
+    if (!item) {
+      return;
+    }
+    try {
+      const lock = await FirestoreService.getDeleteLock(item.tmdbId);
+      setRemoveItemLockCount(lock?.count ?? 0);
+      setIsRemoveItemAdminLocked(lock?.adminLocked ?? false);
+    } catch (error) {
+      ErrorHandler.handle(error, "Get Delete Lock");
+      setRemoveItemLockCount(0);
+      setIsRemoveItemAdminLocked(false);
+    }
   };
 
   /**
-   * Handles removing an item from the list
+   * Resets the remove-item modal state (target item and lock flags)
    */
-  const handleRemoveItem = async () => {
+  const handleRemoveItemClose = (): void => {
+    setRemoveItemId(null);
+    setRemoveItemLockCount(0);
+    setIsRemoveItemAdminLocked(false);
+  };
+
+  /**
+   * Gets the display item currently targeted for removal
+   */
+  const getRemoveItem = (): (typeof listItems)[number] | null => {
+    if (!removeItemId) {
+      return null;
+    }
+    return listItems.find((i) => i.id === removeItemId) ?? null;
+  };
+
+  /**
+   * Gets the Radarr/Sonarr identifier for the item being removed, if any
+   */
+  const getRemoveItemDownloaderId = (): number | null => {
+    const item = getRemoveItem();
+    if (!item) {
+      return null;
+    }
+    if (item.mediaType === "movie") {
+      const radarrMovie = radarrMovies.find(
+        (movie) => movie.tmdbId === item.tmdbId
+      );
+      return radarrMovie?.id ?? null;
+    }
+    const sonarrSeriesItem = sonarrSeries.find(
+      (series) => series.tmdbId === item.tmdbId
+    );
+    return sonarrSeriesItem?.id ?? null;
+  };
+
+  /**
+   * Whether the item being removed has files on the server (Radarr/Sonarr)
+   */
+  const getRemoveItemHasFiles = (): boolean => {
+    return getRemoveItemDownloaderId() !== null;
+  };
+
+  /**
+   * Deletes the item's files from the server (Radarr/Sonarr) without touching
+   * the collection membership.
+   */
+  const deleteRemoveItemServerFiles = async (): Promise<void> => {
+    const item = getRemoveItem();
+    const downloaderId = getRemoveItemDownloaderId();
+    if (!item || downloaderId === null) {
+      return;
+    }
+    if (item.mediaType === "movie") {
+      await RadarrService.deleteMovie(downloaderId, true);
+    } else {
+      await SonarrService.deleteSeries(downloaderId, true);
+    }
+    // Drop any pending import requests since the files are being removed
+    await FirestoreService.deleteImportRequestsByItem(
+      item.tmdbId,
+      item.mediaType
+    );
+    await refreshRadarrSonarr();
+    await refreshItems();
+  };
+
+  /**
+   * Handles deleting the item's server files only (item stays in the collection)
+   */
+  const handleDeleteItemFiles = async (): Promise<void> => {
+    if (!removeItemId) {
+      return;
+    }
+    try {
+      setIsRemoving(true);
+      await deleteRemoveItemServerFiles();
+      handleRemoveItemClose();
+    } catch (error) {
+      const errorMessage = ErrorHandler.handle(error, "Delete Files");
+      toast(errorMessage, "error");
+      throw error;
+    } finally {
+      setIsRemoving(false);
+    }
+  };
+
+  /**
+   * Handles removing the item from the collection and deleting its server files
+   */
+  const handleRemoveItemAndFiles = async (): Promise<void> => {
+    try {
+      setIsRemoving(true);
+      await deleteRemoveItemServerFiles();
+      await removeItemFromCollection();
+      handleRemoveItemClose();
+    } catch (error) {
+      const errorMessage = ErrorHandler.handle(
+        error,
+        "Remove Item and Delete Files"
+      );
+      toast(errorMessage, "error");
+      throw error;
+    } finally {
+      setIsRemoving(false);
+    }
+  };
+
+  /**
+   * Removes the currently targeted item from the collection and syncs any
+   * linked rankings. Does not manage loading state or close the modal.
+   */
+  const removeItemFromCollection = async (): Promise<void> => {
     if (!list || !removeItemId) {
       return;
     }
@@ -337,73 +474,82 @@ export function ListDetail() {
     // Find the item to get its TMDB ID and seasonNumber
     const item = listItems.find((i) => i.id === removeItemId);
     if (!item) {
-      setRemoveItemId(null);
+      return;
+    }
+
+    // Filter out the specific item (tmdbId + seasonNumber for TV shows)
+    const filteredItems = list.items.filter((listItem) => {
+      // Must match tmdbId first
+      if (listItem.tmdbId !== item.tmdbId) {
+        return true; // Keep items with different tmdbId
+      }
+
+      // For movies, tmdbId match is sufficient to remove
+      if (item.mediaType === "movie") {
+        return false; // Remove this item
+      }
+
+      // For TV shows, must also match seasonNumber
+      const listItemSeason = listItem.seasonNumber;
+      const itemSeason = item.seasonNumber;
+
+      // If both are undefined, they match (remove whole show)
+      if (listItemSeason === undefined && itemSeason === undefined) {
+        return false; // Remove this item
+      }
+
+      // If one is undefined and the other isn't, they don't match (keep both)
+      if (listItemSeason === undefined || itemSeason === undefined) {
+        return true; // Keep this item
+      }
+
+      // Both have seasonNumber, compare them
+      return listItemSeason !== itemSeason; // Keep if different season
+    });
+
+    await FirestoreService.updateList(list.id, {
+      items: filteredItems,
+    });
+
+    // Find the metadata for the item being removed to get seasonNumber
+    const removedItemMetadata = list.items.find((listItem) => {
+      if (listItem.tmdbId !== item.tmdbId) {
+        return false;
+      }
+      // For movies, tmdbId match is sufficient
+      if (item.mediaType === "movie") {
+        return true;
+      }
+      // For TV shows, must also match seasonNumber
+      return listItem.seasonNumber === item.seasonNumber;
+    });
+
+    // Sync to linked rankings (only remove from unranked)
+    // Pass the metadata so it can remove the specific season
+    if (removedItemMetadata) {
+      await FirestoreService.syncCollectionToRankings(
+        list.id,
+        undefined,
+        removedItemMetadata
+      );
+    }
+
+    // Refresh lists in DataContext - the cached list will be updated automatically
+    await refreshLists();
+  };
+
+  /**
+   * Handles removing an item from the collection only (keeps server files)
+   */
+  const handleRemoveItem = async (): Promise<void> => {
+    if (!list || !removeItemId) {
       return;
     }
 
     try {
       setIsRemoving(true);
-      
-      // Filter out the specific item (tmdbId + seasonNumber for TV shows)
-      const filteredItems = list.items.filter((listItem) => {
-        // Must match tmdbId first
-        if (listItem.tmdbId !== item.tmdbId) {
-          return true; // Keep items with different tmdbId
-        }
-        
-        // For movies, tmdbId match is sufficient to remove
-        if (item.mediaType === "movie") {
-          return false; // Remove this item
-        }
-        
-        // For TV shows, must also match seasonNumber
-        const listItemSeason = listItem.seasonNumber;
-        const itemSeason = item.seasonNumber;
-        
-        // If both are undefined, they match (remove whole show)
-        if (listItemSeason === undefined && itemSeason === undefined) {
-          return false; // Remove this item
-        }
-        
-        // If one is undefined and the other isn't, they don't match (keep both)
-        if (listItemSeason === undefined || itemSeason === undefined) {
-          return true; // Keep this item
-        }
-        
-        // Both have seasonNumber, compare them
-        return listItemSeason !== itemSeason; // Keep if different season
-      });
-      
-      await FirestoreService.updateList(list.id, {
-        items: filteredItems,
-      });
-
-      // Find the metadata for the item being removed to get seasonNumber
-      const removedItemMetadata = list.items.find((listItem) => {
-        if (listItem.tmdbId !== item.tmdbId) {
-          return false;
-        }
-        // For movies, tmdbId match is sufficient
-        if (item.mediaType === "movie") {
-          return true;
-        }
-        // For TV shows, must also match seasonNumber
-        return listItem.seasonNumber === item.seasonNumber;
-      });
-
-      // Sync to linked rankings (only remove from unranked)
-      // Pass the metadata so it can remove the specific season
-      if (removedItemMetadata) {
-        await FirestoreService.syncCollectionToRankings(
-          list.id,
-          undefined,
-          removedItemMetadata
-        );
-      }
-
-      // Refresh lists in DataContext - the cached list will be updated automatically
-      await refreshLists();
-      setRemoveItemId(null);
+      await removeItemFromCollection();
+      handleRemoveItemClose();
     } catch (error) {
       const errorMessage = ErrorHandler.handle(error, "Remove Item from List");
       toast(errorMessage, "error");
@@ -471,6 +617,81 @@ export function ListDetail() {
 
     await FirestoreService.createItem(userData.id, itemData);
     await refreshItems();
+  };
+
+  /**
+   * Handles adding a collection item to another collection.
+   * Sources the item metadata from the current collection rather than the
+   * library so that metadata-only items can be copied across collections.
+   */
+  const handleAddToList = async (
+    targetListId: string,
+    itemId: string
+  ): Promise<void> => {
+    if (!userData) {
+      throw new Error("User not authenticated");
+    }
+    if (!list) {
+      throw new Error("Collection not found");
+    }
+
+    // Resolve the display item so we can identify the source metadata
+    const item = listItems.find((i) => i.id === itemId);
+    if (!item) {
+      throw new Error("Item not found in collection");
+    }
+
+    // Use the metadata already stored in this collection
+    const itemMetadata = list.items.find((listItem) => {
+      if (listItem.tmdbId !== item.tmdbId) {
+        return false;
+      }
+      if (item.mediaType === "movie") {
+        return true;
+      }
+      return listItem.seasonNumber === item.seasonNumber;
+    });
+    if (!itemMetadata) {
+      throw new Error("Item metadata not found in collection");
+    }
+
+    // Fetch the latest target collection to ensure we have current state
+    const targetList = await FirestoreService.getList(targetListId);
+    if (!targetList) {
+      throw new Error("Collection not found");
+    }
+
+    // Guard against adding a duplicate (tmdbId + seasonNumber for TV shows)
+    const isAlreadyInList = targetList.items.some((listItem) => {
+      if (listItem.tmdbId !== itemMetadata.tmdbId) {
+        return false;
+      }
+      if (itemMetadata.mediaType === "movie") {
+        return true;
+      }
+      const targetSeason = listItem.seasonNumber;
+      const sourceSeason = itemMetadata.seasonNumber;
+      if (targetSeason === undefined && sourceSeason === undefined) {
+        return true;
+      }
+      if (targetSeason === undefined || sourceSeason === undefined) {
+        return false;
+      }
+      return targetSeason === sourceSeason;
+    });
+    if (isAlreadyInList) {
+      throw new Error("This item is already in the collection");
+    }
+
+    await FirestoreService.updateList(targetListId, {
+      items: [...targetList.items, itemMetadata],
+    });
+
+    // Sync to any rankings linked to the target collection
+    await FirestoreService.syncCollectionToRankings(targetListId, itemMetadata);
+
+    // Refresh lists in DataContext so the target collection reflects the change
+    await refreshLists();
   };
 
   /**
@@ -609,7 +830,6 @@ export function ListDetail() {
       <div className="list-detail">
         <ListDetailHeader
           list={list}
-          linkedRanking={linkedRanking}
           onEdit={isOwned ? () => setIsEditModalOpen(true) : undefined}
           onAddItem={isOwned ? () => setIsAddModalOpen(true) : undefined}
           onDelete={isOwned ? handleDeleteClick : undefined}
@@ -619,6 +839,29 @@ export function ListDetail() {
           sharedBy={sharedBy}
           shareCount={shareCount}
         />
+
+        {linkedRanking && !isShared && (
+          <div className="list-detail__cross-link">
+            <SegmentedControl
+              items={[
+                {
+                  id: "collection",
+                  label: "Collection",
+                  to: `/collections/${list.id}`,
+                  icon: "fas fa-list",
+                },
+                {
+                  id: "ranking",
+                  label: "Ranking",
+                  to: `/rankings/${linkedRanking.id}`,
+                  icon: "fas fa-ranking-star",
+                },
+              ]}
+              activeId="collection"
+              ariaLabel="Collection and ranking views"
+            />
+          </div>
+        )}
 
         <ListDetailFilters
           isExpanded={isFiltersExpanded}
@@ -653,15 +896,22 @@ export function ListDetail() {
           onYearIntervalsChange={setYearIntervals}
         />
 
+        <div className="list-detail__view-controls">
+          <ViewControls groupBy={groupBy} onGroupByChange={setGroupBy} />
+        </div>
+
         <LibrarySections
           itemsByStatus={itemsByStatus}
           onStatusChange={handleStatusChange}
           onDelete={isOwned ? handleRemoveItemClick : undefined}
+          lists={cachedLists}
+          onAddToList={handleAddToList}
           onAddToLibrary={handleAddToLibrary}
           libraryItemsMap={libraryItemsMap}
           isOwned={isOwned}
           isShared={isShared}
           showWatchingSection={hasTVShows}
+          groupBy={groupBy}
         />
 
         {isOwned && (
@@ -699,12 +949,25 @@ export function ListDetail() {
           isEditing={true}
         />
 
-        <RemoveItemFromListModal
+        <DeleteConfirmModal
           isOpen={removeItemId !== null}
+          title="Remove Item"
           itemTitle={getRemoveItemTitle()}
-          onClose={() => setRemoveItemId(null)}
-          onRemove={handleRemoveItem}
-          isRemoving={isRemoving}
+          hasDownloadedFiles={getRemoveItemHasFiles()}
+          deleteLockCount={removeItemLockCount}
+          isAdminLocked={isRemoveItemAdminLocked}
+          itemTmdbId={getRemoveItem()?.tmdbId}
+          userItems={items}
+          itemMediaType={getRemoveItem()?.mediaType}
+          libraryOptionTitle="Remove from Collection"
+          libraryOptionDescription="Remove from this collection but keep files on the server"
+          bothOptionTitle="Remove & Delete Files"
+          bothOptionDescription="Remove from collection and delete files from the server"
+          onClose={handleRemoveItemClose}
+          onDeleteFiles={handleDeleteItemFiles}
+          onDeleteFromLibrary={handleRemoveItem}
+          onDeleteBoth={handleRemoveItemAndFiles}
+          isDeleting={isRemoving}
         />
       </div>
     </PageWrapper>

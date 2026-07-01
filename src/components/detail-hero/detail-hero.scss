@@ -1,0 +1,233 @@
+@use "../../styles/theme" as *;
+
+// ============================================================================
+// DETAIL HERO (shared hero shell for collection and ranking detail pages)
+// ============================================================================
+
+.detail-hero {
+  @include hero-surface;
+  padding: $spacing-lg $spacing-xl;
+  margin-bottom: $spacing-lg;
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-lg;
+  animation: card-in $transition-spring both;
+
+  @include respond-to-max("md") {
+    padding: $spacing-lg;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+.detail-hero__backdrop {
+  position: absolute;
+  inset: -10%;
+  background-size: cover;
+  background-position: center 20%;
+  filter: blur(30px) saturate(130%);
+  transform: scale(1.15);
+  opacity: 0.4;
+  z-index: -2;
+}
+
+.detail-hero__scrim {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+      120deg,
+      rgba(0, 0, 0, 0.9) 0%,
+      rgba(0, 0, 0, 0.65) 60%,
+      rgba(0, 0, 0, 0.35) 100%
+    ),
+    radial-gradient(
+      120% 120% at 90% 10%,
+      rgba($brand-red, 0.22) 0%,
+      transparent 55%
+    );
+}
+
+.detail-hero__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: $spacing-md;
+
+  @include respond-to-max("sm") {
+    flex-wrap: wrap;
+  }
+}
+
+.detail-hero__back {
+  background: none;
+  border: none;
+  color: $text-secondary;
+  font-size: $font-size-lg;
+  cursor: pointer;
+  padding: $spacing-xs;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: $radius-sm;
+  transition: color $transition-base, background-color $transition-base;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+
+  &:hover {
+    color: $text-primary;
+    background-color: $bg-tertiary;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $border-focus;
+    outline-offset: 2px;
+  }
+}
+
+.detail-hero__actions {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+
+  @include respond-to-max("md") {
+    gap: $spacing-xs;
+  }
+}
+
+.detail-hero__body {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: $spacing-lg;
+
+  @include respond-to-max("sm") {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+.detail-hero__info {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-sm;
+  min-width: 0;
+}
+
+.detail-hero__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: $spacing-xs;
+  color: $brand-red;
+  font-size: $font-size-xs;
+  font-weight: $font-weight-bold;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.detail-hero__title {
+  font-family: $font-heading;
+  font-size: $font-size-3xl;
+  font-weight: $font-weight-bold;
+  color: $text-primary;
+  margin: 0;
+  letter-spacing: $letter-spacing-tight;
+  display: inline-flex;
+  align-items: center;
+  gap: $spacing-sm;
+  min-width: 0;
+
+  @include respond-to-max("sm") {
+    font-size: $font-size-2xl;
+  }
+}
+
+.detail-hero__shared-badge {
+  width: 32px;
+  height: 32px;
+  border-radius: $radius-full;
+  background-color: $brand-red;
+  color: #fff;
+  font-size: $font-size-sm;
+  font-weight: $font-weight-semibold;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  line-height: 1;
+}
+
+.detail-hero__edit {
+  background: none;
+  border: none;
+  color: $text-secondary;
+  font-size: $font-size-base;
+  cursor: pointer;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: color $transition-base;
+  flex-shrink: 0;
+  margin-left: $spacing-sm;
+
+  &:hover {
+    color: $text-primary;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $border-focus;
+    outline-offset: 2px;
+  }
+}
+
+.detail-hero__meta {
+  display: flex;
+  align-items: center;
+  gap: $spacing-lg;
+  flex-shrink: 0;
+
+  @include respond-to-max("sm") {
+    flex-wrap: wrap;
+    gap: $spacing-md;
+  }
+}
+
+.detail-hero__stats {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+  flex-wrap: wrap;
+}
+
+.detail-hero__stat {
+  display: inline-flex;
+  align-items: center;
+  gap: $spacing-xs;
+  padding: 4px $spacing-md;
+  font-size: $font-size-xs;
+  font-weight: $font-weight-semibold;
+  color: $text-secondary;
+  border-radius: $radius-full;
+  @include glass-surface($bg-tertiary, 0.5, 8px);
+
+  i {
+    font-size: 10px;
+    opacity: 0.85;
+  }
+
+  &--watched {
+    color: rgba(70, 211, 105, 1);
+  }
+
+  &--watching {
+    color: rgba(59, 130, 246, 1);
+  }
+
+  &--warning {
+    color: rgba(234, 179, 8, 1);
+  }
+}

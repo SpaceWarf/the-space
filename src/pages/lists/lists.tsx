@@ -2,6 +2,11 @@ import { useContext, useMemo, useState } from "react";
 import { Button } from "../../components/button";
 import { EmptyState } from "../../components/empty-state";
 import { EntityIndex } from "../../components/entity-index";
+import {
+  SegmentedControl,
+  type SegmentedControlItem,
+} from "../../components/segmented-control";
+import { SortMenu, type SortOption } from "../../components/sort-menu";
 import { DataContext } from "../../contexts/DataContext";
 import {
   CreateListModal,
@@ -16,6 +21,22 @@ import type { List } from "../../state/list";
 import type { User } from "../../state/user";
 import { ErrorHandler } from "../../utils/errorHandler";
 import { PageWrapper } from "../page-wrapper";
+
+/**
+ * Segments for the Lists hub (Collections | Rankings).
+ */
+const LISTS_HUB_SEGMENTS: SegmentedControlItem[] = [
+  { id: "collections", label: "Collections", to: "/collections", icon: "fas fa-list" },
+  { id: "rankings", label: "Rankings", to: "/rankings", icon: "fas fa-ranking-star" },
+];
+
+/** Sort options for the collections grid (applied after pinned-first). */
+type CollectionSort = "name" | "updated" | "size";
+const COLLECTION_SORT_OPTIONS: SortOption<CollectionSort>[] = [
+  { id: "name", label: "Name (A-Z)" },
+  { id: "updated", label: "Recently updated" },
+  { id: "size", label: "Most items" },
+];
 
 /**
  * Lists page component
@@ -33,6 +54,7 @@ export function Lists() {
   const [isDeleting, setIsDeleting] = useState(false);
   const [sharedUsers, setSharedUsers] = useState<User[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
+  const [sortOption, setSortOption] = useState<CollectionSort>("name");
   const [sharingList, setSharingList] = useState<List | null>(null);
 
   /**
@@ -206,15 +228,23 @@ export function Lists() {
         // Pinned lists first
         if (a.pinned && !b.pinned) return -1;
         if (!a.pinned && b.pinned) return 1;
-        // Then sort by name
-        return a.name.localeCompare(b.name);
+        // Then by the selected sort option
+        switch (sortOption) {
+          case "updated":
+            return b.updatedAt.getTime() - a.updatedAt.getTime();
+          case "size":
+            return b.items.length - a.items.length;
+          case "name":
+          default:
+            return a.name.localeCompare(b.name);
+        }
       });
-  }, [lists, searchQuery]);
+  }, [lists, searchQuery, sortOption]);
 
   return (
     <PageWrapper>
       <EntityIndex
-        title="Collections"
+        title="Lists"
         searchPlaceholder="Search collections..."
         searchAriaLabel="Search collections"
         searchQuery={searchQuery}
@@ -222,6 +252,20 @@ export function Lists() {
         createLabel="Create Collection"
         createAriaLabel="Create new collection"
         onCreate={() => setIsCreateModalOpen(true)}
+        tabs={
+          <SegmentedControl
+            items={LISTS_HUB_SEGMENTS}
+            activeId="collections"
+            ariaLabel="Lists views"
+          />
+        }
+        toolbar={
+          <SortMenu
+            options={COLLECTION_SORT_OPTIONS}
+            value={sortOption}
+            onChange={setSortOption}
+          />
+        }
         items={filteredAndSortedLists}
         renderCard={(list) => {
           const sharedInfo = sharedMap.get(list.id);

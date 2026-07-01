@@ -1,0 +1,52 @@
+@use "../../../styles/theme" as *;
+
+// ============================================================================
+// RANKING ITEM - reorder controls
+// ----------------------------------------------------------------------------
+// The ranking tile shell is provided by the shared MediaTile. This file only
+// styles the accessible move up/down controls rendered in the tile footer.
+// ============================================================================
+
+.ranking-item__reorder {
+  display: flex;
+  gap: $spacing-xs;
+}
+
+.ranking-item__reorder-btn {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: $spacing-xs;
+  background-color: $bg-tertiary;
+  border: 1px solid $border-secondary;
+  border-radius: $radius-md;
+  color: $text-secondary;
+  cursor: pointer;
+  transition: color $transition-base, background-color $transition-base,
+    border-color $transition-base;
+
+  &:hover:not(:disabled) {
+    color: $text-primary;
+    background-color: $bg-hover;
+    border-color: rgba($brand-red, 0.5);
+  }
+
+  &:active:not(:disabled) {
+    transform: scale(0.96);
+  }
+
+  &:focus-visible {
+    outline: 2px solid $border-focus;
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  i {
+    font-size: $font-size-xs;
+  }
+}

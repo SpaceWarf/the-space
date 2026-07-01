@@ -21,6 +21,16 @@
   justify-content: center;
 }
 
+.library__view-controls {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: $spacing-md;
+
+  @include respond-to-max("sm") {
+    justify-content: flex-start;
+  }
+}
+
 // ============================================================================
 // FILTERS WRAPPER
 // ============================================================================

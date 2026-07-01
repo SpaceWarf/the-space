@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useSearchParams } from "react-router";
 import type { Ranking } from "../../../state/ranking";
 import type { User } from "../../../state/user";
 import { getUserInitials } from "../../../utils/userInitials";
@@ -23,9 +23,24 @@ export function RecipientRankingsTabs({
   libraryItemsMap,
   onAddToLibrary,
 }: RecipientRankingsTabsProps) {
-  const [selectedTabIndex, setSelectedTabIndex] = useState(0);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const recipientParam = searchParams.get("recipient");
 
+  // Resolve the active recipient from the URL (falls back to the first).
+  const foundIndex = recipientRankings.findIndex(
+    ({ user }) => user.id === recipientParam
+  );
+  const selectedTabIndex = foundIndex >= 0 ? foundIndex : 0;
   const selectedRecipient = recipientRankings[selectedTabIndex];
+
+  /**
+   * Selects a recipient tab by writing its user id to the URL.
+   */
+  const handleSelectRecipient = (userId: string) => {
+    const next = new URLSearchParams(searchParams);
+    next.set("recipient", userId);
+    setSearchParams(next, { replace: true });
+  };
 
   if (recipientRankings.length === 0) {
     return (
@@ -55,7 +70,7 @@ export function RecipientRankingsTabs({
             className={`recipient-rankings-tabs__tab ${
               selectedTabIndex === index ? "recipient-rankings-tabs__tab--active" : ""
             }`}
-            onClick={() => setSelectedTabIndex(index)}
+            onClick={() => handleSelectRecipient(user.id)}
             aria-label={`View ${user.name || "user"}'s ranking`}
           >
             <div className="recipient-rankings-tabs__tab-avatar">

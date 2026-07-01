@@ -28,6 +28,7 @@ import {
 import { AddToListModal } from "../add-to-list-modal";
 import { ItemActions } from "../item-actions";
 import { MediaTile } from "../media-tile";
+import { TileMenu, type TileMenuItem } from "../tile-menu";
 import "./poster.scss";
 
 /**
@@ -358,6 +359,42 @@ const PosterComponent = function Poster({
     [admin, item.tmdbId, isAdminLocked, toast],
   );
 
+  /**
+   * Secondary tile actions collected into the persistent overlay menu so they
+   * are reachable without hover (touch-friendly).
+   */
+  const overlayMenuItems: TileMenuItem[] = [];
+  if (onAddToList && lists) {
+    overlayMenuItems.push({
+      id: "add-to-list",
+      icon: "fas fa-list",
+      label: "Add to list",
+      onClick: handleAddToListClick,
+    });
+  }
+  if (admin && enableAdminLock) {
+    overlayMenuItems.push({
+      id: "admin-lock",
+      icon: isTogglingAdminLock
+        ? "fas fa-spinner fa-spin"
+        : isAdminLocked
+          ? "fas fa-lock"
+          : "fas fa-unlock",
+      label: isAdminLocked ? "Unlock (admin)" : "Lock (admin)",
+      onClick: handleAdminLockToggle,
+      disabled: isTogglingAdminLock,
+    });
+  }
+  if (onDelete) {
+    overlayMenuItems.push({
+      id: "delete",
+      icon: "fas fa-trash",
+      label: "Delete",
+      danger: true,
+      onClick: handleDeleteClick,
+    });
+  }
+
   const posterOverlay = (
     <>
       {downloadStatus && (
@@ -398,52 +435,7 @@ const PosterComponent = function Poster({
           <i className="fas fa-play" />
         </button>
       )}
-      {onAddToList && lists && (
-        <button
-          type="button"
-          className="poster__add-to-list"
-          onClick={handleAddToListClick}
-          aria-label="Add to list"
-          title="Add to list"
-        >
-          <i className="fas fa-list" />
-        </button>
-      )}
-      {admin && enableAdminLock && (
-        <button
-          type="button"
-          className={`poster__admin-lock ${
-            isAdminLocked ? "poster__admin-lock--locked" : ""
-          }`}
-          onClick={handleAdminLockToggle}
-          disabled={isTogglingAdminLock}
-          aria-label={
-            isAdminLocked ? "Unlock item (admin)" : "Lock item (admin)"
-          }
-          title={isAdminLocked ? "Unlock item (admin)" : "Lock item (admin)"}
-        >
-          <i
-            className={`fas ${
-              isTogglingAdminLock
-                ? "fa-spinner fa-spin"
-                : isAdminLocked
-                  ? "fa-lock"
-                  : "fa-unlock"
-            }`}
-          />
-        </button>
-      )}
-      {onDelete && (
-        <button
-          type="button"
-          className="media-tile__delete"
-          onClick={handleDeleteClick}
-          aria-label="Delete item"
-          title="Delete item"
-        >
-          <i className="fas fa-trash" />
-        </button>
-      )}
+      <TileMenu items={overlayMenuItems} ariaLabel="Item actions" />
     </>
   );
 

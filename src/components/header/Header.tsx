@@ -1,5 +1,5 @@
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
-import { Link, NavLink, useNavigate } from "react-router";
+import { Link, NavLink, useLocation, useNavigate } from "react-router";
 import logoImage from "../../assets/logo.webp";
 import tmdbLogo from "../../assets/tmdb.svg";
 import { UI_CONSTANTS } from "../../constants/ui";
@@ -18,6 +18,11 @@ export function Header() {
   const { userData, shareRequests, friendRequests, notifications } =
     useContext(DataContext);
   const navigate = useNavigate();
+  const location = useLocation();
+  // "Lists" hub is active for both collections and rankings routes.
+  const isListsActive =
+    location.pathname.startsWith("/collections") ||
+    location.pathname.startsWith("/rankings");
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -151,30 +156,17 @@ export function Header() {
             <i className="fas fa-bookmark" aria-hidden="true" />
             <span data-text="Library">Library</span>
           </NavLink>
-          <NavLink
+          <Link
             to="/collections"
-            className={({ isActive }: { isActive: boolean }) =>
-              `header__nav-button ${
-                isActive ? "header__nav-button--active" : ""
-              }`
-            }
-            aria-label="Collections"
+            className={`header__nav-button ${
+              isListsActive ? "header__nav-button--active" : ""
+            }`}
+            aria-label="Lists"
+            aria-current={isListsActive ? "page" : undefined}
           >
             <i className="fas fa-list" aria-hidden="true" />
-            <span data-text="Collections">Collections</span>
-          </NavLink>
-          <NavLink
-            to="/rankings"
-            className={({ isActive }: { isActive: boolean }) =>
-              `header__nav-button ${
-                isActive ? "header__nav-button--active" : ""
-              }`
-            }
-            aria-label="Rankings"
-          >
-            <i className="fas fa-ranking-star" aria-hidden="true" />
-            <span data-text="Rankings">Rankings</span>
-          </NavLink>
+            <span data-text="Lists">Lists</span>
+          </Link>
           <NavLink
             to="/discover"
             className={({ isActive }: { isActive: boolean }) =>

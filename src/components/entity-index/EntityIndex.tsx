@@ -25,6 +25,10 @@ type EntityIndexProps<T> = {
   renderCard: (item: T) => ReactNode;
   /** Content shown when there are no items (search-aware empty state) */
   emptyState: ReactNode;
+  /** Optional segmented control / sub-nav rendered under the header */
+  tabs?: ReactNode;
+  /** Optional toolbar (sort, density, etc.) rendered under the tabs */
+  toolbar?: ReactNode;
 };
 
 /**
@@ -45,6 +49,8 @@ export function EntityIndex<T>({
   items,
   renderCard,
   emptyState,
+  tabs,
+  toolbar,
 }: EntityIndexProps<T>) {
   return (
     <div className="entity-index">
@@ -85,6 +91,10 @@ export function EntityIndex<T>({
           </Button>
         </div>
       </div>
+
+      {tabs && <div className="entity-index__tabs">{tabs}</div>}
+
+      {toolbar && <div className="entity-index__toolbar">{toolbar}</div>}
 
       {items.length > 0 ? (
         <div className="entity-index__grid">{items.map(renderCard)}</div>

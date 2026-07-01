@@ -128,6 +128,23 @@
   }
 }
 
+.entity-index__tabs {
+  display: flex;
+  margin-bottom: $spacing-lg;
+
+  @include respond-to-max("sm") {
+    overflow-x: auto;
+  }
+}
+
+.entity-index__toolbar {
+  display: flex;
+  align-items: center;
+  gap: $spacing-md;
+  flex-wrap: wrap;
+  margin-bottom: $spacing-lg;
+}
+
 .entity-index__grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));

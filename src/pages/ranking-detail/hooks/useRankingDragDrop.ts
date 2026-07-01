@@ -383,6 +383,44 @@ export function useRankingDragDrop({
   };
 
   /**
+   * Moves a ranked item up or down by one position and persists the new order.
+   * Provides an accessible, touch-friendly alternative to drag-and-drop.
+   */
+  const handleMoveRankedItem = async (
+    itemId: string,
+    direction: "up" | "down"
+  ) => {
+    if (!ranking) {
+      return;
+    }
+    const currentIndex = rankingItems.findIndex((item) => item.id === itemId);
+    if (currentIndex === -1) {
+      return;
+    }
+    const targetIndex =
+      direction === "up" ? currentIndex - 1 : currentIndex + 1;
+    if (targetIndex < 0 || targetIndex >= ranking.items.length) {
+      return;
+    }
+
+    // rankingItems is derived in-order from ranking.items, so indices align.
+    const newItems = [...ranking.items];
+    const [moved] = newItems.splice(currentIndex, 1);
+    newItems.splice(targetIndex, 0, moved);
+
+    try {
+      await FirestoreService.updateRanking(ranking.id, { items: newItems });
+      const updatedRanking = await FirestoreService.getRanking(ranking.id);
+      if (updatedRanking) {
+        onRankingUpdate(updatedRanking);
+      }
+    } catch (error) {
+      const errorMessage = ErrorHandler.handle(error, "Reorder Ranking");
+      toast(errorMessage, "error");
+    }
+  };
+
+  /**
    * Handles drag end
    */
   const handleDragEnd = () => {
@@ -494,6 +532,7 @@ export function useRankingDragDrop({
     handleUnrankedDrop,
     handleDragEnd,
     handleUnrankedItemClick,
+    handleMoveRankedItem,
   };
 }
 

@@ -32,6 +32,21 @@
   }
 }
 
+.list-detail__cross-link {
+  display: flex;
+  margin-bottom: $spacing-lg;
+}
+
+.list-detail__view-controls {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: $spacing-md;
+
+  @include respond-to-max("sm") {
+    justify-content: flex-start;
+  }
+}
+
 .list-detail__hero {
   @include hero-surface;
   padding: $spacing-lg $spacing-xl;
