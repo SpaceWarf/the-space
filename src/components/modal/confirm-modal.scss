@@ -13,10 +13,10 @@
     justify-content: center;
     gap: $spacing-sm;
     padding: $spacing-sm $spacing-md;
-    border-radius: $radius-md;
+    border-radius: $radius-full;
     border: none;
     font-size: $font-size-base;
-    font-weight: $font-weight-medium;
+    font-weight: $font-weight-semibold;
     cursor: pointer;
     transition: all $transition-base;
     min-width: 100px;
@@ -45,6 +45,7 @@
 
       &:hover:not(:disabled) {
         background-color: $brand-red-dark;
+        box-shadow: $shadow-glow-red;
       }
 
       &:focus-visible {
@@ -58,6 +59,7 @@
 
       &:hover:not(:disabled) {
         background-color: $brand-red-dark;
+        box-shadow: $shadow-glow-red;
       }
 
       &:focus-visible {

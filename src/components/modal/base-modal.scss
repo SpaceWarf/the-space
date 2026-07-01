@@ -7,6 +7,8 @@
   right: 0;
   bottom: 0;
   background-color: $bg-overlay;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -33,17 +35,22 @@
 
 .base-modal__content {
   background-color: $bg-secondary;
-  border-radius: $radius-lg;
+  border: 1px solid $border-primary;
+  border-radius: $radius-2xl;
   box-shadow: $shadow-xl;
   width: 100%;
   max-width: 500px;
   max-height: 90vh;
   display: flex;
   flex-direction: column;
-  animation: slideUp $transition-base;
+  animation: slideUp $transition-spring;
   overflow: hidden;
   overscroll-behavior: contain;
   touch-action: auto;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: fadeIn $transition-base;
+  }
 }
 
 // Modals that add items to library/list/ranking should be wider

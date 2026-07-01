@@ -27,15 +27,20 @@
 
 .library__filters-wrapper {
   background-color: $bg-secondary;
-  border-radius: $radius-lg;
+  border-radius: $radius-xl;
   border: 1px solid $border-primary;
   margin-bottom: $spacing-lg;
   position: relative;
   z-index: 10;
+  transition: border-color $transition-base;
+
+  &:focus-within {
+    border-color: rgba($brand-red, 0.4);
+  }
 }
 
 .library__filters-header {
-  border-radius: $radius-lg $radius-lg 0 0;
+  border-radius: $radius-xl $radius-xl 0 0;
   overflow: hidden;
 
   &--expanded {
@@ -44,7 +49,7 @@
 }
 
 .library__filters-wrapper--collapsed .library__filters-header {
-  border-radius: $radius-lg;
+  border-radius: $radius-xl;
 }
 
 .library__filters-header-content {

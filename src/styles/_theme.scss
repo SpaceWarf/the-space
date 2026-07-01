@@ -149,6 +149,13 @@ $shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.8),
   0 10px 10px -5px rgba(0, 0, 0, 0.6);
 $shadow-inner: inset 0 2px 4px 0 rgba(0, 0, 0, 0.6);
 
+// Accent glow used for hover/focus emphasis on cards and interactive surfaces
+$shadow-glow-red: 0 0 0 1px rgba($brand-red, 0.35),
+  0 8px 30px rgba($brand-red, 0.18);
+// Softer ambient glow for hero surfaces and drop indicators
+$shadow-glow-soft: 0 0 0 1px rgba($brand-red, 0.25),
+  0 12px 40px rgba($brand-red, 0.12);
+
 // ============================================================================
 // TRANSITIONS
 // ============================================================================
@@ -156,6 +163,11 @@ $shadow-inner: inset 0 2px 4px 0 rgba(0, 0, 0, 0.6);
 $transition-fast: 150ms ease-in-out;
 $transition-base: 250ms ease-in-out;
 $transition-slow: 350ms ease-in-out;
+
+// Expressive easing curves for modern motion
+$ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+$ease-out-back: cubic-bezier(0.34, 1.56, 0.64, 1);
+$transition-spring: 400ms $ease-out-expo;
 
 // ============================================================================
 // Z-INDEX SCALE
@@ -284,16 +296,18 @@ $z-index-tooltip: 1070;
 @mixin input-primary {
   background-color: $bg-secondary;
   border: 1px solid $border-primary;
-  border-radius: $radius-md;
+  border-radius: $radius-lg;
   color: $text-primary;
   padding: $spacing-sm $spacing-md;
   font-size: $font-size-base;
-  transition: border-color $transition-base, background-color $transition-base;
+  transition: border-color $transition-base, background-color $transition-base,
+    box-shadow $transition-base;
 
   &:focus {
     outline: none;
     border-color: $border-focus;
     background-color: $bg-tertiary;
+    box-shadow: 0 0 0 3px rgba($brand-red, 0.18);
   }
 
   &::placeholder {
@@ -321,6 +335,61 @@ $z-index-tooltip: 1070;
     transform: translateY(-2px);
     box-shadow: $shadow-lg;
   }
+}
+
+/**
+ * Frosted glass surface
+ * Translucent background with backdrop blur and a subtle inner light border.
+ * Intended for small accents (rank badges, drop indicators, floating chips).
+ * @param {Color} $tint - Base tint color for the translucent fill.
+ * @param {Number} $alpha - Opacity of the tint fill (0-1).
+ * @param {Length} $blur - Backdrop blur radius.
+ */
+@mixin glass-surface($tint: $bg-secondary, $alpha: 0.55, $blur: 12px) {
+  background-color: rgba($tint, $alpha);
+  backdrop-filter: blur($blur) saturate(140%);
+  -webkit-backdrop-filter: blur($blur) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/**
+ * Hero surface
+ * Large rounded editorial surface with a layered gradient scrim intended to
+ * sit over a blurred backdrop image. Text placed on top stays legible.
+ */
+@mixin hero-surface {
+  position: relative;
+  border-radius: $radius-2xl;
+  overflow: hidden;
+  background-color: $bg-secondary;
+  box-shadow: $shadow-lg;
+  isolation: isolate;
+}
+
+/**
+ * Glowing rank badge
+ * Circular numbered chip with brand-red gradient and soft outer glow.
+ * @param {Length} $size - Diameter of the badge.
+ */
+@mixin rank-badge($size: 28px) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: $size;
+  height: $size;
+  border-radius: $radius-full;
+  background: radial-gradient(
+    circle at 30% 25%,
+    $brand-red-light 0%,
+    $brand-red 55%,
+    $brand-red-dark 100%
+  );
+  color: $text-primary;
+  font-weight: $font-weight-bold;
+  line-height: 1;
+  border: 2px solid rgba(0, 0, 0, 0.55);
+  box-shadow: 0 2px 8px rgba($brand-red, 0.5), $shadow-sm;
 }
 
 /**
@@ -500,4 +569,37 @@ $z-index-tooltip: 1070;
  */
 .truncate {
   @include truncate;
+}
+
+// ============================================================================
+// KEYFRAMES
+// ============================================================================
+
+/**
+ * Entrance animation for grid/card content (fade + slide up).
+ */
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/**
+ * Pulsing glow used for active drop indicators during drag-and-drop.
+ */
+@keyframes drop-pulse {
+  0%,
+  100% {
+    opacity: 0.6;
+    box-shadow: 0 0 6px rgba($brand-red, 0.4);
+  }
+  50% {
+    opacity: 1;
+    box-shadow: 0 0 16px rgba($brand-red, 0.7);
+  }
 }
