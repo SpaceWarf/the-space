@@ -40,6 +40,10 @@ type HomeSectionsProps = {
   onStatusChange?: (itemId: string, newStatus: ItemStatus) => Promise<void>;
   /** Handler for item deletion */
   onDelete?: (itemId: string) => void;
+  /** Collections available for the poster "Add to list" action */
+  lists?: List[];
+  /** Handler for adding a library item to a collection */
+  onAddToList?: (listId: string, itemId: string) => Promise<void>;
   /** Handler for editing a collection */
   onEditCollection?: (list: List) => void;
   /** Handler for deleting a collection */
@@ -72,6 +76,8 @@ export function HomeSections({
   pinnedRankings = [],
   onStatusChange,
   onDelete,
+  lists,
+  onAddToList,
   onEditCollection,
   onDeleteCollection,
   onTogglePinCollection,
@@ -97,6 +103,8 @@ export function HomeSections({
                 item={item}
                 onStatusChange={onStatusChange}
                 onDelete={onDelete}
+                lists={lists}
+                onAddToList={onAddToList}
               />
             ))}
           </div>
@@ -151,6 +159,8 @@ export function HomeSections({
                 item={item}
                 onStatusChange={onStatusChange}
                 onDelete={onDelete}
+                lists={lists}
+                onAddToList={onAddToList}
               />
             ))}
           </div>

@@ -384,6 +384,11 @@
   }
 }
 
+.ranking-detail__cross-link {
+  display: flex;
+  margin-bottom: $spacing-lg;
+}
+
 .ranking-detail__content {
   display: flex;
   flex-direction: column;
@@ -524,12 +529,13 @@
 
 .ranking-detail__items {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  gap: $spacing-md;
+  // Aligned with the shared browse tile scale (library sections).
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: $spacing-lg;
 
   @include respond-to-max("md") {
     grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-    gap: $spacing-sm;
+    gap: $spacing-md;
   }
 
   @include respond-to-max("sm") {
@@ -633,14 +639,15 @@
 
 .ranking-detail__unranked-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  gap: $spacing-md;
+  // Aligned with the shared browse tile scale (library sections).
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: $spacing-lg;
   position: relative;
   z-index: 1;
 
   @include respond-to-max("md") {
     grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-    gap: $spacing-sm;
+    gap: $spacing-md;
   }
 
   @include respond-to-max("sm") {

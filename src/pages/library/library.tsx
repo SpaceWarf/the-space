@@ -1,5 +1,6 @@
 import { useContext, useState } from "react";
 import { DeleteConfirmModal } from "../../components/delete-confirm-modal";
+import { ViewControls, type GroupByMode } from "../../components/view-controls";
 import { DataContext } from "../../contexts/DataContext";
 import {
   AddItemModal,
@@ -43,6 +44,7 @@ export function Library() {
   const [deleteLockCount, setDeleteLockCount] = useState<number>(0);
   const [isAdminLocked, setIsAdminLocked] = useState<boolean>(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [groupBy, setGroupBy] = useState<GroupByMode>("status");
 
 
   // Use filter state hook
@@ -431,6 +433,10 @@ export function Library() {
           onResetFilters={handleResetFilters}
         />
 
+        <div className="library__view-controls">
+          <ViewControls groupBy={groupBy} onGroupByChange={setGroupBy} />
+        </div>
+
         <LibrarySections
           itemsByStatus={itemsByStatus}
           onStatusChange={handleStatusChange}
@@ -438,6 +444,7 @@ export function Library() {
           lists={lists}
           onAddToList={handleAddToList}
           expandedStatus={statusFilterFromUrl}
+          groupBy={groupBy}
         />
 
         <AddItemModal

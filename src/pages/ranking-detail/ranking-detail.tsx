@@ -17,6 +17,7 @@ import type { Ranking } from "../../state/ranking";
 import type { User } from "../../state/user";
 import { ErrorHandler } from "../../utils/errorHandler";
 import { RankedSection } from "./components/RankedSection";
+import { SegmentedControl } from "../../components/segmented-control";
 import { RankingDetailHeader } from "./components/RankingDetailHeader";
 import { UnrankedSection } from "./components/UnrankedSection";
 import { ReadOnlyRankingView } from "./components/ReadOnlyRankingView";
@@ -413,6 +414,7 @@ export function RankingDetail() {
     handleUnrankedDrop,
     handleDragEnd,
     handleUnrankedItemClick,
+    handleMoveRankedItem,
   } = useRankingDragDrop({
     ranking: displayRanking,
     rankingItems,
@@ -823,6 +825,29 @@ export function RankingDetail() {
           shareCount={shareCount}
         />
 
+        {ranking.listId && !isShared && (
+          <div className="ranking-detail__cross-link">
+            <SegmentedControl
+              items={[
+                {
+                  id: "collection",
+                  label: "Collection",
+                  to: `/collections/${ranking.listId}`,
+                  icon: "fas fa-list",
+                },
+                {
+                  id: "ranking",
+                  label: "Ranking",
+                  to: `/rankings/${ranking.id}`,
+                  icon: "fas fa-ranking-star",
+                },
+              ]}
+              activeId="ranking"
+              ariaLabel="Collection and ranking views"
+            />
+          </div>
+        )}
+
         <div className={`ranking-detail__content ${(isOwned && shareCount > 0) || isShared ? "ranking-detail__content--side-by-side" : ""}`}>
           <div className="ranking-detail__left-panel">
             {isShared || (isOwned && shareCount > 0) ? (
@@ -857,6 +882,7 @@ export function RankingDetail() {
                     onRankedSectionDragLeave={handleRankedSectionDragLeave}
                     onDelete={isOwned ? (itemId) => handleRemoveItemClick(itemId, true) : undefined}
                     onAddToLibrary={handleAddToLibrary}
+                    onMoveItem={handleMoveRankedItem}
                   />
 
                   <UnrankedSection

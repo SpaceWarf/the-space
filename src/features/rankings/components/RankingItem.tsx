@@ -2,6 +2,7 @@ import React, { useCallback, useState } from "react";
 import { MediaTile } from "../../../components/media-tile";
 import { useToast } from "../../../hooks";
 import type { DisplayItem } from "../../../state/mediaDisplay";
+import "../styles/ranking-item.scss";
 
 type RankingItemProps = {
   /** The item to display */
@@ -18,6 +19,10 @@ type RankingItemProps = {
     mediaType: "movie" | "tv",
     seasonNumber?: number
   ) => Promise<void>;
+  /** Moves this item up one position (omit/undefined disables the control) */
+  onMoveUp?: () => void;
+  /** Moves this item down one position (omit/undefined disables the control) */
+  onMoveDown?: () => void;
 };
 
 /**
@@ -30,6 +35,8 @@ const RankingItemComponent = function RankingItem({
   onDelete,
   rank,
   onAddToLibrary,
+  onMoveUp,
+  onMoveDown,
 }: RankingItemProps) {
   const toast = useToast();
   const [isAddingToLibrary, setIsAddingToLibrary] = useState(false);
@@ -82,7 +89,34 @@ const RankingItemComponent = function RankingItem({
     </button>
   ) : undefined;
 
-  const footer =
+  const isReorderable = Boolean(onMoveUp || onMoveDown);
+
+  const reorderControls = isReorderable ? (
+    <div className="ranking-item__reorder" onClick={(e) => e.stopPropagation()}>
+      <button
+        type="button"
+        className="ranking-item__reorder-btn"
+        onClick={onMoveUp}
+        disabled={!onMoveUp}
+        aria-label={`Move ${item.title} up`}
+        title="Move up"
+      >
+        <i className="fas fa-chevron-up" aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        className="ranking-item__reorder-btn"
+        onClick={onMoveDown}
+        disabled={!onMoveDown}
+        aria-label={`Move ${item.title} down`}
+        title="Move down"
+      >
+        <i className="fas fa-chevron-down" aria-hidden="true" />
+      </button>
+    </div>
+  ) : null;
+
+  const addToLibraryControl =
     onAddToLibrary && !onDelete ? (
       <div className="item-actions" onClick={(e) => e.stopPropagation()}>
         <button
@@ -105,6 +139,14 @@ const RankingItemComponent = function RankingItem({
           )}
         </button>
       </div>
+    ) : null;
+
+  const footer =
+    reorderControls || addToLibraryControl ? (
+      <>
+        {reorderControls}
+        {addToLibraryControl}
+      </>
     ) : undefined;
 
   return (

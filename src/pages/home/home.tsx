@@ -14,7 +14,7 @@ import { FirestoreService } from "../../services/firestore";
 import { RadarrService } from "../../services/radarr";
 import { SonarrService } from "../../services/sonarr";
 import type { ItemStatus } from "../../state/item";
-import type { List } from "../../state/list";
+import { extractListItemMetadata, type List } from "../../state/list";
 import type { RadarrMovie } from "../../state/radarr";
 import type { Ranking } from "../../state/ranking";
 import type { SonarrSeries } from "../../state/sonarr";
@@ -179,6 +179,59 @@ export function Home() {
       const errorMessage = ErrorHandler.handle(error, "Update Item Status");
       toast(errorMessage, "error");
     }
+  };
+
+  /**
+   * Handles adding a library item to a collection (mirrors the Library page so
+   * home posters offer the same "Add to list" action).
+   */
+  const handleAddToList = async (listId: string, itemId: string) => {
+    if (!userData) {
+      throw new Error("User not authenticated");
+    }
+
+    const item = items.find((i) => i.id === itemId);
+    if (!item) {
+      throw new Error("Item not found in library");
+    }
+
+    // Fetch the latest list to check current membership.
+    const currentList = await FirestoreService.getList(listId);
+    if (!currentList) {
+      throw new Error("List not found");
+    }
+
+    const isAlreadyInList = currentList.items.some((listItem) => {
+      if (listItem.tmdbId !== item.tmdbId) {
+        return false;
+      }
+      if (item.mediaType === "movie") {
+        return true;
+      }
+      const listItemSeason = listItem.seasonNumber;
+      const itemSeason = item.seasonNumber;
+      if (listItemSeason === undefined && itemSeason === undefined) {
+        return true;
+      }
+      if (listItemSeason === undefined || itemSeason === undefined) {
+        return false;
+      }
+      return listItemSeason === itemSeason;
+    });
+
+    if (isAlreadyInList) {
+      throw new Error("This item is already in the collection");
+    }
+
+    const itemMetadata = extractListItemMetadata(item);
+    await FirestoreService.updateList(listId, {
+      items: [...currentList.items, itemMetadata],
+    });
+
+    // Keep any linked rankings in sync.
+    await FirestoreService.syncCollectionToRankings(listId, itemMetadata);
+
+    await refreshLists();
   };
 
   /**
@@ -508,6 +561,8 @@ export function Home() {
           pinnedRankings={pinnedRankings}
           onStatusChange={handleStatusChange}
           onDelete={handleDeleteClick}
+          lists={lists}
+          onAddToList={handleAddToList}
           onEditCollection={setEditingCollection}
           onDeleteCollection={setDeleteCollectionId}
           onTogglePinCollection={handleTogglePinCollection}

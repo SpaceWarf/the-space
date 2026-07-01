@@ -2,6 +2,11 @@ import { useContext, useMemo, useState } from "react";
 import { Button } from "../../components/button";
 import { EmptyState } from "../../components/empty-state";
 import { EntityIndex } from "../../components/entity-index";
+import {
+  SegmentedControl,
+  type SegmentedControlItem,
+} from "../../components/segmented-control";
+import { SortMenu, type SortOption } from "../../components/sort-menu";
 import { DataContext } from "../../contexts/DataContext";
 import { useLists } from "../../features/lists";
 import {
@@ -15,6 +20,22 @@ import { useSharedEntities, useToast } from "../../hooks";
 import { FirestoreService } from "../../services/firestore";
 import type { Ranking } from "../../state/ranking";
 import { PageWrapper } from "../page-wrapper";
+
+/**
+ * Segments for the Lists hub (Collections | Rankings).
+ */
+const LISTS_HUB_SEGMENTS: SegmentedControlItem[] = [
+  { id: "collections", label: "Collections", to: "/collections", icon: "fas fa-list" },
+  { id: "rankings", label: "Rankings", to: "/rankings", icon: "fas fa-ranking-star" },
+];
+
+/** Sort options for the rankings grid (applied after pinned-first). */
+type RankingSort = "name" | "updated" | "size";
+const RANKING_SORT_OPTIONS: SortOption<RankingSort>[] = [
+  { id: "name", label: "Name (A-Z)" },
+  { id: "updated", label: "Recently updated" },
+  { id: "size", label: "Most items" },
+];
 
 /**
  * Rankings page component
@@ -32,6 +53,7 @@ export function Rankings() {
   const [deleteRankingId, setDeleteRankingId] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [sortOption, setSortOption] = useState<RankingSort>("name");
   const [sharingRanking, setSharingRanking] = useState<Ranking | null>(null);
 
   /**
@@ -195,15 +217,27 @@ export function Rankings() {
         // Pinned rankings first
         if (a.pinned && !b.pinned) return -1;
         if (!a.pinned && b.pinned) return 1;
-        // Then sort by name
-        return a.name.localeCompare(b.name);
+        // Then by the selected sort option
+        switch (sortOption) {
+          case "updated":
+            return b.updatedAt.getTime() - a.updatedAt.getTime();
+          case "size":
+            return (
+              b.items.length +
+              (b.unrankedItems?.length ?? 0) -
+              (a.items.length + (a.unrankedItems?.length ?? 0))
+            );
+          case "name":
+          default:
+            return a.name.localeCompare(b.name);
+        }
       });
-  }, [rankings, searchQuery]);
+  }, [rankings, searchQuery, sortOption]);
 
   return (
     <PageWrapper>
       <EntityIndex
-        title="Rankings"
+        title="Lists"
         searchPlaceholder="Search rankings..."
         searchAriaLabel="Search rankings"
         searchQuery={searchQuery}
@@ -211,6 +245,20 @@ export function Rankings() {
         createLabel="Create Ranking"
         createAriaLabel="Create new ranking"
         onCreate={() => setIsCreateModalOpen(true)}
+        tabs={
+          <SegmentedControl
+            items={LISTS_HUB_SEGMENTS}
+            activeId="rankings"
+            ariaLabel="Lists views"
+          />
+        }
+        toolbar={
+          <SortMenu
+            options={RANKING_SORT_OPTIONS}
+            value={sortOption}
+            onChange={setSortOption}
+          />
+        }
         items={filteredAndSortedRankings}
         renderCard={(ranking) => {
           const sharedInfo = sharedMap.get(ranking.id);

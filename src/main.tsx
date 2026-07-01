@@ -61,11 +61,6 @@ const RankingDetail = lazy(() =>
     default: module.RankingDetail,
   }))
 );
-const ItemDetail = lazy(() =>
-  import("./pages/item-detail/item-detail").then((module) => ({
-    default: module.ItemDetail,
-  }))
-);
 const NotFound = lazy(() =>
   import("./pages/not-found/not-found").then((module) => ({
     default: module.NotFound,
@@ -122,7 +117,6 @@ function App() {
           <Route path="profile" element={<Profile />} />
           <Route path="discover" element={<Discover />} />
           <Route path="library" element={<Library />} />
-          <Route path="library/:tmdbId" element={<ItemDetail />} />
           <Route path="collections" element={<Lists />} />
           <Route path="collections/:listId" element={<ListDetail />} />
           <Route path="rankings" element={<Rankings />} />

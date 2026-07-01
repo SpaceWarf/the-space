@@ -8,6 +8,17 @@
 // action overlays that MediaTile renders via its `posterOverlay` slot.
 // ============================================================================
 
+// On touch devices (no hover), reveal the primary center affordances so they
+// are reachable without hover. Secondary actions live in the always-visible
+// TileMenu.
+@media (hover: none) {
+  .poster__download,
+  .poster__play {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
 .poster__download-indicator {
   position: absolute;
   top: 0;
