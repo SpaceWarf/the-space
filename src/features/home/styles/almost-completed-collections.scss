@@ -34,14 +34,14 @@
 .almost-completed-collections__item {
   width: 100%;
 
-  .list-card {
+  .entity-card {
     padding: $spacing-sm;
     gap: $spacing-sm;
     width: 100%;
     border-radius: $radius-xl;
 
     // Make preview posters smaller
-    .list-card__preview {
+    .entity-card__preview {
       max-width: 240px;
       margin: 0 auto;
     }

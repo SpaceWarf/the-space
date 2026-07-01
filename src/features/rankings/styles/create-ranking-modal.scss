@@ -1,86 +1,12 @@
 @use "../../../styles/theme" as *;
 
 // ============================================================================
-// CREATE RANKING MODAL
+// CREATE RANKING MODAL - "Create from Collection" field
+// ----------------------------------------------------------------------------
+// The modal chrome (name field, footer buttons, error) is provided by the
+// shared NameFormModal. Only the ranking-specific collection dropdown is
+// styled here.
 // ============================================================================
-
-.create-ranking-modal {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: $bg-overlay;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: $z-index-modal;
-  padding: $spacing-md;
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-}
-
-.create-ranking-modal__content {
-  background-color: $bg-secondary;
-  border-radius: $radius-2xl;
-  border: 1px solid $border-primary;
-  width: 100%;
-  max-width: 500px;
-  box-shadow: $shadow-xl;
-}
-
-.create-ranking-modal__header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: $spacing-lg;
-  border-bottom: 1px solid $border-primary;
-}
-
-.create-ranking-modal__title {
-  font-size: $font-size-2xl;
-  font-weight: $font-weight-bold;
-  color: $text-primary;
-  margin: 0;
-}
-
-.create-ranking-modal__close {
-  background: none;
-  border: none;
-  color: $text-secondary;
-  font-size: $font-size-lg;
-  cursor: pointer;
-  padding: $spacing-xs;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: $radius-sm;
-  transition: color $transition-base, background-color $transition-base;
-  width: 32px;
-  height: 32px;
-
-  &:hover:not(:disabled) {
-    color: $text-primary;
-    background-color: $bg-tertiary;
-  }
-
-  &:focus-visible {
-    outline: 2px solid $border-focus;
-    outline-offset: 2px;
-  }
-
-  &:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
-}
-
-.create-ranking-modal__form {
-  padding: $spacing-lg;
-  display: flex;
-  flex-direction: column;
-  gap: $spacing-lg;
-}
 
 .create-ranking-modal__field {
   display: flex;
@@ -94,10 +20,6 @@
   color: $text-primary;
 }
 
-.create-ranking-modal__input {
-  width: 100%;
-}
-
 .create-ranking-modal__dropdown-container {
   position: relative;
   width: 100%;
@@ -109,7 +31,7 @@
   padding: $spacing-sm $spacing-md;
   background-color: $bg-primary;
   border: 1px solid $border-primary;
-  border-radius: $radius-md;
+  border-radius: $radius-lg;
   color: $text-primary;
   font-size: $font-size-base;
   cursor: pointer;
@@ -178,7 +100,7 @@
   position: fixed; // Use fixed positioning to escape modal scroll container
   background-color: $bg-secondary;
   border: 1px solid $border-primary;
-  border-radius: $radius-md;
+  border-radius: $radius-lg;
   box-shadow: $shadow-lg;
   z-index: $z-index-popover; // Higher than modal z-index
   padding: $spacing-sm;
@@ -188,10 +110,8 @@
   max-height: 300px;
   overflow-y: auto;
   overflow-x: hidden;
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
-  -webkit-overflow-scrolling: touch;
   overscroll-behavior: none;
+  -webkit-overflow-scrolling: touch;
   scrollbar-width: thin;
   scrollbar-color: $border-primary transparent;
 
@@ -248,7 +168,7 @@
   padding: $spacing-sm;
   background-color: transparent;
   border: none;
-  border-radius: $radius-sm;
+  border-radius: $radius-md;
   text-align: left;
   cursor: pointer;
   transition: background-color $transition-base;
@@ -279,63 +199,3 @@
   margin-top: $spacing-xs;
   font-style: italic;
 }
-
-.create-ranking-modal__error {
-  color: $brand-red;
-  font-size: $font-size-sm;
-  margin-top: $spacing-xs;
-}
-
-.create-ranking-modal__actions {
-  display: flex;
-  gap: $spacing-md;
-  justify-content: flex-end;
-}
-
-.create-ranking-modal__button {
-  padding: $spacing-sm $spacing-lg;
-  border-radius: $radius-md;
-  font-size: $font-size-base;
-  font-weight: $font-weight-medium;
-  cursor: pointer;
-  transition: all $transition-base;
-  border: 1px solid transparent;
-
-  &:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
-
-  &--primary {
-    background-color: $brand-red;
-    color: $text-primary;
-    border-color: $brand-red;
-
-    &:hover:not(:disabled) {
-      background-color: $brand-red-light;
-      border-color: $brand-red-light;
-    }
-
-    &:focus-visible {
-      outline: 2px solid $border-focus;
-      outline-offset: 2px;
-    }
-  }
-
-  &--secondary {
-    background-color: transparent;
-    color: $text-secondary;
-    border-color: $border-primary;
-
-    &:hover:not(:disabled) {
-      background-color: $bg-tertiary;
-      color: $text-primary;
-    }
-
-    &:focus-visible {
-      outline: 2px solid $border-focus;
-      outline-offset: 2px;
-    }
-  }
-}
-

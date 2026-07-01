@@ -8,6 +8,7 @@ import { TmdbService } from "../../../services/tmdb";
 import type { List } from "../../../state/list";
 import type { Ranking } from "../../../state/ranking";
 import type { User } from "../../../state/user";
+import { getUserInitials } from "../../../utils/userInitials";
 
 type ListDetailHeaderProps = {
   list: List;
@@ -41,21 +42,6 @@ export function ListDetailHeader({
 }: ListDetailHeaderProps) {
   const navigate = useNavigate();
   const { items } = useLibraryItems();
-
-  /**
-   * Gets user initials for display
-   */
-  const getUserInitials = (user: User | null): string => {
-    if (!user?.name) {
-      return "U";
-    }
-    const name = user.name.trim();
-    const parts = name.split(/\s+/);
-    if (parts.length >= 2) {
-      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-    }
-    return name.substring(0, 2).toUpperCase();
-  };
 
   const isOwned = !isShared;
 

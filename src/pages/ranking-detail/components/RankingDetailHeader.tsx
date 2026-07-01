@@ -2,6 +2,7 @@ import { useNavigate } from "react-router";
 import { UI_CONSTANTS } from "../../../constants/ui";
 import type { Ranking } from "../../../state/ranking";
 import type { User } from "../../../state/user";
+import { getUserInitials } from "../../../utils/userInitials";
 
 type RankingDetailHeaderProps = {
   ranking: Ranking;
@@ -31,21 +32,6 @@ export function RankingDetailHeader({
   shareCount = 0,
 }: RankingDetailHeaderProps) {
   const navigate = useNavigate();
-
-  /**
-   * Gets user initials for display
-   */
-  const getUserInitials = (user: User): string => {
-    if (!user.name) {
-      return "U";
-    }
-    const name = user.name.trim();
-    const parts = name.split(/\s+/);
-    if (parts.length >= 2) {
-      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-    }
-    return name.substring(0, 2).toUpperCase();
-  };
 
   return (
     <div className="ranking-detail__header">

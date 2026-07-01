@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { Ranking } from "../../../state/ranking";
 import type { User } from "../../../state/user";
+import { getUserInitials } from "../../../utils/userInitials";
 import { ReadOnlyRankingView } from "./ReadOnlyRankingView";
 import type { Item } from "../../../state/item";
 import "../styles/recipient-rankings-tabs.scss";
@@ -23,21 +24,6 @@ export function RecipientRankingsTabs({
   onAddToLibrary,
 }: RecipientRankingsTabsProps) {
   const [selectedTabIndex, setSelectedTabIndex] = useState(0);
-
-  /**
-   * Gets user initials for display
-   */
-  const getUserInitials = (user: User): string => {
-    if (!user.name) {
-      return "U";
-    }
-    const name = user.name.trim();
-    const parts = name.split(/\s+/);
-    if (parts.length >= 2) {
-      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-    }
-    return name.substring(0, 2).toUpperCase();
-  };
 
   const selectedRecipient = recipientRankings[selectedTabIndex];
 

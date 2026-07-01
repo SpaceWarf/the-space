@@ -1,10 +1,10 @@
 @use "../../styles/theme" as *;
 
 // ============================================================================
-// RANKINGS PAGE
+// ENTITY INDEX (shared scaffold for the Collections and Rankings pages)
 // ============================================================================
 
-.rankings {
+.entity-index {
   padding: $spacing-lg $spacing-md;
   max-width: 2000px;
   margin: 0 auto;
@@ -14,7 +14,7 @@
   }
 }
 
-.rankings__title {
+.entity-index__title {
   font-family: $font-heading;
   font-size: $font-size-4xl;
   font-weight: $font-weight-bold;
@@ -31,14 +31,7 @@
   }
 }
 
-.rankings-loading {
-  min-height: 60vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.rankings__header {
+.entity-index__header {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -51,7 +44,7 @@
   }
 }
 
-.rankings__header-actions {
+.entity-index__header-actions {
   display: flex;
   align-items: center;
   gap: $spacing-md;
@@ -62,7 +55,7 @@
   }
 }
 
-.rankings__search {
+.entity-index__search {
   position: relative;
   display: flex;
   align-items: center;
@@ -84,14 +77,14 @@
   }
 }
 
-.rankings__search-icon {
+.entity-index__search-icon {
   color: $text-tertiary;
   font-size: $font-size-sm;
   margin-right: $spacing-xs;
   flex-shrink: 0;
 }
 
-.rankings__search-input {
+.entity-index__search-input {
   flex: 1;
   background: none;
   border: none;
@@ -99,13 +92,14 @@
   font-size: $font-size-base;
   padding: 0;
   outline: none;
+  min-width: 0;
 
   &::placeholder {
     color: $text-tertiary;
   }
 }
 
-.rankings__search-clear {
+.entity-index__search-clear {
   background: none;
   border: none;
   color: $text-tertiary;
@@ -134,7 +128,7 @@
   }
 }
 
-.rankings__masonry {
+.entity-index__grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   gap: $spacing-lg;
@@ -153,7 +147,7 @@
     grid-template-columns: 1fr;
   }
 
-  .ranking-card {
+  .entity-card {
     width: 100%;
 
     // Staggered entrance for the first row of cards
@@ -167,29 +161,4 @@
       animation-delay: 0ms;
     }
   }
-}
-
-.rankings__empty {
-  text-align: center;
-  padding: $spacing-2xl;
-  color: $text-secondary;
-}
-
-.rankings__empty-icon {
-  font-size: 4rem;
-  color: $text-tertiary;
-  margin-bottom: $spacing-md;
-}
-
-.rankings__empty-text {
-  font-size: $font-size-xl;
-  font-weight: $font-weight-semibold;
-  color: $text-primary;
-  margin: 0 0 $spacing-sm 0;
-}
-
-.rankings__empty-subtext {
-  font-size: $font-size-base;
-  color: $text-secondary;
-  margin: 0 0 $spacing-lg 0;
 }

@@ -5,6 +5,7 @@ import { FirestoreService } from "../../../services/firestore";
 import type { ShareRequest } from "../../../state/share-request";
 import type { User } from "../../../state/user";
 import { ErrorHandler } from "../../../utils/errorHandler";
+import { getUserInitials } from "../../../utils/userInitials";
 import "../styles/active-shares-section.scss";
 
 /**
@@ -106,18 +107,6 @@ export function ActiveSharesSection() {
   /**
    * Gets user initials for display
    */
-  const getUserInitials = (user: User | null): string => {
-    if (!user?.name) {
-      return "U";
-    }
-    const name = user.name.trim();
-    const parts = name.split(/\s+/);
-    if (parts.length >= 2) {
-      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-    }
-    return name.substring(0, 2).toUpperCase();
-  };
-
   const loading = !shareRequestsLoaded;
 
   if (loading) {

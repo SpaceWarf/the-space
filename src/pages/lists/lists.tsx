@@ -1,6 +1,7 @@
 import { useContext, useMemo, useState } from "react";
 import { Button } from "../../components/button";
 import { EmptyState } from "../../components/empty-state";
+import { EntityIndex } from "../../components/entity-index";
 import { DataContext } from "../../contexts/DataContext";
 import {
   CreateListModal,
@@ -9,21 +10,22 @@ import {
   ShareListModal,
   useLists,
 } from "../../features/lists";
+import { useSharedEntities, useToast } from "../../hooks";
 import { FirestoreService } from "../../services/firestore";
 import type { List } from "../../state/list";
 import type { User } from "../../state/user";
 import { ErrorHandler } from "../../utils/errorHandler";
-import { useToast } from "../../hooks";
-import "./lists.scss";
 import { PageWrapper } from "../page-wrapper";
 
 /**
  * Lists page component
- * Displays user's lists in a masonry layout
+ * Displays user's collections in a responsive card grid
  */
 export function Lists() {
-  const { userData, shareRequests, allUsers } = useContext(DataContext);
+  const { userData, allUsers } = useContext(DataContext);
   const { lists, refreshLists } = useLists();
+  const { acceptedShareRequests, sharedMap, shareCountMap } =
+    useSharedEntities("list");
   const toast = useToast();
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [editingList, setEditingList] = useState<List | null>(null);
@@ -32,66 +34,6 @@ export function Lists() {
   const [sharedUsers, setSharedUsers] = useState<User[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [sharingList, setSharingList] = useState<List | null>(null);
-
-  /**
-   * Gets accepted share requests where current user is recipient
-   */
-  const acceptedShareRequests = useMemo(() => {
-    if (!userData) {
-      return [];
-    }
-    return shareRequests.filter(
-      (req) =>
-        req.status === "accepted" &&
-        req.toUserId === userData.id &&
-        !req.deleted
-    );
-  }, [shareRequests, userData]);
-
-  /**
-   * Creates a map of listId to share request info (for shared lists)
-   */
-  const sharedListMap = useMemo(() => {
-    const map = new Map<
-      string,
-      { shareRequestId: string; sharedBy: string }
-    >();
-    acceptedShareRequests.forEach((req) => {
-      if (req.listId) {
-        map.set(req.listId, {
-          shareRequestId: req.id,
-          sharedBy: req.fromUserId,
-        });
-      }
-    });
-    return map;
-  }, [acceptedShareRequests]);
-
-  /**
-   * Creates a map of listId to share count (for owned lists)
-   * Counts both accepted and pending share requests
-   */
-  const shareCountMap = useMemo(() => {
-    if (!userData) {
-      return new Map<string, number>();
-    }
-    const map = new Map<string, number>();
-    shareRequests
-      .filter(
-        (req) =>
-          (req.status === "accepted" || req.status === "pending") &&
-          req.fromUserId === userData.id &&
-          req.listId &&
-          !req.deleted
-      )
-      .forEach((req) => {
-        if (req.listId) {
-          const current = map.get(req.listId) || 0;
-          map.set(req.listId, current + 1);
-        }
-      });
-    return map;
-  }, [shareRequests, userData]);
 
   /**
    * Handles creating a new list
@@ -192,7 +134,7 @@ export function Lists() {
       return;
     }
 
-    const sharedInfo = sharedListMap.get(listId);
+    const sharedInfo = sharedMap.get(listId);
     if (!sharedInfo) {
       return;
     }
@@ -271,74 +213,45 @@ export function Lists() {
 
   return (
     <PageWrapper>
-      <div className="lists">
-        <div className="lists__header">
-          <h1 className="lists__title">Collections</h1>
-          <div className="lists__header-actions">
-            <div className="lists__search">
-              <i className="fas fa-search lists__search-icon" aria-hidden="true" />
-              <input
-                type="text"
-                className="lists__search-input"
-                placeholder="Search collections..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                aria-label="Search collections"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  className="lists__search-clear"
-                  onClick={() => setSearchQuery("")}
-                  aria-label="Clear search"
-                >
-                  <i className="fas fa-times" aria-hidden="true" />
-                </button>
-              )}
-            </div>
-            <Button
-              variant="primary"
-              onClick={() => setIsCreateModalOpen(true)}
-              icon={<i className="fas fa-plus" />}
-              aria-label="Create new collection"
-            >
-              Create Collection
-            </Button>
-          </div>
-        </div>
+      <EntityIndex
+        title="Collections"
+        searchPlaceholder="Search collections..."
+        searchAriaLabel="Search collections"
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        createLabel="Create Collection"
+        createAriaLabel="Create new collection"
+        onCreate={() => setIsCreateModalOpen(true)}
+        items={filteredAndSortedLists}
+        renderCard={(list) => {
+          const sharedInfo = sharedMap.get(list.id);
+          const isShared = sharedInfo !== undefined;
+          const sharedBy = isShared
+            ? allUsers.find((u) => u.id === sharedInfo.sharedBy) || null
+            : null;
+          const shareCount = shareCountMap.get(list.id) || 0;
+          const isOwned = !isShared && list.userId === userData?.id;
 
-        {filteredAndSortedLists.length > 0 ? (
-          <div className="lists__masonry">
-            {filteredAndSortedLists.map((list) => {
-              const sharedInfo = sharedListMap.get(list.id);
-              const isShared = sharedInfo !== undefined;
-              const sharedBy = isShared
-                ? allUsers.find((u) => u.id === sharedInfo.sharedBy) || null
-                : null;
-              const shareCount = shareCountMap.get(list.id) || 0;
-              const isOwned = !isShared && list.userId === userData?.id;
-
-              return (
-                <ListCard
-                  key={list.id}
-                  list={list}
-                  {...(isOwned && {
-                    onEdit: setEditingList,
-                    onDelete: handleDeleteClick,
-                    onTogglePin: handleTogglePin,
-                    onShare: handleShare,
-                  })}
-                  {...(isShared && {
-                    onRemoveShared: handleRemoveShared,
-                  })}
-                  isShared={isShared}
-                  sharedBy={sharedBy}
-                  shareCount={shareCount}
-                />
-              );
-            })}
-          </div>
-        ) : (
+          return (
+            <ListCard
+              key={list.id}
+              list={list}
+              {...(isOwned && {
+                onEdit: setEditingList,
+                onDelete: handleDeleteClick,
+                onTogglePin: handleTogglePin,
+                onShare: handleShare,
+              })}
+              {...(isShared && {
+                onRemoveShared: handleRemoveShared,
+              })}
+              isShared={isShared}
+              sharedBy={sharedBy}
+              shareCount={shareCount}
+            />
+          );
+        }}
+        emptyState={
           <EmptyState
             icon="fa-list"
             title={searchQuery ? "No collections found" : "No collections yet"}
@@ -359,43 +272,43 @@ export function Lists() {
               ) : undefined
             }
           />
-        )}
+        }
+      />
 
-        <CreateListModal
-          isOpen={isCreateModalOpen}
-          onClose={() => setIsCreateModalOpen(false)}
-          onCreate={handleCreateList}
+      <CreateListModal
+        isOpen={isCreateModalOpen}
+        onClose={() => setIsCreateModalOpen(false)}
+        onCreate={handleCreateList}
+      />
+
+      <CreateListModal
+        isOpen={editingList !== null}
+        onClose={() => setEditingList(null)}
+        onCreate={handleEditList}
+        initialName={editingList?.name || ""}
+        isEditing={true}
+      />
+
+      <DeleteListModal
+        isOpen={deleteListId !== null}
+        listName={getDeleteList()?.name || "this collection"}
+        onClose={() => {
+          setDeleteListId(null);
+          setSharedUsers([]);
+        }}
+        onDelete={handleDeleteList}
+        isDeleting={isDeleting}
+        sharedWith={sharedUsers}
+      />
+
+      {sharingList && (
+        <ShareListModal
+          isOpen={sharingList !== null}
+          onClose={handleShareClose}
+          list={sharingList}
+          onShare={handleShareClose}
         />
-
-        <CreateListModal
-          isOpen={editingList !== null}
-          onClose={() => setEditingList(null)}
-          onCreate={handleEditList}
-          initialName={editingList?.name || ""}
-          isEditing={true}
-        />
-
-        <DeleteListModal
-          isOpen={deleteListId !== null}
-          listName={getDeleteList()?.name || "this collection"}
-          onClose={() => {
-            setDeleteListId(null);
-            setSharedUsers([]);
-          }}
-          onDelete={handleDeleteList}
-          isDeleting={isDeleting}
-          sharedWith={sharedUsers}
-        />
-
-        {sharingList && (
-          <ShareListModal
-            isOpen={sharingList !== null}
-            onClose={handleShareClose}
-            list={sharingList}
-            onShare={handleShareClose}
-          />
-        )}
-      </div>
+      )}
     </PageWrapper>
   );
 }
