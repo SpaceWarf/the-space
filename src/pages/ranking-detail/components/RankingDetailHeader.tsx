@@ -64,7 +64,7 @@ export function RankingDetailHeader({
       {onAddItem && (
         <button
           type="button"
-          className="ranking-detail__add-button"
+          className="detail-hero__action detail-hero__action--primary"
           onClick={onAddItem}
           aria-label="Add item to ranking"
         >
@@ -75,7 +75,7 @@ export function RankingDetailHeader({
       {onShare && (
         <button
           type="button"
-          className="ranking-detail__share-button"
+          className="detail-hero__action"
           onClick={onShare}
           aria-label="Share ranking"
         >
@@ -83,7 +83,7 @@ export function RankingDetailHeader({
           <span>Share</span>
           {shareCount > 0 && (
             <span
-              className="ranking-detail__share-badge"
+              className="detail-hero__action-badge"
               aria-label={`Shared with ${shareCount} user${
                 shareCount !== 1 ? "s" : ""
               }`}
@@ -98,7 +98,7 @@ export function RankingDetailHeader({
       {onRemoveShared && (
         <button
           type="button"
-          className="ranking-detail__remove-button"
+          className="detail-hero__action detail-hero__action--danger"
           onClick={onRemoveShared}
           aria-label="Remove shared ranking"
         >
@@ -109,7 +109,7 @@ export function RankingDetailHeader({
       {onDelete && (
         <button
           type="button"
-          className="ranking-detail__delete-button"
+          className="detail-hero__action detail-hero__action--danger"
           onClick={onDelete}
           aria-label="Delete ranking"
         >

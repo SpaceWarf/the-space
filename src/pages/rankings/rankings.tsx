@@ -6,7 +6,6 @@ import {
   SegmentedControl,
   type SegmentedControlItem,
 } from "../../components/segmented-control";
-import { SortMenu, type SortOption } from "../../components/sort-menu";
 import { DataContext } from "../../contexts/DataContext";
 import { useLists } from "../../features/lists";
 import {
@@ -29,14 +28,6 @@ const LISTS_HUB_SEGMENTS: SegmentedControlItem[] = [
   { id: "rankings", label: "Rankings", to: "/rankings", icon: "fas fa-ranking-star" },
 ];
 
-/** Sort options for the rankings grid (applied after pinned-first). */
-type RankingSort = "name" | "updated" | "size";
-const RANKING_SORT_OPTIONS: SortOption<RankingSort>[] = [
-  { id: "name", label: "Name (A-Z)" },
-  { id: "updated", label: "Recently updated" },
-  { id: "size", label: "Most items" },
-];
-
 /**
  * Rankings page component
  * Displays user's rankings in a responsive card grid
@@ -53,7 +44,6 @@ export function Rankings() {
   const [deleteRankingId, setDeleteRankingId] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const [sortOption, setSortOption] = useState<RankingSort>("name");
   const [sharingRanking, setSharingRanking] = useState<Ranking | null>(null);
 
   /**
@@ -214,25 +204,12 @@ export function Rankings() {
         return true;
       })
       .sort((a, b) => {
-        // Pinned rankings first
+        // Pinned rankings first, then alphabetical by name
         if (a.pinned && !b.pinned) return -1;
         if (!a.pinned && b.pinned) return 1;
-        // Then by the selected sort option
-        switch (sortOption) {
-          case "updated":
-            return b.updatedAt.getTime() - a.updatedAt.getTime();
-          case "size":
-            return (
-              b.items.length +
-              (b.unrankedItems?.length ?? 0) -
-              (a.items.length + (a.unrankedItems?.length ?? 0))
-            );
-          case "name":
-          default:
-            return a.name.localeCompare(b.name);
-        }
+        return a.name.localeCompare(b.name);
       });
-  }, [rankings, searchQuery, sortOption]);
+  }, [rankings, searchQuery]);
 
   return (
     <PageWrapper>
@@ -250,13 +227,6 @@ export function Rankings() {
             items={LISTS_HUB_SEGMENTS}
             activeId="rankings"
             ariaLabel="Lists views"
-          />
-        }
-        toolbar={
-          <SortMenu
-            options={RANKING_SORT_OPTIONS}
-            value={sortOption}
-            onChange={setSortOption}
           />
         }
         items={filteredAndSortedRankings}

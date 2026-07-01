@@ -59,24 +59,22 @@ export function DetailHero({
       ) : null}
       <div className="detail-hero__scrim" aria-hidden="true" />
 
-      <div className="detail-hero__top">
-        <button
-          type="button"
-          className="detail-hero__back"
-          onClick={onBack}
-          aria-label={backLabel}
-          title={backLabel}
-        >
-          <i className="fas fa-arrow-left" aria-hidden="true" />
-        </button>
-        {actions && <div className="detail-hero__actions">{actions}</div>}
-      </div>
-
       <div className="detail-hero__body">
         <div className="detail-hero__info">
-          <div className="detail-hero__eyebrow">
-            {pinned && <i className="fas fa-thumbtack" aria-hidden="true" />}
-            <span>{eyebrow}</span>
+          <div className="detail-hero__eyebrow-row">
+            <button
+              type="button"
+              className="detail-hero__back"
+              onClick={onBack}
+              aria-label={backLabel}
+              title={backLabel}
+            >
+              <i className="fas fa-arrow-left" aria-hidden="true" />
+            </button>
+            <div className="detail-hero__eyebrow">
+              {pinned && <i className="fas fa-thumbtack" aria-hidden="true" />}
+              <span>{eyebrow}</span>
+            </div>
           </div>
           <h1 className="detail-hero__title">
             {title}
@@ -99,7 +97,12 @@ export function DetailHero({
           </h1>
         </div>
 
-        {meta && <div className="detail-hero__meta">{meta}</div>}
+        {(meta || actions) && (
+          <div className="detail-hero__aside">
+            {actions && <div className="detail-hero__actions">{actions}</div>}
+            {meta && <div className="detail-hero__meta">{meta}</div>}
+          </div>
+        )}
       </div>
     </div>
   );

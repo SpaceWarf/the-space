@@ -90,7 +90,7 @@ export function ListDetailHeader({
       {isOwned && onAddItem && (
         <button
           type="button"
-          className="list-detail__add-button"
+          className="detail-hero__action detail-hero__action--primary"
           onClick={onAddItem}
           aria-label="Add item to collection"
         >
@@ -101,7 +101,7 @@ export function ListDetailHeader({
       {isOwned && onShare && (
         <button
           type="button"
-          className="list-detail__share-button"
+          className="detail-hero__action"
           onClick={onShare}
           aria-label="Share collection"
         >
@@ -109,7 +109,7 @@ export function ListDetailHeader({
           <span>Share</span>
           {shareCount > 0 && (
             <span
-              className="list-detail__share-badge"
+              className="detail-hero__action-badge"
               aria-label={`Shared with ${shareCount} user${
                 shareCount !== 1 ? "s" : ""
               }`}
@@ -124,7 +124,7 @@ export function ListDetailHeader({
       {isOwned && onDelete && (
         <button
           type="button"
-          className="list-detail__delete-button"
+          className="detail-hero__action detail-hero__action--danger"
           onClick={onDelete}
           aria-label="Delete collection"
         >
@@ -135,7 +135,7 @@ export function ListDetailHeader({
       {isShared && onRemoveShared && (
         <button
           type="button"
-          className="list-detail__remove-button"
+          className="detail-hero__action detail-hero__action--danger"
           onClick={onRemoveShared}
           aria-label="Remove from collections"
         >
@@ -149,7 +149,12 @@ export function ListDetailHeader({
   const meta =
     stats.total > 0 ? (
       <>
-        <ProgressRing progress={stats.completionPercentage} label="watched" />
+        <ProgressRing
+          progress={stats.completionPercentage}
+          label="watched"
+          size={48}
+          stroke={5}
+        />
         <div className="detail-hero__stats">
           <span className="detail-hero__stat">
             <i className="fas fa-film" aria-hidden="true" />
