@@ -1,52 +1,75 @@
-@use "../../../styles/theme" as *;
+@use "../../styles/theme" as *;
 
 // ============================================================================
-// RANKING ITEM
+// MEDIA TILE (shared poster tile shell for items and rankings)
 // ============================================================================
 
-.ranking-item {
+.media-tile {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 0;
-  position: relative;
+  gap: $spacing-sm;
   background-color: $bg-secondary;
-  border-radius: $radius-lg;
   border: 1px solid $border-primary;
-  overflow: hidden;
+  border-radius: $radius-xl;
+  cursor: pointer;
   transition: transform $transition-base, box-shadow $transition-base,
-    border-color $transition-base;
+    opacity $transition-base, border-color $transition-base;
 
-  &--shared {
+  &:hover {
+    transform: translateY(-4px);
+    box-shadow: $shadow-glow-red;
+    border-color: rgba($brand-red, 0.5);
+  }
+
+  &:focus-visible {
+    outline: 2px solid $border-focus;
+    outline-offset: 4px;
+  }
+
+  &--dimmed {
+    opacity: 0.6;
+
+    &:hover {
+      opacity: 0.8;
+    }
+  }
+
+  // Static tiles delegate hover/interaction to a wrapping element (e.g. the
+  // draggable ranking item), so the tile itself neither lifts nor shows a
+  // pointer cursor.
+  &--static {
     cursor: default;
+
+    &:hover {
+      transform: none;
+      box-shadow: none;
+      border-color: $border-primary;
+    }
   }
 }
 
-.ranking-item__rank {
-  position: absolute;
-  top: $spacing-xs;
-  left: $spacing-xs;
-  z-index: 10;
-  @include rank-badge(28px);
-  font-size: $font-size-sm;
-}
+// ============================================================================
+// POSTER
+// ============================================================================
 
-.ranking-item__poster-container {
+.media-tile__poster {
   position: relative;
   width: 100%;
   aspect-ratio: 2 / 3;
-  border-radius: $radius-lg $radius-lg 0 0;
+  border-radius: $radius-xl $radius-xl 0 0;
   overflow: hidden;
   background-color: $bg-tertiary;
 }
 
-.ranking-item__poster {
+.media-tile__image {
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
 }
 
-.ranking-item__placeholder {
+.media-tile__placeholder {
   width: 100%;
   height: 100%;
   display: flex;
@@ -56,13 +79,26 @@
   border: 1px solid $border-primary;
 }
 
-.ranking-item__placeholder-text {
+.media-tile__placeholder-text {
   color: $text-tertiary;
   font-size: $font-size-sm;
   text-align: center;
 }
 
-.ranking-item__rating-container {
+.media-tile__rank {
+  position: absolute;
+  top: $spacing-xs;
+  left: $spacing-xs;
+  z-index: 10;
+  @include rank-badge(28px);
+  font-size: $font-size-sm;
+}
+
+// ============================================================================
+// BADGES (season + rating)
+// ============================================================================
+
+.media-tile__badges {
   position: absolute;
   bottom: $spacing-xs;
   right: $spacing-xs;
@@ -72,7 +108,7 @@
   z-index: 5;
 }
 
-.ranking-item__season-badge {
+.media-tile__season-badge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -85,32 +121,36 @@
   line-height: 1;
 }
 
-.ranking-item__rating {
+.media-tile__rating {
   background-color: rgba(0, 0, 0, 0.8);
   border-radius: $radius-full;
   padding: $spacing-xs $spacing-sm;
   display: flex;
   align-items: center;
   gap: $spacing-xs;
+
+  i {
+    color: $text-primary;
+    font-size: $font-size-xs;
+  }
 }
 
-.ranking-item__rating-value {
+.media-tile__rating-value {
   color: $text-primary;
   font-size: $font-size-xs;
   font-weight: $font-weight-semibold;
 }
 
-.ranking-item__rating i {
-  color: $text-primary;
-  font-size: $font-size-xs;
-}
+// ============================================================================
+// SHARED DELETE OVERLAY (top-right, revealed on hover)
+// ============================================================================
 
-.ranking-item__delete {
+.media-tile__delete {
   position: absolute;
   top: $spacing-xs;
   right: $spacing-xs;
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   background-color: rgba(229, 9, 20, 0.9);
   border: none;
   border-radius: $radius-full;
@@ -126,7 +166,7 @@
   z-index: 10;
   pointer-events: none;
 
-  .ranking-item:hover & {
+  .media-tile:hover & {
     opacity: 1;
     pointer-events: auto;
   }
@@ -152,8 +192,11 @@
   }
 }
 
+// ============================================================================
+// INFO
+// ============================================================================
 
-.ranking-item__info {
+.media-tile__info {
   display: flex;
   flex-direction: column;
   gap: $spacing-sm;
@@ -161,7 +204,7 @@
   padding-top: 0;
 }
 
-.ranking-item__title {
+.media-tile__title {
   font-size: $font-size-sm;
   font-weight: $font-weight-medium;
   color: $text-primary;
@@ -172,7 +215,7 @@
   margin-bottom: 2px;
 }
 
-.ranking-item__metadata {
+.media-tile__meta {
   display: flex;
   align-items: center;
   gap: $spacing-xs;
@@ -182,39 +225,38 @@
   margin-top: -$spacing-sm;
 }
 
-.ranking-item__type,
-.ranking-item__year,
-.ranking-item__runtime {
+.media-tile__type,
+.media-tile__year,
+.media-tile__runtime {
   color: $text-secondary;
 }
 
-.ranking-item__separator {
+.media-tile__separator {
   color: $text-tertiary;
 }
 
-.ranking-item__genres {
+.media-tile__genres {
   display: flex;
   gap: $spacing-xs;
   overflow-x: auto;
   overflow-y: hidden;
-  scrollbar-width: none; /* Firefox */
-  -ms-overflow-style: none; /* IE and Edge */
+  scrollbar-width: none;
+  -ms-overflow-style: none;
   -webkit-overflow-scrolling: touch;
 
   &::-webkit-scrollbar {
-    display: none; /* Chrome, Safari, Opera */
+    display: none;
   }
 }
 
-.ranking-item__genre {
-  padding: 2px $spacing-xs;
+.media-tile__genre {
+  padding: 2px $spacing-sm;
   background-color: $bg-tertiary;
-  border: 1px solid $border-primary;
-  border-radius: $radius-sm;
-  font-size: 10px;
-  color: $text-primary;
+  border: 1px solid $border-secondary;
+  border-radius: $radius-full;
+  font-size: $font-size-xs;
+  color: $text-secondary;
   white-space: nowrap;
   flex-shrink: 0;
   line-height: 1.2;
 }
-

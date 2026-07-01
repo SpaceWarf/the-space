@@ -5,6 +5,7 @@ import tmdbLogo from "../../assets/tmdb.svg";
 import { UI_CONSTANTS } from "../../constants/ui";
 import { AuthContext } from "../../contexts/AuthContext";
 import { DataContext } from "../../contexts/DataContext";
+import { getUserInitials } from "../../utils/userInitials";
 import { NotificationsDropdown } from "../notifications";
 import "./header.scss";
 
@@ -107,33 +108,6 @@ export function Header() {
       document.removeEventListener("mousedown", handleClickOutside);
     };
   }, [isDropdownOpen, isNotificationsOpen]);
-
-  /**
-   * Gets user initials for profile indicator from username
-   */
-  const getUserInitials = (): string => {
-    if (!userData?.name) {
-      return "U";
-    }
-
-    const name = userData.name.trim();
-    const parts = name.split(/\s+/);
-
-    // If name has multiple words, use first letter of first and last word
-    if (parts.length >= 2) {
-      const firstInitial = parts[0][0] || "";
-      const lastInitial = parts[parts.length - 1][0] || "";
-      return `${firstInitial}${lastInitial}`.toUpperCase();
-    }
-
-    // If single word, use first two letters
-    if (name.length >= 2) {
-      return name.substring(0, 2).toUpperCase();
-    }
-
-    // If single character, use it twice
-    return `${name[0]}${name[0]}`.toUpperCase();
-  };
 
   return (
     <header className="header">
@@ -276,7 +250,7 @@ export function Header() {
               aria-label="User menu"
             >
               <span className="header__profile-initials" aria-hidden="true">
-                {getUserInitials()}
+                {getUserInitials(userData)}
               </span>
             </button>
 

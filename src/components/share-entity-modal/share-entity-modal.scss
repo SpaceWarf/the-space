@@ -1,26 +1,10 @@
-@use "../../../styles/theme" as *;
+@use "../../styles/theme" as *;
 
 // ============================================================================
-// SHARE LIST MODAL
+// SHARE ENTITY MODAL (shared by collections and rankings)
 // ============================================================================
 
-.share-list-modal {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: $bg-overlay;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: $z-index-modal;
-  padding: $spacing-md;
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-}
-
-.share-list-modal__content {
+.share-entity-modal__content {
   display: flex;
   flex-direction: column;
   gap: $spacing-lg;
@@ -28,7 +12,7 @@
   max-height: 60vh;
 }
 
-.share-list-modal__error {
+.share-entity-modal__error {
   color: $brand-red;
   font-size: $font-size-sm;
   padding: $spacing-sm $spacing-md;
@@ -71,14 +55,14 @@
   border-width: 0;
 }
 
-.share-list-modal__search-wrapper {
+.share-entity-modal__search-wrapper {
   position: relative;
   display: flex;
   align-items: center;
   background-color: $bg-tertiary;
   border: 1px solid $border-primary;
-  border-radius: $radius-md;
-  padding: $spacing-xs $spacing-sm;
+  border-radius: $radius-full;
+  padding: $spacing-sm $spacing-md;
   transition: border-color $transition-base, box-shadow $transition-base;
   gap: $spacing-xs;
 
@@ -88,7 +72,7 @@
   }
 }
 
-.share-list-modal__search-icon {
+.share-entity-modal__search-icon {
   color: $text-tertiary;
   font-size: $font-size-sm;
   flex-shrink: 0;
@@ -97,7 +81,7 @@
   justify-content: center;
 }
 
-.share-list-modal__search-input {
+.share-entity-modal__search-input {
   flex: 1;
   background: none;
   border: none;
@@ -115,7 +99,7 @@
   }
 }
 
-.share-list-modal__search-clear {
+.share-entity-modal__search-clear {
   background: none;
   border: none;
   color: $text-secondary;
@@ -142,7 +126,7 @@
   }
 }
 
-.share-list-modal__friends {
+.share-entity-modal__friends {
   display: flex;
   flex-direction: column;
   gap: $spacing-sm;
@@ -153,13 +137,13 @@
   min-height: 0;
 }
 
-.share-list-modal__friend {
+.share-entity-modal__friend {
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: $spacing-md;
   border: 1px solid $border-primary;
-  border-radius: $radius-md;
+  border-radius: $radius-lg;
   background-color: $bg-secondary;
   transition: background-color $transition-base, border-color $transition-base,
     box-shadow $transition-base;
@@ -177,7 +161,7 @@
   }
 }
 
-.share-list-modal__friend-info {
+.share-entity-modal__friend-info {
   display: flex;
   align-items: center;
   gap: $spacing-md;
@@ -185,7 +169,7 @@
   min-width: 0;
 }
 
-.share-list-modal__friend-avatar {
+.share-entity-modal__friend-avatar {
   width: 40px;
   height: 40px;
   border-radius: $radius-full;
@@ -200,7 +184,7 @@
   border: 2px solid $border-primary;
 }
 
-.share-list-modal__friend-details {
+.share-entity-modal__friend-details {
   display: flex;
   flex-direction: column;
   gap: $spacing-xs;
@@ -208,7 +192,7 @@
   flex: 1;
 }
 
-.share-list-modal__friend-name {
+.share-entity-modal__friend-name {
   font-size: $font-size-base;
   font-weight: $font-weight-medium;
   color: $text-primary;
@@ -218,7 +202,7 @@
   white-space: nowrap;
 }
 
-.share-list-modal__friend-status {
+.share-entity-modal__friend-status {
   font-size: $font-size-xs;
   color: $text-secondary;
   margin: 0;
@@ -228,12 +212,12 @@
   }
 }
 
-.share-list-modal__friend-action {
+.share-entity-modal__friend-action {
   display: flex;
   align-items: center;
   gap: $spacing-sm;
   padding: $spacing-sm $spacing-md;
-  border-radius: $radius-md;
+  border-radius: $radius-full;
   font-size: $font-size-sm;
   font-weight: $font-weight-medium;
   cursor: pointer;
@@ -310,18 +294,18 @@
   }
 }
 
-.share-list-modal__empty {
+.share-entity-modal__empty {
   text-align: center;
   color: $text-secondary;
   font-size: $font-size-base;
   padding: $spacing-xl;
 }
 
-.share-list-modal__button {
+.share-entity-modal__button {
   padding: $spacing-sm $spacing-lg;
-  border-radius: $radius-md;
+  border-radius: $radius-full;
   font-size: $font-size-base;
-  font-weight: $font-weight-medium;
+  font-weight: $font-weight-semibold;
   cursor: pointer;
   transition: all $transition-base;
   border: 1px solid transparent;
@@ -337,8 +321,9 @@
     border-color: $brand-red;
 
     &:hover:not(:disabled) {
-      background-color: $brand-red-light;
-      border-color: $brand-red-light;
+      background-color: $brand-red-dark;
+      border-color: $brand-red-dark;
+      box-shadow: $shadow-glow-red;
     }
 
     &:focus-visible {
@@ -347,4 +332,3 @@
     }
   }
 }
-

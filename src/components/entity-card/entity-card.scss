@@ -1,10 +1,10 @@
-@use "../../../styles/theme" as *;
+@use "../../styles/theme" as *;
 
 // ============================================================================
-// RANKING CARD
+// ENTITY CARD (shared summary card for collections and rankings)
 // ============================================================================
 
-.ranking-card {
+.entity-card {
   background-color: $bg-secondary;
   border: 1px solid $border-primary;
   border-radius: $radius-2xl;
@@ -41,14 +41,18 @@
   }
 }
 
-.ranking-card__header {
+// ============================================================================
+// HEADER
+// ============================================================================
+
+.entity-card__header {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
   gap: $spacing-sm;
 }
 
-.ranking-card__title-group {
+.entity-card__title-group {
   display: flex;
   align-items: center;
   gap: $spacing-xs;
@@ -56,13 +60,13 @@
   min-width: 0;
 }
 
-.ranking-card__pin-icon {
+.entity-card__pin-icon {
   font-size: $font-size-sm;
   color: $text-secondary;
   flex-shrink: 0;
 }
 
-.ranking-card__title {
+.entity-card__title {
   font-size: $font-size-lg;
   font-weight: $font-weight-semibold;
   color: $text-primary;
@@ -72,7 +76,7 @@
   @include truncate;
 }
 
-.ranking-card__shared-badge {
+.entity-card__shared-badge {
   width: 28px;
   height: 28px;
   border-radius: $radius-full;
@@ -87,14 +91,14 @@
   line-height: 1;
 }
 
-.ranking-card__actions {
+.entity-card__actions {
   display: flex;
   align-items: center;
   gap: $spacing-xs;
   flex-shrink: 0;
 }
 
-.ranking-card__share-button {
+.entity-card__share-button {
   background: none;
   border: none;
   color: $text-secondary;
@@ -121,19 +125,19 @@
   }
 }
 
-.ranking-card__share-count {
+.entity-card__share-count {
   color: $text-secondary;
   font-size: 11px;
   font-weight: $font-weight-medium;
   line-height: 1;
 }
 
-.ranking-card__menu {
+.entity-card__menu {
   position: relative;
   flex-shrink: 0;
 }
 
-.ranking-card__menu-button {
+.entity-card__menu-button {
   background: none;
   border: none;
   color: $text-secondary;
@@ -159,7 +163,7 @@
   }
 }
 
-.ranking-card__menu-dropdown {
+.entity-card__menu-dropdown {
   position: absolute;
   top: 100%;
   right: 0;
@@ -173,20 +177,7 @@
   overflow: hidden;
 }
 
-.ranking-card__share-badge {
-  margin-left: auto;
-  background-color: $brand-red;
-  color: #fff;
-  font-size: $font-size-xs;
-  font-weight: $font-weight-semibold;
-  padding: 2px 6px;
-  border-radius: $radius-full;
-  min-width: 18px;
-  text-align: center;
-  line-height: 1.2;
-}
-
-.ranking-card__menu-item {
+.entity-card__menu-item {
   width: 100%;
   padding: $spacing-sm $spacing-md;
   background: none;
@@ -223,7 +214,24 @@
   }
 }
 
-.ranking-card__preview {
+.entity-card__share-badge {
+  margin-left: auto;
+  background-color: $brand-red;
+  color: #fff;
+  font-size: $font-size-xs;
+  font-weight: $font-weight-semibold;
+  padding: 2px 6px;
+  border-radius: $radius-full;
+  min-width: 18px;
+  text-align: center;
+  line-height: 1.2;
+}
+
+// ============================================================================
+// PREVIEW MOSAIC
+// ============================================================================
+
+.entity-card__preview {
   background-color: transparent;
   border-radius: $radius-lg;
   overflow: hidden;
@@ -231,7 +239,7 @@
   width: 100%;
 }
 
-.ranking-card__preview-grid {
+.entity-card__preview-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: $spacing-xs;
@@ -239,7 +247,7 @@
   width: 100%;
 }
 
-.ranking-card__preview-item {
+.entity-card__preview-item {
   position: relative;
   aspect-ratio: 2 / 3;
   overflow: hidden;
@@ -247,14 +255,36 @@
   border-radius: $radius-md;
 }
 
-.ranking-card__preview-image {
+.entity-card__preview-image {
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
 }
 
-.ranking-card__preview-rank {
+.entity-card__preview-badge {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: $font-size-xs;
+  color: $text-primary;
+
+  &--watched {
+    background-color: rgba(34, 197, 94, 0.9);
+  }
+
+  &--watching {
+    background-color: rgba(59, 130, 246, 0.9);
+  }
+}
+
+.entity-card__preview-rank {
   position: absolute;
   top: $spacing-xs;
   left: $spacing-xs;
@@ -263,7 +293,7 @@
   font-size: $font-size-xs;
 }
 
-.ranking-card__preview-more {
+.entity-card__preview-more {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -277,7 +307,7 @@
   margin-top: $spacing-xs;
 }
 
-.ranking-card__preview-empty {
+.entity-card__preview-empty {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -288,27 +318,31 @@
   font-style: italic;
 }
 
-.ranking-card__stats {
+// ============================================================================
+// STATS
+// ============================================================================
+
+.entity-card__stats {
   display: flex;
   flex-direction: column;
   gap: $spacing-sm;
   padding-top: $spacing-sm;
 }
 
-.ranking-card__stats-main {
+.entity-card__stats-main {
   display: flex;
   align-items: center;
   gap: $spacing-sm;
 }
 
-.ranking-card__completion {
+.entity-card__completion {
   display: flex;
   align-items: center;
   gap: $spacing-sm;
   flex: 1;
 }
 
-.ranking-card__completion-bar {
+.entity-card__completion-bar {
   flex: 1;
   height: 6px;
   background-color: $bg-tertiary;
@@ -317,14 +351,14 @@
   position: relative;
 }
 
-.ranking-card__completion-fill {
+.entity-card__completion-fill {
   height: 100%;
   background: linear-gradient(90deg, $brand-red 0%, $brand-red-light 100%);
   border-radius: $radius-full;
   transition: width $transition-base;
 }
 
-.ranking-card__completion-text {
+.entity-card__completion-text {
   font-size: $font-size-sm;
   font-weight: $font-weight-semibold;
   color: $text-primary;
@@ -332,14 +366,14 @@
   text-align: right;
 }
 
-.ranking-card__stats-details {
+.entity-card__stats-details {
   display: flex;
   align-items: center;
-  gap: $spacing-sm;
+  gap: $spacing-md;
   flex-wrap: wrap;
 }
 
-.ranking-card__stat-item {
+.entity-card__stat-item {
   display: inline-flex;
   align-items: center;
   gap: $spacing-xs;

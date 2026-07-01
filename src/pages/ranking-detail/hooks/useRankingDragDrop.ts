@@ -49,7 +49,7 @@ export function useRankingDragDrop({
   ) => {
     // Prevent drag if clicking on delete button
     const target = e.target as HTMLElement;
-    if (target.closest("button") || target.closest(".ranking-item__delete")) {
+    if (target.closest("button") || target.closest(".media-tile__delete")) {
       e.preventDefault();
       return;
     }

@@ -2,27 +2,13 @@ import { RankingItem } from "../../../features/rankings";
 import type { Item } from "../../../state/item";
 import type { Ranking } from "../../../state/ranking";
 import { listItemMetadataToDisplayItem } from "../../../state/list";
+import type { DisplayItem } from "../../../state/mediaDisplay";
 
 type RankingItemType = {
   id: string;
   tmdbId: number;
   title: string;
 };
-
-type DisplayItem = Pick<
-  Item,
-  | "id"
-  | "tmdbId"
-  | "title"
-  | "posterPath"
-  | "mediaType"
-  | "releaseDate"
-  | "runtime"
-  | "episodeRunTime"
-  | "genres"
-  | "status"
-> &
-  Partial<Pick<Item, "voteAverage" | "seasonNumber">>;
 
 type RankedSectionProps = {
   rankingItems: RankingItemType[];
