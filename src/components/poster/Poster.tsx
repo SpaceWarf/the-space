@@ -87,6 +87,7 @@ const PosterComponent = function Poster({
   const [isAddingToLibrary, setIsAddingToLibrary] = useState(false);
   const [isAdminLocked, setIsAdminLocked] = useState(false);
   const [isTogglingAdminLock, setIsTogglingAdminLock] = useState(false);
+  const [isRefreshingMetadata, setIsRefreshingMetadata] = useState(false);
   const toast = useToast();
   const { admin } = useUserRole();
 
@@ -281,6 +282,47 @@ const PosterComponent = function Poster({
   }, []);
 
   /**
+   * Handles refreshing the item's metadata from the TMDB API. Re-fetches the
+   * enriched TMDB data and updates the stored item, preserving the user's watch
+   * status (the enriched payload's `status` is the TMDB release status, not the
+   * watch status). The realtime item listener propagates the update to the UI.
+   */
+  const handleRefreshMetadata = useCallback(
+    async (e: React.MouseEvent) => {
+      e.stopPropagation();
+      if (isRefreshingMetadata) {
+        return;
+      }
+      try {
+        setIsRefreshingMetadata(true);
+        const enriched = await TmdbService.enrichItemFromId(
+          item.tmdbId,
+          item.mediaType,
+        );
+        const metadata: Partial<Item> = {
+          ...enriched,
+          status: item.status,
+        };
+        await FirestoreService.updateItem(item.id, metadata);
+        toast("Item data refreshed from TMDB", "success");
+      } catch (error) {
+        const errorMessage = ErrorHandler.getUserMessage(error);
+        toast(`Failed to refresh item: ${errorMessage}`, "error");
+      } finally {
+        setIsRefreshingMetadata(false);
+      }
+    },
+    [
+      isRefreshingMetadata,
+      item.id,
+      item.tmdbId,
+      item.mediaType,
+      item.status,
+      toast,
+    ],
+  );
+
+  /**
    * Handles add to library button click
    */
   const handleAddToLibraryClick = useCallback(
@@ -370,6 +412,19 @@ const PosterComponent = function Poster({
       icon: "fas fa-list",
       label: "Add to list",
       onClick: handleAddToListClick,
+    });
+  }
+  // Refresh from TMDB is only offered for genuine library items (those whose
+  // watch status can be changed), not metadata-only or discover results.
+  if (onStatusChange) {
+    overlayMenuItems.push({
+      id: "refresh-metadata",
+      icon: isRefreshingMetadata
+        ? "fas fa-spinner fa-spin"
+        : "fas fa-arrows-rotate",
+      label: "Refresh Metadata",
+      onClick: handleRefreshMetadata,
+      disabled: isRefreshingMetadata,
     });
   }
   if (admin && enableAdminLock) {
