@@ -223,24 +223,36 @@ const ListCardComponent = function ListCard({
         </div>
       </div>
       <div className="entity-card__stats-details">
-        <span className="entity-card__stat-item">
+        <span
+          className="entity-card__stat-item"
+          title={`${stats.total} ${stats.total === 1 ? "title" : "titles"}`}
+        >
           <i className="fas fa-list" aria-hidden="true" />
           {stats.total}
         </span>
         {stats.watched > 0 && (
-          <span className="entity-card__stat-item entity-card__stat-item--watched">
+          <span
+            className="entity-card__stat-item entity-card__stat-item--watched"
+            title={`${stats.watched} watched`}
+          >
             <i className="fas fa-check" aria-hidden="true" />
             {stats.watched}
           </span>
         )}
         {stats.watching > 0 && (
-          <span className="entity-card__stat-item entity-card__stat-item--watching">
+          <span
+            className="entity-card__stat-item entity-card__stat-item--watching"
+            title={`${stats.watching} watching`}
+          >
             <i className="fas fa-play" aria-hidden="true" />
             {stats.watching}
           </span>
         )}
         {!isShared && stats.notInLibrary > 0 && (
-          <span className="entity-card__stat-item entity-card__stat-item--warning">
+          <span
+            className="entity-card__stat-item entity-card__stat-item--warning"
+            title={`${stats.notInLibrary} not in library`}
+          >
             <i className="fas fa-exclamation-triangle" aria-hidden="true" />
             {stats.notInLibrary}
           </span>

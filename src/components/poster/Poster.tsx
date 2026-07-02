@@ -486,7 +486,6 @@ const PosterComponent = function Poster({
         className={admin ? "media-tile--admin" : ""}
         dimmed={item.status === ITEM_STATUS.WATCHED}
         showRuntime
-        showGenres
         posterOverlay={posterOverlay}
         footer={footer}
       />

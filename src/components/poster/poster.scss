@@ -410,9 +410,11 @@
   justify-content: center;
   gap: $spacing-sm;
   width: 100%;
+  min-height: 34px;
+  box-sizing: border-box;
   padding: $spacing-xs $spacing-sm;
   border: 1px solid rgba(70, 211, 105, 0.4);
-  border-radius: $radius-md;
+  border-radius: $radius-full;
   background-color: rgba(70, 211, 105, 0.12);
   color: $success;
   font-size: $font-size-xs;
