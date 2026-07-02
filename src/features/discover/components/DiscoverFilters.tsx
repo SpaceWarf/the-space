@@ -8,12 +8,7 @@ import { TmdbService } from "../../../services/tmdb";
 import type { DiscoverFilters as DiscoverFiltersState } from "../../../state/discover";
 import type { TmdbGenre } from "../../../state/tmdb";
 import { TagSearchFilter } from "./TagSearchFilter";
-import {
-  DEFAULT_DISCOVER_FILTERS,
-  LANGUAGE_OPTIONS,
-  MOVIE_SORT_OPTIONS,
-  type SortOption,
-} from "../constants";
+import { DEFAULT_DISCOVER_FILTERS, LANGUAGE_OPTIONS } from "../constants";
 // The shared filter sub-components rely on these styles, which are normally
 // pulled in by the Filters wrapper. Import them here so the Discover route
 // chunk includes them even when Library has not been visited yet.
@@ -24,7 +19,7 @@ import "../styles/discover-filters.scss";
  * Identifies which discover-specific dropdown is currently open. The shared
  * Year/Rating/Length filters manage their own open state internally.
  */
-type OpenDropdown = "language" | "sort" | null;
+type OpenDropdown = "language" | null;
 
 /**
  * Props for the DiscoverFilters component.
@@ -38,16 +33,12 @@ interface DiscoverFiltersProps {
   genres: TmdbGenre[];
   /** Whether the genre list is still loading */
   genresLoading: boolean;
-  /** Whether to show the Sort By control (defaults to true) */
-  showSort?: boolean;
   /** Whether to show the Length control (defaults to true) */
   showLength?: boolean;
   /** Whether to show the keyword/cast search controls (defaults to true) */
   showSearch?: boolean;
   /** Whether to show the Language control (defaults to true) */
   showLanguage?: boolean;
-  /** Sort options to present (defaults to the movie sort options) */
-  sortOptions?: ReadonlyArray<SortOption>;
 }
 
 /**
@@ -62,8 +53,7 @@ function hasActiveFilters(filters: DiscoverFiltersState): boolean {
     filters.ratingFilter !== "all" ||
     filters.lengthIntervals.length > 0 ||
     filters.originalLanguage !== null ||
-    filters.cast.length > 0 ||
-    filters.sortBy !== DEFAULT_DISCOVER_FILTERS.sortBy
+    filters.cast.length > 0
   );
 }
 
@@ -76,11 +66,9 @@ export function DiscoverFilters({
   onChange,
   genres,
   genresLoading,
-  showSort = true,
   showLength = true,
   showSearch = true,
   showLanguage = true,
-  sortOptions = MOVIE_SORT_OPTIONS,
 }: DiscoverFiltersProps) {
   const getInitialExpandedState = (): boolean => {
     if (typeof window === "undefined") {
@@ -120,9 +108,6 @@ export function DiscoverFilters({
     LANGUAGE_OPTIONS.find(
       (option) => option.value === filters.originalLanguage
     )?.label ?? "Any language";
-  const sortLabel =
-    sortOptions.find((option) => option.value === filters.sortBy)?.label ??
-    "Popularity";
 
   return (
     <div
@@ -160,7 +145,8 @@ export function DiscoverFilters({
             className="discover-filters__reset"
             onClick={(event) => {
               event.stopPropagation();
-              onChange(DEFAULT_DISCOVER_FILTERS);
+              // Sort is a separate toolbar control, so preserve it on reset.
+              onChange({ ...DEFAULT_DISCOVER_FILTERS, sortBy: filters.sortBy });
             }}
             aria-label="Reset all filters"
             title="Reset all filters"
@@ -258,40 +244,6 @@ export function DiscoverFilters({
                   }));
                 }}
               />
-            )}
-
-            {showSort && (
-              <Dropdown
-                label="Sort By"
-                displayText={sortLabel}
-                isOpen={openDropdown === "sort"}
-                onToggle={() => toggleDropdown("sort")}
-                showClear={filters.sortBy !== DEFAULT_DISCOVER_FILTERS.sortBy}
-                onClear={() =>
-                  onChange({
-                    ...filters,
-                    sortBy: DEFAULT_DISCOVER_FILTERS.sortBy,
-                  })
-                }
-              >
-                {sortOptions.map((option) => (
-                  <button
-                    key={option.value}
-                    type="button"
-                    className={`filters__dropdown-option ${
-                      filters.sortBy === option.value
-                        ? "filters__dropdown-option--selected"
-                        : ""
-                    }`}
-                    onClick={() => {
-                      onChange({ ...filters, sortBy: option.value });
-                      setOpenDropdown(null);
-                    }}
-                  >
-                    <span>{option.label}</span>
-                  </button>
-                ))}
-              </Dropdown>
             )}
           </div>
         </div>

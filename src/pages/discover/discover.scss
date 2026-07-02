@@ -99,8 +99,19 @@
   }
 }
 
-.discover__results {
-  margin-top: $spacing-sm;
+.discover__toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: $spacing-sm;
+  flex-wrap: wrap;
+  // Mirrors the library view-controls: the gap above comes from the filters
+  // card's margin-bottom; this provides the gap down to the results.
+  margin-bottom: $spacing-md;
+
+  @include respond-to-max("sm") {
+    justify-content: flex-start;
+  }
 }
 
 .discover__sentinel {
