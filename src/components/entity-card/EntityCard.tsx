@@ -20,6 +20,8 @@ export type EntityCardPreviewItem = {
 type EntityCardProps = {
   /** Card title (collection or ranking name) */
   title: string;
+  /** Optional small uppercase type tag rendered above stats (e.g. "Ranking") */
+  eyebrow?: string;
   /** Whether the entity is pinned (shows a pin icon) */
   pinned?: boolean;
   /** Initials of the user who shared this entity (renders a shared badge) */
@@ -54,6 +56,7 @@ type EntityCardProps = {
  */
 const EntityCardComponent = function EntityCard({
   title,
+  eyebrow,
   pinned = false,
   sharedByInitials = null,
   sharedByLabel,
@@ -88,10 +91,71 @@ const EntityCardComponent = function EntityCard({
       onKeyDown={handleKeyDown}
       aria-label={title}
     >
-      <div className="entity-card__header">
+      <div className="entity-card__mosaic">
+        {previewItems.length > 0 ? (
+          previewItems.map((previewItem, index) => {
+            const isLast = index === previewItems.length - 1;
+            return (
+              <div key={previewItem.key} className="entity-card__mosaic-item">
+                <img
+                  src={previewItem.posterUrl}
+                  alt={previewItem.title}
+                  className="entity-card__mosaic-image"
+                  loading="lazy"
+                />
+                {previewItem.badge}
+                {isLast && overflowCount > 0 && (
+                  <div className="entity-card__mosaic-more">+{overflowCount}</div>
+                )}
+              </div>
+            );
+          })
+        ) : (
+          <div
+            className="entity-card__mosaic-empty"
+            title={emptyLabel}
+            aria-label={emptyLabel}
+          >
+            <i className="fas fa-film" aria-hidden="true" />
+          </div>
+        )}
+      </div>
+
+      <div className="entity-card__actions">
+        {onShareClick && shareCount > 0 && (
+          <button
+            type="button"
+            className="entity-card__share-button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onShareClick(e);
+            }}
+            aria-label={`Share (shared with ${shareCount} user${
+              shareCount !== 1 ? "s" : ""
+            })`}
+            title={`Shared with ${shareCount} user${
+              shareCount !== 1 ? "s" : ""
+            }`}
+          >
+            <i className="fas fa-share" aria-hidden="true" />
+            <span className="entity-card__share-count">
+              {shareCount > UI_CONSTANTS.BADGE_MAX_COUNT
+                ? `${UI_CONSTANTS.BADGE_MAX_COUNT}+`
+                : shareCount}
+            </span>
+          </button>
+        )}
+        <CardMenu items={menuItems} ariaLabel={menuAriaLabel} />
+      </div>
+
+      <div className="entity-card__body">
+        {eyebrow && <span className="entity-card__eyebrow">{eyebrow}</span>}
         <div className="entity-card__title-group">
           {pinned && (
-            <i className="fas fa-thumbtack entity-card__pin-icon" aria-hidden="true" />
+            <i
+              className="fas fa-thumbtack entity-card__pin-icon"
+              aria-hidden="true"
+            />
           )}
           <h3 className="entity-card__title" title={title}>
             {title}
@@ -102,63 +166,8 @@ const EntityCardComponent = function EntityCard({
             </div>
           )}
         </div>
-        <div className="entity-card__actions">
-          {onShareClick && shareCount > 0 && (
-            <button
-              type="button"
-              className="entity-card__share-button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onShareClick(e);
-              }}
-              aria-label={`Share (shared with ${shareCount} user${
-                shareCount !== 1 ? "s" : ""
-              })`}
-              title={`Shared with ${shareCount} user${
-                shareCount !== 1 ? "s" : ""
-              }`}
-            >
-              <i className="fas fa-share" aria-hidden="true" />
-              <span className="entity-card__share-count">
-                {shareCount > UI_CONSTANTS.BADGE_MAX_COUNT
-                  ? `${UI_CONSTANTS.BADGE_MAX_COUNT}+`
-                  : shareCount}
-              </span>
-            </button>
-          )}
-          <CardMenu items={menuItems} ariaLabel={menuAriaLabel} />
-        </div>
+        <div className="entity-card__stats">{stats}</div>
       </div>
-
-      <div className="entity-card__preview">
-        {previewItems.length > 0 ? (
-          <div className="entity-card__preview-grid">
-            {previewItems.map((previewItem, index) => {
-              const isLast = index === previewItems.length - 1;
-              return (
-                <div key={previewItem.key} className="entity-card__preview-item">
-                  <img
-                    src={previewItem.posterUrl}
-                    alt={previewItem.title}
-                    className="entity-card__preview-image"
-                    loading="lazy"
-                  />
-                  {previewItem.badge}
-                  {isLast && overflowCount > 0 && (
-                    <div className="entity-card__preview-more">
-                      +{overflowCount}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        ) : (
-          <div className="entity-card__preview-empty">{emptyLabel}</div>
-        )}
-      </div>
-
-      <div className="entity-card__stats">{stats}</div>
     </div>
   );
 };
