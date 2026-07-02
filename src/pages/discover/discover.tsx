@@ -138,10 +138,7 @@ export function Discover() {
       <div className="discover">
         <div className="discover-header">
           <div className="discover-header__heading">
-            <h1 className="discover-header__title">
-              Discover
-              <span className="discover-header__beta">Beta</span>
-            </h1>
+            <h1 className="discover-header__title">Discover</h1>
             <p className="discover-header__subtitle">Find something to watch</p>
           </div>
         </div>

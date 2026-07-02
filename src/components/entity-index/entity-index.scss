@@ -63,7 +63,9 @@
   border: 1px solid $border-primary;
   border-radius: $radius-full;
   padding: $spacing-sm $spacing-md;
-  transition: border-color $transition-base, box-shadow $transition-base;
+  transition:
+    border-color $transition-base,
+    box-shadow $transition-base;
   min-width: 250px;
 
   @include respond-to-max("sm") {
@@ -109,7 +111,9 @@
   align-items: center;
   justify-content: center;
   border-radius: $radius-sm;
-  transition: color $transition-base, background-color $transition-base;
+  transition:
+    color $transition-base,
+    background-color $transition-base;
   margin-left: $spacing-xs;
   flex-shrink: 0;
 
@@ -164,7 +168,7 @@
     grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
   }
 
-  $stagger-count: 10;
+  $stagger-count: 16;
 
   .entity-card {
     width: 100%;

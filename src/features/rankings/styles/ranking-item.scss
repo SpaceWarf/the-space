@@ -7,6 +7,13 @@
 // styles the accessible move up/down controls rendered in the tile footer.
 // ============================================================================
 
+// Ranking tiles are never shaded for watched status (unlike library tiles):
+// a ranking is about ordering, so completion state should not dim the poster.
+.ranking-item__tile.media-tile--dimmed,
+.ranking-item__tile.media-tile--dimmed:hover {
+  opacity: 1;
+}
+
 .ranking-item__reorder {
   display: flex;
   gap: $spacing-xs;

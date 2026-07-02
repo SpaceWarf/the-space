@@ -152,7 +152,7 @@ const RankingItemComponent = function RankingItem({
   return (
     <MediaTile
       item={item}
-      className="media-tile--static"
+      className="media-tile--static ranking-item__tile"
       rankBadge={rank}
       posterOverlay={posterOverlay}
       footer={footer}
