@@ -132,37 +132,27 @@ const EntityCardComponent = function EntityCard({
 
       <div className="entity-card__preview">
         {previewItems.length > 0 ? (
-          <>
-            <div
-              className="entity-card__preview-backdrop"
-              style={{ backgroundImage: `url(${previewItems[0].posterUrl})` }}
-              aria-hidden="true"
-            />
-            <div className="entity-card__preview-grid">
-              {previewItems.map((previewItem, index) => {
-                const isLast = index === previewItems.length - 1;
-                return (
-                  <div
-                    key={previewItem.key}
-                    className="entity-card__preview-item"
-                  >
-                    <img
-                      src={previewItem.posterUrl}
-                      alt={previewItem.title}
-                      className="entity-card__preview-image"
-                      loading="lazy"
-                    />
-                    {previewItem.badge}
-                    {isLast && overflowCount > 0 && (
-                      <div className="entity-card__preview-more">
-                        +{overflowCount}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </>
+          <div className="entity-card__preview-grid">
+            {previewItems.map((previewItem, index) => {
+              const isLast = index === previewItems.length - 1;
+              return (
+                <div key={previewItem.key} className="entity-card__preview-item">
+                  <img
+                    src={previewItem.posterUrl}
+                    alt={previewItem.title}
+                    className="entity-card__preview-image"
+                    loading="lazy"
+                  />
+                  {previewItem.badge}
+                  {isLast && overflowCount > 0 && (
+                    <div className="entity-card__preview-more">
+                      +{overflowCount}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
         ) : (
           <div className="entity-card__preview-empty">{emptyLabel}</div>
         )}
