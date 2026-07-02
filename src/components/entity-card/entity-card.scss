@@ -85,7 +85,9 @@
 .entity-card__mosaic-more {
   position: absolute;
   inset: 0;
-  z-index: 2;
+  // Sits above the poster badges (rank / watched) so the "+N" overlay covers
+  // the 4th item's rank indicator when there are more than 4 items.
+  z-index: 4;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -140,19 +142,6 @@
   flex-direction: column;
   gap: $spacing-sm;
   padding: $spacing-md;
-}
-
-.entity-card__eyebrow {
-  align-self: flex-start;
-  font-size: 10px;
-  font-weight: $font-weight-bold;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: $brand-red;
-  border: 1px solid rgba($brand-red, 0.6);
-  border-radius: $radius-sm;
-  padding: 1px $spacing-xs;
-  line-height: 1.4;
 }
 
 .entity-card__title-group {

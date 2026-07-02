@@ -225,7 +225,6 @@ const RankingCardComponent = function RankingCard({
   return (
     <EntityCard
       title={ranking.name}
-      eyebrow="Ranking"
       pinned={ranking.pinned}
       sharedByInitials={isShared && sharedBy ? getUserInitials(sharedBy) : null}
       sharedByLabel={sharedBy ? `Shared by ${sharedBy.name}` : undefined}
