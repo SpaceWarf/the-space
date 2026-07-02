@@ -8,11 +8,11 @@ import {
 import { ITEM_STATUS } from "../../../constants";
 import { UI_CONSTANTS } from "../../../constants/ui";
 import { DataContext } from "../../../contexts/DataContext";
-import { useLibraryItems } from "../../library";
 import { TmdbService } from "../../../services/tmdb";
 import type { List } from "../../../state/list";
 import type { User } from "../../../state/user";
 import { getUserInitials } from "../../../utils/userInitials";
+import { useLibraryItems } from "../../library";
 
 type ListCardProps = {
   list: List;
@@ -51,7 +51,7 @@ const ListCardComponent = function ListCard({
    */
   const isOwned = useMemo(
     () => !isShared && list.userId === userData?.id,
-    [isShared, list.userId, userData?.id]
+    [isShared, list.userId, userData?.id],
   );
 
   /**
@@ -67,10 +67,10 @@ const ListCardComponent = function ListCard({
    */
   const stats = useMemo(() => {
     const watched = listItems.filter(
-      (item) => item.status === ITEM_STATUS.WATCHED
+      (item) => item.status === ITEM_STATUS.WATCHED,
     ).length;
     const watching = listItems.filter(
-      (item) => item.status === ITEM_STATUS.WATCHING
+      (item) => item.status === ITEM_STATUS.WATCHING,
     ).length;
     const completionPercentage =
       list.items.length > 0
@@ -91,7 +91,7 @@ const ListCardComponent = function ListCard({
   const previewItems = useMemo<EntityCardPreviewItem[]>(() => {
     return list.items
       .filter(
-        (item) => item.posterPath != null && item.posterPath.trim() !== ""
+        (item) => item.posterPath != null && item.posterPath.trim() !== "",
       )
       .sort((a, b) => a.title.localeCompare(b.title))
       .slice(0, UI_CONSTANTS.PREVIEW_ITEMS_COUNT)
@@ -268,9 +268,7 @@ const ListCardComponent = function ListCard({
       sharedByInitials={isShared && sharedBy ? getUserInitials(sharedBy) : null}
       sharedByLabel={sharedBy ? `Shared by ${sharedBy.name}` : undefined}
       shareCount={shareCount}
-      onShareClick={
-        isOwned && onShare ? () => onShare(list) : undefined
-      }
+      onShareClick={isOwned && onShare ? () => onShare(list) : undefined}
       menuItems={menuItems}
       menuAriaLabel="Collection options"
       previewItems={previewItems}

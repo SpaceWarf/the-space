@@ -920,6 +920,7 @@ export function ListDetail() {
 
         <LibrarySections
           itemsByStatus={itemsByStatus}
+          sortedItems={filteredAndSortedItems}
           onStatusChange={handleStatusChange}
           onDelete={isOwned ? handleRemoveItemClick : undefined}
           lists={cachedLists}
