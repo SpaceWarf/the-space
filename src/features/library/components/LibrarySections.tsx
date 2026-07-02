@@ -16,6 +16,12 @@ export type LibraryGroupBy = "status" | "none";
 type LibrarySectionsProps = {
   /** Items grouped by status */
   itemsByStatus: Record<ItemStatus, Item[]>;
+  /**
+   * The flat, filtered-and-sorted item list, in display order. Used for the
+   * ungrouped ("none") view so items keep the active sort order instead of
+   * being re-ordered by status.
+   */
+  sortedItems?: Item[];
   /** Handler for status change */
   onStatusChange?: (itemId: string, newStatus: ItemStatus) => void;
   /** Handler for item deletion */
@@ -49,6 +55,7 @@ type LibrarySectionsProps = {
  */
 const LibrarySectionsComponent = function LibrarySections({
   itemsByStatus,
+  sortedItems,
   onStatusChange,
   onDelete,
   lists,
@@ -137,13 +144,15 @@ const LibrarySectionsComponent = function LibrarySections({
       />
     );
 
-  // Flat, ungrouped view: a single grid of all items.
+  // Flat, ungrouped view: a single grid of all items in the active sort order.
   if (groupBy === "none") {
-    const allItems = [
-      ...itemsByStatus.to_watch,
-      ...(showWatchingSection ? itemsByStatus.watching : []),
-      ...itemsByStatus.watched,
-    ];
+    const allItems =
+      sortedItems ??
+      [
+        ...itemsByStatus.to_watch,
+        ...(showWatchingSection ? itemsByStatus.watching : []),
+        ...itemsByStatus.watched,
+      ];
     return (
       <div className="library-sections">
         {renderGrid(

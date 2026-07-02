@@ -444,6 +444,7 @@ export function Library() {
 
         <LibrarySections
           itemsByStatus={itemsByStatus}
+          sortedItems={filteredAndSortedItems}
           onStatusChange={handleStatusChange}
           onDelete={handleDeleteClick}
           lists={lists}
