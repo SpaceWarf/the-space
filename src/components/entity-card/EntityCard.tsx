@@ -20,8 +20,6 @@ export type EntityCardPreviewItem = {
 type EntityCardProps = {
   /** Card title (collection or ranking name) */
   title: string;
-  /** Optional small uppercase type tag rendered above stats (e.g. "Ranking") */
-  eyebrow?: string;
   /** Whether the entity is pinned (shows a pin icon) */
   pinned?: boolean;
   /** Initials of the user who shared this entity (renders a shared badge) */
@@ -56,7 +54,6 @@ type EntityCardProps = {
  */
 const EntityCardComponent = function EntityCard({
   title,
-  eyebrow,
   pinned = false,
   sharedByInitials = null,
   sharedByLabel,
@@ -149,7 +146,6 @@ const EntityCardComponent = function EntityCard({
       </div>
 
       <div className="entity-card__body">
-        {eyebrow && <span className="entity-card__eyebrow">{eyebrow}</span>}
         <div className="entity-card__title-group">
           {pinned && (
             <i
