@@ -99,24 +99,31 @@
 }
 
 .entity-card__share-button {
-  background: none;
-  border: none;
-  color: $text-secondary;
-  font-size: $font-size-base;
+  // Aligned with the media tile's overlay menu button (.tile-menu__button).
+  height: 32px;
+  min-width: 32px;
+  padding: 0 $spacing-sm;
+  border-radius: $radius-full;
+  background-color: rgba(0, 0, 0, 0.8);
+  border: 1px solid $border-primary;
+  color: $text-primary;
+  font-size: $font-size-sm;
   cursor: pointer;
-  padding: $spacing-xs;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: $spacing-xs;
-  border-radius: $radius-sm;
-  transition: color $transition-base, background-color $transition-base;
-  min-width: 32px;
-  height: 32px;
+  transition: background-color $transition-base, transform $transition-base,
+    border-color $transition-base;
 
   &:hover {
-    color: $text-primary;
-    background-color: $bg-tertiary;
+    background-color: rgba(0, 0, 0, 0.95);
+    border-color: $border-focus;
+    transform: scale(1.05);
+  }
+
+  &:active {
+    transform: scale(0.95);
   }
 
   &:focus-visible {
@@ -126,9 +133,9 @@
 }
 
 .entity-card__share-count {
-  color: $text-secondary;
+  color: $text-primary;
   font-size: 11px;
-  font-weight: $font-weight-medium;
+  font-weight: $font-weight-semibold;
   line-height: 1;
 }
 
@@ -138,28 +145,38 @@
 }
 
 .entity-card__menu-button {
-  background: none;
-  border: none;
-  color: $text-secondary;
-  font-size: $font-size-base;
+  // Aligned with the media tile's overlay menu button (.tile-menu__button).
+  width: 32px;
+  height: 32px;
+  border-radius: $radius-full;
+  background-color: rgba(0, 0, 0, 0.8);
+  border: 1px solid $border-primary;
+  color: $text-primary;
+  font-size: $font-size-sm;
   cursor: pointer;
-  padding: $spacing-xs;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: $radius-sm;
-  transition: color $transition-base, background-color $transition-base;
-  width: 32px;
-  height: 32px;
+  transition: background-color $transition-base, transform $transition-base,
+    border-color $transition-base;
 
   &:hover {
-    color: $text-primary;
-    background-color: $bg-tertiary;
+    background-color: rgba(0, 0, 0, 0.95);
+    border-color: $border-focus;
+    transform: scale(1.1);
+  }
+
+  &:active {
+    transform: scale(0.95);
   }
 
   &:focus-visible {
     outline: 2px solid $border-focus;
     outline-offset: 2px;
+  }
+
+  i {
+    color: $text-primary;
   }
 }
 
@@ -232,18 +249,34 @@
 // ============================================================================
 
 .entity-card__preview {
-  background-color: transparent;
+  position: relative;
+  background-color: $bg-primary;
   border-radius: $radius-lg;
   overflow: hidden;
   border: none;
   width: 100%;
+  padding: $spacing-xs;
+}
+
+// Blurred cover art behind the mosaic for depth (uses the first poster).
+.entity-card__preview-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background-size: cover;
+  background-position: center;
+  filter: blur(28px) saturate(140%);
+  transform: scale(1.3);
+  opacity: 0.3;
+  pointer-events: none;
 }
 
 .entity-card__preview-grid {
+  position: relative;
+  z-index: 1;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: $spacing-xs;
-  padding: 0;
   width: 100%;
 }
 
@@ -253,6 +286,7 @@
   overflow: hidden;
   background-color: $bg-tertiary;
   border-radius: $radius-md;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
 }
 
 .entity-card__preview-image {
@@ -294,17 +328,18 @@
 }
 
 .entity-card__preview-more {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: $bg-tertiary;
-  color: $text-secondary;
-  font-size: $font-size-sm;
-  font-weight: $font-weight-semibold;
-  grid-column: 1 / -1;
-  min-height: 28px;
-  border-radius: $radius-md;
-  margin-top: $spacing-xs;
+  background-color: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-size: $font-size-lg;
+  font-weight: $font-weight-bold;
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
 }
 
 .entity-card__preview-empty {

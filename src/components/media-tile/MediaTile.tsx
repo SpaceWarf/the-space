@@ -16,25 +16,26 @@ type MediaTileProps = {
   className?: string;
   /** Optional rank number rendered as a badge in the top-left corner */
   rankBadge?: number;
-  /** Whether to render the season/rating badge cluster (default: true) */
+  /** Whether to render the rating value in the scrim (default: true) */
   showRating?: boolean;
-  /** Whether to render up to two genre chips (default: false) */
-  showGenres?: boolean;
+  /** Whether to render the metadata row beneath the title (default: true) */
+  showMeta?: boolean;
   /** Whether to include runtime in the metadata row for movies (default: false) */
   showRuntime?: boolean;
   /** Dim the tile (e.g. for watched items) */
   dimmed?: boolean;
   /** Absolutely-positioned overlay nodes rendered inside the poster container */
   posterOverlay?: ReactNode;
-  /** Content rendered in the info area beneath the metadata (actions, etc.) */
+  /** Content rendered in a persistent strip beneath the poster (actions, etc.) */
   footer?: ReactNode;
 };
 
 /**
  * MediaTile component
- * Shared presentational shell for a movie/TV poster tile: poster image (or
- * placeholder), optional rank badge, season/rating badges, title, metadata,
- * optional genres, and slots for consumer-provided overlays and footer.
+ * Shared, image-forward presentational shell for a movie/TV poster tile: the
+ * poster fills the card, with the title and metadata overlaid on a bottom
+ * gradient scrim, optional rank/season/rating badges, a slot for consumer
+ * overlays (download/play/menu), and an optional persistent footer strip.
  */
 const MediaTileComponent = function MediaTile({
   item,
@@ -42,7 +43,7 @@ const MediaTileComponent = function MediaTile({
   className = "",
   rankBadge,
   showRating = true,
-  showGenres = false,
+  showMeta = true,
   showRuntime = false,
   dimmed = false,
   posterOverlay,
@@ -113,6 +114,9 @@ const MediaTileComponent = function MediaTile({
     .filter((token) => token !== "")
     .join(" ");
 
+  const showRatingValue =
+    showRating && item.voteAverage != null && item.voteAverage > 0;
+
   return (
     <div
       className={rootClassName}
@@ -135,63 +139,50 @@ const MediaTileComponent = function MediaTile({
           </div>
         )}
 
+        <div className="media-tile__scrim">
+          <h3 className="media-tile__title" title={item.title}>
+            {item.title}
+          </h3>
+          {showMeta && (
+            <div className="media-tile__meta">
+              {item.mediaType === "tv" && item.seasonNumber !== undefined && (
+                <span className="media-tile__season">S{item.seasonNumber}</span>
+              )}
+              <span className="media-tile__type">
+                {item.mediaType === "movie" ? "Movie" : "TV"}
+              </span>
+              <span className="media-tile__separator" aria-hidden="true">
+                ·
+              </span>
+              <span className="media-tile__year">{formattedYear}</span>
+              {showRuntime && item.mediaType === "movie" && formattedRuntime && (
+                <>
+                  <span className="media-tile__separator" aria-hidden="true">
+                    ·
+                  </span>
+                  <span className="media-tile__runtime">
+                    {formattedRuntime}
+                  </span>
+                </>
+              )}
+              {showRatingValue && (
+                <span className="media-tile__rating">
+                  <i className="fas fa-star" aria-hidden="true" />
+                  {item.voteAverage?.toFixed(1)}
+                </span>
+              )}
+            </div>
+          )}
+        </div>
+
         {rankBadge !== undefined && (
           <div className="media-tile__rank">{rankBadge}</div>
         )}
 
         {posterOverlay}
-
-        {showRating && (
-          <div className="media-tile__badges">
-            {item.mediaType === "tv" && item.seasonNumber !== undefined && (
-              <span className="media-tile__season-badge">
-                S{item.seasonNumber}
-              </span>
-            )}
-            {item.voteAverage != null && item.voteAverage > 0 && (
-              <div className="media-tile__rating">
-                <span className="media-tile__rating-value">
-                  {item.voteAverage.toFixed(1)}
-                </span>
-                <i className="fas fa-star" aria-hidden="true" />
-              </div>
-            )}
-          </div>
-        )}
       </div>
 
-      <div className="media-tile__info">
-        <h3 className="media-tile__title" title={item.title}>
-          {item.title}
-        </h3>
-        <div className="media-tile__meta">
-          <span className="media-tile__type">
-            {item.mediaType === "movie" ? "Movie" : "TV Series"}
-          </span>
-          <span className="media-tile__separator" aria-hidden="true">
-            •
-          </span>
-          <span className="media-tile__year">{formattedYear}</span>
-          {showRuntime && item.mediaType === "movie" && formattedRuntime && (
-            <>
-              <span className="media-tile__separator" aria-hidden="true">
-                •
-              </span>
-              <span className="media-tile__runtime">{formattedRuntime}</span>
-            </>
-          )}
-        </div>
-        {showGenres && item.genres && item.genres.length > 0 && (
-          <div className="media-tile__genres">
-            {item.genres.slice(0, 2).map((genre) => (
-              <span key={genre.id} className="media-tile__genre">
-                {genre.name}
-              </span>
-            ))}
-          </div>
-        )}
-        {footer}
-      </div>
+      {footer && <div className="media-tile__footer">{footer}</div>}
     </div>
   );
 };

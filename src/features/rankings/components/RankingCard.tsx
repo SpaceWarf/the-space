@@ -194,20 +194,29 @@ const RankingCardComponent = function RankingCard({
 
   const statsContent = (
     <div className="entity-card__stats-details">
-      <span className="entity-card__stat-item">
+      <span
+        className="entity-card__stat-item"
+        title={`${stats.total} ${stats.total === 1 ? "title" : "titles"}`}
+      >
         <i className="fas fa-list" aria-hidden="true" />
         {stats.total}
       </span>
       {stats.ranked > 0 && (
-        <span className="entity-card__stat-item">
+        <span
+          className="entity-card__stat-item"
+          title={`${stats.ranked} ranked`}
+        >
           <i className="fas fa-sort-numeric-down" aria-hidden="true" />
-          {stats.ranked} Ranked
+          {stats.ranked}
         </span>
       )}
       {stats.unranked > 0 && (
-        <span className="entity-card__stat-item">
+        <span
+          className="entity-card__stat-item"
+          title={`${stats.unranked} unranked`}
+        >
           <i className="fas fa-grip-lines" aria-hidden="true" />
-          {stats.unranked} Unranked
+          {stats.unranked}
         </span>
       )}
     </div>

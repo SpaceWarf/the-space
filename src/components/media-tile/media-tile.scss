@@ -1,20 +1,24 @@
 @use "../../styles/theme" as *;
 
 // ============================================================================
-// MEDIA TILE (shared poster tile shell for items and rankings)
+// MEDIA TILE (shared, image-forward poster tile for items and rankings)
+// ----------------------------------------------------------------------------
+// The poster fills the card. Title + metadata are overlaid on a bottom gradient
+// scrim. Consumer overlays (download/play/menu) sit on the poster; an optional
+// persistent footer strip renders beneath the poster for actions.
 // ============================================================================
 
 .media-tile {
   position: relative;
-  // Contain the tile's overlay z-indexes (rank/actions/menu button) in their
-  // own stacking context so they never poke above page-level dropdowns.
+  // Contain the tile's overlay z-indexes in their own stacking context so they
+  // never poke above page-level dropdowns.
   isolation: isolate;
   display: flex;
   flex-direction: column;
-  gap: $spacing-sm;
   background-color: $bg-secondary;
   border: 1px solid $border-primary;
   border-radius: $radius-xl;
+  overflow: hidden;
   cursor: pointer;
   transition: transform $transition-base, box-shadow $transition-base,
     opacity $transition-base, border-color $transition-base;
@@ -53,14 +57,13 @@
 }
 
 // ============================================================================
-// POSTER
+// POSTER (card face)
 // ============================================================================
 
 .media-tile__poster {
   position: relative;
   width: 100%;
   aspect-ratio: 2 / 3;
-  border-radius: $radius-xl $radius-xl 0 0;
   overflow: hidden;
   background-color: $bg-tertiary;
 }
@@ -79,7 +82,6 @@
   align-items: center;
   justify-content: center;
   background-color: $bg-tertiary;
-  border: 1px solid $border-primary;
 }
 
 .media-tile__placeholder-text {
@@ -98,50 +100,80 @@
 }
 
 // ============================================================================
-// BADGES (season + rating)
+// SCRIM (title + metadata overlay)
 // ============================================================================
 
-.media-tile__badges {
+.media-tile__scrim {
   position: absolute;
-  bottom: $spacing-xs;
-  right: $spacing-xs;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 4;
+  // Let hover affordances underneath receive pointer events.
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: $spacing-lg $spacing-sm $spacing-sm;
+  background: linear-gradient(
+    to top,
+    rgba(0, 0, 0, 0.98) 0%,
+    rgba(0, 0, 0, 0.9) 30%,
+    rgba(0, 0, 0, 0.55) 65%,
+    rgba(0, 0, 0, 0) 100%
+  );
+}
+
+.media-tile__title {
+  font-size: $font-size-sm;
+  font-weight: $font-weight-semibold;
+  color: #fff;
+  margin: 0;
+  @include truncate;
+  line-height: $line-height-tight;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+  // Re-enable pointer events (the scrim disables them) so the native title
+  // tooltip shows the full name on hover. Clicks still bubble to the tile.
+  pointer-events: auto;
+}
+
+.media-tile__meta {
   display: flex;
   align-items: center;
   gap: $spacing-xs;
-  z-index: 5;
+  font-size: $font-size-xs;
+  color: rgba(255, 255, 255, 0.82);
+  line-height: 1.2;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
 }
 
-.media-tile__season-badge {
+.media-tile__separator {
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.media-tile__season {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  padding: $spacing-xs $spacing-sm;
-  background-color: rgba(0, 0, 0, 0.8);
+  padding: 1px $spacing-xs;
+  background-color: rgba(255, 255, 255, 0.16);
   border-radius: $radius-sm;
-  font-size: $font-size-xs;
   font-weight: $font-weight-semibold;
-  color: $text-primary;
-  line-height: 1;
+  line-height: 1.3;
 }
 
 .media-tile__rating {
-  background-color: rgba(0, 0, 0, 0.8);
-  border-radius: $radius-full;
-  padding: $spacing-xs $spacing-sm;
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: $spacing-xs;
+  gap: 3px;
+  margin-left: auto;
+  font-weight: $font-weight-semibold;
+  color: #fff;
+  white-space: nowrap;
 
   i {
-    color: $text-primary;
-    font-size: $font-size-xs;
+    color: #f5c518;
+    font-size: 10px;
   }
-}
-
-.media-tile__rating-value {
-  color: $text-primary;
-  font-size: $font-size-xs;
-  font-weight: $font-weight-semibold;
 }
 
 // ============================================================================
@@ -205,70 +237,12 @@
 }
 
 // ============================================================================
-// INFO
+// FOOTER (persistent action strip beneath the poster)
 // ============================================================================
 
-.media-tile__info {
+.media-tile__footer {
   display: flex;
   flex-direction: column;
   gap: $spacing-sm;
   padding: $spacing-sm;
-  padding-top: 0;
-}
-
-.media-tile__title {
-  font-size: $font-size-sm;
-  font-weight: $font-weight-medium;
-  color: $text-primary;
-  margin: 0;
-  @include truncate;
-  line-height: $line-height-tight;
-  margin-top: $spacing-xs;
-  margin-bottom: 2px;
-}
-
-.media-tile__meta {
-  display: flex;
-  align-items: center;
-  gap: $spacing-xs;
-  font-size: $font-size-xs;
-  color: $text-secondary;
-  flex-wrap: wrap;
-  margin-top: -$spacing-sm;
-}
-
-.media-tile__type,
-.media-tile__year,
-.media-tile__runtime {
-  color: $text-secondary;
-}
-
-.media-tile__separator {
-  color: $text-tertiary;
-}
-
-.media-tile__genres {
-  display: flex;
-  gap: $spacing-xs;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-  -webkit-overflow-scrolling: touch;
-
-  &::-webkit-scrollbar {
-    display: none;
-  }
-}
-
-.media-tile__genre {
-  padding: 2px $spacing-sm;
-  background-color: $bg-tertiary;
-  border: 1px solid $border-secondary;
-  border-radius: $radius-full;
-  font-size: $font-size-xs;
-  color: $text-secondary;
-  white-space: nowrap;
-  flex-shrink: 0;
-  line-height: 1.2;
 }
