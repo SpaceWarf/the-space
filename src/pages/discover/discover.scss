@@ -48,19 +48,6 @@
   }
 }
 
-.discover-header__beta {
-  font-size: $font-size-xs;
-  font-weight: $font-weight-semibold;
-  text-transform: uppercase;
-  letter-spacing: $letter-spacing-wide;
-  color: $brand-red;
-  background-color: rgba(229, 9, 20, 0.15);
-  border: 1px solid $brand-red;
-  border-radius: $radius-full;
-  padding: 2px $spacing-sm;
-  align-self: center;
-}
-
 .discover-header__subtitle {
   font-size: $font-size-base;
   color: $text-secondary;
