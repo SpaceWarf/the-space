@@ -919,6 +919,7 @@ export function ListDetail() {
         </div>
 
         <LibrarySections
+          key={groupBy}
           itemsByStatus={itemsByStatus}
           sortedItems={filteredAndSortedItems}
           onStatusChange={handleStatusChange}

@@ -592,6 +592,25 @@ $z-index-tooltip: 1070;
   }
 }
 
+/// Staggered entrance for grid children (fade + rise, delayed per position).
+/// Uses `backwards` fill so the element reverts to its normal styles after the
+/// animation (keeping hover transforms working); during the delay it holds the
+/// hidden `from` state. Items beyond `$count` share the final delay.
+@mixin stagger-entrance($count: 10) {
+  animation: card-in $transition-spring backwards;
+  animation-delay: #{$count * 40}ms;
+
+  @for $i from 1 through $count {
+    &:nth-child(#{$i}) {
+      animation-delay: #{$i * 40}ms;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
 /**
  * Pulsing glow used for active drop indicators during drag-and-drop.
  */
