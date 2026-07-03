@@ -119,6 +119,7 @@ export function DiscoverFeedTab({
           />
         ) : (
           <DiscoverResults
+            key={filters.sortBy}
             results={results}
             genresById={genresById}
             userId={userData?.id ?? ""}

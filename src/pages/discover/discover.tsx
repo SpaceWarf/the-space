@@ -1,6 +1,7 @@
 import { useContext, useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 import { DataContext } from "../../contexts/DataContext";
+import { readPersisted, writePersisted } from "../../hooks";
 import {
   DEFAULT_DISCOVER_FILTERS,
   type DiscoverTab,
@@ -92,17 +93,35 @@ export function Discover() {
   }, [activeTab]);
 
   // Independent filter state per filtered tab (movie and tv genre ids come from
-  // different TMDB genre lists, so they cannot be shared).
-  const [movieFilters, setMovieFilters] = useState<DiscoverFiltersState>(
-    DEFAULT_DISCOVER_FILTERS
-  );
-  const [tvFilters, setTvFilters] = useState<DiscoverFiltersState>(
-    DEFAULT_DISCOVER_FILTERS
-  );
+  // different TMDB genre lists, so they cannot be shared). The sort choice for
+  // the Movies/TV tabs is persisted to localStorage; other filters reset.
+  const [movieFilters, setMovieFilters] = useState<DiscoverFiltersState>(() => ({
+    ...DEFAULT_DISCOVER_FILTERS,
+    sortBy: readPersisted(
+      "space.discover.movies.sort",
+      DEFAULT_DISCOVER_FILTERS.sortBy
+    ),
+  }));
+  const [tvFilters, setTvFilters] = useState<DiscoverFiltersState>(() => ({
+    ...DEFAULT_DISCOVER_FILTERS,
+    sortBy: readPersisted(
+      "space.discover.tv.sort",
+      DEFAULT_DISCOVER_FILTERS.sortBy
+    ),
+  }));
   const [recommendationFilters, setRecommendationFilters] =
     useState<DiscoverFiltersState>(DEFAULT_DISCOVER_FILTERS);
   const [recentlyAddedFilters, setRecentlyAddedFilters] =
     useState<DiscoverFiltersState>(DEFAULT_DISCOVER_FILTERS);
+
+  // Persist the Movies/TV sort choice whenever it changes.
+  useEffect(() => {
+    writePersisted("space.discover.movies.sort", movieFilters.sortBy);
+  }, [movieFilters.sortBy]);
+
+  useEffect(() => {
+    writePersisted("space.discover.tv.sort", tvFilters.sortBy);
+  }, [tvFilters.sortBy]);
 
   /**
    * Renders the content for the active tab.

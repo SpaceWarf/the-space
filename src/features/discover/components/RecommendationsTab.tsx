@@ -1,10 +1,11 @@
-import { useContext, useMemo, useState } from "react";
+import { useContext, useMemo } from "react";
 import { Link } from "react-router";
 import { EmptyState } from "../../../components/empty-state";
 import { SortMenu } from "../../../components/sort-menu";
 import { Spinner } from "../../../components/spinner/spinner";
 import { ROUTES } from "../../../constants";
 import { DataContext } from "../../../contexts/DataContext";
+import { usePersistedState } from "../../../hooks";
 import { LetterboxdService } from "../../../services/letterboxd";
 import type { DiscoverFilters as DiscoverFiltersState } from "../../../state/discover";
 import type { TmdbDiscoverMovieResult } from "../../../state/tmdb";
@@ -47,7 +48,10 @@ export function RecommendationsTab({
   onFiltersChange,
 }: RecommendationsTabProps) {
   const { userData } = useContext(DataContext);
-  const [sort, setSort] = useState<ClientSortKey>("default");
+  const [sort, setSort] = usePersistedState<ClientSortKey>(
+    "space.discover.recommendations.sort",
+    "default"
+  );
   const username = userData?.letterboxdUsername ?? null;
   const positiveRatingThreshold =
     LetterboxdService.normalizePositiveRatingThreshold(
@@ -141,6 +145,7 @@ export function RecommendationsTab({
           />
         ) : (
           <DiscoverResults
+            key={sort}
             results={results}
             genresById={genresById}
             userId={userData?.id ?? ""}

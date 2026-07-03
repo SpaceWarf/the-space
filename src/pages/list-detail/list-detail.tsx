@@ -14,7 +14,7 @@ import {
   useLibraryItems,
 } from "../../features/library";
 import { DeleteConfirmModal } from "../../components/delete-confirm-modal";
-import { useToast } from "../../hooks";
+import { usePersistedState, useToast } from "../../hooks";
 import { FirestoreService } from "../../services/firestore";
 import { RadarrService } from "../../services/radarr";
 import { SonarrService } from "../../services/sonarr";
@@ -81,7 +81,10 @@ export function ListDetail() {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isFiltersExpanded, setIsFiltersExpanded] = useState(false);
-  const [groupBy, setGroupBy] = useState<GroupByMode>("status");
+  const [groupBy, setGroupBy] = usePersistedState<GroupByMode>(
+    "space.collection.groupBy",
+    "status"
+  );
   const [removeItemId, setRemoveItemId] = useState<string | null>(null);
   const [isRemoving, setIsRemoving] = useState(false);
   const [removeItemLockCount, setRemoveItemLockCount] = useState<number>(0);
@@ -919,7 +922,7 @@ export function ListDetail() {
         </div>
 
         <LibrarySections
-          key={groupBy}
+          key={`${groupBy}-${sortOption}`}
           itemsByStatus={itemsByStatus}
           sortedItems={filteredAndSortedItems}
           onStatusChange={handleStatusChange}
