@@ -443,6 +443,7 @@ export function Library() {
         </div>
 
         <LibrarySections
+          key={groupBy}
           itemsByStatus={itemsByStatus}
           sortedItems={filteredAndSortedItems}
           onStatusChange={handleStatusChange}

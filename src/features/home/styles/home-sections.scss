@@ -27,6 +27,10 @@
   padding: $spacing-md 0;
   align-items: start;
 
+  .media-tile {
+    @include stagger-entrance(24);
+  }
+
   @include respond-to-max("md") {
     grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
     gap: $spacing-md;

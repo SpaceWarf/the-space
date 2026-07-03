@@ -14,6 +14,12 @@
     grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
     gap: $spacing-sm;
   }
+
+  // The grid's direct children are card wrappers (each holds a poster), so the
+  // per-position stagger must target the wrapper, not the nested .media-tile.
+  &__card {
+    @include stagger-entrance(24);
+  }
 }
 
 .discover-results__card {
