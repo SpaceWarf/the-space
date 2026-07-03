@@ -24,7 +24,10 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   gap: $spacing-lg;
-  padding: $spacing-md 0;
+  // No top/bottom padding: item rows must start flush with the section
+  // content top so they align across sections (the section header provides the
+  // gap above, and the content wrapper provides the gap below).
+  padding: 0;
   align-items: start;
 
   .media-tile {

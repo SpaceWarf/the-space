@@ -18,11 +18,14 @@
   border-radius: $radius-xl;
   overflow: hidden;
   cursor: pointer;
+  // Match the media tile's hover animation (same lift + easing).
   transition:
-    transform $transition-spring,
+    transform $transition-base,
     box-shadow $transition-base,
     border-color $transition-base;
-  animation: card-in $transition-spring both;
+  // `backwards` (not `both`) fill so the entrance animation doesn't leave its
+  // final transform applied, which would override the :hover lift.
+  animation: card-in $transition-spring backwards;
   will-change: transform;
 
   &:hover {
@@ -144,8 +147,9 @@
 .entity-card__body {
   display: flex;
   flex-direction: column;
-  gap: $spacing-sm;
-  padding: $spacing-md;
+  gap: $spacing-xs;
+  // Extra 5px at the bottom so the card height matches the library item cards.
+  padding: $spacing-sm $spacing-md calc(#{$spacing-sm} + 5px);
 }
 
 .entity-card__title-group {
@@ -162,7 +166,7 @@
 }
 
 .entity-card__title {
-  font-size: $font-size-lg;
+  font-size: $font-size-base;
   font-weight: $font-weight-semibold;
   color: $text-primary;
   margin: 0;
@@ -401,6 +405,12 @@
   align-items: center;
   gap: $spacing-xs;
   flex-wrap: wrap;
+
+  // Ranking cards have no completion-bar row above their tags, so add a little
+  // top spacing to better match the breathing room on collection cards.
+  &--ranking {
+    padding-top: $spacing-sm;
+  }
 }
 
 .entity-card__stat-item {

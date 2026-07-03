@@ -21,6 +21,15 @@ type ListWithShareInfo = List & {
 };
 
 /**
+ * Ranking with share information
+ */
+type RankingWithShareInfo = Ranking & {
+  isShared?: boolean;
+  sharedBy?: User | null;
+  shareCount?: number;
+};
+
+/**
  * Home sections props
  */
 type HomeSectionsProps = {
@@ -35,7 +44,7 @@ type HomeSectionsProps = {
   /** Pinned collections */
   pinnedCollections?: ListWithShareInfo[];
   /** Pinned rankings */
-  pinnedRankings?: Ranking[];
+  pinnedRankings?: RankingWithShareInfo[];
   /** Handler for status change */
   onStatusChange?: (itemId: string, newStatus: ItemStatus) => Promise<void>;
   /** Handler for item deletion */
@@ -60,7 +69,10 @@ type HomeSectionsProps = {
   onDeleteRanking?: (rankingId: string) => void;
   /** Handler for toggling pin status of a ranking */
   onTogglePinRanking?: (rankingId: string, pinned: boolean) => void;
-  /** Handler for refreshing items */
+  /** Handler for sharing a ranking */
+  onShareRanking?: (ranking: Ranking) => void;
+  /** Handler for removing a shared ranking */
+  onRemoveSharedRanking?: (rankingId: string) => void;
 };
 
 /**
@@ -86,6 +98,8 @@ export function HomeSections({
   onEditRanking,
   onDeleteRanking,
   onTogglePinRanking,
+  onShareRanking,
+  onRemoveSharedRanking,
 }: HomeSectionsProps) {
   return (
     <div className="home-sections">
@@ -132,6 +146,8 @@ export function HomeSections({
         onEditRanking={onEditRanking}
         onDeleteRanking={onDeleteRanking}
         onTogglePinRanking={onTogglePinRanking}
+        onShareRanking={onShareRanking}
+        onRemoveSharedRanking={onRemoveSharedRanking}
       />
 
       {/* Almost Completed Collections Section */}
