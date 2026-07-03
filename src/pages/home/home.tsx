@@ -7,9 +7,10 @@ import { CreateListModal, DeleteListModal, ShareListModal, useLists } from "../.
 import {
   CreateRankingModal,
   DeleteRankingModal,
+  ShareRankingModal,
   useRankings,
 } from "../../features/rankings";
-import { useToast } from "../../hooks";
+import { useSharedEntities, useToast } from "../../hooks";
 import { FirestoreService } from "../../services/firestore";
 import { RadarrService } from "../../services/radarr";
 import { SonarrService } from "../../services/sonarr";
@@ -50,6 +51,15 @@ export function Home() {
   const [deleteRankingId, setDeleteRankingId] = useState<string | null>(null);
   const [isDeletingRanking, setIsDeletingRanking] = useState(false);
   const [sharingList, setSharingList] = useState<List | null>(null);
+  const [sharingRanking, setSharingRanking] = useState<Ranking | null>(null);
+
+  // Ranking share info (mirrors the collection sharing wiring so pinned ranking
+  // cards expose the same actions as the rankings listing page).
+  const {
+    acceptedShareRequests: acceptedRankingShareRequests,
+    sharedMap: sharedRankingMap,
+    shareCountMap: rankingShareCountMap,
+  } = useSharedEntities("ranking");
 
   /**
    * Gets currently watching items (TV series only, sorted by updatedAt)
@@ -161,11 +171,31 @@ export function Home() {
   }, [listsWithShareInfo]);
 
   /**
-   * Gets pinned rankings
+   * Gets all rankings with share information.
+   */
+  const rankingsWithShareInfo = useMemo(() => {
+    if (!userData) {
+      return rankings;
+    }
+    return rankings.map((ranking) => {
+      const sharedInfo = sharedRankingMap.get(ranking.id);
+      const isShared = sharedInfo !== undefined;
+      const sharedBy = isShared
+        ? allUsers.find((u) => u.id === sharedInfo.sharedBy) || null
+        : null;
+      const shareCount = rankingShareCountMap.get(ranking.id) || 0;
+      return { ...ranking, isShared, sharedBy, shareCount };
+    });
+  }, [rankings, userData, sharedRankingMap, rankingShareCountMap, allUsers]);
+
+  /**
+   * Gets pinned rankings with share information.
    */
   const pinnedRankings = useMemo(() => {
-    return rankings.filter((ranking) => ranking.pinned && !ranking.deleted);
-  }, [rankings]);
+    return rankingsWithShareInfo.filter(
+      (ranking) => ranking.pinned && !ranking.deleted
+    );
+  }, [rankingsWithShareInfo]);
 
 
   /**
@@ -547,6 +577,55 @@ export function Home() {
     }
   };
 
+  /**
+   * Handles sharing a ranking
+   */
+  const handleShareRanking = (ranking: Ranking) => {
+    setSharingRanking(ranking);
+  };
+
+  /**
+   * Handles closing the ranking share modal
+   */
+  const handleShareRankingClose = async () => {
+    setSharingRanking(null);
+    await refreshRankings();
+  };
+
+  /**
+   * Handles removing a shared ranking
+   */
+  const handleRemoveSharedRanking = async (rankingId: string) => {
+    if (!userData) {
+      return;
+    }
+
+    const sharedInfo = sharedRankingMap.get(rankingId);
+    if (!sharedInfo) {
+      return;
+    }
+
+    try {
+      const shareRequest = acceptedRankingShareRequests.find(
+        (req) => req.rankingId === rankingId && req.toUserId === userData.id
+      );
+
+      if (shareRequest) {
+        await FirestoreService.unshareCollection(
+          undefined,
+          rankingId,
+          shareRequest.fromUserId,
+          userData.id
+        );
+        await refreshRankings();
+        toast("Ranking removed from your rankings", "success");
+      }
+    } catch (error) {
+      const errorMessage = ErrorHandler.handle(error, "Remove Shared Ranking");
+      toast(errorMessage, "error");
+    }
+  };
+
   return (
     <PageWrapper>
       <div className="home">
@@ -571,6 +650,8 @@ export function Home() {
           onEditRanking={setEditingRanking}
           onDeleteRanking={setDeleteRankingId}
           onTogglePinRanking={handleTogglePinRanking}
+          onShareRanking={handleShareRanking}
+          onRemoveSharedRanking={handleRemoveSharedRanking}
         />
         <DeleteConfirmModal
           isOpen={deleteItemId !== null}
@@ -637,6 +718,14 @@ export function Home() {
             onClose={handleShareClose}
             list={sharingList}
             onShare={handleShareClose}
+          />
+        )}
+
+        {sharingRanking && (
+          <ShareRankingModal
+            isOpen={sharingRanking !== null}
+            onClose={handleShareRankingClose}
+            ranking={sharingRanking}
           />
         )}
       </div>

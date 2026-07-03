@@ -193,7 +193,7 @@ const RankingCardComponent = function RankingCard({
   ]);
 
   const statsContent = (
-    <div className="entity-card__stats-details">
+    <div className="entity-card__stats-details entity-card__stats-details--ranking">
       <span
         className="entity-card__stat-item"
         title={`${stats.total} ${stats.total === 1 ? "title" : "titles"}`}
