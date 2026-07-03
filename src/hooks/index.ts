@@ -4,6 +4,11 @@
 
 export { useBodyScrollLock } from "./useBodyScrollLock";
 export { useFocusTrap } from "./useFocusTrap";
+export {
+  readPersisted,
+  usePersistedState,
+  writePersisted,
+} from "./usePersistedState";
 export { useSharedEntities } from "./useSharedEntities";
 export type {
   SharedEntities,

@@ -1,8 +1,9 @@
-import { useContext, useMemo, useState } from "react";
+import { useContext, useMemo } from "react";
 import { EmptyState } from "../../../components/empty-state";
 import { SortMenu } from "../../../components/sort-menu";
 import { Spinner } from "../../../components/spinner/spinner";
 import { DataContext } from "../../../contexts/DataContext";
+import { usePersistedState } from "../../../hooks";
 import { PlexService } from "../../../services/plex";
 import type { DiscoverFilters as DiscoverFiltersState } from "../../../state/discover";
 import type { TmdbDiscoverMovieResult } from "../../../state/tmdb";
@@ -51,7 +52,10 @@ export function RecentlyAddedTab({
   onFiltersChange,
 }: RecentlyAddedTabProps) {
   const { userData } = useContext(DataContext);
-  const [sort, setSort] = useState<ClientSortKey>("default");
+  const [sort, setSort] = usePersistedState<ClientSortKey>(
+    "space.discover.recentlyAdded.sort",
+    "default"
+  );
 
   // Scope to the configured movies library when set; otherwise fall back to the
   // server-wide recently-added endpoint across all movie libraries.
@@ -133,6 +137,7 @@ export function RecentlyAddedTab({
           />
         ) : (
           <DiscoverResults
+            key={sort}
             results={filteredResults}
             genresById={genresById}
             userId={userData?.id ?? ""}

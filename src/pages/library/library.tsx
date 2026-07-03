@@ -13,7 +13,7 @@ import {
   useLibraryItems,
 } from "../../features/library";
 import { useLists } from "../../features/lists";
-import { useToast } from "../../hooks";
+import { usePersistedState, useToast } from "../../hooks";
 import { ITEM_STATUS } from "../../constants";
 import { FirestoreService } from "../../services/firestore";
 import { RadarrService } from "../../services/radarr";
@@ -46,7 +46,10 @@ export function Library() {
   const [deleteLockCount, setDeleteLockCount] = useState<number>(0);
   const [isAdminLocked, setIsAdminLocked] = useState<boolean>(false);
   const [isDeleting, setIsDeleting] = useState(false);
-  const [groupBy, setGroupBy] = useState<GroupByMode>("status");
+  const [groupBy, setGroupBy] = usePersistedState<GroupByMode>(
+    "space.library.groupBy",
+    "status"
+  );
 
 
   // Use filter state hook
@@ -443,7 +446,7 @@ export function Library() {
         </div>
 
         <LibrarySections
-          key={groupBy}
+          key={`${groupBy}-${sortOption}`}
           itemsByStatus={itemsByStatus}
           sortedItems={filteredAndSortedItems}
           onStatusChange={handleStatusChange}
