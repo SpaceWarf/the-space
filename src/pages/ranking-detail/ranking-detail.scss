@@ -421,7 +421,9 @@
 }
 
 .ranking-detail__unranked-section {
-  padding: $spacing-xl;
+  // Match the ranked section's padding so both grids have identical inner
+  // width and their items render at the same size.
+  padding: $spacing-lg;
   border-radius: $radius-xl;
   border: 1px solid $border-secondary;
   background-color: rgba($bg-secondary, 0.5);
