@@ -353,7 +353,8 @@
   position: absolute;
   top: calc(100% + $spacing-sm);
   right: 0;
-  @include glass-surface($bg-secondary, 0.92, 16px);
+  background-color: $bg-secondary;
+  border: 1px solid $border-primary;
   border-radius: $radius-xl;
   box-shadow: $shadow-xl;
   min-width: 160px;
