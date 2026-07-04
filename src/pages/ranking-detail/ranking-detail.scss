@@ -214,6 +214,14 @@
     @include respond-to-max("lg") {
       flex-direction: column;
     }
+
+    // At lg+ the panels are separated by symmetric padding + a center divider
+    // (see the left/right panel rules below) instead of the flex gap, so both
+    // panels keep identical content width and their grids render items at the
+    // same size.
+    @include respond-to("lg") {
+      gap: 0;
+    }
   }
 }
 
@@ -259,6 +267,15 @@
     flex: 1;
     border-top: 1px solid $border-primary;
     padding-top: $spacing-xl;
+  }
+}
+
+.ranking-detail__content--side-by-side .ranking-detail__left-panel {
+  @include respond-to("lg") {
+    // Mirror the right panel's divider spacing (padding + a 1px transparent
+    // border matching the divider) so both panels have equal content width.
+    padding-right: $spacing-xl;
+    border-right: 1px solid transparent;
   }
 }
 
