@@ -6,7 +6,7 @@
 
 .home-section {
   background-color: $bg-secondary;
-  border-radius: $radius-lg;
+  border-radius: $radius-xl;
   border: 1px solid $border-primary;
   overflow: hidden;
 }
@@ -55,18 +55,21 @@
 }
 
 .home-section__content {
-  padding: 0 $spacing-md $spacing-md $spacing-md;
-  max-height: 450px;
+  // Small top padding gives cards room to lift on hover without the scroll
+  // container (overflow-y: auto) clipping their top edge.
+  padding: $spacing-sm $spacing-md $spacing-md $spacing-md;
+  // Fixed height (not min/max) so every home section is the same height
+  // regardless of how much content it holds; overflow scrolls internally.
+  height: 450px;
   overflow-y: auto;
   overflow-x: hidden;
-  min-height: 200px;
 
   @include respond-to-max("md") {
-    max-height: 400px;
+    height: 400px;
   }
 
   @include respond-to-max("sm") {
-    max-height: 350px;
+    height: 350px;
   }
 
   // Custom scrollbar styling
@@ -108,4 +111,3 @@
     }
   }
 }
-

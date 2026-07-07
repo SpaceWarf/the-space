@@ -1,81 +1,22 @@
 @use "../../styles/theme" as *;
 
 // ============================================================================
-// POSTER
+// POSTER OVERLAY ACTIONS
+// ----------------------------------------------------------------------------
+// The poster tile shell (image, badges, title, metadata) lives in the shared
+// MediaTile component/stylesheet. This file only styles the Poster-specific
+// action overlays that MediaTile renders via its `posterOverlay` slot.
 // ============================================================================
 
-.poster {
-  cursor: pointer;
-  transition: transform $transition-base, box-shadow $transition-base,
-    opacity $transition-base;
-  display: flex;
-  flex-direction: column;
-  gap: $spacing-sm;
-  background-color: $bg-primary;
-  border-radius: $radius-lg;
-  border: 1px solid $border-primary;
-
-  &:hover {
-    transform: translateY(-4px);
-    box-shadow: $shadow-md;
+// On touch devices (no hover), reveal the primary center affordances so they
+// are reachable without hover. Secondary actions live in the always-visible
+// TileMenu.
+@media (hover: none) {
+  .poster__download,
+  .poster__play {
+    opacity: 1;
+    pointer-events: auto;
   }
-
-  &:focus-visible {
-    outline: 2px solid $border-focus;
-    outline-offset: 4px;
-    border-radius: $radius-md;
-  }
-
-  &--watched {
-    opacity: 0.6;
-
-    &:hover {
-      opacity: 0.8;
-    }
-  }
-}
-
-// ============================================================================
-// POSTER IMAGE
-// ============================================================================
-
-.poster__image-container {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 2 / 3;
-  border-radius: $radius-lg $radius-lg 0 0;
-  overflow: hidden;
-  background-color: $bg-tertiary;
-}
-
-.poster__image {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-.poster__image {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-.poster__placeholder {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background-color: $bg-tertiary;
-  border: 1px solid $border-primary;
-}
-
-.poster__placeholder-text {
-  color: $text-tertiary;
-  font-size: $font-size-sm;
-  text-align: center;
 }
 
 .poster__download-indicator {
@@ -207,7 +148,7 @@
   opacity: 0;
   pointer-events: none;
 
-  .poster:hover & {
+  .media-tile:hover & {
     opacity: 1;
     pointer-events: auto;
   }
@@ -262,7 +203,7 @@
   opacity: 0;
   pointer-events: none;
 
-  .poster:hover & {
+  .media-tile:hover & {
     opacity: 1;
     pointer-events: auto;
   }
@@ -289,24 +230,6 @@
   }
 }
 
-.poster__shared-badge {
-  position: absolute;
-  top: $spacing-xs;
-  right: $spacing-xs;
-  width: 28px;
-  height: 28px;
-  border-radius: $radius-full;
-  background-color: $brand-red;
-  color: #fff;
-  font-size: $font-size-xs;
-  font-weight: $font-weight-semibold;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 10;
-  line-height: 1;
-}
-
 .poster__add-to-list {
   position: absolute;
   top: $spacing-xs;
@@ -330,11 +253,11 @@
   pointer-events: none;
 
   // When admin is present, move further left to make room for admin lock button
-  .poster--admin & {
+  .media-tile--admin & {
     right: calc($spacing-xs + 72px);
   }
 
-  .poster:hover & {
+  .media-tile:hover & {
     opacity: 1;
     pointer-events: auto;
   }
@@ -383,7 +306,7 @@
   opacity: 0;
   pointer-events: none;
 
-  .poster:hover & {
+  .media-tile:hover & {
     opacity: 1;
     pointer-events: auto;
   }
@@ -437,7 +360,7 @@
   opacity: 0;
   pointer-events: none;
 
-  .poster:hover & {
+  .media-tile:hover & {
     opacity: 1;
     pointer-events: auto;
   }
@@ -480,163 +403,6 @@
   }
 }
 
-.poster__delete {
-  position: absolute;
-  top: $spacing-xs;
-  right: $spacing-xs;
-  background-color: rgba(229, 9, 20, 0.9);
-  border: none;
-  border-radius: $radius-full;
-  padding: $spacing-xs;
-  color: #fff;
-  font-size: $font-size-sm;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  transition: background-color $transition-base, transform $transition-base,
-    opacity $transition-base;
-  z-index: 10;
-  opacity: 0;
-  pointer-events: none;
-
-  .poster:hover & {
-    opacity: 1;
-    pointer-events: auto;
-  }
-
-  &:hover {
-    background-color: rgba(229, 9, 20, 1);
-    transform: scale(1.1);
-  }
-
-  &:active {
-    transform: scale(0.95);
-  }
-
-  &:focus-visible {
-    opacity: 1;
-    pointer-events: auto;
-    outline: 2px solid $border-focus;
-    outline-offset: 2px;
-  }
-
-  i {
-    color: #fff;
-  }
-}
-
-.poster__rating-container {
-  position: absolute;
-  bottom: $spacing-xs;
-  right: $spacing-xs;
-  display: flex;
-  align-items: center;
-  gap: $spacing-xs;
-}
-
-.poster__season-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: $spacing-xs $spacing-sm;
-  background-color: rgba(0, 0, 0, 0.8);
-  border-radius: $radius-sm;
-  font-size: $font-size-xs;
-  font-weight: $font-weight-semibold;
-  color: $text-primary;
-  line-height: 1;
-}
-
-.poster__rating {
-  background-color: rgba(0, 0, 0, 0.8);
-  border-radius: $radius-full;
-  padding: $spacing-xs $spacing-sm;
-  display: flex;
-  align-items: center;
-  gap: $spacing-xs;
-}
-
-.poster__rating-value {
-  color: $text-primary;
-  font-size: $font-size-xs;
-  font-weight: $font-weight-semibold;
-}
-
-.poster__rating i {
-  color: $text-primary;
-  font-size: $font-size-xs;
-}
-
-// ============================================================================
-// POSTER INFO
-// ============================================================================
-
-.poster__info {
-  display: flex;
-  flex-direction: column;
-  gap: $spacing-sm;
-  padding: $spacing-sm;
-  padding-top: 0;
-}
-
-.poster__title {
-  font-size: $font-size-base;
-  font-weight: $font-weight-medium;
-  color: $text-primary;
-  margin: 0;
-  @include truncate;
-  line-height: $line-height-normal;
-  margin-bottom: 2px;
-}
-
-.poster__metadata {
-  display: flex;
-  align-items: center;
-  gap: $spacing-xs;
-  font-size: $font-size-xs;
-  color: $text-secondary;
-  flex-wrap: wrap;
-  margin-top: -$spacing-sm;
-}
-
-.poster__type,
-.poster__year,
-.poster__runtime {
-  color: $text-secondary;
-}
-
-.poster__separator {
-  color: $text-tertiary;
-}
-
-.poster__genres {
-  display: flex;
-  gap: $spacing-xs;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: none; /* Firefox */
-  -ms-overflow-style: none; /* IE and Edge */
-  -webkit-overflow-scrolling: touch;
-
-  &::-webkit-scrollbar {
-    display: none; /* Chrome, Safari, Opera */
-  }
-}
-
-.poster__genre {
-  font-size: $font-size-xs;
-  color: $text-secondary;
-  padding: 2px $spacing-xs;
-  background-color: $bg-tertiary;
-  border-radius: $radius-sm;
-  border: 1px solid $border-primary;
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
 .poster__in-library {
   // Match the dimensions of .item-actions__button (+ btn-secondary border).
   display: flex;
@@ -644,9 +410,11 @@
   justify-content: center;
   gap: $spacing-sm;
   width: 100%;
+  min-height: 34px;
+  box-sizing: border-box;
   padding: $spacing-xs $spacing-sm;
   border: 1px solid rgba(70, 211, 105, 0.4);
-  border-radius: $radius-md;
+  border-radius: $radius-full;
   background-color: rgba(70, 211, 105, 0.12);
   color: $success;
   font-size: $font-size-xs;

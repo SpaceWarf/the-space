@@ -13,7 +13,7 @@
   &__card {
     background-color: $bg-secondary;
     border: 1px solid $border-primary;
-    border-radius: $radius-lg;
+    border-radius: $radius-xl;
     padding: $spacing-xl;
     width: 100%;
     min-width: 0;
@@ -36,7 +36,7 @@
     padding: $spacing-md;
     background-color: rgba(229, 9, 20, 0.1);
     border: 1px solid rgba(229, 9, 20, 0.3);
-    border-radius: $radius-md;
+    border-radius: $radius-lg;
     margin-bottom: $spacing-md;
   }
 
@@ -105,7 +105,7 @@
     overflow-y: auto;
     margin-bottom: $spacing-md;
     border: 1px solid $border-primary;
-    border-radius: $radius-md;
+    border-radius: $radius-lg;
     padding: $spacing-sm;
     background-color: $bg-primary;
   }
@@ -174,7 +174,7 @@
 
   &__selected {
     border: 1px solid $border-primary;
-    border-radius: $radius-md;
+    border-radius: $radius-lg;
     padding: $spacing-md;
     background-color: $bg-primary;
     width: 100%;
@@ -198,7 +198,7 @@
     width: 80px;
     height: 120px;
     object-fit: cover;
-    border-radius: $radius-md;
+    border-radius: $radius-lg;
     flex-shrink: 0;
     background-color: $bg-tertiary;
 

@@ -1,5 +1,6 @@
 import { useContext, useMemo } from "react";
 import { EmptyState } from "../../../components/empty-state";
+import { SortMenu } from "../../../components/sort-menu";
 import { Spinner } from "../../../components/spinner/spinner";
 import { DataContext } from "../../../contexts/DataContext";
 import type { DiscoverFilters as DiscoverFiltersState } from "../../../state/discover";
@@ -73,6 +74,14 @@ export function DiscoverFeedTab({
     hasMore && !loading && !loadingMore && !error
   );
 
+  /**
+   * Sort options shaped for the shared SortMenu ({ id, label }).
+   */
+  const sortMenuOptions = useMemo(
+    () => sortOptions.map((option) => ({ id: option.value, label: option.label })),
+    [sortOptions]
+  );
+
   return (
     <>
       <DiscoverFilters
@@ -80,11 +89,18 @@ export function DiscoverFeedTab({
         onChange={onFiltersChange}
         genres={genres}
         genresLoading={genresLoading}
-        sortOptions={sortOptions}
         showLength={showLength}
         showSearch={showSearch}
         showLanguage={showLanguage}
       />
+
+      <div className="discover__toolbar">
+        <SortMenu
+          options={sortMenuOptions}
+          value={filters.sortBy}
+          onChange={(sortBy) => onFiltersChange({ ...filters, sortBy })}
+        />
+      </div>
 
       <div className="discover__results">
         {loading ? (
@@ -103,6 +119,7 @@ export function DiscoverFeedTab({
           />
         ) : (
           <DiscoverResults
+            key={filters.sortBy}
             results={results}
             genresById={genresById}
             userId={userData?.id ?? ""}

@@ -27,6 +27,8 @@ import {
 } from "../../utils/pollForQueuedStatus";
 import { AddToListModal } from "../add-to-list-modal";
 import { ItemActions } from "../item-actions";
+import { MediaTile } from "../media-tile";
+import { TileMenu, type TileMenuItem } from "../tile-menu";
 import "./poster.scss";
 
 /**
@@ -85,53 +87,9 @@ const PosterComponent = function Poster({
   const [isAddingToLibrary, setIsAddingToLibrary] = useState(false);
   const [isAdminLocked, setIsAdminLocked] = useState(false);
   const [isTogglingAdminLock, setIsTogglingAdminLock] = useState(false);
+  const [isRefreshingMetadata, setIsRefreshingMetadata] = useState(false);
   const toast = useToast();
   const { admin } = useUserRole();
-
-  /**
-   * Formats runtime for display, or null when no runtime is available (so the
-   * label can be omitted rather than showing a placeholder).
-   */
-  const formattedRuntime = useMemo((): string | null => {
-    if (item.mediaType === "movie" && item.runtime) {
-      const hours = Math.floor(item.runtime / 60);
-      const minutes = item.runtime % 60;
-      if (hours > 0) {
-        return `${hours}h ${minutes}m`;
-      }
-      return `${minutes}m`;
-    }
-    if (
-      item.mediaType === "tv" &&
-      item.episodeRunTime &&
-      item.episodeRunTime.length > 0
-    ) {
-      const avgRuntime = item.episodeRunTime[0];
-      return `${avgRuntime}m`;
-    }
-    return null;
-  }, [item.mediaType, item.runtime, item.episodeRunTime]);
-
-  /**
-   * Formats release date for display
-   */
-  const formattedYear = useMemo((): string => {
-    if (!item.releaseDate) {
-      return "N/A";
-    }
-    try {
-      const date = new Date(item.releaseDate);
-      return date.getFullYear().toString();
-    } catch {
-      return "N/A";
-    }
-  }, [item.releaseDate]);
-
-  const posterUrl = useMemo(
-    () => TmdbService.getImageUrl(item.posterPath),
-    [item.posterPath],
-  );
-  const hasPoster = Boolean(item.posterPath);
 
   /**
    * Determines download status for the item
@@ -324,6 +282,47 @@ const PosterComponent = function Poster({
   }, []);
 
   /**
+   * Handles refreshing the item's metadata from the TMDB API. Re-fetches the
+   * enriched TMDB data and updates the stored item, preserving the user's watch
+   * status (the enriched payload's `status` is the TMDB release status, not the
+   * watch status). The realtime item listener propagates the update to the UI.
+   */
+  const handleRefreshMetadata = useCallback(
+    async (e: React.MouseEvent) => {
+      e.stopPropagation();
+      if (isRefreshingMetadata) {
+        return;
+      }
+      try {
+        setIsRefreshingMetadata(true);
+        const enriched = await TmdbService.enrichItemFromId(
+          item.tmdbId,
+          item.mediaType,
+        );
+        const metadata: Partial<Item> = {
+          ...enriched,
+          status: item.status,
+        };
+        await FirestoreService.updateItem(item.id, metadata);
+        toast("Item data refreshed from TMDB", "success");
+      } catch (error) {
+        const errorMessage = ErrorHandler.getUserMessage(error);
+        toast(`Failed to refresh item: ${errorMessage}`, "error");
+      } finally {
+        setIsRefreshingMetadata(false);
+      }
+    },
+    [
+      isRefreshingMetadata,
+      item.id,
+      item.tmdbId,
+      item.mediaType,
+      item.status,
+      toast,
+    ],
+  );
+
+  /**
    * Handles add to library button click
    */
   const handleAddToLibraryClick = useCallback(
@@ -402,187 +401,149 @@ const PosterComponent = function Poster({
     [admin, item.tmdbId, isAdminLocked, toast],
   );
 
-  return (
-    <div
-      className={`poster ${
-        item.status === ITEM_STATUS.WATCHED ? "poster--watched" : ""
-      } ${admin ? "poster--admin" : ""}`}
-      onClick={handleClick}
-      role="button"
-      tabIndex={0}
-    >
-      <div className="poster__image-container">
-        {hasPoster ? (
-          <img
-            src={posterUrl}
-            alt={item.title}
-            className="poster__image"
-            loading="lazy"
-          />
-        ) : (
-          <div className="poster__placeholder">
-            <span className="poster__placeholder-text">No Poster</span>
-          </div>
-        )}
-        {downloadStatus && (
-          <div
-            className={`poster__download-indicator poster__download-indicator--${downloadStatus}`}
-            aria-label={DOWNLOAD_STATUS_LABELS[downloadStatus]}
-          >
-            <i className="fas fa-download" />
-            <span className="poster__download-indicator-tooltip" role="tooltip">
-              {DOWNLOAD_STATUS_LABELS[downloadStatus]}
-            </span>
-          </div>
-        )}
-        {!isInDownloader && (
-          <button
-            type="button"
-            className="poster__download"
-            onClick={handleDownloadClick}
-            disabled={isDownloading}
-            aria-label="Add to download"
-            title="Add to download"
-          >
-            <i
-              className={`fas ${
-                isDownloading ? "fa-spinner fa-spin" : "fa-download"
-              }`}
-            />
-          </button>
-        )}
-        {canPlay && (
-          <button
-            type="button"
-            className="poster__play"
-            onClick={handlePlayClick}
-            aria-label="Play in Plex"
-            title="Play in Plex"
-          >
-            <i className="fas fa-play" />
-          </button>
-        )}
-        {onAddToList && lists && (
-          <button
-            type="button"
-            className="poster__add-to-list"
-            onClick={handleAddToListClick}
-            aria-label="Add to list"
-            title="Add to list"
-          >
-            <i className="fas fa-list" />
-          </button>
-        )}
-        {admin && enableAdminLock && (
-          <button
-            type="button"
-            className={`poster__admin-lock ${
-              isAdminLocked ? "poster__admin-lock--locked" : ""
-            }`}
-            onClick={handleAdminLockToggle}
-            disabled={isTogglingAdminLock}
-            aria-label={
-              isAdminLocked ? "Unlock item (admin)" : "Lock item (admin)"
-            }
-            title={isAdminLocked ? "Unlock item (admin)" : "Lock item (admin)"}
-          >
-            <i
-              className={`fas ${
-                isTogglingAdminLock
-                  ? "fa-spinner fa-spin"
-                  : isAdminLocked
-                    ? "fa-lock"
-                    : "fa-unlock"
-              }`}
-            />
-          </button>
-        )}
-        {onDelete && (
-          <button
-            type="button"
-            className="poster__delete"
-            onClick={handleDeleteClick}
-            aria-label="Delete item"
-            title="Delete item"
-          >
-            <i className="fas fa-trash" />
-          </button>
-        )}
-        <div className="poster__rating-container">
-          {item.mediaType === "tv" && item.seasonNumber !== undefined && (
-            <span className="poster__season-badge">S{item.seasonNumber}</span>
-          )}
-          {item.voteAverage != null && item.voteAverage > 0 && (
-            <div className="poster__rating">
-              <span className="poster__rating-value">
-                {item.voteAverage.toFixed(1)}
-              </span>
-              <i className="fas fa-star" />
-            </div>
-          )}
-        </div>
-      </div>
-      <div className="poster__info">
-        <h3 className="poster__title" title={item.title}>
-          {item.title}
-        </h3>
-        <div className="poster__metadata">
-          <span className="poster__type">
-            {item.mediaType === "movie" ? "Movie" : "TV Series"}
+  /**
+   * Secondary tile actions collected into the persistent overlay menu so they
+   * are reachable without hover (touch-friendly).
+   */
+  const overlayMenuItems: TileMenuItem[] = [];
+  if (onAddToList && lists) {
+    overlayMenuItems.push({
+      id: "add-to-list",
+      icon: "fas fa-list",
+      label: "Add to list",
+      onClick: handleAddToListClick,
+    });
+  }
+  // Refresh from TMDB is only offered for genuine library items (those whose
+  // watch status can be changed), not metadata-only or discover results.
+  if (onStatusChange) {
+    overlayMenuItems.push({
+      id: "refresh-metadata",
+      icon: isRefreshingMetadata
+        ? "fas fa-spinner fa-spin"
+        : "fas fa-arrows-rotate",
+      label: "Refresh Metadata",
+      onClick: handleRefreshMetadata,
+      disabled: isRefreshingMetadata,
+    });
+  }
+  if (admin && enableAdminLock) {
+    overlayMenuItems.push({
+      id: "admin-lock",
+      icon: isTogglingAdminLock
+        ? "fas fa-spinner fa-spin"
+        : isAdminLocked
+          ? "fas fa-lock"
+          : "fas fa-unlock",
+      label: isAdminLocked ? "Unlock (admin)" : "Lock (admin)",
+      onClick: handleAdminLockToggle,
+      disabled: isTogglingAdminLock,
+    });
+  }
+  if (onDelete) {
+    overlayMenuItems.push({
+      id: "delete",
+      icon: "fas fa-trash",
+      label: "Delete",
+      danger: true,
+      onClick: handleDeleteClick,
+    });
+  }
+
+  const posterOverlay = (
+    <>
+      {downloadStatus && (
+        <div
+          className={`poster__download-indicator poster__download-indicator--${downloadStatus}`}
+          aria-label={DOWNLOAD_STATUS_LABELS[downloadStatus]}
+        >
+          <i className="fas fa-download" />
+          <span className="poster__download-indicator-tooltip" role="tooltip">
+            {DOWNLOAD_STATUS_LABELS[downloadStatus]}
           </span>
-          <span className="poster__separator">•</span>
-          <span className="poster__year">{formattedYear}</span>
-          {item.mediaType === "movie" && formattedRuntime !== null && (
-            <>
-              <span className="poster__separator">•</span>
-              <span className="poster__runtime">{formattedRuntime}</span>
-            </>
-          )}
         </div>
-        {item.genres && item.genres.length > 0 && (
-          <div className="poster__genres">
-            {item.genres.slice(0, 2).map((genre) => (
-              <span key={genre.id} className="poster__genre">
-                {genre.name}
-              </span>
-            ))}
+      )}
+      {!isInDownloader && (
+        <button
+          type="button"
+          className="poster__download"
+          onClick={handleDownloadClick}
+          disabled={isDownloading}
+          aria-label="Add to download"
+          title="Add to download"
+        >
+          <i
+            className={`fas ${
+              isDownloading ? "fa-spinner fa-spin" : "fa-download"
+            }`}
+          />
+        </button>
+      )}
+      {canPlay && (
+        <button
+          type="button"
+          className="poster__play"
+          onClick={handlePlayClick}
+          aria-label="Play in Plex"
+          title="Play in Plex"
+        >
+          <i className="fas fa-play" />
+        </button>
+      )}
+      <TileMenu items={overlayMenuItems} ariaLabel="Item actions" />
+    </>
+  );
+
+  const footer = (
+    <>
+      {onStatusChange && (
+        <ItemActions item={item} onStatusChange={onStatusChange} />
+      )}
+      {inLibrary && !onStatusChange && (
+        <div className="item-actions">
+          <div className="poster__in-library" aria-label="In Library">
+            <i className="fas fa-check" aria-hidden="true" />
+            <span>In Library</span>
           </div>
-        )}
-        {onStatusChange && (
-          <ItemActions item={item} onStatusChange={onStatusChange} />
-        )}
-        {inLibrary && !onStatusChange && (
-          <div className="item-actions">
-            <div className="poster__in-library" aria-label="In Library">
-              <i className="fas fa-check" aria-hidden="true" />
-              <span>In Library</span>
-            </div>
-          </div>
-        )}
-        {onAddToLibrary && !onStatusChange && !inLibrary && (
-          <div className="item-actions" onClick={(e) => e.stopPropagation()}>
-            <button
-              type="button"
-              className="item-actions__button btn-secondary"
-              onClick={handleAddToLibraryClick}
-              disabled={isAddingToLibrary}
-              aria-label="Add to library"
-            >
-              {isAddingToLibrary ? (
-                <>
-                  <i className="fas fa-spinner fa-spin" aria-hidden="true" />
-                  <span>Adding...</span>
-                </>
-              ) : (
-                <>
-                  <i className="fas fa-plus" aria-hidden="true" />
-                  <span>Add to Library</span>
-                </>
-              )}
-            </button>
-          </div>
-        )}
-      </div>
+        </div>
+      )}
+      {onAddToLibrary && !onStatusChange && !inLibrary && (
+        <div className="item-actions" onClick={(e) => e.stopPropagation()}>
+          <button
+            type="button"
+            className="item-actions__button btn-secondary"
+            onClick={handleAddToLibraryClick}
+            disabled={isAddingToLibrary}
+            aria-label="Add to library"
+          >
+            {isAddingToLibrary ? (
+              <>
+                <i className="fas fa-spinner fa-spin" aria-hidden="true" />
+                <span>Adding...</span>
+              </>
+            ) : (
+              <>
+                <i className="fas fa-plus" aria-hidden="true" />
+                <span>Add to Library</span>
+              </>
+            )}
+          </button>
+        </div>
+      )}
+    </>
+  );
+
+  return (
+    <>
+      <MediaTile
+        item={item}
+        onClick={handleClick}
+        className={admin ? "media-tile--admin" : ""}
+        dimmed={item.status === ITEM_STATUS.WATCHED}
+        showRuntime
+        posterOverlay={posterOverlay}
+        footer={footer}
+      />
 
       {onAddToList && lists && (
         <AddToListModal
@@ -594,7 +555,7 @@ const PosterComponent = function Poster({
           onAddToList={onAddToList}
         />
       )}
-    </div>
+    </>
   );
 };
 

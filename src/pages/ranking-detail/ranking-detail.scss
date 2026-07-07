@@ -151,194 +151,6 @@
   }
 }
 
-.ranking-detail__share-button {
-  display: flex;
-  align-items: center;
-  gap: $spacing-sm;
-  padding: $spacing-sm $spacing-lg;
-  background-color: transparent;
-  color: $text-secondary;
-  border: 1px solid $border-primary;
-  border-radius: $radius-md;
-  font-size: $font-size-base;
-  font-weight: $font-weight-medium;
-  cursor: pointer;
-  transition: all $transition-base;
-  position: relative;
-
-  &:hover {
-    color: $text-primary;
-    border-color: $border-focus;
-  }
-
-  &:focus-visible {
-    outline: 2px solid $border-focus;
-    outline-offset: 2px;
-  }
-
-  @include respond-to-max("md") {
-    padding: $spacing-sm;
-    min-width: 40px;
-    justify-content: center;
-
-    > span:not(.ranking-detail__share-badge) {
-      display: none;
-    }
-
-    i {
-      font-size: $font-size-base;
-      margin: 0;
-    }
-  }
-}
-
-.ranking-detail__share-badge {
-  background-color: $bg-tertiary;
-  color: $text-primary;
-  font-size: $font-size-xs;
-  font-weight: $font-weight-semibold;
-  padding: 2px 6px;
-  border-radius: $radius-full;
-  min-width: 18px;
-  text-align: center;
-  line-height: 1.2;
-  margin-left: $spacing-xs;
-  flex-shrink: 0;
-  border: 1px solid $border-primary;
-}
-
-.ranking-detail__remove-button {
-  display: flex;
-  align-items: center;
-  gap: $spacing-sm;
-  padding: $spacing-sm $spacing-lg;
-  background-color: transparent;
-  color: $brand-red;
-  border: 1px solid $brand-red;
-  border-radius: $radius-md;
-  font-size: $font-size-base;
-  font-weight: $font-weight-medium;
-  cursor: pointer;
-  transition: all $transition-base;
-
-  &:hover {
-    background-color: rgba($brand-red, 0.1);
-  }
-
-  &:focus-visible {
-    outline: 2px solid $border-focus;
-    outline-offset: 2px;
-  }
-
-  i {
-    font-size: $font-size-sm;
-  }
-
-  @include respond-to-max("md") {
-    padding: $spacing-sm;
-    min-width: 40px;
-    justify-content: center;
-
-    span {
-      display: none;
-    }
-
-    i {
-      font-size: $font-size-base;
-      margin: 0;
-    }
-  }
-}
-
-.ranking-detail__delete-button {
-  display: flex;
-  align-items: center;
-  gap: $spacing-sm;
-  padding: $spacing-sm $spacing-lg;
-  background-color: transparent;
-  color: $text-secondary;
-  border: 1px solid $border-primary;
-  border-radius: $radius-md;
-  font-size: $font-size-base;
-  font-weight: $font-weight-medium;
-  cursor: pointer;
-  transition: all $transition-base;
-
-  &:hover {
-    color: $brand-red;
-    border-color: $brand-red;
-    background-color: rgba($brand-red, 0.1);
-  }
-
-  &:focus-visible {
-    outline: 2px solid $border-focus;
-    outline-offset: 2px;
-  }
-
-  i {
-    font-size: $font-size-sm;
-  }
-
-  @include respond-to-max("md") {
-    padding: $spacing-sm;
-    min-width: 40px;
-    justify-content: center;
-
-    span {
-      display: none;
-    }
-
-    i {
-      font-size: $font-size-base;
-      margin: 0;
-    }
-  }
-}
-
-.ranking-detail__add-button {
-  display: flex;
-  align-items: center;
-  gap: $spacing-sm;
-  padding: $spacing-sm $spacing-lg;
-  background-color: $brand-red;
-  color: $text-primary;
-  border: 1px solid $brand-red;
-  border-radius: $radius-md;
-  font-size: $font-size-base;
-  font-weight: $font-weight-medium;
-  cursor: pointer;
-  transition: all $transition-base;
-
-  &:hover {
-    background-color: $brand-red-light;
-    border-color: $brand-red-light;
-  }
-
-  &:focus-visible {
-    outline: 2px solid $border-focus;
-    outline-offset: 2px;
-  }
-
-  i {
-    font-size: $font-size-sm;
-  }
-
-  @include respond-to-max("md") {
-    padding: $spacing-sm;
-    min-width: 40px;
-    justify-content: center;
-
-    span {
-      display: none;
-    }
-
-    i {
-      font-size: $font-size-base;
-      margin: 0;
-    }
-  }
-}
-
 .ranking-detail__collection-button {
   display: flex;
   align-items: center;
@@ -384,6 +196,11 @@
   }
 }
 
+.ranking-detail__cross-link {
+  display: flex;
+  margin-bottom: $spacing-lg;
+}
+
 .ranking-detail__content {
   display: flex;
   flex-direction: column;
@@ -396,6 +213,14 @@
 
     @include respond-to-max("lg") {
       flex-direction: column;
+    }
+
+    // At lg+ the panels are separated by symmetric padding + a center divider
+    // (see the left/right panel rules below) instead of the flex gap, so both
+    // panels keep identical content width and their grids render items at the
+    // same size.
+    @include respond-to("lg") {
+      gap: 0;
     }
   }
 }
@@ -414,7 +239,7 @@
 .ranking-detail__panel-header {
   flex-shrink: 0;
   padding-bottom: $spacing-md;
-  border-bottom: 2px solid $border-primary;
+  border-bottom: 1px solid $border-primary;
   margin-bottom: $spacing-xl;
 }
 
@@ -440,6 +265,24 @@
 
   @include respond-to-max("lg") {
     flex: 1;
+    border-top: 1px solid $border-primary;
+    padding-top: $spacing-xl;
+  }
+}
+
+.ranking-detail__content--side-by-side .ranking-detail__left-panel {
+  @include respond-to("lg") {
+    // Mirror the right panel's divider spacing (padding + a 1px transparent
+    // border matching the divider) so both panels have equal content width.
+    padding-right: $spacing-xl;
+    border-right: 1px solid transparent;
+  }
+}
+
+.ranking-detail__content--side-by-side .ranking-detail__right-panel {
+  @include respond-to("lg") {
+    border-left: 1px solid $border-primary;
+    padding-left: $spacing-xl;
   }
 }
 
@@ -451,28 +294,20 @@
 
 .ranking-detail__ranked-section {
   padding: $spacing-lg;
-  border-radius: $radius-lg;
-  border: 2px solid $border-primary;
-  background-color: $bg-secondary;
+  border-radius: $radius-xl;
+  border: 1px solid $border-primary;
+  background: linear-gradient(
+    160deg,
+    rgba($brand-red, 0.08) 0%,
+    $bg-secondary 55%
+  );
   position: relative;
-  transition: border-color $transition-base, background-color $transition-base, box-shadow $transition-base;
-
-  &::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    border-radius: $radius-lg;
-    background: linear-gradient(135deg, rgba($brand-red, 0.03) 0%, rgba($brand-red, 0.01) 100%);
-    pointer-events: none;
-  }
+  transition: border-color $transition-base, background-color $transition-base,
+    box-shadow $transition-base;
 
   &--drag-over {
-    border-color: $brand-red;
-    box-shadow: 0 0 0 4px rgba($brand-red, 0.2), inset 0 0 20px rgba($brand-red, 0.1);
-    background-color: rgba($brand-red, 0.05);
+    border-color: rgba($brand-red, 0.6);
+    box-shadow: $shadow-glow-red;
   }
 }
 
@@ -499,10 +334,12 @@
   }
 
   &::before {
-    content: "↕";
-    font-size: $font-size-lg;
-    color: $text-secondary;
-    opacity: 0.6;
+    content: "";
+    width: 4px;
+    height: 1.1em;
+    border-radius: $radius-full;
+    background: linear-gradient(180deg, $brand-red-light, $brand-red-dark);
+    flex-shrink: 0;
   }
 }
 
@@ -521,12 +358,13 @@
 
 .ranking-detail__items {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  gap: $spacing-md;
+  // Aligned with the shared browse tile scale (library sections).
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: $spacing-lg;
 
   @include respond-to-max("md") {
     grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-    gap: $spacing-sm;
+    gap: $spacing-md;
   }
 
   @include respond-to-max("sm") {
@@ -536,12 +374,24 @@
 }
 
 .ranking-detail__item {
-  cursor: move;
-  transition: transform $transition-base, opacity $transition-base, box-shadow $transition-base;
+  cursor: grab;
+  transition: transform $transition-base, opacity $transition-base,
+    box-shadow $transition-base;
   position: relative;
+  // Match the inner MediaTile radius so the hover glow ring (box-shadow spread)
+  // follows the rounded corners instead of rendering as a square outline.
+  border-radius: $radius-xl;
+
+  &:active {
+    cursor: grabbing;
+  }
 
   &--shared {
     cursor: default;
+
+    &:active {
+      cursor: default;
+    }
 
     &:hover {
       transform: none;
@@ -550,13 +400,14 @@
   }
 
   &:hover {
-    transform: translateY(-2px);
-    box-shadow: $shadow-md;
+    transform: translateY(-3px);
+    box-shadow: $shadow-glow-red;
   }
 
   &--dragging {
     opacity: 0.4;
     transform: scale(0.95);
+    cursor: grabbing;
     z-index: 1000;
   }
 
@@ -572,53 +423,36 @@
       left: -4px;
       right: -4px;
       bottom: -4px;
-      border: 3px solid $brand-red;
+      border: 2px solid $brand-red;
       border-radius: $radius-lg;
       pointer-events: none;
-      box-shadow: 0 0 0 2px rgba($brand-red, 0.2), 0 4px 12px rgba($brand-red, 0.3);
-      animation: pulse-border 1.5s ease-in-out infinite;
+      animation: drop-pulse 1.4s ease-in-out infinite;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      &::after {
+        animation: none;
+      }
     }
   }
 }
 
-@keyframes pulse-border {
-  0%, 100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.7;
-  }
-}
-
 .ranking-detail__unranked-section {
-  padding: $spacing-xl;
-  border-radius: $radius-lg;
-  border: 3px dashed $border-primary;
-  background-color: $bg-primary;
-  background-image: repeating-linear-gradient(
-    45deg,
-    transparent,
-    transparent 10px,
-    rgba($border-primary, 0.03) 10px,
-    rgba($border-primary, 0.03) 20px
-  );
-  transition: border-color $transition-base, background-color $transition-base, box-shadow $transition-base;
+  // Match the ranked section's padding so both grids have identical inner
+  // width and their items render at the same size.
+  padding: $spacing-lg;
+  border-radius: $radius-xl;
+  border: 1px solid $border-secondary;
+  background-color: rgba($bg-secondary, 0.5);
+  transition: border-color $transition-base, background-color $transition-base,
+    box-shadow $transition-base;
   position: relative;
   min-height: 200px;
 
   &--drag-over {
-    border-color: $brand-red;
-    border-style: solid;
-    background-color: rgba($brand-red, 0.08);
-    background-image: repeating-linear-gradient(
-      45deg,
-      transparent,
-      transparent 10px,
-      rgba($brand-red, 0.05) 10px,
-      rgba($brand-red, 0.05) 20px
-    );
-    box-shadow: 0 0 0 4px rgba($brand-red, 0.2), inset 0 0 20px rgba($brand-red, 0.1);
-    animation: pulse-dropzone 1.5s ease-in-out infinite;
+    border: 2px dashed rgba($brand-red, 0.7);
+    background-color: rgba($brand-red, 0.06);
+    box-shadow: $shadow-glow-red;
   }
 }
 
@@ -637,25 +471,17 @@
   text-align: center;
 }
 
-@keyframes pulse-dropzone {
-  0%, 100% {
-    box-shadow: 0 0 0 4px rgba($brand-red, 0.2), inset 0 0 20px rgba($brand-red, 0.1);
-  }
-  50% {
-    box-shadow: 0 0 0 6px rgba($brand-red, 0.3), inset 0 0 25px rgba($brand-red, 0.15);
-  }
-}
-
 .ranking-detail__unranked-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  gap: $spacing-md;
+  // Aligned with the shared browse tile scale (library sections).
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: $spacing-lg;
   position: relative;
   z-index: 1;
 
   @include respond-to-max("md") {
     grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-    gap: $spacing-sm;
+    gap: $spacing-md;
   }
 
   @include respond-to-max("sm") {
@@ -665,11 +491,19 @@
 }
 
 .ranking-detail__unranked-item {
-  cursor: move;
+  cursor: grab;
   transition: transform $transition-base, opacity $transition-base;
+
+  &:active {
+    cursor: grabbing;
+  }
 
   &--shared {
     cursor: default;
+
+    &:active {
+      cursor: default;
+    }
 
     &:hover {
       transform: none;
@@ -678,10 +512,6 @@
 
   &:hover {
     transform: translateY(-2px);
-  }
-
-  &[draggable="true"] {
-    cursor: move;
   }
 }
 

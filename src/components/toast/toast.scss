@@ -6,9 +6,8 @@
   justify-content: space-between;
   gap: $spacing-md;
   padding: $spacing-md $spacing-lg;
-  background-color: $bg-secondary;
-  border: 1px solid $border-primary;
-  border-radius: $radius-lg;
+  @include glass-surface($bg-secondary, 0.85, 14px);
+  border-radius: $radius-xl;
   box-shadow: $shadow-lg;
   min-width: 300px;
   max-width: 500px;

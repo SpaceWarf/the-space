@@ -1,5 +1,8 @@
 import { useContext, useState } from "react";
 import { DeleteConfirmModal } from "../../components/delete-confirm-modal";
+import { SortMenu } from "../../components/sort-menu";
+import { SORT_MENU_OPTIONS } from "../../components/filters";
+import { ViewControls, type GroupByMode } from "../../components/view-controls";
 import { DataContext } from "../../contexts/DataContext";
 import {
   AddItemModal,
@@ -10,7 +13,7 @@ import {
   useLibraryItems,
 } from "../../features/library";
 import { useLists } from "../../features/lists";
-import { useToast } from "../../hooks";
+import { usePersistedState, useToast } from "../../hooks";
 import { ITEM_STATUS } from "../../constants";
 import { FirestoreService } from "../../services/firestore";
 import { RadarrService } from "../../services/radarr";
@@ -43,6 +46,10 @@ export function Library() {
   const [deleteLockCount, setDeleteLockCount] = useState<number>(0);
   const [isAdminLocked, setIsAdminLocked] = useState<boolean>(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [groupBy, setGroupBy] = usePersistedState<GroupByMode>(
+    "space.library.groupBy",
+    "status"
+  );
 
 
   // Use filter state hook
@@ -403,8 +410,6 @@ export function Library() {
         <LibraryFilters
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
-          sortOption={sortOption}
-          onSortChange={setSortOption}
           mediaTypeFilter={mediaTypeFilter}
           onMediaTypeChange={setMediaTypeFilter}
           lengthIntervals={lengthIntervals}
@@ -431,13 +436,25 @@ export function Library() {
           onResetFilters={handleResetFilters}
         />
 
+        <div className="library__view-controls">
+          <SortMenu
+            options={SORT_MENU_OPTIONS}
+            value={sortOption}
+            onChange={setSortOption}
+          />
+          <ViewControls groupBy={groupBy} onGroupByChange={setGroupBy} />
+        </div>
+
         <LibrarySections
+          key={`${groupBy}-${sortOption}`}
           itemsByStatus={itemsByStatus}
+          sortedItems={filteredAndSortedItems}
           onStatusChange={handleStatusChange}
           onDelete={handleDeleteClick}
           lists={lists}
           onAddToList={handleAddToList}
           expandedStatus={statusFilterFromUrl}
+          groupBy={groupBy}
         />
 
         <AddItemModal

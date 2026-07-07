@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
+import { readPersisted, writePersisted } from "../../../hooks";
 import type {
   DownloadStatusFilter,
   LengthInterval,
@@ -24,9 +25,19 @@ export function useLibraryFilterState({ items }: UseLibraryFilterStateProps) {
   const [searchQuery, setSearchQuery] = useState(
     searchParams.get("search") || ""
   );
-  const [sortOption, setSortOption] = useState<SortOption>(
-    (searchParams.get("sort") as SortOption) || "added_date_desc"
-  );
+  // Sort preference persists in localStorage; an explicit URL param (e.g. a
+  // shared link) takes precedence over the stored value on load.
+  const [sortOption, setSortOption] = useState<SortOption>(() => {
+    const urlSort = searchParams.get("sort");
+    if (urlSort) {
+      return urlSort as SortOption;
+    }
+    return readPersisted<SortOption>("space.library.sort", "added_date_desc");
+  });
+
+  useEffect(() => {
+    writePersisted("space.library.sort", sortOption);
+  }, [sortOption]);
   const [mediaTypeFilter, setMediaTypeFilter] = useState<MediaTypeFilter>(
     (searchParams.get("mediaType") as MediaTypeFilter) || "all"
   );
@@ -183,7 +194,6 @@ export function useLibraryFilterState({ items }: UseLibraryFilterStateProps) {
   const hasActiveFilters = useMemo(() => {
     return (
       searchQuery.trim() !== "" ||
-      sortOption !== "added_date_desc" ||
       mediaTypeFilter !== "all" ||
       lengthIntervals.length > 0 ||
       downloadStatusFilter !== "all" ||
@@ -196,7 +206,6 @@ export function useLibraryFilterState({ items }: UseLibraryFilterStateProps) {
     );
   }, [
     searchQuery,
-    sortOption,
     mediaTypeFilter,
     lengthIntervals,
     downloadStatusFilter,
@@ -209,11 +218,11 @@ export function useLibraryFilterState({ items }: UseLibraryFilterStateProps) {
   ]);
 
   /**
-   * Resets all filters to default state
+   * Resets all filters to default state. Sort is intentionally excluded since
+   * it is a standalone toolbar control rather than part of the filter panel.
    */
   const handleResetFilters = () => {
     setSearchQuery("");
-    setSortOption("added_date_desc");
     setMediaTypeFilter("all");
     setLengthIntervals([]);
     setDownloadStatusFilter("all");

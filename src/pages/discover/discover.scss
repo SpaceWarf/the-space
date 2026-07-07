@@ -29,32 +29,23 @@
 }
 
 .discover-header__title {
-  font-size: $font-size-3xl;
+  font-family: $font-heading;
+  font-size: $font-size-4xl;
   font-weight: $font-weight-bold;
   color: $text-primary;
   margin: 0;
+  letter-spacing: $letter-spacing-tight;
   display: inline-flex;
   align-items: center;
   gap: $spacing-sm;
-}
 
-.discover-header__beta {
-  font-size: $font-size-xs;
-  font-weight: $font-weight-semibold;
-  text-transform: uppercase;
-  letter-spacing: $letter-spacing-wide;
-  color: $brand-red;
-  background-color: rgba(229, 9, 20, 0.15);
-  border: 1px solid $brand-red;
-  border-radius: $radius-sm;
-  padding: 2px $spacing-sm;
-  align-self: center;
-}
+  @include respond-to-max("md") {
+    font-size: $font-size-3xl;
+  }
 
-.discover-header__subtitle {
-  font-size: $font-size-base;
-  color: $text-secondary;
-  margin: 0;
+  @include respond-to-max("sm") {
+    font-size: $font-size-2xl;
+  }
 }
 
 .discover__notice {
@@ -64,7 +55,7 @@
   flex-wrap: wrap;
   margin-bottom: $spacing-lg;
   padding: $spacing-sm $spacing-md;
-  border-radius: $radius-md;
+  border-radius: $radius-lg;
   background-color: $bg-tertiary;
   border: 1px solid $border-primary;
   color: $text-secondary;
@@ -102,8 +93,19 @@
   }
 }
 
-.discover__results {
-  margin-top: $spacing-sm;
+.discover__toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: $spacing-sm;
+  flex-wrap: wrap;
+  // Mirrors the library view-controls: the gap above comes from the filters
+  // card's margin-bottom; this provides the gap down to the results.
+  margin-bottom: $spacing-md;
+
+  @include respond-to-max("sm") {
+    justify-content: flex-start;
+  }
 }
 
 .discover__sentinel {

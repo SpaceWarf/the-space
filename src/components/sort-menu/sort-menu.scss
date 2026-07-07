@@ -1,0 +1,151 @@
+@use "../../styles/theme" as *;
+
+// ============================================================================
+// SORT MENU
+// ----------------------------------------------------------------------------
+// Chrome intentionally mirrors ViewControls (group-by): an outside micro-label
+// plus a pill-shaped control. The menu itself matches the app's shared dropdown
+// styling (glass surface, rounded options).
+// ============================================================================
+
+.sort-menu {
+  display: inline-flex;
+  align-items: center;
+  gap: $spacing-sm;
+}
+
+.sort-menu__label {
+  font-size: $font-size-xs;
+  font-weight: $font-weight-semibold;
+  color: $text-tertiary;
+  text-transform: uppercase;
+  letter-spacing: $letter-spacing-wide;
+  white-space: nowrap;
+}
+
+.sort-menu__control {
+  position: relative;
+  display: inline-flex;
+}
+
+.sort-menu__trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: $spacing-sm;
+  // Vertical padding matches the group toggle's stacked padding (container
+  // $spacing-xs + segment $spacing-xs) so both controls are the same height.
+  padding: $spacing-sm $spacing-sm $spacing-sm $spacing-md;
+  background-color: $bg-secondary;
+  border: 1px solid $border-primary;
+  border-radius: $radius-full;
+  color: $text-primary;
+  font-size: $font-size-sm;
+  font-weight: $font-weight-semibold;
+  cursor: pointer;
+  transition: color $transition-base, background-color $transition-base,
+    border-color $transition-base, box-shadow $transition-base;
+
+  &:hover {
+    border-color: $border-focus;
+  }
+
+  &:focus-visible {
+    outline: none;
+    border-color: $border-focus;
+    box-shadow: 0 0 0 2px rgba($brand-red, 0.2);
+  }
+
+  &[aria-expanded="true"] {
+    border-color: $border-focus;
+  }
+}
+
+.sort-menu__value {
+  white-space: nowrap;
+}
+
+.sort-menu__caret {
+  font-size: $font-size-xs;
+  color: $text-secondary;
+  pointer-events: none;
+  transition: transform $transition-base;
+
+  &--open {
+    transform: rotate(180deg);
+  }
+}
+
+.sort-menu__list {
+  position: absolute;
+  top: calc(100% + #{$spacing-xs});
+  right: 0;
+  min-width: 100%;
+  width: max-content;
+  max-width: 280px;
+  margin: 0;
+  padding: $spacing-sm;
+  list-style: none;
+  @include glass-surface($bg-secondary, 0.94, 16px);
+  border-radius: $radius-lg;
+  box-shadow: $shadow-xl;
+  z-index: 1001;
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-xs;
+  max-height: 320px;
+  overflow-y: auto;
+  overscroll-behavior: none;
+  scrollbar-width: thin;
+  scrollbar-color: $border-primary transparent;
+
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background-color: $border-primary;
+    border-radius: $radius-sm;
+
+    &:hover {
+      background-color: $text-tertiary;
+    }
+  }
+}
+
+.sort-menu__option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $spacing-md;
+  width: 100%;
+  padding: $spacing-sm;
+  background-color: transparent;
+  border: none;
+  border-radius: $radius-md;
+  color: $text-primary;
+  font-size: $font-size-sm;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color $transition-base, background-color $transition-base;
+
+  &:hover {
+    background-color: $bg-tertiary;
+  }
+
+  &:focus-visible {
+    outline: none;
+    background-color: $bg-tertiary;
+  }
+
+  i {
+    font-size: $font-size-xs;
+    color: $brand-red;
+  }
+
+  &--selected {
+    background-color: $bg-tertiary;
+    color: $brand-red;
+    font-weight: $font-weight-medium;
+  }
+}

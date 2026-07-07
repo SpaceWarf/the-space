@@ -1,6 +1,11 @@
 import { useContext, useMemo, useState } from "react";
 import { Button } from "../../components/button";
 import { EmptyState } from "../../components/empty-state";
+import { EntityIndex } from "../../components/entity-index";
+import {
+  SegmentedControl,
+  type SegmentedControlItem,
+} from "../../components/segmented-control";
 import { DataContext } from "../../contexts/DataContext";
 import { useLists } from "../../features/lists";
 import {
@@ -10,20 +15,29 @@ import {
   ShareRankingModal,
   useRankings,
 } from "../../features/rankings";
-import { useToast } from "../../hooks";
+import { useSharedEntities, useToast } from "../../hooks";
 import { FirestoreService } from "../../services/firestore";
 import type { Ranking } from "../../state/ranking";
-import "./rankings.scss";
 import { PageWrapper } from "../page-wrapper";
 
 /**
+ * Segments for the Lists hub (Collections | Rankings).
+ */
+const LISTS_HUB_SEGMENTS: SegmentedControlItem[] = [
+  { id: "collections", label: "Collections", to: "/collections", icon: "fas fa-list" },
+  { id: "rankings", label: "Rankings", to: "/rankings", icon: "fas fa-ranking-star" },
+];
+
+/**
  * Rankings page component
- * Displays user's rankings in a masonry layout
+ * Displays user's rankings in a responsive card grid
  */
 export function Rankings() {
-  const { userData, shareRequests, allUsers } = useContext(DataContext);
+  const { userData, allUsers } = useContext(DataContext);
   const { rankings, refreshRankings } = useRankings();
   const { lists: collections } = useLists();
+  const { acceptedShareRequests, sharedMap, shareCountMap } =
+    useSharedEntities("ranking");
   const toast = useToast();
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [editingRanking, setEditingRanking] = useState<Ranking | null>(null);
@@ -31,66 +45,6 @@ export function Rankings() {
   const [isDeleting, setIsDeleting] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [sharingRanking, setSharingRanking] = useState<Ranking | null>(null);
-
-  /**
-   * Gets accepted share requests where current user is recipient
-   */
-  const acceptedShareRequests = useMemo(() => {
-    if (!userData) {
-      return [];
-    }
-    return shareRequests.filter(
-      (req) =>
-        req.status === "accepted" &&
-        req.toUserId === userData.id &&
-        !req.deleted
-    );
-  }, [shareRequests, userData]);
-
-  /**
-   * Creates a map of rankingId to share request info (for shared rankings)
-   */
-  const sharedRankingMap = useMemo(() => {
-    const map = new Map<
-      string,
-      { shareRequestId: string; sharedBy: string }
-    >();
-    acceptedShareRequests.forEach((req) => {
-      if (req.rankingId) {
-        map.set(req.rankingId, {
-          shareRequestId: req.id,
-          sharedBy: req.fromUserId,
-        });
-      }
-    });
-    return map;
-  }, [acceptedShareRequests]);
-
-  /**
-   * Creates a map of rankingId to share count (for owned rankings)
-   * Counts both accepted and pending share requests
-   */
-  const shareCountMap = useMemo(() => {
-    if (!userData) {
-      return new Map<string, number>();
-    }
-    const map = new Map<string, number>();
-    shareRequests
-      .filter(
-        (req) =>
-          (req.status === "accepted" || req.status === "pending") &&
-          req.fromUserId === userData.id &&
-          req.rankingId &&
-          !req.deleted
-      )
-      .forEach((req) => {
-        if (req.rankingId) {
-          const current = map.get(req.rankingId) || 0;
-          map.set(req.rankingId, current + 1);
-        }
-      });
-    return map;
-  }, [shareRequests, userData]);
 
   /**
    * Handles creating a new ranking
@@ -177,7 +131,7 @@ export function Rankings() {
       return;
     }
 
-    const sharedInfo = sharedRankingMap.get(rankingId);
+    const sharedInfo = sharedMap.get(rankingId);
     if (!sharedInfo) {
       return;
     }
@@ -250,80 +204,57 @@ export function Rankings() {
         return true;
       })
       .sort((a, b) => {
-        // Pinned rankings first
+        // Pinned rankings first, then alphabetical by name
         if (a.pinned && !b.pinned) return -1;
         if (!a.pinned && b.pinned) return 1;
-        // Then sort by name
         return a.name.localeCompare(b.name);
       });
   }, [rankings, searchQuery]);
 
   return (
     <PageWrapper>
-      <div className="rankings">
-        <div className="rankings__header">
-          <h1 className="rankings__title">Rankings</h1>
-          <div className="rankings__header-actions">
-            <div className="rankings__search">
-              <i className="fas fa-search rankings__search-icon" aria-hidden="true" />
-              <input
-                type="text"
-                className="rankings__search-input"
-                placeholder="Search rankings..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                aria-label="Search rankings"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  className="rankings__search-clear"
-                  onClick={() => setSearchQuery("")}
-                  aria-label="Clear search"
-                >
-                  <i className="fas fa-times" aria-hidden="true" />
-                </button>
-              )}
-            </div>
-            <Button
-              variant="primary"
-              onClick={() => setIsCreateModalOpen(true)}
-              icon={<i className="fas fa-plus" />}
-              aria-label="Create new ranking"
-            >
-              Create Ranking
-            </Button>
-          </div>
-        </div>
+      <EntityIndex
+        title="Lists"
+        searchPlaceholder="Search rankings..."
+        searchAriaLabel="Search rankings"
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        createLabel="Create Ranking"
+        createAriaLabel="Create new ranking"
+        onCreate={() => setIsCreateModalOpen(true)}
+        tabs={
+          <SegmentedControl
+            items={LISTS_HUB_SEGMENTS}
+            activeId="rankings"
+            ariaLabel="Lists views"
+          />
+        }
+        items={filteredAndSortedRankings}
+        renderCard={(ranking) => {
+          const sharedInfo = sharedMap.get(ranking.id);
+          const isShared = !!sharedInfo;
+          const sharedBy = sharedInfo
+            ? allUsers.find((u) => u.id === sharedInfo.sharedBy) || null
+            : null;
+          const shareCount = shareCountMap.get(ranking.id) || 0;
+          const isOwned = ranking.userId === userData?.id && !isShared;
 
-        {filteredAndSortedRankings.length > 0 ? (
-          <div className="rankings__masonry">
-            {filteredAndSortedRankings.map((ranking) => {
-              const sharedInfo = sharedRankingMap.get(ranking.id);
-              const isShared = !!sharedInfo;
-              const sharedBy = sharedInfo
-                ? allUsers.find((u) => u.id === sharedInfo.sharedBy) || null
-                : null;
-              const shareCount = shareCountMap.get(ranking.id) || 0;
-              const isOwned = ranking.userId === userData?.id && !isShared;
-
-              return (
-                <RankingCard
-                  key={ranking.id}
-                  ranking={ranking}
-                  onEdit={isOwned ? setEditingRanking : undefined}
-                  onDelete={isOwned ? setDeleteRankingId : undefined}
-                  onTogglePin={isOwned ? handleTogglePin : undefined}
-                  onShare={isOwned ? handleShare : undefined}
-                  onRemoveShared={isShared ? handleRemoveShared : undefined}
-                  isShared={isShared}
-                  sharedBy={sharedBy}
-                  shareCount={shareCount}
-                />
-              );
-            })}
-          </div>
-        ) : (
+          return (
+            <RankingCard
+              key={ranking.id}
+              ranking={ranking}
+              onEdit={isOwned ? setEditingRanking : undefined}
+              onDelete={isOwned ? setDeleteRankingId : undefined}
+              onTogglePin={isOwned ? handleTogglePin : undefined}
+              onShare={isOwned ? handleShare : undefined}
+              onRemoveShared={isShared ? handleRemoveShared : undefined}
+              isShared={isShared}
+              sharedBy={sharedBy}
+              shareCount={shareCount}
+            />
+          );
+        }}
+        emptyState={
           <EmptyState
             icon="fa-ranking-star"
             title={
@@ -346,39 +277,39 @@ export function Rankings() {
               ) : undefined
             }
           />
-        )}
+        }
+      />
 
-            <CreateRankingModal
-              isOpen={isCreateModalOpen}
-              onClose={() => setIsCreateModalOpen(false)}
-              onCreate={handleCreateRanking}
-              collections={collections}
-            />
+      <CreateRankingModal
+        isOpen={isCreateModalOpen}
+        onClose={() => setIsCreateModalOpen(false)}
+        onCreate={handleCreateRanking}
+        collections={collections}
+      />
 
-        <CreateRankingModal
-          isOpen={editingRanking !== null}
-          onClose={() => setEditingRanking(null)}
-          onCreate={handleEditRanking}
-          initialName={editingRanking?.name || ""}
-          isEditing={true}
+      <CreateRankingModal
+        isOpen={editingRanking !== null}
+        onClose={() => setEditingRanking(null)}
+        onCreate={handleEditRanking}
+        initialName={editingRanking?.name || ""}
+        isEditing={true}
+      />
+
+      <DeleteRankingModal
+        isOpen={deleteRankingId !== null}
+        rankingName={getDeleteRanking()?.name || "this ranking"}
+        onClose={() => setDeleteRankingId(null)}
+        onDelete={handleDeleteRanking}
+        isDeleting={isDeleting}
+      />
+
+      {sharingRanking && (
+        <ShareRankingModal
+          isOpen={sharingRanking !== null}
+          onClose={handleShareClose}
+          ranking={sharingRanking}
         />
-
-        <DeleteRankingModal
-          isOpen={deleteRankingId !== null}
-          rankingName={getDeleteRanking()?.name || "this ranking"}
-          onClose={() => setDeleteRankingId(null)}
-          onDelete={handleDeleteRanking}
-          isDeleting={isDeleting}
-        />
-
-        {sharingRanking && (
-          <ShareRankingModal
-            isOpen={sharingRanking !== null}
-            onClose={handleShareClose}
-            ranking={sharingRanking}
-          />
-        )}
-      </div>
+      )}
     </PageWrapper>
   );
 }

@@ -1,0 +1,191 @@
+@use "../../styles/theme" as *;
+
+// ============================================================================
+// ENTITY INDEX (shared scaffold for the Collections and Rankings pages)
+// ============================================================================
+
+.entity-index {
+  padding: $spacing-lg $spacing-md;
+  max-width: 2000px;
+  margin: 0 auto;
+
+  @include respond-to-max("md") {
+    padding: $spacing-md;
+  }
+}
+
+.entity-index__title {
+  font-family: $font-heading;
+  font-size: $font-size-4xl;
+  font-weight: $font-weight-bold;
+  color: $text-primary;
+  margin: 0;
+  letter-spacing: $letter-spacing-tight;
+
+  @include respond-to-max("md") {
+    font-size: $font-size-3xl;
+  }
+
+  @include respond-to-max("sm") {
+    font-size: $font-size-2xl;
+  }
+}
+
+.entity-index__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: $spacing-xl;
+  gap: $spacing-md;
+
+  @include respond-to-max("sm") {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+.entity-index__header-actions {
+  display: flex;
+  align-items: center;
+  gap: $spacing-md;
+
+  @include respond-to-max("sm") {
+    flex-direction: column;
+    width: 100%;
+  }
+}
+
+.entity-index__search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  background-color: $bg-tertiary;
+  border: 1px solid $border-primary;
+  border-radius: $radius-full;
+  padding: $spacing-sm $spacing-md;
+  transition:
+    border-color $transition-base,
+    box-shadow $transition-base;
+  min-width: 250px;
+
+  @include respond-to-max("sm") {
+    width: 100%;
+    min-width: 0;
+  }
+
+  &:focus-within {
+    border-color: $border-focus;
+    box-shadow: 0 0 0 2px rgba($brand-red, 0.2);
+  }
+}
+
+.entity-index__search-icon {
+  color: $text-tertiary;
+  font-size: $font-size-sm;
+  margin-right: $spacing-xs;
+  flex-shrink: 0;
+}
+
+.entity-index__search-input {
+  flex: 1;
+  background: none;
+  border: none;
+  color: $text-primary;
+  font-size: $font-size-base;
+  padding: 0;
+  outline: none;
+  min-width: 0;
+
+  &::placeholder {
+    color: $text-tertiary;
+  }
+}
+
+.entity-index__search-clear {
+  background: none;
+  border: none;
+  color: $text-tertiary;
+  cursor: pointer;
+  padding: $spacing-xs;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: $radius-sm;
+  transition:
+    color $transition-base,
+    background-color $transition-base;
+  margin-left: $spacing-xs;
+  flex-shrink: 0;
+
+  &:hover {
+    color: $text-primary;
+    background-color: $bg-secondary;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $border-focus;
+    outline-offset: 2px;
+  }
+
+  i {
+    font-size: $font-size-xs;
+  }
+}
+
+.entity-index__tabs {
+  display: flex;
+  margin-bottom: $spacing-lg;
+
+  @include respond-to-max("sm") {
+    overflow-x: auto;
+  }
+}
+
+.entity-index__toolbar {
+  display: flex;
+  align-items: center;
+  gap: $spacing-md;
+  flex-wrap: wrap;
+  margin-bottom: $spacing-lg;
+}
+
+.entity-index__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: $spacing-lg;
+  width: 100%;
+  align-items: start;
+
+  @include respond-to("xl") {
+    gap: $spacing-xl;
+  }
+
+  @include respond-to-max("md") {
+    gap: $spacing-md;
+  }
+
+  @include respond-to-max("sm") {
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  }
+
+  $stagger-count: 16;
+
+  .entity-card {
+    width: 100%;
+
+    // Staggered entrance. Cards beyond the explicit range fall back to the
+    // final delay so they animate with the last staggered batch instead of
+    // appearing immediately (which would flash them in before the rest).
+    animation-delay: #{$stagger-count * 40}ms;
+
+    @for $i from 1 through $stagger-count {
+      &:nth-child(#{$i}) {
+        animation-delay: #{$i * 40}ms;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      animation-delay: 0ms;
+    }
+  }
+}

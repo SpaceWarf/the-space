@@ -1,6 +1,7 @@
 import { useContext, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 import { DataContext } from "../../../contexts/DataContext";
+import { readPersisted, writePersisted } from "../../../hooks";
 import type {
   DownloadStatusFilter,
   LengthInterval,
@@ -44,9 +45,19 @@ export function useListDetailFilters(listItems: Item[]) {
   const [searchQuery, setSearchQuery] = useState(
     searchParams.get("search") || ""
   );
-  const [sortOption, setSortOption] = useState<SortOption>(
-    (searchParams.get("sort") as SortOption) || "title_asc"
-  );
+  // Sort preference persists in localStorage; an explicit URL param (e.g. a
+  // shared link) takes precedence over the stored value on load.
+  const [sortOption, setSortOption] = useState<SortOption>(() => {
+    const urlSort = searchParams.get("sort");
+    if (urlSort) {
+      return urlSort as SortOption;
+    }
+    return readPersisted<SortOption>("space.collection.sort", "title_asc");
+  });
+
+  useEffect(() => {
+    writePersisted("space.collection.sort", sortOption);
+  }, [sortOption]);
   const [mediaTypeFilter, setMediaTypeFilter] = useState<MediaTypeFilter>(
     (searchParams.get("mediaType") as MediaTypeFilter) || "all"
   );

@@ -24,8 +24,15 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   gap: $spacing-lg;
-  padding: $spacing-md 0;
+  // No top/bottom padding: item rows must start flush with the section
+  // content top so they align across sections (the section header provides the
+  // gap above, and the content wrapper provides the gap below).
+  padding: 0;
   align-items: start;
+
+  .media-tile {
+    @include stagger-entrance(24);
+  }
 
   @include respond-to-max("md") {
     grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
@@ -38,17 +45,19 @@
   }
 
   &--small {
-    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    // Match the library tile scale so items are sized consistently across the
+    // app (fewer columns fit inside the half-width home sections).
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
     gap: $spacing-md;
 
     @include respond-to-max("md") {
-      grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
       gap: $spacing-sm;
     }
 
     @include respond-to-max("sm") {
-      grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
-      gap: $spacing-xs;
+      grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+      gap: $spacing-sm;
     }
   }
 }

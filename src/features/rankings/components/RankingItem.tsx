@@ -1,23 +1,8 @@
 import React, { useCallback, useState } from "react";
+import { MediaTile } from "../../../components/media-tile";
 import { useToast } from "../../../hooks";
-import { TmdbService } from "../../../services/tmdb";
-import type { Item } from "../../../state/item";
+import type { DisplayItem } from "../../../state/mediaDisplay";
 import "../styles/ranking-item.scss";
-
-type DisplayItem = Pick<
-  Item,
-  | "id"
-  | "tmdbId"
-  | "title"
-  | "posterPath"
-  | "mediaType"
-  | "releaseDate"
-  | "runtime"
-  | "episodeRunTime"
-  | "genres"
-  | "status"
-> &
-  Partial<Pick<Item, "voteAverage" | "seasonNumber">>;
 
 type RankingItemProps = {
   /** The item to display */
@@ -29,20 +14,29 @@ type RankingItemProps = {
   /** Whether this is a shared ranking (view-only) */
   isShared?: boolean;
   /** Handler for adding item to library (for items not in library) */
-  onAddToLibrary?: (tmdbId: number, mediaType: "movie" | "tv", seasonNumber?: number) => Promise<void>;
+  onAddToLibrary?: (
+    tmdbId: number,
+    mediaType: "movie" | "tv",
+    seasonNumber?: number
+  ) => Promise<void>;
+  /** Moves this item up one position (omit/undefined disables the control) */
+  onMoveUp?: () => void;
+  /** Moves this item down one position (omit/undefined disables the control) */
+  onMoveDown?: () => void;
 };
 
 /**
  * RankingItem component
- * Visual representation of an item in a ranking with metadata
- * Displays poster, metadata, and allows deletion (no navigation or download)
+ * A ranking-specific tile: composes the shared MediaTile shell with a rank
+ * badge, a remove-from-ranking action, and an optional add-to-library action.
  */
 const RankingItemComponent = function RankingItem({
   item,
   onDelete,
   rank,
-  isShared = false,
   onAddToLibrary,
+  onMoveUp,
+  onMoveDown,
 }: RankingItemProps) {
   const toast = useToast();
   const [isAddingToLibrary, setIsAddingToLibrary] = useState(false);
@@ -83,108 +77,86 @@ const RankingItemComponent = function RankingItem({
     [onAddToLibrary, item.tmdbId, item.mediaType, item.seasonNumber, toast]
   );
 
-  /**
-   * Formats release date for display
-   */
-  const formatDate = (dateString: string | null | undefined): string => {
-    if (!dateString) {
-      return "N/A";
-    }
-    try {
-      const date = new Date(dateString);
-      return date.getFullYear().toString();
-    } catch {
-      return "N/A";
-    }
-  };
+  const posterOverlay = onDelete ? (
+    <button
+      type="button"
+      className="media-tile__delete"
+      onClick={handleDelete}
+      aria-label={`Delete ${item.title} from ranking`}
+      title="Remove from ranking"
+    >
+      <i className="fas fa-trash" aria-hidden="true" />
+    </button>
+  ) : undefined;
 
-  const posterUrl = item.posterPath
-    ? TmdbService.getImageUrl(item.posterPath)
-    : null;
+  const isReorderable = Boolean(onMoveUp || onMoveDown);
+
+  const reorderControls = isReorderable ? (
+    <div className="ranking-item__reorder" onClick={(e) => e.stopPropagation()}>
+      <button
+        type="button"
+        className="ranking-item__reorder-btn"
+        onClick={onMoveUp}
+        disabled={!onMoveUp}
+        aria-label={`Move ${item.title} up`}
+        title="Move up"
+      >
+        <i className="fas fa-chevron-left" aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        className="ranking-item__reorder-btn"
+        onClick={onMoveDown}
+        disabled={!onMoveDown}
+        aria-label={`Move ${item.title} down`}
+        title="Move down"
+      >
+        <i className="fas fa-chevron-right" aria-hidden="true" />
+      </button>
+    </div>
+  ) : null;
+
+  const addToLibraryControl =
+    onAddToLibrary && !onDelete ? (
+      <div className="item-actions" onClick={(e) => e.stopPropagation()}>
+        <button
+          type="button"
+          className="item-actions__button btn-secondary"
+          onClick={handleAddToLibraryClick}
+          disabled={isAddingToLibrary}
+          aria-label="Add to library"
+        >
+          {isAddingToLibrary ? (
+            <>
+              <i className="fas fa-spinner fa-spin" aria-hidden="true" />
+              <span>Adding...</span>
+            </>
+          ) : (
+            <>
+              <i className="fas fa-plus" aria-hidden="true" />
+              <span>Add to Library</span>
+            </>
+          )}
+        </button>
+      </div>
+    ) : null;
+
+  const footer =
+    reorderControls || addToLibraryControl ? (
+      <>
+        {reorderControls}
+        {addToLibraryControl}
+      </>
+    ) : undefined;
 
   return (
-    <div className={`ranking-item ${isShared ? "ranking-item--shared" : ""}`}>
-      {rank !== undefined && <div className="ranking-item__rank">{rank}</div>}
-      <div className="ranking-item__poster-container">
-        {posterUrl ? (
-          <img
-            src={posterUrl}
-            alt={item.title}
-            className="ranking-item__poster"
-            loading="lazy"
-          />
-        ) : (
-          <div className="ranking-item__placeholder">
-            <span className="ranking-item__placeholder-text">No Poster</span>
-          </div>
-        )}
-        <div className="ranking-item__rating-container">
-          {item.mediaType === "tv" && item.seasonNumber !== undefined && (
-            <span className="ranking-item__season-badge">
-              S{item.seasonNumber}
-            </span>
-          )}
-          {item.voteAverage != null && item.voteAverage > 0 && (
-            <div className="ranking-item__rating">
-              <span className="ranking-item__rating-value">
-                {item.voteAverage.toFixed(1)}
-              </span>
-              <i className="fas fa-star" />
-            </div>
-          )}
-        </div>
-        {onDelete && (
-          <button
-            type="button"
-            className="ranking-item__delete"
-            onClick={handleDelete}
-            aria-label={`Delete ${item.title} from ranking`}
-            title="Remove from ranking"
-          >
-            <i className="fas fa-trash" aria-hidden="true" />
-          </button>
-        )}
-      </div>
-      <div className="ranking-item__info">
-        <h3 className="ranking-item__title" title={item.title}>
-          {item.title}
-        </h3>
-        <div className="ranking-item__metadata">
-          <span className="ranking-item__type">
-            {item.mediaType === "movie" ? "Movie" : "TV Series"}
-          </span>
-          <span className="ranking-item__separator" aria-hidden="true">
-            •
-          </span>
-          <span className="ranking-item__year">
-            {formatDate(item.releaseDate)}
-          </span>
-        </div>
-        {onAddToLibrary && !onDelete && (
-          <div className="item-actions" onClick={(e) => e.stopPropagation()}>
-            <button
-              type="button"
-              className="item-actions__button btn-secondary"
-              onClick={handleAddToLibraryClick}
-              disabled={isAddingToLibrary}
-              aria-label="Add to library"
-            >
-              {isAddingToLibrary ? (
-                <>
-                  <i className="fas fa-spinner fa-spin" aria-hidden="true" />
-                  <span>Adding...</span>
-                </>
-              ) : (
-                <>
-                  <i className="fas fa-plus" aria-hidden="true" />
-                  <span>Add to Library</span>
-                </>
-              )}
-            </button>
-          </div>
-        )}
-      </div>
-    </div>
+    <MediaTile
+      item={item}
+      className="media-tile--static ranking-item__tile"
+      rankBadge={rank}
+      posterOverlay={posterOverlay}
+      footer={footer}
+    />
   );
 };
 

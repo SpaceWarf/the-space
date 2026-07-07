@@ -1,7 +1,9 @@
 import { useContext, useMemo } from "react";
 import { EmptyState } from "../../../components/empty-state";
+import { SortMenu } from "../../../components/sort-menu";
 import { Spinner } from "../../../components/spinner/spinner";
 import { DataContext } from "../../../contexts/DataContext";
+import { usePersistedState } from "../../../hooks";
 import { PlexService } from "../../../services/plex";
 import type { DiscoverFilters as DiscoverFiltersState } from "../../../state/discover";
 import type { TmdbDiscoverMovieResult } from "../../../state/tmdb";
@@ -11,8 +13,18 @@ import { useLibraryTmdbIds } from "../hooks/useLibraryTmdbIds";
 import { usePlexRecentlyAdded } from "../hooks/usePlexRecentlyAdded";
 import { useRecentlyAdded } from "../hooks/useRecentlyAdded";
 import { matchesDiscoverFilters } from "../utils/clientFilter";
+import {
+  buildClientSortOptions,
+  sortDiscoverResults,
+  type ClientSortKey,
+} from "../utils/clientSort";
 import { DiscoverFilters } from "./DiscoverFilters";
 import { DiscoverResults } from "./DiscoverResults";
+
+/**
+ * Sort options for the Recently Added tab (default preserves recency order).
+ */
+const SORT_OPTIONS = buildClientSortOptions("Recently added");
 
 /**
  * Maximum number of recently-added Plex movies to show.
@@ -40,6 +52,10 @@ export function RecentlyAddedTab({
   onFiltersChange,
 }: RecentlyAddedTabProps) {
   const { userData } = useContext(DataContext);
+  const [sort, setSort] = usePersistedState<ClientSortKey>(
+    "space.discover.recentlyAdded.sort",
+    "default"
+  );
 
   // Scope to the configured movies library when set; otherwise fall back to the
   // server-wide recently-added endpoint across all movie libraries.
@@ -60,11 +76,14 @@ export function RecentlyAddedTab({
   const libraryTmdbIds = useLibraryTmdbIds();
   const addToLibrary = useAddToLibrary();
 
-  // Apply the Discover filters to the already-loaded results client-side. The
-  // recently-added order (newest first) is preserved, so sort is not applied.
+  // Apply the Discover filters to the already-loaded results client-side, then
+  // apply the chosen client-side sort ("default" preserves recently-added order).
   const filteredResults = useMemo<TmdbDiscoverMovieResult[]>(() => {
-    return results.filter((result) => matchesDiscoverFilters(result, filters));
-  }, [results, filters]);
+    const filtered = results.filter((result) =>
+      matchesDiscoverFilters(result, filters)
+    );
+    return sortDiscoverResults(filtered, sort);
+  }, [results, filters, sort]);
 
   // Surface either stage's failure, and stay in the loading state until both
   // the Plex fetch and the TMDB enrichment have settled.
@@ -78,7 +97,6 @@ export function RecentlyAddedTab({
         onChange={onFiltersChange}
         genres={genres}
         genresLoading={genresLoading}
-        showSort={false}
         showSearch={false}
       />
 
@@ -89,6 +107,12 @@ export function RecentlyAddedTab({
           Plex server.
         </span>
       </div>
+
+      {!loading && !error && filteredResults.length > 0 && (
+        <div className="discover__toolbar">
+          <SortMenu options={SORT_OPTIONS} value={sort} onChange={setSort} />
+        </div>
+      )}
 
       <div className="discover__results">
         {loading ? (
@@ -113,6 +137,7 @@ export function RecentlyAddedTab({
           />
         ) : (
           <DiscoverResults
+            key={sort}
             results={filteredResults}
             genresById={genresById}
             userId={userData?.id ?? ""}

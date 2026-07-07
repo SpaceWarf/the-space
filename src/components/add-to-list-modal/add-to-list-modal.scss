@@ -11,23 +11,29 @@
   align-items: center;
   justify-content: center;
   background-color: rgba(0, 0, 0, 0.7);
-  backdrop-filter: blur(4px);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   overscroll-behavior: contain;
   touch-action: pan-y pinch-zoom;
 }
 
 .add-to-list-modal__content {
-  background-color: $bg-primary;
-  border-radius: $radius-lg;
+  background-color: $bg-secondary;
+  border-radius: $radius-2xl;
   border: 1px solid $border-primary;
   width: 90%;
   max-width: 500px;
   max-height: 90vh;
   display: flex;
   flex-direction: column;
-  box-shadow: $shadow-lg;
+  box-shadow: $shadow-xl;
   overscroll-behavior: contain;
   touch-action: auto;
+  animation: card-in $transition-spring both;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
 }
 
 .add-to-list-modal__header {
@@ -176,14 +182,14 @@
   gap: $spacing-sm;
   padding: $spacing-md;
   border: 1px solid $border-primary;
-  border-radius: $radius-md;
-  background-color: $bg-secondary;
+  border-radius: $radius-lg;
+  background-color: $bg-tertiary;
   cursor: pointer;
   transition: background-color $transition-base, border-color $transition-base;
 
   &:hover:not(&--disabled):not(&--selected) {
-    background-color: $bg-tertiary;
-    border-color: $border-secondary;
+    background-color: $bg-hover;
+    border-color: rgba($brand-red, 0.4);
   }
 
   &--selected {
@@ -260,9 +266,9 @@
 
 .add-to-list-modal__cancel {
   padding: $spacing-sm $spacing-lg;
-  border-radius: $radius-md;
+  border-radius: $radius-full;
   font-size: $font-size-base;
-  font-weight: $font-weight-medium;
+  font-weight: $font-weight-semibold;
   cursor: pointer;
   transition: all $transition-base;
   background-color: transparent;
@@ -272,6 +278,7 @@
   &:hover:not(:disabled) {
     background-color: $bg-tertiary;
     color: $text-primary;
+    border-color: rgba($brand-red, 0.5);
   }
 
   &:focus-visible {
@@ -287,9 +294,9 @@
 
 .add-to-list-modal__add {
   padding: $spacing-sm $spacing-lg;
-  border-radius: $radius-md;
+  border-radius: $radius-full;
   font-size: $font-size-base;
-  font-weight: $font-weight-medium;
+  font-weight: $font-weight-semibold;
   cursor: pointer;
   transition: all $transition-base;
   background-color: $brand-red;
@@ -297,8 +304,9 @@
   border: 1px solid $brand-red;
 
   &:hover:not(:disabled) {
-    background-color: $brand-red-light;
-    border-color: $brand-red-light;
+    background-color: $brand-red-dark;
+    border-color: $brand-red-dark;
+    box-shadow: $shadow-glow-red;
   }
 
   &:focus-visible {

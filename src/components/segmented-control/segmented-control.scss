@@ -1,0 +1,55 @@
+@use "../../styles/theme" as *;
+
+// ============================================================================
+// SEGMENTED CONTROL
+// ============================================================================
+
+.segmented-control {
+  display: inline-flex;
+  align-items: center;
+  gap: $spacing-xs;
+  padding: $spacing-xs;
+  background-color: $bg-secondary;
+  border: 1px solid $border-primary;
+  border-radius: $radius-full;
+}
+
+.segmented-control__item {
+  display: inline-flex;
+  align-items: center;
+  gap: $spacing-sm;
+  padding: $spacing-sm $spacing-lg;
+  border-radius: $radius-full;
+  font-size: $font-size-sm;
+  font-weight: $font-weight-semibold;
+  color: $text-secondary;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color $transition-base, background-color $transition-base,
+    box-shadow $transition-base;
+  white-space: nowrap;
+
+  i {
+    font-size: $font-size-xs;
+  }
+
+  &:hover {
+    color: $text-primary;
+    text-decoration: none;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $border-focus;
+    outline-offset: 2px;
+  }
+
+  &--active {
+    color: $text-primary;
+    background-color: $brand-red;
+    box-shadow: $shadow-glow-red;
+
+    &:hover {
+      color: $text-primary;
+    }
+  }
+}

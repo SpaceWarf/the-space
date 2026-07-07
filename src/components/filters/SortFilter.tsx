@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { SortOption } from "./types";
-import { getSortLabel } from "./utils";
+import { getSortLabel, SORT_OPTIONS } from "./utils";
 import { Dropdown } from "./Dropdown";
 
 /**
@@ -30,17 +30,6 @@ export function SortFilter({
     onSortChange(defaultSortOption);
   };
 
-  const sortOptions: SortOption[] = [
-    "title_asc",
-    "title_desc",
-    "release_date_desc",
-    "release_date_asc",
-    "rating_desc",
-    "rating_asc",
-    "added_date_desc",
-    "added_date_asc",
-  ];
-
   return (
     <Dropdown
       label="Sort By"
@@ -50,7 +39,7 @@ export function SortFilter({
       showClear={sortOption !== defaultSortOption}
       onClear={handleClear}
     >
-      {sortOptions.map((option) => (
+      {SORT_OPTIONS.map((option) => (
         <button
           key={option}
           type="button"

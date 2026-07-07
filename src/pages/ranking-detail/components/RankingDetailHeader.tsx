@@ -1,7 +1,11 @@
+import { useMemo } from "react";
 import { useNavigate } from "react-router";
+import { DetailHero } from "../../../components/detail-hero";
 import { UI_CONSTANTS } from "../../../constants/ui";
+import { TmdbService } from "../../../services/tmdb";
 import type { Ranking } from "../../../state/ranking";
 import type { User } from "../../../state/user";
+import { getUserInitials } from "../../../utils/userInitials";
 
 type RankingDetailHeaderProps = {
   ranking: Ranking;
@@ -17,7 +21,8 @@ type RankingDetailHeaderProps = {
 
 /**
  * RankingDetailHeader component
- * Displays the ranking title, back button, and action buttons
+ * Ranking-specific configuration of the shared DetailHero: ranked/unranked
+ * stat chips and ranking actions.
  */
 export function RankingDetailHeader({
   ranking,
@@ -33,117 +38,124 @@ export function RankingDetailHeader({
   const navigate = useNavigate();
 
   /**
-   * Gets user initials for display
+   * Ranked/unranked item counts.
    */
-  const getUserInitials = (user: User): string => {
-    if (!user.name) {
-      return "U";
-    }
-    const name = user.name.trim();
-    const parts = name.split(/\s+/);
-    if (parts.length >= 2) {
-      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-    }
-    return name.substring(0, 2).toUpperCase();
-  };
+  const stats = useMemo(() => {
+    const ranked = ranking.items.length;
+    const unranked = ranking.unrankedItems?.length ?? 0;
+    return { total: ranked + unranked, ranked, unranked };
+  }, [ranking.items.length, ranking.unrankedItems]);
 
-  return (
-    <div className="ranking-detail__header">
-      <div className="ranking-detail__header-left">
+  /**
+   * Blurred backdrop from the first available poster (ranked, then unranked).
+   */
+  const backdropUrl = useMemo(() => {
+    const candidates = [...ranking.items, ...(ranking.unrankedItems ?? [])];
+    const firstWithPoster = candidates.find(
+      (item) => item.posterPath != null && item.posterPath.trim() !== ""
+    );
+    return firstWithPoster
+      ? TmdbService.getImageUrl(firstWithPoster.posterPath)
+      : "";
+  }, [ranking.items, ranking.unrankedItems]);
+
+  const actions = (
+    <>
+      {onAddItem && (
         <button
           type="button"
-          className="ranking-detail__back-button"
-          onClick={() => navigate("/rankings")}
-          aria-label="Back to rankings"
-          title="Back to rankings"
+          className="detail-hero__action detail-hero__action--primary"
+          onClick={onAddItem}
+          aria-label="Add item to ranking"
         >
-          <i className="fas fa-arrow-left" aria-hidden="true" />
+          <i className="fas fa-plus" aria-hidden="true" />
+          <span>Add Item</span>
         </button>
-        <h1 className="ranking-detail__title">
-          {ranking.name}
-          {isShared && sharedBy && (
-            <div className="ranking-detail__shared-badge" title={`Shared by ${sharedBy.name}`}>
-              {getUserInitials(sharedBy)}
-            </div>
-          )}
-          {onEdit && (
-            <button
-              type="button"
-              className="ranking-detail__edit-button"
-              onClick={onEdit}
-              aria-label="Edit ranking name"
-              title="Edit ranking name"
+      )}
+      {onShare && (
+        <button
+          type="button"
+          className="detail-hero__action"
+          onClick={onShare}
+          aria-label="Share ranking"
+        >
+          <i className="fas fa-share" aria-hidden="true" />
+          <span>Share</span>
+          {shareCount > 0 && (
+            <span
+              className="detail-hero__action-badge"
+              aria-label={`Shared with ${shareCount} user${
+                shareCount !== 1 ? "s" : ""
+              }`}
             >
-              <i className="fas fa-pen" aria-hidden="true" />
-            </button>
+              {shareCount > UI_CONSTANTS.BADGE_MAX_COUNT
+                ? `${UI_CONSTANTS.BADGE_MAX_COUNT}+`
+                : shareCount}
+            </span>
           )}
-        </h1>
-      </div>
-      <div className="ranking-detail__header-actions">
-        {onAddItem && (
-          <button
-            type="button"
-            className="ranking-detail__add-button"
-            onClick={onAddItem}
-            aria-label="Add item to ranking"
-          >
-            <i className="fas fa-plus" aria-hidden="true" />
-            <span>Add Item</span>
-          </button>
+        </button>
+      )}
+      {onRemoveShared && (
+        <button
+          type="button"
+          className="detail-hero__action detail-hero__action--danger"
+          onClick={onRemoveShared}
+          aria-label="Remove shared ranking"
+        >
+          <i className="fas fa-times" aria-hidden="true" />
+          <span>Remove</span>
+        </button>
+      )}
+      {onDelete && (
+        <button
+          type="button"
+          className="detail-hero__action detail-hero__action--danger"
+          onClick={onDelete}
+          aria-label="Delete ranking"
+        >
+          <i className="fas fa-trash" aria-hidden="true" />
+          <span>Delete</span>
+        </button>
+      )}
+    </>
+  );
+
+  const meta =
+    stats.total > 0 ? (
+      <div className="detail-hero__stats">
+        <span className="detail-hero__stat">
+          <i className="fas fa-film" aria-hidden="true" />
+          {stats.total} {stats.total === 1 ? "title" : "titles"}
+        </span>
+        {stats.ranked > 0 && (
+          <span className="detail-hero__stat">
+            <i className="fas fa-sort-numeric-down" aria-hidden="true" />
+            {stats.ranked} ranked
+          </span>
         )}
-        {ranking.listId && !isShared && (
-          <button
-            type="button"
-            className="ranking-detail__collection-button"
-            onClick={() => navigate(`/collections/${ranking.listId}`)}
-            aria-label="View linked collection"
-          >
-            <i className="fas fa-list" aria-hidden="true" />
-            <span>View Collection</span>
-          </button>
-        )}
-        {onShare && (
-          <button
-            type="button"
-            className="ranking-detail__share-button"
-            onClick={onShare}
-            aria-label="Share ranking"
-          >
-            <i className="fas fa-share" aria-hidden="true" />
-            <span>Share</span>
-            {shareCount > 0 && (
-              <span className="ranking-detail__share-badge" aria-label={`Shared with ${shareCount} user${shareCount !== 1 ? "s" : ""}`}>
-                {shareCount > UI_CONSTANTS.BADGE_MAX_COUNT
-                  ? `${UI_CONSTANTS.BADGE_MAX_COUNT}+`
-                  : shareCount}
-              </span>
-            )}
-          </button>
-        )}
-        {onRemoveShared && (
-          <button
-            type="button"
-            className="ranking-detail__remove-button"
-            onClick={onRemoveShared}
-            aria-label="Remove shared ranking"
-          >
-            <i className="fas fa-times" aria-hidden="true" />
-            <span>Remove</span>
-          </button>
-        )}
-        {onDelete && (
-          <button
-            type="button"
-            className="ranking-detail__delete-button"
-            onClick={onDelete}
-            aria-label="Delete ranking"
-          >
-            <i className="fas fa-trash" aria-hidden="true" />
-            <span>Delete</span>
-          </button>
+        {stats.unranked > 0 && (
+          <span className="detail-hero__stat detail-hero__stat--warning">
+            <i className="fas fa-grip-lines" aria-hidden="true" />
+            {stats.unranked} unranked
+          </span>
         )}
       </div>
-    </div>
+    ) : undefined;
+
+  return (
+    <DetailHero
+      eyebrow="Ranking"
+      title={ranking.name}
+      backdropUrl={backdropUrl}
+      pinned={ranking.pinned}
+      backLabel="Back to rankings"
+      onBack={() => navigate("/rankings")}
+      onEdit={onEdit}
+      editLabel="Edit ranking name"
+      sharedByInitials={isShared && sharedBy ? getUserInitials(sharedBy) : null}
+      sharedByLabel={sharedBy ? `Shared by ${sharedBy.name}` : undefined}
+      actions={actions}
+      meta={meta}
+    />
   );
 }
-
