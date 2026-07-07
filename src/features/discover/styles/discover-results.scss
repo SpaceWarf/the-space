@@ -2,17 +2,23 @@
 
 .discover-results {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
   gap: $spacing-lg;
 
   @include respond-to-max("md") {
-    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
     gap: $spacing-md;
   }
 
   @include respond-to-max("sm") {
-    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
     gap: $spacing-sm;
+  }
+
+  // The grid's direct children are card wrappers (each holds a poster), so the
+  // per-position stagger must target the wrapper, not the nested .media-tile.
+  &__card {
+    @include stagger-entrance(24);
   }
 }
 
@@ -43,7 +49,7 @@
   align-items: center;
   gap: 4px;
   padding: 2px $spacing-sm;
-  border-radius: $radius-sm;
+  border-radius: $radius-full;
   color: $text-primary;
   font-size: $font-size-xs;
   font-weight: $font-weight-bold;

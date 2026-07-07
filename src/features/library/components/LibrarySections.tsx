@@ -7,12 +7,21 @@ import { CollapsibleSection } from "../../../components/collapsible-section";
 import { EmptyState } from "../../../components/empty-state";
 import "../styles/library-sections.scss";
 
+/** How items are grouped in the library sections. */
+export type LibraryGroupBy = "status" | "none";
+
 /**
  * Library sections props
  */
 type LibrarySectionsProps = {
   /** Items grouped by status */
   itemsByStatus: Record<ItemStatus, Item[]>;
+  /**
+   * The flat, filtered-and-sorted item list, in display order. Used for the
+   * ungrouped ("none") view so items keep the active sort order instead of
+   * being re-ordered by status.
+   */
+  sortedItems?: Item[];
   /** Handler for status change */
   onStatusChange?: (itemId: string, newStatus: ItemStatus) => void;
   /** Handler for item deletion */
@@ -35,14 +44,18 @@ type LibrarySectionsProps = {
   expandedStatus?: ItemStatus | null;
   /** Whether to show the Watching section (only show if collection has TV shows) */
   showWatchingSection?: boolean;
+  /** How to group items (default: "status") */
+  groupBy?: LibraryGroupBy;
 };
 
 /**
  * Library sections component
- * Displays items grouped by status in collapsible sections
+ * Displays items grouped by status (collapsible sections) or as a single flat
+ * grid, at a comfortable or compact density.
  */
 const LibrarySectionsComponent = function LibrarySections({
   itemsByStatus,
+  sortedItems,
   onStatusChange,
   onDelete,
   lists,
@@ -54,6 +67,7 @@ const LibrarySectionsComponent = function LibrarySections({
   isShared = false,
   expandedStatus,
   showWatchingSection = true,
+  groupBy = "status",
 }: LibrarySectionsProps) {
   /**
    * Memoized delete handler to prevent unnecessary re-renders
@@ -77,6 +91,80 @@ const LibrarySectionsComponent = function LibrarySections({
     [onStatusChange]
   );
 
+  /**
+   * Renders a single item poster with the correct in-library/delete affordances.
+   */
+  const renderPoster = (item: Item) => {
+    const lookupKey =
+      item.mediaType === "tv" && item.seasonNumber !== undefined
+        ? `${item.tmdbId}-${item.seasonNumber}`
+        : `${item.tmdbId}`;
+    const itemInLibrary = libraryItemsMap ? libraryItemsMap.has(lookupKey) : true;
+    // Allow deletion if:
+    // - In library page (no libraryItemsMap): allow if onDelete is provided
+    // - In collection: owned AND (not in library OR (in library AND not shared))
+    const canDelete = libraryItemsMap
+      ? isOwned && onDelete && (!itemInLibrary || (itemInLibrary && !isShared))
+      : onDelete !== undefined;
+    return (
+      <Poster
+        key={item.id}
+        item={item}
+        onStatusChange={itemInLibrary ? handleStatusChange : undefined}
+        onDelete={canDelete ? handleDelete : undefined}
+        lists={lists}
+        listsLoading={listsLoading}
+        onAddToList={onAddToList}
+        onAddToLibrary={
+          !itemInLibrary && onAddToLibrary
+            ? (tmdbId: number, mediaType: "movie" | "tv") =>
+                onAddToLibrary(tmdbId, mediaType, item.seasonNumber)
+            : undefined
+        }
+      />
+    );
+  };
+
+  /**
+   * Renders a grid of items or an empty state.
+   */
+  const renderGrid = (
+    items: Item[],
+    emptyIcon: string,
+    emptyTitle: string,
+    emptyDescription: string
+  ) =>
+    items.length > 0 ? (
+      <div className="library-sections__grid">{items.map(renderPoster)}</div>
+    ) : (
+      <EmptyState
+        icon={emptyIcon}
+        title={emptyTitle}
+        description={emptyDescription}
+      />
+    );
+
+  // Flat, ungrouped view: a single grid of all items in the active sort order.
+  if (groupBy === "none") {
+    const allItems =
+      sortedItems ??
+      [
+        ...itemsByStatus.to_watch,
+        ...(showWatchingSection ? itemsByStatus.watching : []),
+        ...itemsByStatus.watched,
+      ];
+    return (
+      <div className="library-sections">
+        {renderGrid(
+          allItems,
+          "fa-film",
+          "No items",
+          "Adjust your filters or add items to your library"
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="library-sections">
       <CollapsibleSection
@@ -85,46 +173,11 @@ const LibrarySectionsComponent = function LibrarySections({
         defaultExpanded={expandedStatus ? expandedStatus === ITEM_STATUS.TO_WATCH : true}
         icon="fa-clock"
       >
-        {itemsByStatus.to_watch.length > 0 ? (
-          <div className="library-sections__grid">
-            {itemsByStatus.to_watch.map((item) => {
-              // Check if item exists in library using composite key for TV shows
-              const lookupKey =
-                item.mediaType === "tv" && item.seasonNumber !== undefined
-                  ? `${item.tmdbId}-${item.seasonNumber}`
-                  : `${item.tmdbId}`;
-              const itemInLibrary = libraryItemsMap ? libraryItemsMap.has(lookupKey) : true;
-              // Allow deletion if:
-              // - In library page (no libraryItemsMap): allow if onDelete is provided
-              // - In collection: collection is owned AND (item is not in library OR (item is in library AND collection is not shared))
-              const canDelete = libraryItemsMap
-                ? isOwned && onDelete && (!itemInLibrary || (itemInLibrary && !isShared))
-                : onDelete !== undefined;
-              return (
-                <Poster
-                  key={item.id}
-                  item={item}
-                  onStatusChange={itemInLibrary ? handleStatusChange : undefined}
-                  onDelete={canDelete ? handleDelete : undefined}
-                  lists={lists}
-                  listsLoading={listsLoading}
-                  onAddToList={onAddToList}
-                  onAddToLibrary={
-                    !itemInLibrary && onAddToLibrary
-                      ? (tmdbId: number, mediaType: "movie" | "tv") =>
-                          onAddToLibrary(tmdbId, mediaType, item.seasonNumber)
-                      : undefined
-                  }
-                />
-              );
-            })}
-          </div>
-        ) : (
-          <EmptyState
-            icon="fa-clock"
-            title="No items to watch"
-            description="Add movies or TV series to your library to get started"
-          />
+        {renderGrid(
+          itemsByStatus.to_watch,
+          "fa-clock",
+          "No items to watch",
+          "Add movies or TV series to your library to get started"
         )}
       </CollapsibleSection>
 
@@ -135,48 +188,13 @@ const LibrarySectionsComponent = function LibrarySections({
           defaultExpanded={expandedStatus ? expandedStatus === ITEM_STATUS.WATCHING : true}
           icon="fa-play-circle"
         >
-        {itemsByStatus.watching.length > 0 ? (
-          <div className="library-sections__grid">
-            {itemsByStatus.watching.map((item) => {
-              // Check if item exists in library using composite key for TV shows
-              const lookupKey =
-                item.mediaType === "tv" && item.seasonNumber !== undefined
-                  ? `${item.tmdbId}-${item.seasonNumber}`
-                  : `${item.tmdbId}`;
-              const itemInLibrary = libraryItemsMap ? libraryItemsMap.has(lookupKey) : true;
-              // Allow deletion if:
-              // - In library page (no libraryItemsMap): allow if onDelete is provided
-              // - In collection: collection is owned AND (item is not in library OR (item is in library AND collection is not shared))
-              const canDelete = libraryItemsMap
-                ? isOwned && onDelete && (!itemInLibrary || (itemInLibrary && !isShared))
-                : onDelete !== undefined;
-              return (
-                <Poster
-                  key={item.id}
-                  item={item}
-                  onStatusChange={itemInLibrary ? handleStatusChange : undefined}
-                  onDelete={canDelete ? handleDelete : undefined}
-                  lists={lists}
-                  listsLoading={listsLoading}
-                  onAddToList={onAddToList}
-                  onAddToLibrary={
-                    !itemInLibrary && onAddToLibrary
-                      ? (tmdbId: number, mediaType: "movie" | "tv") =>
-                          onAddToLibrary(tmdbId, mediaType, item.seasonNumber)
-                      : undefined
-                  }
-                />
-              );
-            })}
-          </div>
-        ) : (
-          <EmptyState
-            icon="fa-play-circle"
-            title="No items currently watching"
-            description="Start watching a TV series to see it here"
-          />
-        )}
-      </CollapsibleSection>
+          {renderGrid(
+            itemsByStatus.watching,
+            "fa-play-circle",
+            "No items currently watching",
+            "Start watching a TV series to see it here"
+          )}
+        </CollapsibleSection>
       )}
 
       <CollapsibleSection
@@ -185,46 +203,11 @@ const LibrarySectionsComponent = function LibrarySections({
         defaultExpanded={expandedStatus ? expandedStatus === ITEM_STATUS.WATCHED : !!libraryItemsMap}
         icon="fa-check-circle"
       >
-        {itemsByStatus.watched.length > 0 ? (
-          <div className="library-sections__grid">
-            {itemsByStatus.watched.map((item) => {
-              // Check if item exists in library using composite key for TV shows
-              const lookupKey =
-                item.mediaType === "tv" && item.seasonNumber !== undefined
-                  ? `${item.tmdbId}-${item.seasonNumber}`
-                  : `${item.tmdbId}`;
-              const itemInLibrary = libraryItemsMap ? libraryItemsMap.has(lookupKey) : true;
-              // Allow deletion if:
-              // - In library page (no libraryItemsMap): allow if onDelete is provided
-              // - In collection: collection is owned AND (item is not in library OR (item is in library AND collection is not shared))
-              const canDelete = libraryItemsMap
-                ? isOwned && onDelete && (!itemInLibrary || (itemInLibrary && !isShared))
-                : onDelete !== undefined;
-              return (
-                <Poster
-                  key={item.id}
-                  item={item}
-                  onStatusChange={itemInLibrary ? handleStatusChange : undefined}
-                  onDelete={canDelete ? handleDelete : undefined}
-                  lists={lists}
-                  listsLoading={listsLoading}
-                  onAddToList={onAddToList}
-                  onAddToLibrary={
-                    !itemInLibrary && onAddToLibrary
-                      ? (tmdbId: number, mediaType: "movie" | "tv") =>
-                          onAddToLibrary(tmdbId, mediaType, item.seasonNumber)
-                      : undefined
-                  }
-                />
-              );
-            })}
-          </div>
-        ) : (
-          <EmptyState
-            icon="fa-check-circle"
-            title="No watched items"
-            description="Mark items as watched to see them here"
-          />
+        {renderGrid(
+          itemsByStatus.watched,
+          "fa-check-circle",
+          "No watched items",
+          "Mark items as watched to see them here"
         )}
       </CollapsibleSection>
     </div>

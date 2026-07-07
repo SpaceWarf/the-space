@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Poster } from "../../../components/poster";
+import { MediaTile } from "../../../components/media-tile";
 import { ITEM_STATUS } from "../../../constants";
 import { useLibraryItems } from "../../../features/library/hooks/useLibraryItems";
 import "../styles/recently-watched-section.scss";
@@ -39,10 +39,12 @@ export function RecentlyWatchedSection() {
         ) : (
           <div className="recently-watched-section__grid">
             {recentlyWatched.map((item) => (
-              <Poster
+              <MediaTile
                 key={item.id}
                 item={item}
-                onClick={() => {}} // Disable click actions
+                className="media-tile--static"
+                showRating={false}
+                showMeta={false}
               />
             ))}
           </div>

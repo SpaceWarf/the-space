@@ -10,7 +10,6 @@ export const ROUTES = {
   PROFILE: "/profile",
   DISCOVER: "/discover",
   LIBRARY: "/library",
-  LIBRARY_ITEM: (tmdbId: string | number) => `/library/${tmdbId}`,
   COLLECTIONS: "/collections",
   COLLECTION_DETAIL: (listId: string) => `/collections/${listId}`,
   RANKINGS: "/rankings",

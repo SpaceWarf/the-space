@@ -4,7 +4,6 @@ import type {
   LengthInterval,
   MediaTypeFilter,
   RatingFilter,
-  SortOption,
   YearInterval,
 } from "../../../components/filters";
 
@@ -15,8 +14,6 @@ type ListDetailFiltersProps = {
   onReset: () => void;
   searchQuery: string;
   onSearchChange: (query: string) => void;
-  sortOption: SortOption;
-  onSortChange: (option: SortOption) => void;
   mediaTypeFilter: MediaTypeFilter;
   onMediaTypeChange: (filter: MediaTypeFilter) => void;
   lengthIntervals: LengthInterval[];
@@ -52,8 +49,6 @@ export function ListDetailFilters({
   onReset,
   searchQuery,
   onSearchChange,
-  sortOption,
-  onSortChange,
   mediaTypeFilter,
   onMediaTypeChange,
   lengthIntervals,
@@ -138,8 +133,6 @@ export function ListDetailFilters({
           <Filters
             searchQuery={searchQuery}
             onSearchChange={onSearchChange}
-            sortOption={sortOption}
-            onSortChange={onSortChange}
             mediaTypeFilter={mediaTypeFilter}
             onMediaTypeChange={onMediaTypeChange}
             lengthIntervals={lengthIntervals}
@@ -162,7 +155,6 @@ export function ListDetailFilters({
             onGenresChange={onGenresChange}
             yearIntervals={yearIntervals}
             onYearIntervalsChange={onYearIntervalsChange}
-            defaultSortOption="title_asc"
           />
         </div>
       )}

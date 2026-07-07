@@ -1,0 +1,56 @@
+@use "../../styles/theme" as *;
+
+// ============================================================================
+// DELETE ENTITY MODAL (shared by collections and rankings)
+// ============================================================================
+
+.delete-entity-modal__message {
+  margin-bottom: $spacing-md;
+}
+
+.delete-entity-modal__shared-list {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-sm;
+  margin: $spacing-md 0;
+  padding: $spacing-md;
+  background-color: $bg-primary;
+  border-radius: $radius-lg;
+  border: 1px solid $border-primary;
+  max-height: 200px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.delete-entity-modal__shared-item {
+  display: flex;
+  align-items: center;
+  gap: $spacing-md;
+  padding: $spacing-xs;
+}
+
+.delete-entity-modal__shared-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background-color: $brand-red;
+  color: $text-primary;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: $font-size-sm;
+  font-weight: $font-weight-semibold;
+  flex-shrink: 0;
+}
+
+.delete-entity-modal__shared-name {
+  color: $text-primary;
+  font-size: $font-size-base;
+}
+
+.delete-entity-modal__warning {
+  margin-top: $spacing-md;
+  color: $text-secondary;
+  font-size: $font-size-sm;
+}

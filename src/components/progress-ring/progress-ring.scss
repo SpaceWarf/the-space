@@ -1,0 +1,31 @@
+@use "../../styles/theme" as *;
+
+// ============================================================================
+// PROGRESS RING
+// ============================================================================
+
+.progress-ring {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.progress-ring__track {
+  stroke: rgba(255, 255, 255, 0.14);
+}
+
+.progress-ring__fill {
+  stroke: $brand-red;
+  transition: stroke-dashoffset $transition-slow $ease-out-expo;
+  filter: drop-shadow(0 0 4px rgba($brand-red, 0.5));
+}
+
+.progress-ring__value {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: $font-size-xs;
+  font-weight: $font-weight-bold;
+  color: $text-primary;
+}

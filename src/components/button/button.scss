@@ -10,11 +10,12 @@
   gap: $spacing-sm;
   padding: $spacing-sm $spacing-lg;
   font-size: $font-size-base;
-  font-weight: $font-weight-medium;
-  border-radius: $radius-md;
+  font-weight: $font-weight-semibold;
+  border-radius: $radius-full;
   cursor: pointer;
   transition: background-color $transition-base, transform $transition-fast,
-    border-color $transition-base, color $transition-base;
+    border-color $transition-base, color $transition-base,
+    box-shadow $transition-base;
   text-decoration: none;
   border: none;
 
@@ -41,6 +42,7 @@
     transform: translateY(-1px);
     color: $text-primary;
     text-decoration: none;
+    box-shadow: $shadow-glow-red;
   }
 
   &:active:not(:disabled) {
@@ -60,7 +62,7 @@
 
   &:hover:not(:disabled) {
     background-color: $bg-tertiary;
-    border-color: $border-secondary;
+    border-color: rgba($brand-red, 0.5);
     color: $text-primary;
     text-decoration: none;
   }

@@ -32,6 +32,27 @@ export function getSortLabel(option: SortOption): string {
 }
 
 /**
+ * All library sort options in display order.
+ */
+export const SORT_OPTIONS: SortOption[] = [
+  "title_asc",
+  "title_desc",
+  "release_date_desc",
+  "release_date_asc",
+  "rating_desc",
+  "rating_asc",
+  "added_date_desc",
+  "added_date_asc",
+];
+
+/**
+ * Sort options pre-shaped as {@link SortMenu} entries ({ id, label }).
+ * Used by browse toolbars that render a standalone sort selector.
+ */
+export const SORT_MENU_OPTIONS: { id: SortOption; label: string }[] =
+  SORT_OPTIONS.map((id) => ({ id, label: getSortLabel(id) }));
+
+/**
  * Gets media type label
  */
 export function getMediaTypeLabel(filter: MediaTypeFilter): string {

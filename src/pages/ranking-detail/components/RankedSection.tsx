@@ -2,27 +2,13 @@ import { RankingItem } from "../../../features/rankings";
 import type { Item } from "../../../state/item";
 import type { Ranking } from "../../../state/ranking";
 import { listItemMetadataToDisplayItem } from "../../../state/list";
+import type { DisplayItem } from "../../../state/mediaDisplay";
 
 type RankingItemType = {
   id: string;
   tmdbId: number;
   title: string;
 };
-
-type DisplayItem = Pick<
-  Item,
-  | "id"
-  | "tmdbId"
-  | "title"
-  | "posterPath"
-  | "mediaType"
-  | "releaseDate"
-  | "runtime"
-  | "episodeRunTime"
-  | "genres"
-  | "status"
-> &
-  Partial<Pick<Item, "voteAverage" | "seasonNumber">>;
 
 type RankedSectionProps = {
   rankingItems: RankingItemType[];
@@ -44,6 +30,8 @@ type RankedSectionProps = {
   onRankedSectionDragLeave?: () => void;
   onDelete?: (itemId: string) => void;
   onAddToLibrary?: (tmdbId: number, mediaType: "movie" | "tv", seasonNumber?: number) => Promise<void>;
+  /** Accessible reorder handler (move item up/down one position) */
+  onMoveItem?: (itemId: string, direction: "up" | "down") => void;
 };
 
 /**
@@ -70,6 +58,7 @@ export function RankedSection({
   onRankedSectionDragLeave,
   onDelete,
   onAddToLibrary,
+  onMoveItem,
 }: RankedSectionProps) {
   return (
     <div
@@ -86,7 +75,7 @@ export function RankedSection({
         <span>Ranked Items</span>
         {!isShared && (
           <span className="ranking-detail__section-hint">
-            (Drag to reorder)
+            (Drag or use the arrows to reorder)
           </span>
         )}
       </h2>
@@ -142,6 +131,16 @@ export function RankedSection({
                   onDelete={isShared || !onDelete ? undefined : () => onDelete(item.id)}
                   rank={index + 1}
                   isShared={isShared}
+                  onMoveUp={
+                    !isShared && onMoveItem && index > 0
+                      ? () => onMoveItem(item.id, "up")
+                      : undefined
+                  }
+                  onMoveDown={
+                    !isShared && onMoveItem && index < rankingItems.length - 1
+                      ? () => onMoveItem(item.id, "down")
+                      : undefined
+                  }
                   onAddToLibrary={
                     onAddToLibrary && libraryItemsMap
                       ? (() => {

@@ -29,13 +29,27 @@ type ListCardProps = {
 };
 
 /**
+ * Ranking with share information
+ */
+type RankingWithShareInfo = Ranking & {
+  isShared?: boolean;
+  sharedBy?: User | null;
+  shareCount?: number;
+};
+
+/**
  * RankingCard component props type
  */
 type RankingCardProps = {
   ranking: Ranking;
-  onEdit: (ranking: Ranking) => void;
-  onDelete: (rankingId: string) => void;
-  onTogglePin: (rankingId: string, pinned: boolean) => void;
+  onEdit?: (ranking: Ranking) => void;
+  onDelete?: (rankingId: string) => void;
+  onTogglePin?: (rankingId: string, pinned: boolean) => void;
+  onShare?: (ranking: Ranking) => void;
+  onRemoveShared?: (rankingId: string) => void;
+  isShared?: boolean;
+  sharedBy?: User | null;
+  shareCount?: number;
 };
 
 /**
@@ -55,7 +69,7 @@ type PinnedItemsProps = {
   /** Pinned collections */
   pinnedCollections: ListWithShareInfo[];
   /** Pinned rankings */
-  pinnedRankings: Ranking[];
+  pinnedRankings: RankingWithShareInfo[];
   /** ListCard component */
   ListCard: React.ComponentType<ListCardProps>;
   /** RankingCard component */
@@ -78,6 +92,10 @@ type PinnedItemsProps = {
   onDeleteRanking?: (rankingId: string) => void;
   /** Handler for toggling pin status of a ranking */
   onTogglePinRanking?: (rankingId: string, pinned: boolean) => void;
+  /** Handler for sharing a ranking */
+  onShareRanking?: (ranking: Ranking) => void;
+  /** Handler for removing a shared ranking */
+  onRemoveSharedRanking?: (rankingId: string) => void;
 };
 
 /**
@@ -98,6 +116,8 @@ export function PinnedItems({
   onEditRanking,
   onDeleteRanking,
   onTogglePinRanking,
+  onShareRanking,
+  onRemoveSharedRanking,
 }: PinnedItemsProps) {
   const totalPinned = pinnedCollections.length + pinnedRankings.length;
 
@@ -129,9 +149,14 @@ export function PinnedItems({
               <div key={ranking.id} className="pinned-items__item">
                 <RankingCard
                   ranking={ranking}
-                  onEdit={onEditRanking || (() => {})}
-                  onDelete={onDeleteRanking || (() => {})}
-                  onTogglePin={onTogglePinRanking || (() => {})}
+                  onEdit={onEditRanking}
+                  onDelete={onDeleteRanking}
+                  onTogglePin={onTogglePinRanking}
+                  onShare={onShareRanking}
+                  onRemoveShared={onRemoveSharedRanking}
+                  isShared={ranking.isShared}
+                  sharedBy={ranking.sharedBy}
+                  shareCount={ranking.shareCount}
                 />
               </div>
             ))}

@@ -29,12 +29,22 @@ type DeleteConfirmModalProps = {
   onClose: () => void;
   /** Handler for deleting files only */
   onDeleteFiles: () => Promise<void>;
-  /** Handler for deleting from library only */
+  /** Handler for the "primary" (non-file) removal - library or collection */
   onDeleteFromLibrary: () => Promise<void>;
-  /** Handler for deleting both files and library item */
+  /** Handler for deleting both files and the primary removal */
   onDeleteBoth: () => Promise<void>;
   /** Whether deletion is in progress */
   isDeleting?: boolean;
+  /** Modal heading (default: "Delete Item") */
+  title?: string;
+  /** Title of the primary removal option (default: "Delete from Library") */
+  libraryOptionTitle?: string;
+  /** Description of the primary removal option */
+  libraryOptionDescription?: string;
+  /** Title of the "both" option (default: "Delete Both") */
+  bothOptionTitle?: string;
+  /** Description of the "both" option */
+  bothOptionDescription?: string;
 };
 
 /**
@@ -60,6 +70,11 @@ export function DeleteConfirmModal({
   onDeleteFromLibrary,
   onDeleteBoth,
   isDeleting = false,
+  title = "Delete Item",
+  libraryOptionTitle = "Delete from Library",
+  libraryOptionDescription = "Remove from library but keep downloaded files",
+  bothOptionTitle = "Delete Both",
+  bothOptionDescription = "Remove from library and delete downloaded files",
 }: DeleteConfirmModalProps) {
   // Lock body scroll when modal is open
   useBodyScrollLock(isOpen);
@@ -198,7 +213,7 @@ export function DeleteConfirmModal({
       <div className="delete-confirm-modal__overlay" onClick={handleClose} />
       <div className="delete-confirm-modal__content">
         <div className="delete-confirm-modal__header">
-          <h3 className="delete-confirm-modal__title">Delete Item</h3>
+          <h3 className="delete-confirm-modal__title">{title}</h3>
           <button
             type="button"
             className="delete-confirm-modal__close"
@@ -284,10 +299,10 @@ export function DeleteConfirmModal({
               <i className="fas fa-bookmark" />
               <div className="delete-confirm-modal__option-content">
                 <span className="delete-confirm-modal__option-title">
-                  Delete from Library
+                  {libraryOptionTitle}
                 </span>
                 <span className="delete-confirm-modal__option-description">
-                  Remove from library but keep downloaded files
+                  {libraryOptionDescription}
                 </span>
               </div>
             </button>
@@ -316,10 +331,10 @@ export function DeleteConfirmModal({
                 <i className="fas fa-trash" />
                 <div className="delete-confirm-modal__option-content">
                   <span className="delete-confirm-modal__option-title">
-                    Delete Both
+                    {bothOptionTitle}
                   </span>
                   <span className="delete-confirm-modal__option-description">
-                    Remove from library and delete downloaded files
+                    {bothOptionDescription}
                   </span>
                 </div>
               </button>

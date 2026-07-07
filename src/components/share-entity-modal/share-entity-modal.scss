@@ -1,0 +1,334 @@
+@use "../../styles/theme" as *;
+
+// ============================================================================
+// SHARE ENTITY MODAL (shared by collections and rankings)
+// ============================================================================
+
+.share-entity-modal__content {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-lg;
+  min-height: 200px;
+  max-height: 60vh;
+}
+
+.share-entity-modal__error {
+  color: $brand-red;
+  font-size: $font-size-sm;
+  padding: $spacing-sm $spacing-md;
+  background-color: rgba($brand-red, 0.1);
+  border: 1px solid rgba($brand-red, 0.3);
+  border-radius: $radius-md;
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+  animation: slideIn 0.3s ease-out;
+
+  &::before {
+    content: "⚠";
+    font-size: $font-size-base;
+    flex-shrink: 0;
+  }
+}
+
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+// Screen reader only class
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
+}
+
+.share-entity-modal__search-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  background-color: $bg-tertiary;
+  border: 1px solid $border-primary;
+  border-radius: $radius-full;
+  padding: $spacing-sm $spacing-md;
+  transition: border-color $transition-base, box-shadow $transition-base;
+  gap: $spacing-xs;
+
+  &:focus-within {
+    border-color: $border-focus;
+    box-shadow: 0 0 0 2px rgba($brand-red, 0.2);
+  }
+}
+
+.share-entity-modal__search-icon {
+  color: $text-tertiary;
+  font-size: $font-size-sm;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.share-entity-modal__search-input {
+  flex: 1;
+  background: none;
+  border: none;
+  color: $text-primary;
+  font-size: $font-size-base;
+  padding: $spacing-xs 0;
+  outline: none;
+
+  &::placeholder {
+    color: $text-tertiary;
+  }
+
+  &:focus {
+    outline: none;
+  }
+}
+
+.share-entity-modal__search-clear {
+  background: none;
+  border: none;
+  color: $text-secondary;
+  font-size: $font-size-sm;
+  cursor: pointer;
+  padding: $spacing-xs;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: $radius-sm;
+  transition: color $transition-base, background-color $transition-base;
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+
+  &:hover {
+    color: $text-primary;
+    background-color: $bg-secondary;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $border-focus;
+    outline-offset: 2px;
+  }
+}
+
+.share-entity-modal__friends {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-sm;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  flex: 1;
+  min-height: 0;
+}
+
+.share-entity-modal__friend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: $spacing-md;
+  border: 1px solid $border-primary;
+  border-radius: $radius-lg;
+  background-color: $bg-secondary;
+  transition: background-color $transition-base, border-color $transition-base,
+    box-shadow $transition-base;
+
+  &--shared {
+    opacity: 0.7;
+    background-color: $bg-primary;
+    cursor: default;
+  }
+
+  &--pending {
+    opacity: 0.8;
+    background-color: $bg-primary;
+    cursor: default;
+  }
+}
+
+.share-entity-modal__friend-info {
+  display: flex;
+  align-items: center;
+  gap: $spacing-md;
+  flex: 1;
+  min-width: 0;
+}
+
+.share-entity-modal__friend-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: $radius-full;
+  background-color: $brand-red;
+  color: $text-primary;
+  font-size: $font-size-sm;
+  font-weight: $font-weight-semibold;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 2px solid $border-primary;
+}
+
+.share-entity-modal__friend-details {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-xs;
+  min-width: 0;
+  flex: 1;
+}
+
+.share-entity-modal__friend-name {
+  font-size: $font-size-base;
+  font-weight: $font-weight-medium;
+  color: $text-primary;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.share-entity-modal__friend-status {
+  font-size: $font-size-xs;
+  color: $text-secondary;
+  margin: 0;
+
+  &--pending {
+    color: $warning;
+  }
+}
+
+.share-entity-modal__friend-action {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+  padding: $spacing-sm $spacing-md;
+  border-radius: $radius-full;
+  font-size: $font-size-sm;
+  font-weight: $font-weight-medium;
+  cursor: pointer;
+  transition: all $transition-base;
+  border: 1px solid $border-primary;
+  background-color: $bg-secondary;
+  color: $text-primary;
+  flex-shrink: 0;
+  position: relative;
+
+  &:hover:not(:disabled) {
+    background-color: $bg-tertiary;
+    border-color: $border-secondary;
+    transform: scale(1.02);
+    box-shadow: $shadow-sm;
+  }
+
+  &:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+
+  &:focus-visible {
+    outline: 2px solid $border-focus;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 2px rgba($border-focus, 0.2);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  i {
+    font-size: $font-size-xs;
+    transition: transform $transition-base;
+  }
+
+  &[aria-busy="true"] {
+    cursor: wait;
+  }
+
+  &--unshare {
+    color: $brand-red;
+    border-color: rgba($brand-red, 0.3);
+
+    &:hover:not(:disabled) {
+      background-color: rgba($brand-red, 0.1);
+      border-color: $brand-red;
+    }
+  }
+
+  &--pending {
+    color: $warning;
+    border-color: rgba($warning, 0.3);
+    background-color: rgba($warning, 0.05);
+    cursor: default;
+    pointer-events: none;
+
+    i {
+      color: $warning;
+    }
+  }
+
+  &--cancel {
+    color: $text-secondary;
+    border-color: $border-primary;
+
+    &:hover:not(:disabled) {
+      background-color: $bg-tertiary;
+      border-color: $border-secondary;
+      color: $text-primary;
+    }
+  }
+}
+
+.share-entity-modal__empty {
+  text-align: center;
+  color: $text-secondary;
+  font-size: $font-size-base;
+  padding: $spacing-xl;
+}
+
+.share-entity-modal__button {
+  padding: $spacing-sm $spacing-lg;
+  border-radius: $radius-full;
+  font-size: $font-size-base;
+  font-weight: $font-weight-semibold;
+  cursor: pointer;
+  transition: all $transition-base;
+  border: 1px solid transparent;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  &--primary {
+    background-color: $brand-red;
+    color: $text-primary;
+    border-color: $brand-red;
+
+    &:hover:not(:disabled) {
+      background-color: $brand-red-dark;
+      border-color: $brand-red-dark;
+      box-shadow: $shadow-glow-red;
+    }
+
+    &:focus-visible {
+      outline: 2px solid $border-focus;
+      outline-offset: 2px;
+    }
+  }
+}

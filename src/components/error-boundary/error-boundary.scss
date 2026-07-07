@@ -13,8 +13,9 @@
   max-width: 500px;
   padding: $spacing-2xl;
   background-color: $bg-secondary;
-  border-radius: $radius-lg;
+  border-radius: $radius-2xl;
   border: 1px solid $border-primary;
+  box-shadow: $shadow-lg;
 }
 
 .error-boundary__icon {

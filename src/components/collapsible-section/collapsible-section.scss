@@ -6,9 +6,14 @@
 
 .collapsible-section {
   background-color: $bg-secondary;
-  border-radius: $radius-lg;
+  border-radius: $radius-xl;
   border: 1px solid $border-primary;
   overflow: hidden;
+  transition: border-color $transition-base;
+
+  &:focus-within {
+    border-color: rgba($brand-red, 0.4);
+  }
 }
 
 .collapsible-section__header {

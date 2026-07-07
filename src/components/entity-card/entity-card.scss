@@ -1,0 +1,463 @@
+@use "../../styles/theme" as *;
+
+// ============================================================================
+// ENTITY CARD (cover-collage card for collections and rankings)
+// ----------------------------------------------------------------------------
+// A seamless 2x2 poster mosaic fills the card; the title, type tag, and stats
+// are overlaid on a bottom gradient scrim; actions (share + menu) sit overlaid
+// in the top-right corner.
+// ============================================================================
+
+.entity-card {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  background-color: $bg-secondary;
+  border: 1px solid $border-primary;
+  border-radius: $radius-xl;
+  overflow: hidden;
+  cursor: pointer;
+  // Match the media tile's hover animation (same lift + easing).
+  transition:
+    transform $transition-base,
+    box-shadow $transition-base,
+    border-color $transition-base;
+  // `backwards` (not `both`) fill so the entrance animation doesn't leave its
+  // final transform applied, which would override the :hover lift.
+  animation: card-in $transition-spring backwards;
+  will-change: transform;
+
+  &:hover {
+    transform: translateY(-4px);
+    box-shadow: $shadow-glow-red;
+    border-color: rgba($brand-red, 0.5);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: $shadow-glow-red;
+    border-color: rgba($brand-red, 0.5);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+    transition:
+      box-shadow $transition-base,
+      border-color $transition-base;
+
+    &:hover {
+      transform: none;
+    }
+  }
+}
+
+// ============================================================================
+// MOSAIC (2x2 cover art)
+// ============================================================================
+
+.entity-card__mosaic {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  grid-auto-rows: 1fr;
+  aspect-ratio: 2 / 3;
+  gap: 2px;
+  background-color: $bg-tertiary;
+}
+
+.entity-card__mosaic-item {
+  position: relative;
+  overflow: hidden;
+  background-color: $bg-tertiary;
+}
+
+.entity-card__mosaic-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.entity-card__mosaic-empty {
+  grid-column: 1 / -1;
+  grid-row: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: $text-tertiary;
+  font-size: $font-size-3xl;
+  opacity: 0.5;
+}
+
+.entity-card__mosaic-more {
+  position: absolute;
+  inset: 0;
+  // Sits above the poster badges (rank / watched) so the "+N" overlay covers
+  // the 4th item's rank indicator when there are more than 4 items.
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-size: $font-size-xl;
+  font-weight: $font-weight-bold;
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+}
+
+// Poster overlay badges (watched/watching for collections, rank for rankings).
+// Kept top-left so they never collide with the top-right actions.
+.entity-card__preview-badge {
+  position: absolute;
+  top: $spacing-xs;
+  left: $spacing-xs;
+  z-index: 3;
+  width: 22px;
+  height: 22px;
+  border-radius: $radius-full;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: $font-size-xs;
+  color: #fff;
+
+  &--watched {
+    background-color: rgba(34, 197, 94, 0.95);
+  }
+
+  &--watching {
+    background-color: rgba(59, 130, 246, 0.95);
+  }
+}
+
+.entity-card__preview-rank {
+  position: absolute;
+  top: $spacing-xs;
+  left: $spacing-xs;
+  z-index: 3;
+  @include rank-badge(22px);
+  font-size: $font-size-xs;
+}
+
+// ============================================================================
+// BODY (title + eyebrow + stats, below the mosaic)
+// ============================================================================
+
+.entity-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-xs;
+  // Extra 5px at the bottom so the card height matches the library item cards.
+  padding: $spacing-sm $spacing-md calc(#{$spacing-sm} + 5px);
+}
+
+.entity-card__title-group {
+  display: flex;
+  align-items: center;
+  gap: $spacing-xs;
+  min-width: 0;
+}
+
+.entity-card__pin-icon {
+  font-size: $font-size-sm;
+  color: $text-secondary;
+  flex-shrink: 0;
+}
+
+.entity-card__title {
+  font-size: $font-size-base;
+  font-weight: $font-weight-semibold;
+  color: $text-primary;
+  margin: 0;
+  min-width: 0;
+  @include truncate;
+}
+
+.entity-card__shared-badge {
+  width: 24px;
+  height: 24px;
+  border-radius: $radius-full;
+  background-color: $brand-red;
+  color: #fff;
+  font-size: $font-size-xs;
+  font-weight: $font-weight-semibold;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  line-height: 1;
+}
+
+// ============================================================================
+// ACTIONS (overlaid top-right: share + overflow menu)
+// ============================================================================
+
+.entity-card__actions {
+  position: absolute;
+  top: $spacing-sm;
+  right: $spacing-sm;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: $spacing-xs;
+}
+
+.entity-card__share-button {
+  // Aligned with the media tile's overlay menu button (.tile-menu__button).
+  height: 32px;
+  min-width: 32px;
+  padding: 0 $spacing-sm;
+  border-radius: $radius-full;
+  background-color: rgba(0, 0, 0, 0.8);
+  border: 1px solid $border-primary;
+  color: $text-primary;
+  font-size: $font-size-sm;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: $spacing-xs;
+  transition:
+    background-color $transition-base,
+    transform $transition-base,
+    border-color $transition-base;
+
+  &:hover {
+    background-color: rgba(0, 0, 0, 0.95);
+    border-color: $border-focus;
+    transform: scale(1.05);
+  }
+
+  &:active {
+    transform: scale(0.95);
+  }
+
+  &:focus-visible {
+    outline: 2px solid $border-focus;
+    outline-offset: 2px;
+  }
+}
+
+.entity-card__share-count {
+  color: $text-primary;
+  font-size: 11px;
+  font-weight: $font-weight-semibold;
+  line-height: 1;
+}
+
+.entity-card__menu {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.entity-card__menu-button {
+  // Aligned with the media tile's overlay menu button (.tile-menu__button).
+  width: 32px;
+  height: 32px;
+  border-radius: $radius-full;
+  background-color: rgba(0, 0, 0, 0.8);
+  border: 1px solid $border-primary;
+  color: $text-primary;
+  font-size: $font-size-sm;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    background-color $transition-base,
+    transform $transition-base,
+    border-color $transition-base;
+
+  &:hover {
+    background-color: rgba(0, 0, 0, 0.95);
+    border-color: $border-focus;
+    transform: scale(1.1);
+  }
+
+  &:active {
+    transform: scale(0.95);
+  }
+
+  &:focus-visible {
+    outline: 2px solid $border-focus;
+    outline-offset: 2px;
+  }
+
+  i {
+    color: $text-primary;
+  }
+}
+
+.entity-card__menu-dropdown {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  margin-top: $spacing-xs;
+  background-color: $bg-secondary;
+  border: 1px solid $border-primary;
+  border-radius: $radius-lg;
+  box-shadow: $shadow-lg;
+  z-index: 100;
+  min-width: 150px;
+  overflow: hidden;
+}
+
+.entity-card__menu-item {
+  width: 100%;
+  padding: $spacing-sm $spacing-md;
+  background: none;
+  border: none;
+  text-align: left;
+  color: $text-primary;
+  font-size: $font-size-base;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+  transition: background-color $transition-base;
+
+  &:hover {
+    background-color: $bg-tertiary;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $border-focus;
+    outline-offset: -2px;
+  }
+
+  i {
+    width: 16px;
+    text-align: center;
+  }
+
+  &--danger {
+    color: $brand-red;
+
+    &:hover {
+      background-color: rgba($brand-red, 0.1);
+    }
+  }
+}
+
+.entity-card__share-badge {
+  margin-left: auto;
+  background-color: $brand-red;
+  color: #fff;
+  font-size: $font-size-xs;
+  font-weight: $font-weight-semibold;
+  padding: 2px 6px;
+  border-radius: $radius-full;
+  min-width: 18px;
+  text-align: center;
+  line-height: 1.2;
+}
+
+// ============================================================================
+// STATS (overlaid on the scrim)
+// ============================================================================
+
+.entity-card__stats {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-xs;
+}
+
+.entity-card__stats-main {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+}
+
+.entity-card__completion {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+  flex: 1;
+}
+
+.entity-card__completion-bar {
+  flex: 1;
+  height: 6px;
+  background-color: $bg-tertiary;
+  border-radius: $radius-full;
+  overflow: hidden;
+  position: relative;
+}
+
+.entity-card__completion-fill {
+  height: 100%;
+  background: linear-gradient(90deg, $brand-red 0%, $brand-red-light 100%);
+  border-radius: $radius-full;
+  transition: width $transition-base;
+}
+
+.entity-card__completion-text {
+  font-size: $font-size-sm;
+  font-weight: $font-weight-semibold;
+  color: $text-primary;
+  min-width: 40px;
+  text-align: right;
+}
+
+.entity-card__stats-details {
+  display: flex;
+  align-items: center;
+  gap: $spacing-xs;
+  flex-wrap: wrap;
+
+  // Ranking cards have no completion-bar row above their tags, so add a little
+  // top spacing to better match the breathing room on collection cards.
+  &--ranking {
+    padding-top: $spacing-sm;
+  }
+}
+
+.entity-card__stat-item {
+  display: inline-flex;
+  align-items: center;
+  gap: $spacing-xs;
+  font-size: $font-size-xs;
+  color: $text-secondary;
+  font-weight: $font-weight-semibold;
+  padding: 3px $spacing-sm;
+  background-color: $bg-tertiary;
+  border: 1px solid $border-secondary;
+  border-radius: $radius-full;
+  line-height: 1.2;
+
+  i {
+    font-size: 10px;
+    opacity: 0.8;
+  }
+
+  &--watched {
+    color: rgba(70, 211, 105, 1);
+    background-color: rgba(70, 211, 105, 0.12);
+    border-color: rgba(70, 211, 105, 0.25);
+
+    i {
+      opacity: 1;
+    }
+  }
+
+  &--watching {
+    color: rgba(59, 130, 246, 1);
+    background-color: rgba(59, 130, 246, 0.12);
+    border-color: rgba(59, 130, 246, 0.25);
+
+    i {
+      opacity: 1;
+    }
+  }
+
+  &--warning {
+    color: rgba(234, 179, 8, 1);
+    background-color: rgba(234, 179, 8, 0.12);
+    border-color: rgba(234, 179, 8, 0.25);
+
+    i {
+      opacity: 1;
+    }
+  }
+}

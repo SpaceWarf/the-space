@@ -1,9 +1,11 @@
 import { useContext, useMemo } from "react";
 import { Link } from "react-router";
 import { EmptyState } from "../../../components/empty-state";
+import { SortMenu } from "../../../components/sort-menu";
 import { Spinner } from "../../../components/spinner/spinner";
 import { ROUTES } from "../../../constants";
 import { DataContext } from "../../../contexts/DataContext";
+import { usePersistedState } from "../../../hooks";
 import { LetterboxdService } from "../../../services/letterboxd";
 import type { DiscoverFilters as DiscoverFiltersState } from "../../../state/discover";
 import type { TmdbDiscoverMovieResult } from "../../../state/tmdb";
@@ -12,8 +14,19 @@ import { useLetterboxdRecommendations } from "../hooks/useLetterboxdRecommendati
 import { useLibraryTmdbIds } from "../hooks/useLibraryTmdbIds";
 import { useGenres } from "../hooks/useMovieGenres";
 import { matchesDiscoverFilters } from "../utils/clientFilter";
+import {
+  buildClientSortOptions,
+  sortDiscoverResults,
+  type ClientSortKey,
+} from "../utils/clientSort";
 import { DiscoverFilters } from "./DiscoverFilters";
 import { DiscoverResults, type RecommendationInfo } from "./DiscoverResults";
+
+/**
+ * Sort options for the Recommendations tab (default preserves recommendation
+ * strength order).
+ */
+const SORT_OPTIONS = buildClientSortOptions("Recommended");
 
 /**
  * Props for the RecommendationsTab component.
@@ -35,6 +48,10 @@ export function RecommendationsTab({
   onFiltersChange,
 }: RecommendationsTabProps) {
   const { userData } = useContext(DataContext);
+  const [sort, setSort] = usePersistedState<ClientSortKey>(
+    "space.discover.recommendations.sort",
+    "default"
+  );
   const username = userData?.letterboxdUsername ?? null;
   const positiveRatingThreshold =
     LetterboxdService.normalizePositiveRatingThreshold(
@@ -51,14 +68,15 @@ export function RecommendationsTab({
   const addToLibrary = useAddToLibrary();
 
   const results = useMemo<TmdbDiscoverMovieResult[]>(() => {
-    return recommendations
+    const filtered = recommendations
       .filter(
         (recommendation) =>
           !libraryTmdbIds.has(recommendation.movie.id) &&
           matchesDiscoverFilters(recommendation.movie, filters),
       )
       .map((recommendation) => recommendation.movie);
-  }, [recommendations, libraryTmdbIds, filters]);
+    return sortDiscoverResults(filtered, sort);
+  }, [recommendations, libraryTmdbIds, filters, sort]);
 
   const recommendationInfo = useMemo<
     ReadonlyMap<number, RecommendationInfo>
@@ -80,7 +98,6 @@ export function RecommendationsTab({
         onChange={onFiltersChange}
         genres={genres}
         genresLoading={genresLoading}
-        showSort={false}
         showLength={false}
         showSearch={false}
       />
@@ -100,6 +117,12 @@ export function RecommendationsTab({
           <span>Configure</span>
         </Link>
       </div>
+
+      {!loading && !error && results.length > 0 && (
+        <div className="discover__toolbar">
+          <SortMenu options={SORT_OPTIONS} value={sort} onChange={setSort} />
+        </div>
+      )}
 
       <div className="discover__results">
         {loading ? (
@@ -122,6 +145,7 @@ export function RecommendationsTab({
           />
         ) : (
           <DiscoverResults
+            key={sort}
             results={results}
             genresById={genresById}
             userId={userData?.id ?? ""}

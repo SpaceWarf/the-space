@@ -16,12 +16,21 @@
     align-items: center;
     justify-content: center;
     margin-bottom: $spacing-sm;
+    width: 88px;
+    height: 88px;
+    border-radius: $radius-full;
+    background: radial-gradient(
+      circle at 50% 40%,
+      rgba($brand-red, 0.14) 0%,
+      rgba($brand-red, 0.04) 60%,
+      transparent 100%
+    );
   }
 
   &__icon {
-    font-size: 3rem;
-    color: $text-tertiary;
-    opacity: 0.6;
+    font-size: 2.5rem;
+    color: $text-secondary;
+    opacity: 0.8;
   }
 
   &__title {

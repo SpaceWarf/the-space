@@ -1,10 +1,11 @@
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
-import { Link, NavLink, useNavigate } from "react-router";
+import { Link, NavLink, useLocation, useNavigate } from "react-router";
 import logoImage from "../../assets/logo.webp";
 import tmdbLogo from "../../assets/tmdb.svg";
 import { UI_CONSTANTS } from "../../constants/ui";
 import { AuthContext } from "../../contexts/AuthContext";
 import { DataContext } from "../../contexts/DataContext";
+import { getUserInitials } from "../../utils/userInitials";
 import { NotificationsDropdown } from "../notifications";
 import "./header.scss";
 
@@ -17,6 +18,11 @@ export function Header() {
   const { userData, shareRequests, friendRequests, notifications } =
     useContext(DataContext);
   const navigate = useNavigate();
+  const location = useLocation();
+  // "Lists" hub is active for both collections and rankings routes.
+  const isListsActive =
+    location.pathname.startsWith("/collections") ||
+    location.pathname.startsWith("/rankings");
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -108,33 +114,6 @@ export function Header() {
     };
   }, [isDropdownOpen, isNotificationsOpen]);
 
-  /**
-   * Gets user initials for profile indicator from username
-   */
-  const getUserInitials = (): string => {
-    if (!userData?.name) {
-      return "U";
-    }
-
-    const name = userData.name.trim();
-    const parts = name.split(/\s+/);
-
-    // If name has multiple words, use first letter of first and last word
-    if (parts.length >= 2) {
-      const firstInitial = parts[0][0] || "";
-      const lastInitial = parts[parts.length - 1][0] || "";
-      return `${firstInitial}${lastInitial}`.toUpperCase();
-    }
-
-    // If single word, use first two letters
-    if (name.length >= 2) {
-      return name.substring(0, 2).toUpperCase();
-    }
-
-    // If single character, use it twice
-    return `${name[0]}${name[0]}`.toUpperCase();
-  };
-
   return (
     <header className="header">
       <div className="header__container">
@@ -177,30 +156,17 @@ export function Header() {
             <i className="fas fa-bookmark" aria-hidden="true" />
             <span data-text="Library">Library</span>
           </NavLink>
-          <NavLink
+          <Link
             to="/collections"
-            className={({ isActive }: { isActive: boolean }) =>
-              `header__nav-button ${
-                isActive ? "header__nav-button--active" : ""
-              }`
-            }
-            aria-label="Collections"
+            className={`header__nav-button ${
+              isListsActive ? "header__nav-button--active" : ""
+            }`}
+            aria-label="Lists"
+            aria-current={isListsActive ? "page" : undefined}
           >
             <i className="fas fa-list" aria-hidden="true" />
-            <span data-text="Collections">Collections</span>
-          </NavLink>
-          <NavLink
-            to="/rankings"
-            className={({ isActive }: { isActive: boolean }) =>
-              `header__nav-button ${
-                isActive ? "header__nav-button--active" : ""
-              }`
-            }
-            aria-label="Rankings"
-          >
-            <i className="fas fa-ranking-star" aria-hidden="true" />
-            <span data-text="Rankings">Rankings</span>
-          </NavLink>
+            <span data-text="Lists">Lists</span>
+          </Link>
           <NavLink
             to="/discover"
             className={({ isActive }: { isActive: boolean }) =>
@@ -276,7 +242,7 @@ export function Header() {
               aria-label="User menu"
             >
               <span className="header__profile-initials" aria-hidden="true">
-                {getUserInitials()}
+                {getUserInitials(userData)}
               </span>
             </button>
 
