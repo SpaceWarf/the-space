@@ -1,8 +1,8 @@
-import { DOWNLOAD_STATUS } from "../constants";
 import type { DownloadStatus } from "../constants";
+import { DOWNLOAD_STATUS } from "../constants";
 import type { Item } from "../state/item";
 import type { RadarrMovie, RadarrQueueItem } from "../state/radarr";
-import type { SonarrSeries, SonarrQueueItem } from "../state/sonarr";
+import type { SonarrQueueItem, SonarrSeries } from "../state/sonarr";
 
 /**
  * Determines the download status for a Radarr movie.
@@ -19,13 +19,13 @@ import type { SonarrSeries, SonarrQueueItem } from "../state/sonarr";
  */
 export function getMovieDownloadStatus(
   movie: RadarrMovie,
-  radarrQueue: RadarrQueueItem[]
+  radarrQueue: RadarrQueueItem[],
 ): DownloadStatus {
   if (movie.statistics.movieFileCount > 0) {
     return DOWNLOAD_STATUS.DOWNLOADED;
   }
   const isQueued = radarrQueue.some(
-    (queueItem) => queueItem.movieId === movie.id
+    (queueItem) => queueItem.movieId === movie.id,
   );
   if (isQueued) {
     return DOWNLOAD_STATUS.QUEUED;
@@ -52,14 +52,17 @@ export function getMovieDownloadStatus(
  */
 export function getSeriesDownloadStatus(
   series: SonarrSeries,
-  sonarrQueue: SonarrQueueItem[]
+  sonarrQueue: SonarrQueueItem[],
 ): DownloadStatus {
+  if (!series.statistics) {
+    return DOWNLOAD_STATUS.MISSING;
+  }
   const { episodeFileCount, episodeCount } = series.statistics;
   if (episodeFileCount > 0) {
     return DOWNLOAD_STATUS.DOWNLOADED;
   }
   const isQueued = sonarrQueue.some(
-    (queueItem) => queueItem.seriesId === series.id
+    (queueItem) => queueItem.seriesId === series.id,
   );
   if (isQueued) {
     return DOWNLOAD_STATUS.QUEUED;
@@ -87,18 +90,18 @@ export function getItemDownloadStatus(
   radarrMovies: RadarrMovie[],
   sonarrSeries: SonarrSeries[],
   radarrQueue: RadarrQueueItem[],
-  sonarrQueue: SonarrQueueItem[]
+  sonarrQueue: SonarrQueueItem[],
 ): DownloadStatus | null {
   if (item.mediaType === "movie") {
     const radarrMovie = radarrMovies.find(
-      (movie) => movie.tmdbId === item.tmdbId
+      (movie) => movie.tmdbId === item.tmdbId,
     );
     if (radarrMovie) {
       return getMovieDownloadStatus(radarrMovie, radarrQueue);
     }
   } else if (item.mediaType === "tv") {
     const sonarrSeriesItem = sonarrSeries.find(
-      (series) => series.tmdbId === item.tmdbId
+      (series) => series.tmdbId === item.tmdbId,
     );
     if (sonarrSeriesItem) {
       return getSeriesDownloadStatus(sonarrSeriesItem, sonarrQueue);
