@@ -83,7 +83,7 @@ export class SonarrService {
         tvdbId: series.tvdbId,
         monitored: true,
         minimumAvailability: "released",
-        qualityProfileId: 4,
+        qualityProfileId: 7,
         rootFolderPath: this.getFolderPath(),
         addOptions: {
           monitor: "all",
@@ -104,11 +104,11 @@ export class SonarrService {
    */
   static async deleteSeries(
     seriesId: number,
-    deleteFiles: boolean = false
+    deleteFiles: boolean = false,
   ): Promise<void> {
     try {
       const url = this.buildUrl(
-        `series/${seriesId}${deleteFiles ? "?deleteFiles=true" : ""}`
+        `series/${seriesId}${deleteFiles ? "?deleteFiles=true" : ""}`,
       );
       await serverSideDelete<void>(url);
     } catch (error) {
