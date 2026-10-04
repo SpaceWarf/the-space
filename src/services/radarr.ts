@@ -83,7 +83,7 @@ export class RadarrService {
         tmdbId: movie.tmdbId,
         monitored: true,
         minimumAvailability: "released",
-        qualityProfileId: 4,
+        qualityProfileId: 7,
         rootFolderPath: this.getFolderPath(),
         addOptions: {
           monitor: "movieOnly",
@@ -104,11 +104,11 @@ export class RadarrService {
    */
   static async deleteMovie(
     movieId: number,
-    deleteFiles: boolean = false
+    deleteFiles: boolean = false,
   ): Promise<void> {
     try {
       const url = this.buildUrl(
-        `movie/${movieId}${deleteFiles ? "?deleteFiles=true" : ""}`
+        `movie/${movieId}${deleteFiles ? "?deleteFiles=true" : ""}`,
       );
       await serverSideDelete<void>(url);
     } catch (error) {
