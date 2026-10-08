@@ -4,7 +4,7 @@ import type { Item } from "../state/item";
 import type { List } from "../state/list";
 import type { Notification } from "../state/notification";
 import type { GetMediaDataResponse } from "../services/functions";
-import type { PlexLibraryItem } from "../state/plex";
+import type { JellyfinLibraryItem } from "../state/jellyfin";
 import type { RadarrMovie, RadarrQueueItem } from "../state/radarr";
 import type { Ranking } from "../state/ranking";
 import type { ShareRequest } from "../state/share-request";
@@ -42,10 +42,12 @@ export interface DataContextProps {
   radarrQueue: RadarrQueueItem[];
   /** Sonarr download queue items */
   sonarrQueue: SonarrQueueItem[];
-  /** Plex library items */
-  plexLibraryItems: PlexLibraryItem[];
-  /** Whether Plex data has been loaded at least once */
-  plexLoaded: boolean;
+  /** Jellyfin library items */
+  jellyfinLibraryItems: JellyfinLibraryItem[];
+  /** Whether Jellyfin data has been loaded at least once */
+  jellyfinLoaded: boolean;
+  jellyfinError: string | null;
+  mediaRefreshVersion: number;
   /** All friend requests for the current user (cached, real-time updated) */
   friendRequests: FriendRequest[];
   /** Whether friend requests listener has been set up */
@@ -92,8 +94,10 @@ export const DataContext = createContext<DataContextProps>({
   sonarrSeries: [],
   radarrQueue: [],
   sonarrQueue: [],
-  plexLibraryItems: [],
-  plexLoaded: false,
+  jellyfinLibraryItems: [],
+  jellyfinLoaded: false,
+  jellyfinError: null,
+  mediaRefreshVersion: 0,
   friendRequests: [],
   friendRequestsLoaded: false,
   shareRequests: [],
@@ -110,4 +114,3 @@ export const DataContext = createContext<DataContextProps>({
   notifications: [],
   notificationsLoaded: false,
 });
-

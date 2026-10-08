@@ -4,13 +4,12 @@ import { SortMenu } from "../../../components/sort-menu";
 import { Spinner } from "../../../components/spinner/spinner";
 import { DataContext } from "../../../contexts/DataContext";
 import { usePersistedState } from "../../../hooks";
-import { PlexService } from "../../../services/plex";
 import type { DiscoverFilters as DiscoverFiltersState } from "../../../state/discover";
 import type { TmdbDiscoverMovieResult } from "../../../state/tmdb";
 import { useAddToLibrary } from "../hooks/useAddToLibrary";
 import { useGenres } from "../hooks/useMovieGenres";
 import { useLibraryTmdbIds } from "../hooks/useLibraryTmdbIds";
-import { usePlexRecentlyAdded } from "../hooks/usePlexRecentlyAdded";
+import { useJellyfinRecentlyAdded } from "../hooks/useJellyfinRecentlyAdded";
 import { useRecentlyAdded } from "../hooks/useRecentlyAdded";
 import { matchesDiscoverFilters } from "../utils/clientFilter";
 import {
@@ -27,7 +26,7 @@ import { DiscoverResults } from "./DiscoverResults";
 const SORT_OPTIONS = buildClientSortOptions("Recently added");
 
 /**
- * Maximum number of recently-added Plex movies to show.
+ * Maximum number of recently-added Jellyfin movies to show.
  */
 const RECENTLY_ADDED_LIMIT = 50;
 
@@ -42,8 +41,7 @@ interface RecentlyAddedTabProps {
 }
 
 /**
- * Recently Added tab: the most recently-added Plex movies, fetched from Plex's
- * dedicated recently-added endpoint and enriched with TMDB data. The enriched
+ * Recently Added tab: date-ordered Jellyfin movies enriched with TMDB data. The enriched
  * results are filtered client-side (the list is already fully loaded, so no
  * re-fetch is needed) using the shared Discover filter controls.
  */
@@ -57,15 +55,11 @@ export function RecentlyAddedTab({
     "default"
   );
 
-  // Scope to the configured movies library when set; otherwise fall back to the
-  // server-wide recently-added endpoint across all movie libraries.
-  const moviesSectionId = PlexService.getMoviesSectionId();
-
   const {
     movies: recentlyAdded,
-    loading: plexLoading,
-    error: plexError,
-  } = usePlexRecentlyAdded(RECENTLY_ADDED_LIMIT, true, moviesSectionId);
+    loading: jellyfinLoading,
+    error: jellyfinError,
+  } = useJellyfinRecentlyAdded(RECENTLY_ADDED_LIMIT, true);
 
   const {
     results,
@@ -86,9 +80,9 @@ export function RecentlyAddedTab({
   }, [results, filters, sort]);
 
   // Surface either stage's failure, and stay in the loading state until both
-  // the Plex fetch and the TMDB enrichment have settled.
-  const error = plexError ?? tmdbError;
-  const loading = plexLoading || tmdbLoading;
+  // the Jellyfin fetch and the TMDB enrichment have settled.
+  const error = jellyfinError ?? tmdbError;
+  const loading = jellyfinLoading || tmdbLoading;
 
   return (
     <>
@@ -104,7 +98,7 @@ export function RecentlyAddedTab({
         <i className="fas fa-circle-info" aria-hidden="true" />
         <span>
           Showing the {RECENTLY_ADDED_LIMIT} most recently added movies on your
-          Plex server.
+          Jellyfin server.
         </span>
       </div>
 
@@ -127,7 +121,7 @@ export function RecentlyAddedTab({
           <EmptyState
             icon="fa-film"
             title="Nothing recently added"
-            description="No movies have been added to your Plex server recently."
+            description="No movies have been added to your Jellyfin server recently."
           />
         ) : filteredResults.length === 0 ? (
           <EmptyState

@@ -7,14 +7,14 @@ import type { FriendRequest } from "../state/friend-request";
 import type { Item } from "../state/item";
 import type { List } from "../state/list";
 import type { Notification } from "../state/notification";
-import type { PlexLibraryItem } from "../state/plex";
+import type { JellyfinLibraryItem } from "../state/jellyfin";
 import type { RadarrMovie, RadarrQueueItem } from "../state/radarr";
 import type { Ranking } from "../state/ranking";
 import type { ShareRequest } from "../state/share-request";
 import type { SonarrSeries, SonarrQueueItem } from "../state/sonarr";
 import type { User } from "../state/user";
 import { ErrorHandler } from "../utils/errorHandler";
-import { withPlexExternalIds } from "../utils/plexGuids";
+import { clearJellyfinCaches } from "../utils/jellyfinCache";
 import { DataContext } from "./DataContext";
 
 /**
@@ -61,10 +61,15 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
   const [sonarrSeries, setSonarrSeries] = useState<SonarrSeries[]>([]);
   const [radarrQueue, setRadarrQueue] = useState<RadarrQueueItem[]>([]);
   const [sonarrQueue, setSonarrQueue] = useState<SonarrQueueItem[]>([]);
-  const [plexLibraryItems, setPlexLibraryItems] = useState<PlexLibraryItem[]>(
+  const [jellyfinLibraryItems, setJellyfinLibraryItems] = useState<JellyfinLibraryItem[]>(
     []
   );
-  const [plexLoaded, setPlexLoaded] = useState<boolean>(false);
+  const [jellyfinLoaded, setJellyfinLoaded] = useState<boolean>(false);
+  const [jellyfinError, setJellyfinError] = useState<string | null>(null);
+  const [mediaRefreshVersion, setMediaRefreshVersion] = useState<number>(0);
+  const mediaSessionRef = useRef<string | undefined>(firebaseUser?.uid);
+  const loadedMediaUserRef = useRef<string | undefined>(undefined);
+  mediaSessionRef.current = firebaseUser?.uid;
   const [friendRequests, setFriendRequests] = useState<FriendRequest[]>([]);
   const [friendRequestsLoaded, setFriendRequestsLoaded] =
     useState<boolean>(false);
@@ -81,7 +86,7 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
 
   /**
    * Computes loading state based on ALL data being loaded
-   * Includes: allUsers, items, lists, rankings, friendRequests, and Plex/Radarr/Sonarr
+   * Includes: allUsers, items, lists, rankings, friendRequests, and Jellyfin/Radarr/Sonarr
    * This ensures the app doesn't render until ALL data is available
    */
   const loading = useMemo(() => {
@@ -99,7 +104,7 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
       !shareRequestsLoaded ||
       !notificationsLoaded ||
       !radarrSonarrLoaded ||
-      !plexLoaded
+      !jellyfinLoaded
     );
   }, [
     firebaseUser,
@@ -111,50 +116,43 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
     shareRequestsLoaded,
     notificationsLoaded,
     radarrSonarrLoaded,
-    plexLoaded,
+    jellyfinLoaded,
   ]);
 
   /**
-   * Fetches Radarr, Sonarr, and Plex data together using a single call
+   * Fetches Radarr, Sonarr, and Jellyfin data together using a single call
    */
   const fetchRadarrSonarr =
     useCallback(async (): Promise<GetMediaDataResponse | null> => {
+      const session: string | undefined = firebaseUser?.uid;
+      if (!session) return null;
       try {
-        const response = await getMediaData().catch((err) => {
-          ErrorHandler.handle(err, "Media Data Fetching");
-          // Return empty data structure on error
-          const emptyData: { data: GetMediaDataResponse } = {
-            data: {
-              plex: { MediaContainer: { size: 0, totalSize: 0, Metadata: [] } },
-              radarr: [],
-              sonarr: [],
-              radarrQueue: [],
-              sonarrQueue: [],
-            },
-          };
-          return emptyData;
-        });
+        const response = await getMediaData();
+        if (mediaSessionRef.current !== session) return null;
 
         setRadarrMovies(response.data.radarr);
         setSonarrSeries(response.data.sonarr);
         setRadarrQueue(response.data.radarrQueue);
         setSonarrQueue(response.data.sonarrQueue);
-        setPlexLibraryItems(
-          response.data.plex.MediaContainer.Metadata.map(withPlexExternalIds)
-        );
+        if (!response.data.jellyfin.error) setJellyfinLibraryItems(response.data.jellyfin.items);
+        setJellyfinError(response.data.jellyfin.error);
+        clearJellyfinCaches();
+        setMediaRefreshVersion((version: number): number => version + 1);
         setRadarrSonarrLoaded(true);
-        setPlexLoaded(true);
+        setJellyfinLoaded(true);
         return response.data;
       } catch (err) {
-        ErrorHandler.handle(err, "Radarr/Sonarr/Plex Data Fetching");
+        if (mediaSessionRef.current !== session) return null;
+        ErrorHandler.handle(err, "Radarr/Sonarr/Jellyfin Data Fetching");
+        setJellyfinError("Media services are unavailable. Try refreshing.");
         setRadarrSonarrLoaded(true); // Mark as loaded even on error to prevent infinite retries
-        setPlexLoaded(true);
+        setJellyfinLoaded(true);
         return null;
       }
-    }, []);
+    }, [firebaseUser?.uid]);
 
   /**
-   * Refreshes Radarr, Sonarr, and Plex data
+   * Refreshes Radarr, Sonarr, and Jellyfin data
    *
    * @returns The latest media data response, or null when fetching failed
    */
@@ -335,6 +333,14 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
    * This listener is set up once on app load and shared across all components
    */
   useEffect(() => {
+    if (loadedMediaUserRef.current !== firebaseUser?.uid) {
+      loadedMediaUserRef.current = firebaseUser?.uid;
+      initialLoadInitiatedRef.current = false;
+      setJellyfinLibraryItems([]);
+      setJellyfinError(null);
+      setJellyfinLoaded(false);
+      clearJellyfinCaches();
+    }
     if (!firebaseUser) {
       setFriendRequests([]);
       setFriendRequestsLoaded(false);
@@ -566,7 +572,7 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
 
   /**
    * Loads ALL app data when Firebase user is authenticated
-   * Loads all data (database + Plex/Radarr/Sonarr) before allowing app to render
+   * Loads all data (database + Jellyfin/Radarr/Sonarr) before allowing app to render
    * Uses a ref to ensure it only runs once per user session
    */
   useEffect(() => {
@@ -589,8 +595,11 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
       setRadarrMovies([]);
       setRadarrSonarrLoaded(false);
       setSonarrSeries([]);
-      setPlexLibraryItems([]);
-      setPlexLoaded(false);
+      setJellyfinLibraryItems([]);
+      setJellyfinLoaded(false);
+      setJellyfinError(null);
+      setMediaRefreshVersion(0);
+      clearJellyfinCaches();
       setError(null);
       initialLoadInitiatedRef.current = false;
       return;
@@ -616,23 +625,21 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
           await fetchAllUsers();
         }
 
-        // Step 2: Load Plex, Radarr, and Sonarr data (blocking)
+        // Step 2: Load Jellyfin, Radarr, and Sonarr data (blocking)
         // Wait for this to complete before allowing app to render
-        if (!radarrSonarrLoaded || !plexLoaded) {
-          await fetchRadarrSonarr();
-        }
+        await fetchRadarrSonarr();
 
         // Note: Items, lists, rankings, and friendRequests are loaded via
         // snapshot listeners which are set up in separate useEffects
         // The loading state will automatically become false once all
         // snapshot listeners have received their first data AND all
-        // async fetches (users, radarr, sonarr, plex) are complete
+        // async fetches (users, radarr, sonarr, jellyfin) are complete
       } catch (err) {
         const errorMessage = ErrorHandler.handle(err, "Initial Data Loading");
         setError(errorMessage);
         // Mark as loaded even on error to prevent infinite loading
         setRadarrSonarrLoaded(true);
-        setPlexLoaded(true);
+        setJellyfinLoaded(true);
       }
     };
 
@@ -655,8 +662,10 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
         sonarrSeries,
         radarrQueue,
         sonarrQueue,
-        plexLibraryItems,
-        plexLoaded,
+        jellyfinLibraryItems,
+        jellyfinLoaded,
+        jellyfinError,
+        mediaRefreshVersion,
         friendRequests,
         friendRequestsLoaded,
         shareRequests,

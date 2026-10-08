@@ -372,7 +372,6 @@ export function RankingDetail() {
         createdAt: new Date(),
         updatedAt: new Date(),
         deleted: false,
-        plexId: null,
         radarrId: null,
         sonarrId: null,
         imdbId: null,
