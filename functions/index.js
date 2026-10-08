@@ -1,7 +1,9 @@
 const functions = require("firebase-functions");
+const { onCall } = require("firebase-functions/v2/https");
 const axios = require("axios");
 const cors = require("cors")({ origin: true });
 const admin = require("firebase-admin");
+const { fetchLibrary, fetchRecentlyAdded, validateRecentLimit, failureDiagnostic } = require("./jellyfin");
 
 // Initialize Firebase Admin if not already initialized
 if (!admin.apps.length) {
@@ -9,6 +11,50 @@ if (!admin.apps.length) {
 }
 
 const db = admin.firestore();
+
+/** @param {unknown} data @param {object} context @param {string[]} keys @returns {void} */
+function validateJellyfinRequest(data, context, keys) {
+  if (!context.auth) throw new functions.https.HttpsError("unauthenticated", "Sign in first.");
+  if (!data || typeof data !== "object" || Array.isArray(data) || Object.keys(data).some(key => !keys.includes(key))) {
+    throw new functions.https.HttpsError("invalid-argument", "Invalid request.");
+  }
+}
+
+exports.getJellyfinRecentlyAdded = onCall({ secrets: ["JELLYFIN_API_KEY"] }, async (request) => {
+  const data = request.data;
+  validateJellyfinRequest(data, request, ["limit"]);
+  try { validateRecentLimit(data.limit); } catch {
+    throw new functions.https.HttpsError("invalid-argument", "Limit must be an integer from 1 to 50.");
+  }
+  try { return await fetchRecentlyAdded(data.limit); } catch (error) {
+    console.warn("getJellyfinRecentlyAdded failed:", failureDiagnostic(error));
+    throw new functions.https.HttpsError("unavailable", "Jellyfin is unavailable.");
+  }
+});
+
+exports.getMediaDataV2 = onCall({ secrets: ["JELLYFIN_API_KEY"] }, async (request) => {
+  const data = request.data;
+  const keys = ["radarrUrl", "sonarrUrl", "radarrQueueUrl", "sonarrQueueUrl"];
+  validateJellyfinRequest(data, request, keys);
+  for (const key of keys) {
+    try {
+      if (typeof data[key] !== "string") throw new Error();
+      const url = new URL(data[key]);
+      if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) throw new Error();
+    } catch { throw new functions.https.HttpsError("invalid-argument", "Invalid downloader URL."); }
+  }
+  const [jellyfin, ...results] = await Promise.all([
+    fetchLibrary().then(items => ({ items, error: null })).catch(error => {
+      console.warn("getMediaDataV2 jellyfin failed:", failureDiagnostic(error));
+      return { items: [], error: "Jellyfin is unavailable." };
+    }),
+    ...keys.map(key => axiosWithRetry(() => axios.get(data[key], { timeout: AXIOS_TIMEOUT })).then(response => response.data).catch(error => {
+      console.warn(`getMediaDataV2 ${key} failed:`, failureDiagnostic(error));
+      return key.includes("Queue") ? { records: [] } : [];
+    })),
+  ]);
+  return { jellyfin, radarr: results[0], sonarr: results[1], radarrQueue: results[2].records || [], sonarrQueue: results[3].records || [] };
+});
 
 /**
  * Configuration for axios requests

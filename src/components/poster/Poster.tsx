@@ -9,7 +9,8 @@ import { ITEM_STATUS } from "../../constants";
 import { DataContext } from "../../contexts/DataContext";
 import { useToast, useUserRole } from "../../hooks";
 import { FirestoreService } from "../../services/firestore";
-import { PlexService } from "../../services/plex";
+import { findJellyfinItem } from "../../utils/jellyfinMatching";
+import { JellyfinService } from "../../services/jellyfin";
 import { RadarrService } from "../../services/radarr";
 import { SonarrService } from "../../services/sonarr";
 import { TmdbService } from "../../services/tmdb";
@@ -78,7 +79,8 @@ const PosterComponent = function Poster({
     sonarrSeries,
     radarrQueue,
     sonarrQueue,
-    plexLibraryItems,
+    jellyfinLibraryItems,
+    jellyfinError,
     refreshRadarrSonarr,
     userData,
   } = useContext(DataContext);
@@ -108,78 +110,16 @@ const PosterComponent = function Poster({
 
   const isInDownloader = downloadStatus !== null;
 
-  /**
-   * Finds matching Plex item by tmdbId first, then by title, then by radarr/sonarr title
-   */
-  const matchingPlexItem = useMemo(() => {
-    // First try to match by tmdbId
-    if (item.tmdbId) {
-      const matchByTmdbId = plexLibraryItems.find(
-        (plexItem) => plexItem.tmdbId === item.tmdbId,
-      );
-      if (matchByTmdbId) {
-        return matchByTmdbId;
-      }
-    }
-
-    // Fallback to title matching
-    const normalizedTitle = item.title.toLowerCase().trim();
-    const matchByTitle = plexLibraryItems.find((plexItem) => {
-      const plexTitle = plexItem.title?.toLowerCase().trim();
-      // For TV shows, also check grandparentTitle (series title)
-      const plexSeriesTitle = plexItem.grandparentTitle?.toLowerCase().trim();
-      return (
-        plexTitle === normalizedTitle || plexSeriesTitle === normalizedTitle
-      );
-    });
-    if (matchByTitle) {
-      return matchByTitle;
-    }
-
-    // Third step: match by radarr/sonarr title
-    if (item.tmdbId) {
-      let downloaderTitle: string | undefined;
-
-      if (item.mediaType === "movie") {
-        const radarrMovie = radarrMovies.find(
-          (movie) => movie.tmdbId === item.tmdbId,
-        );
-        downloaderTitle = radarrMovie?.title;
-      } else if (item.mediaType === "tv") {
-        const sonarrSeriesItem = sonarrSeries.find(
-          (series) => series.tmdbId === item.tmdbId,
-        );
-        downloaderTitle = sonarrSeriesItem?.title;
-      }
-
-      if (downloaderTitle) {
-        const normalizedDownloaderTitle = downloaderTitle.toLowerCase().trim();
-        return plexLibraryItems.find((plexItem) => {
-          const plexTitle = plexItem.title?.toLowerCase().trim();
-          // For TV shows, also check grandparentTitle (series title)
-          const plexSeriesTitle = plexItem.grandparentTitle
-            ?.toLowerCase()
-            .trim();
-          return (
-            plexTitle === normalizedDownloaderTitle ||
-            plexSeriesTitle === normalizedDownloaderTitle
-          );
-        });
-      }
-    }
-
-    return undefined;
-  }, [
-    item.tmdbId,
-    item.title,
-    item.mediaType,
-    plexLibraryItems,
-    radarrMovies,
-    sonarrSeries,
-  ]);
+  const matchingJellyfinItem = useMemo(() => {
+    if (!item || jellyfinError) return undefined;
+    const downloaderTitle: string | undefined = item.mediaType === "movie"
+      ? radarrMovies.find(movie => movie.tmdbId === item.tmdbId)?.title
+      : sonarrSeries.find(series => series.tmdbId === item.tmdbId)?.title;
+    return findJellyfinItem(item, jellyfinLibraryItems, downloaderTitle);
+  }, [item, jellyfinLibraryItems, jellyfinError, radarrMovies, sonarrSeries]);
 
   const canPlay =
-    downloadStatus === "downloaded" && matchingPlexItem !== undefined;
+    downloadStatus === "downloaded" && matchingJellyfinItem !== undefined;
 
   /**
    * Handles click to navigate to TMDB page
@@ -253,11 +193,13 @@ const PosterComponent = function Poster({
   const handlePlayClick = useCallback(
     (e: React.MouseEvent) => {
       e.stopPropagation();
-      if (matchingPlexItem) {
-        PlexService.openForPlayback(matchingPlexItem);
+      if (matchingJellyfinItem) {
+        try { JellyfinService.openForPlayback(matchingJellyfinItem); } catch (error) {
+          toast(ErrorHandler.getUserMessage(error), "error");
+        }
       }
     },
-    [matchingPlexItem],
+    [matchingJellyfinItem, toast],
   );
 
   /**
@@ -484,8 +426,8 @@ const PosterComponent = function Poster({
           type="button"
           className="poster__play"
           onClick={handlePlayClick}
-          aria-label="Play in Plex"
-          title="Play in Plex"
+          aria-label="Play in Jellyfin"
+          title="Play in Jellyfin"
         >
           <i className="fas fa-play" />
         </button>

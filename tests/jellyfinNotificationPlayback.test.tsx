@@ -1,0 +1,60 @@
+// @vitest-environment jsdom
+import { act, useContext } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, expect, test, vi } from "vitest";
+import { DataContext, type DataContextProps } from "../src/contexts/DataContext";
+import { ImportNotificationItem } from "../src/components/notifications/ImportNotificationItem";
+import { FirestoreService } from "../src/services/firestore";
+import type { Item } from "../src/state/item";
+import type { Notification } from "../src/state/notification";
+import type { GetMediaDataResponse } from "../src/services/functions";
+vi.mock("firebase/functions", (): object => ({ getFunctions: vi.fn(), httpsCallable: vi.fn() }));
+vi.mock("../src/hooks", (): object => ({ useToast: (): (() => void) => (): void => {} }));
+vi.mock("../src/services/firestore", (): object => ({ FirestoreService: { dismissNotification: vi.fn(async (): Promise<void> => {}) } }));
+vi.mock("../src/services/tmdb", (): object => ({ TmdbService: { getImageUrl: (): string => "poster" } }));
+Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+let root: Root;
+afterEach(async (): Promise<void> => { if (root) await act(async (): Promise<void> => root.unmount()); vi.restoreAllMocks(); vi.clearAllMocks(); vi.unstubAllEnvs(); });
+test("refresh playback reserves a tab before awaiting and dismisses only after navigation", async (): Promise<void> => {
+  vi.stubEnv("VITE_ENV_JELLYFIN_WEB_URL", "https://example.test/web/index.html");
+  const navigate = vi.fn();
+  const close = vi.fn();
+  const target: Window = { opener: window, closed: false, location: { replace: navigate }, close } as unknown as Window;
+  vi.spyOn(window, "open").mockReturnValue(target);
+  const host: HTMLDivElement = document.createElement("div");
+  root = createRoot(host);
+  const notification: Notification = { id: "notification", importData: { tmdbId: 1, mediaType: "movie", title: "Example", service: "radarr", year: 2020 } } as Notification;
+  let defaults!: DataContextProps;
+  function Defaults(): null { defaults = useContext(DataContext); return null; }
+  await act(async (): Promise<void> => root.render(<Defaults />));
+  let resolve!: (data: GetMediaDataResponse) => void;
+  const refresh = vi.fn((): Promise<GetMediaDataResponse> => new Promise((done): void => { resolve = done; }));
+  let context: DataContextProps = { ...defaults, items: [{ tmdbId: 1, title: "Example", mediaType: "movie", releaseDate: null }] as Item[], refreshRadarrSonarr: refresh };
+  const render = (): void => root.render(<DataContext.Provider value={context}><ImportNotificationItem notification={notification} onDismiss={(): void => {}} /></DataContext.Provider>);
+  await act(async (): Promise<void> => render());
+  await act(async (): Promise<void> => { host.querySelector<HTMLButtonElement>('[aria-label="Open for playback"]')!.click(); });
+  expect(window.open).toHaveBeenCalledOnce();
+  expect(target.opener).toBeNull();
+  expect(FirestoreService.dismissNotification).not.toHaveBeenCalled();
+  const data: GetMediaDataResponse = { jellyfin: { items: [{ id: "one", title: "Example", kind: "movie", tmdbId: 1, playable: true }], error: null }, radarr: [], sonarr: [], radarrQueue: [], sonarrQueue: [] };
+  await act(async (): Promise<void> => { context = { ...context, jellyfinLibraryItems: data.jellyfin.items }; render(); resolve(data); });
+  expect(navigate).toHaveBeenCalledWith("https://example.test/web/index.html#/details?id=one");
+  expect(FirestoreService.dismissNotification).toHaveBeenCalledWith("notification");
+  expect(close).not.toHaveBeenCalled();
+});
+test("failed refresh closes the reserved tab without dismissing notification", async (): Promise<void> => {
+  const close = vi.fn();
+  vi.spyOn(window, "open").mockReturnValue({ opener: null, close } as unknown as Window);
+  const host: HTMLDivElement = document.createElement("div");
+  root = createRoot(host);
+  let defaults!: DataContextProps;
+  function Defaults(): null { defaults = useContext(DataContext); return null; }
+  await act(async (): Promise<void> => root.render(<Defaults />));
+  const context: DataContextProps = { ...defaults, items: [{ tmdbId: 1, title: "Example", mediaType: "movie", releaseDate: null }] as Item[], refreshRadarrSonarr: async (): Promise<null> => null };
+  const notification: Notification = { id: "notification", importData: { tmdbId: 1, mediaType: "movie", title: "Example", service: "radarr", year: 2020 } } as Notification;
+  vi.spyOn(console, "error").mockImplementation((): void => {});
+  await act(async (): Promise<void> => root.render(<DataContext.Provider value={context}><ImportNotificationItem notification={notification} onDismiss={(): void => {}} /></DataContext.Provider>));
+  await act(async (): Promise<void> => { host.querySelector<HTMLButtonElement>('[aria-label="Open for playback"]')!.click(); });
+  expect(close).toHaveBeenCalledOnce();
+  expect(FirestoreService.dismissNotification).not.toHaveBeenCalled();
+});

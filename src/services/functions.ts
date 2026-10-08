@@ -1,8 +1,7 @@
 import { getFunctions, httpsCallable } from "firebase/functions";
-import type { PlexLibraryMetadata } from "../state/plex";
+import type { JellyfinCatalogResult } from "../state/jellyfin";
 import type { RadarrMovie, RadarrQueueItem } from "../state/radarr";
 import type { SonarrSeries, SonarrQueueItem } from "../state/sonarr";
-import { PlexService } from "./plex";
 import { RadarrService } from "./radarr";
 import { SonarrService } from "./sonarr";
 
@@ -66,7 +65,6 @@ export async function serverSideDelete<T>(url: string): Promise<{ data: T }> {
  * Request parameters for getMediaData function
  */
 type GetMediaDataRequest = {
-  plexUrl: string;
   radarrUrl: string;
   sonarrUrl: string;
   radarrQueueUrl: string;
@@ -77,7 +75,7 @@ type GetMediaDataRequest = {
  * Response data from getMediaData function
  */
 export type GetMediaDataResponse = {
-  plex: PlexLibraryMetadata;
+  jellyfin: JellyfinCatalogResult;
   radarr: RadarrMovie[];
   sonarr: SonarrSeries[];
   radarrQueue: RadarrQueueItem[];
@@ -92,14 +90,13 @@ type GetMediaDataResult = {
 };
 
 /**
- * Queries all three media services (Plex, Radarr, Sonarr) in parallel
+ * Queries Jellyfin, Radarr and Sonarr in parallel
  * and returns their data in a single response
  *
  * @returns Promise resolving to media data from all three services
  * @throws Error if the function call fails
  */
 export async function getMediaData(): Promise<GetMediaDataResult> {
-  const plexUrl = PlexService.getLibraryUrl();
   const radarrUrl = RadarrService.getMoviesUrl();
   const sonarrUrl = SonarrService.getSeriesUrl();
   const radarrQueueUrl = RadarrService.getQueueUrl();
@@ -107,12 +104,11 @@ export async function getMediaData(): Promise<GetMediaDataResult> {
 
   const callable = httpsCallable<GetMediaDataRequest, GetMediaDataResponse>(
     functions,
-    "getMediaData"
+    "getMediaDataV2"
   );
 
   try {
     const res = await callable({
-      plexUrl,
       radarrUrl,
       sonarrUrl,
       radarrQueueUrl,

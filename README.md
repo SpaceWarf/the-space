@@ -41,7 +41,7 @@ A personal media library management application for tracking movies and TV serie
 - **Drag & Drop**: @dnd-kit/core and @dnd-kit/sortable
 - **Backend**: Firebase (Authentication, Firestore, Cloud Functions)
 - **API**: The Movie Database (TMDB) API
-- **Media Services**: Radarr, Sonarr, Plex integration
+- **Media Services**: Radarr, Sonarr, Jellyfin integration
 - **HTTP Client**: Axios
 - **Icons**: FontAwesome
 
@@ -112,7 +112,7 @@ src/
 │   ├── profile/       # Profile feature
 │   └── signup/        # Signup feature
 ├── pages/              # Page components (can import from features)
-├── services/           # API services (Firestore, TMDB, Radarr, Sonarr, Plex)
+├── services/           # API services (Firestore, TMDB, Radarr, Sonarr, Jellyfin)
 ├── state/              # TypeScript type definitions
 ├── styles/             # Global styles and theme
 └── utils/              # Utility functions
@@ -187,7 +187,7 @@ functions/              # Firebase Cloud Functions
 - Full item metadata from TMDB
 - Status change actions
 - Download functionality (Radarr/Sonarr integration)
-- Play functionality (Plex integration)
+- Play functionality (Jellyfin integration)
 - Delete functionality
 - Add to collection action
 - Responsive layout with backdrop images
@@ -227,20 +227,17 @@ VITE_ENV_SONARR_BASE_URL=http://localhost:8989
 VITE_ENV_SONARR_API_KEY=your_sonarr_api_key
 VITE_ENV_SONARR_FOLDER_PATH=/path/to/tv
 
-# Plex Configuration
-VITE_ENV_PLEX_API_URL=http://localhost:32400
-VITE_ENV_PLEX_TOKEN=your_plex_token
-VITE_ENV_PLEX_SERVER_ID=your_plex_server_id
-VITE_ENV_PLEX_MOVIES_SECTION_ID=1
+# Public Jellyfin Web entry point (no API credentials)
+VITE_ENV_JELLYFIN_WEB_URL=https://watch.the-space.tv/web/index.html
 ```
 
 ## Server Functions
 
-The application uses Firebase Cloud Functions for server-side operations to avoid CORS issues and keep API keys secure. The following functions are available:
+The application uses Firebase Cloud Functions for server-side operations to avoid CORS issues. Jellyfin credentials are backend-only; the existing Radarr/Sonarr configuration still uses browser-provided credentials. The following functions are available:
 
-### `getMediaData`
+### `getMediaDataV2`
 
-Queries all three media services (Plex, Radarr, Sonarr) in parallel and returns their data in a single response. This is the recommended way to fetch media data for better performance.
+Queries all three media services (Jellyfin, Radarr, Sonarr) in parallel and returns their data in a single response. This is the recommended way to fetch media data for better performance.
 
 **Usage:**
 
@@ -248,7 +245,7 @@ Queries all three media services (Plex, Radarr, Sonarr) in parallel and returns 
 import { getMediaData } from "./services/functions";
 
 const response = await getMediaData();
-// response.data.plex - Plex library metadata (PlexLibraryMetadata)
+// response.data.jellyfin - { items: JellyfinLibraryItem[], error: string | null }
 // response.data.radarr - Radarr movies array (RadarrMovie[])
 // response.data.sonarr - Sonarr series array (SonarrSeries[])
 ```
@@ -257,10 +254,37 @@ const response = await getMediaData();
 
 ```typescript
 const { data } = await getMediaData();
-const plexItems = data.plex.MediaContainer.Metadata;
+const jellyfinItems = data.jellyfin.items;
 const movies = data.radarr;
 const series = data.sonarr;
 ```
+
+### Jellyfin backend configuration
+
+For local development, populate the gitignored `functions/.env`:
+
+```dotenv
+JELLYFIN_API_URL=
+JELLYFIN_API_KEY=
+JELLYFIN_MOVIES_LIBRARY_ID=
+```
+
+The movie-library item UUID is optional. Never prefix the API key with `VITE_` or pass it from the browser. Production binds `JELLYFIN_API_KEY` from Firebase Secret Manager; configure the API URL and optional library ID as non-secret Functions environment variables. Keep the local key in `functions/.env.local` or `functions/.secret.local` for emulator use when deploying, rather than deploying an environment variable that conflicts with the Secret Manager binding. Both local override files must stay gitignored.
+
+`getMediaDataV2` and `getJellyfinRecentlyAdded` require Firebase authentication. Catalog failures are explicit and disable Play until recovery. Recent additions return up to 50 date-ordered movies. Play opens Jellyfin Web details; users sign in to Jellyfin Web separately.
+
+Both Jellyfin callables use second-generation Cloud Functions, matching this project's existing deployments. Secret access is granted to their runtime service account, rather than the first-generation App Engine default account.
+
+Deploy the new endpoints before Hosting; the legacy aggregate remains temporarily for existing clients. Retire it after the stale-client window. Do not configure a server API key in a playback URL.
+
+```sh
+firebase functions:secrets:set JELLYFIN_API_KEY
+firebase deploy --only functions:getMediaDataV2,functions:getJellyfinRecentlyAdded
+npm run build
+firebase deploy --only hosting
+```
+
+Verification: `npm test`, `npm --prefix functions test`, `npm run build`, `npm run lint`.
 
 ## Deployment
 
