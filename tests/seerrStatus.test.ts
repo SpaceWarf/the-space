@@ -19,7 +19,7 @@ test("newer retry state wins over an older failure regardless of array order", (
 test("polling is bounded when an approved request has not reached the queue", async (): Promise<void> => {
   vi.useFakeTimers();
   try {
-    const refresh = vi.fn(async () => ({ jellyfin: { items: [], error: null }, seerr: { items: [{ ...media, status: "pending" as const }], error: null } }));
+    const refresh = vi.fn(async () => ({ seerr: { items: [{ ...media, status: "pending" as const }], error: null } }));
     const pending: Promise<boolean> = pollForQueuedStatus(item, refresh);
     await vi.advanceTimersByTimeAsync(9000);
     expect(await pending).toBe(false);
@@ -28,9 +28,9 @@ test("polling is bounded when an approved request has not reached the queue", as
 });
 test("future dates and stale deletion are explicit", (): void => {
   const future = { ...item, releaseDate: "2030-01-01" };
-  expect(getItemDownloadStatus(future, [media], [], null, Date.UTC(2026, 0, 1))).toBe("unreleased");
-  expect(getItemDownloadStatus(future, [{ ...media, status: "pending" }], [], null, Date.UTC(2026, 0, 1))).toBe("missing");
-  expect(getItemDownloadStatus(future, [{ ...media, status: "available" }], [], null, Date.UTC(2026, 0, 1))).toBe("downloaded");
+  expect(getItemDownloadStatus(future, [media], Date.UTC(2026, 0, 1))).toBe("unreleased");
+  expect(getItemDownloadStatus(future, [{ ...media, status: "pending" }], Date.UTC(2026, 0, 1))).toBe("missing");
+  expect(getItemDownloadStatus(future, [{ ...media, status: "available" }], Date.UTC(2026, 0, 1))).toBe("downloaded");
   for (const releaseDate of [null, "", "   "]) {
     const undated = { ...item, releaseDate };
     expect(getItemDownloadStatus(undated, [media])).toBe("unreleased");
@@ -41,26 +41,13 @@ test("future dates and stale deletion are explicit", (): void => {
   expect(getItemDownloadStatus({ ...item, releaseDate: "invalid" }, [media])).toBe("missing");
   expect(canDeleteSeerrMedia({ ...media, status: "available" }, "Unavailable")).toBe(false);
 });
-test("watchable Jellyfin media overrides delayed or absent Seerr availability", (): void => {
-  const catalog = [{ id: "jf", kind: "movie" as const, title: "Example", tmdbId: 123, playable: true }];
-  expect(getItemDownloadStatus({ ...item, releaseDate: null }, [media], catalog, null)).toBe("downloaded");
-  expect(getItemDownloadStatus(item, [], catalog, null)).toBe("downloaded");
-  expect(getItemDownloadStatus(item, [media], catalog, "Unavailable")).toBe("missing");
-  expect(getItemDownloadStatus(item, [media], [{ ...catalog[0], playable: false }], null)).toBe("missing");
-  expect(getItemDownloadStatus(item, [media], [{ ...catalog[0], tmdbId: 999 }], null)).toBe("missing");
-});
-test("TV season availability requires a watchable episode in that season", (): void => {
+test("TV season tags follow Seerr's series status without episode checks", (): void => {
   const series = { ...item, mediaType: "tv" as const, seasonNumber: 2 };
-  const record: SeerrMedia = { ...media, mediaType: "tv" };
-  const catalog = [
-    { id: "series", kind: "series" as const, title: "Example", tmdbId: 123, playable: true },
-    { id: "episode", kind: "episode" as const, title: "Episode", seriesId: "series", seasonNumber: 1, playable: true },
-  ];
-  expect(getItemDownloadStatus(series, [record], catalog)).toBe("missing");
-  expect(getItemDownloadStatus(series, [record], [...catalog, { ...catalog[1], id: "season-two", seasonNumber: 2 }])).toBe("downloaded");
+  const record: SeerrMedia = { ...media, mediaType: "tv", status: "partial" };
+  expect(getItemDownloadStatus(series, [record])).toBe("downloaded");
 });
 test("polling stops on a failed request without reporting queue success", async (): Promise<void> => {
-  const refresh = vi.fn(async () => ({ jellyfin: { items: [], error: null }, seerr: { items: [{ ...media, status: "pending" as const, requests: [{ id: 1, status: "failed" as const }] }], error: null } }));
+  const refresh = vi.fn(async () => ({ seerr: { items: [{ ...media, status: "pending" as const, requests: [{ id: 1, status: "failed" as const }] }], error: null } }));
   expect(await pollForQueuedStatus(item, refresh, { intervalMs: 0 })).toBe(false);
   expect(refresh).toHaveBeenCalledTimes(1);
 });

@@ -4,7 +4,6 @@ import type { Item } from "../state/item";
 import type { List } from "../state/list";
 import type { Notification } from "../state/notification";
 import type { GetMediaDataResponse } from "../services/functions";
-import type { JellyfinLibraryItem } from "../state/jellyfin";
 import type { SeerrMedia } from "../state/seerr";
 import type { Ranking } from "../state/ranking";
 import type { ShareRequest } from "../state/share-request";
@@ -36,11 +35,6 @@ export interface DataContextProps {
   seerrError: string | null;
   /** Whether Seerr data has been loaded at least once */
   seerrLoaded: boolean;
-  /** Jellyfin library items */
-  jellyfinLibraryItems: JellyfinLibraryItem[];
-  /** Whether Jellyfin data has been loaded at least once */
-  jellyfinLoaded: boolean;
-  jellyfinError: string | null;
   mediaRefreshVersion: number;
   /** All friend requests for the current user (cached, real-time updated) */
   friendRequests: FriendRequest[];
@@ -86,9 +80,6 @@ export const DataContext = createContext<DataContextProps>({
   seerrMedia: [],
   seerrError: null,
   seerrLoaded: false,
-  jellyfinLibraryItems: [],
-  jellyfinLoaded: false,
-  jellyfinError: null,
   mediaRefreshVersion: 0,
   friendRequests: [],
   friendRequestsLoaded: false,

@@ -9,7 +9,7 @@ import type { TmdbDiscoverMovieResult } from "../../../state/tmdb";
 import { useAddToLibrary } from "../hooks/useAddToLibrary";
 import { useGenres } from "../hooks/useMovieGenres";
 import { useLibraryTmdbIds } from "../hooks/useLibraryTmdbIds";
-import { useJellyfinRecentlyAdded } from "../hooks/useJellyfinRecentlyAdded";
+import { getRecentlyAddedMovies } from "../../../utils/seerrPlayback";
 import { useRecentlyAdded } from "../hooks/useRecentlyAdded";
 import { matchesDiscoverFilters } from "../utils/clientFilter";
 import {
@@ -26,7 +26,7 @@ import { DiscoverResults } from "./DiscoverResults";
 const SORT_OPTIONS = buildClientSortOptions("Recently added");
 
 /**
- * Maximum number of recently-added Jellyfin movies to show.
+ * Maximum number of recently-added movies to show.
  */
 const RECENTLY_ADDED_LIMIT = 50;
 
@@ -41,7 +41,7 @@ interface RecentlyAddedTabProps {
 }
 
 /**
- * Recently Added tab: date-ordered Jellyfin movies enriched with TMDB data. The enriched
+ * Recently Added tab: date-ordered Seerr movies enriched with TMDB data. The enriched
  * results are filtered client-side (the list is already fully loaded, so no
  * re-fetch is needed) using the shared Discover filter controls.
  */
@@ -49,17 +49,13 @@ export function RecentlyAddedTab({
   filters,
   onFiltersChange,
 }: RecentlyAddedTabProps) {
-  const { userData } = useContext(DataContext);
+  const { userData, seerrMedia, seerrLoaded, seerrError } = useContext(DataContext);
   const [sort, setSort] = usePersistedState<ClientSortKey>(
     "space.discover.recentlyAdded.sort",
     "default"
   );
 
-  const {
-    movies: recentlyAdded,
-    loading: jellyfinLoading,
-    error: jellyfinError,
-  } = useJellyfinRecentlyAdded(RECENTLY_ADDED_LIMIT, true);
+  const recentlyAdded = useMemo(() => seerrError ? [] : getRecentlyAddedMovies(seerrMedia, RECENTLY_ADDED_LIMIT), [seerrMedia, seerrError]);
 
   const {
     results,
@@ -80,9 +76,9 @@ export function RecentlyAddedTab({
   }, [results, filters, sort]);
 
   // Surface either stage's failure, and stay in the loading state until both
-  // the Jellyfin fetch and the TMDB enrichment have settled.
-  const error = jellyfinError ?? tmdbError;
-  const loading = jellyfinLoading || tmdbLoading;
+  // the Seerr catalog and TMDB enrichment have settled.
+  const error = seerrError ?? tmdbError;
+  const loading = !seerrLoaded || tmdbLoading;
 
   return (
     <>
@@ -98,7 +94,7 @@ export function RecentlyAddedTab({
         <i className="fas fa-circle-info" aria-hidden="true" />
         <span>
           Showing the {RECENTLY_ADDED_LIMIT} most recently added movies on your
-          Jellyfin server.
+          Jellyfin server, based on Seerr’s latest scan.
         </span>
       </div>
 

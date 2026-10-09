@@ -1,5 +1,3 @@
-import { getFunctions, httpsCallable } from "firebase/functions";
-import type { JellyfinLibraryItem } from "../state/jellyfin";
 
 export class JellyfinService {
   static getPlaybackUrl(itemId: string): string {
@@ -19,13 +17,9 @@ export class JellyfinService {
     return target;
   }
 
-  static openForPlayback(item: JellyfinLibraryItem): void {
-    const url: string = this.getPlaybackUrl(item.id);
+  static openForPlayback(itemId: string): void {
+    const url: string = this.getPlaybackUrl(itemId);
     this.reservePlaybackWindow().location.replace(url);
   }
 
-  static async getRecentlyAddedMovies(limit: number): Promise<JellyfinLibraryItem[]> {
-    const callable = httpsCallable<{ limit: number }, JellyfinLibraryItem[]>(getFunctions(), "getJellyfinRecentlyAdded");
-    return (await callable({ limit })).data;
-  }
 }

@@ -225,8 +225,7 @@ VITE_ENV_JELLYFIN_WEB_URL=https://watch.the-space.tv/web/index.html
 
 Authenticated second-generation callables expose fixed operations; the browser never sends service URLs or credentials:
 
-- `getMediaDataV2({})`: independent `{ jellyfin: { items, error }, seerr: { items, error } }` catalogs.
-- `getJellyfinRecentlyAdded({ limit })`: up to 50 recently added movies.
+- `getMediaDataV2({})`: `{ seerr: { items, error } }`, including scan-backed Jellyfin playback IDs and added dates.
 - `requestMedia({ mediaType, tmdbId })`: shared-account movie or all-season TV request with app-user notification attribution.
 - `deleteSeerrMedia`: fresh server-side ownership, active-library and admin-lock checks before whole-movie/series deletion.
 - `getLetterboxdRss({ username })`: bounded public RSS fetch at the fixed Letterboxd origin.
@@ -236,14 +235,12 @@ Authenticated second-generation callables expose fixed operations; the browser n
 Configure non-secret settings in ignored `functions/.env`:
 
 ```dotenv
-JELLYFIN_API_URL=https://jellyfin.example.com
-JELLYFIN_MOVIES_LIBRARY_ID=
 SEERR_API_URL=https://seerr.example.com
 ```
 
-The movie-library UUID is optional. Seerr base URL must omit `/api/v1`. Seerr **3.5.0** is the tested contract. Configure default regular/non-4K download services, quality profiles, root folders and automatic approval in Seerr. The shared API account needs request and media-management permissions. Seerr itself connects to download services; this application does not.
+Seerr base URL must omit `/api/v1`. Seerr **3.5.0** is the tested contract. Configure default regular/non-4K download services, quality profiles, root folders and automatic approval in Seerr. The shared API account needs request and media-management permissions. Configure Jellyfin in Seerr and enable library scans to populate playback IDs and added dates. Seerr itself connects to media/download services; this application only queries Seerr.
 
-Production secrets: `JELLYFIN_API_KEY`, `SEERR_API_KEY`, `SEERR_WEBHOOK_SECRET` in Firebase Secret Manager. Emulator overrides belong in ignored `functions/.secret.local`. Never place a secret-bound variable, even empty, in deployable `functions/.env`; Cloud Run rejects the secret/non-secret overlap. Never use `VITE_` service keys. Public Jellyfin Web URL remains frontend configuration; users sign in to Jellyfin separately.
+Production secrets: `SEERR_API_KEY`, `SEERR_WEBHOOK_SECRET` in Firebase Secret Manager. Emulator overrides belong in ignored `functions/.secret.local`. Never place a secret-bound variable, even empty, in deployable `functions/.env`; Cloud Run rejects the secret/non-secret overlap. Never use `VITE_` service keys. Public Jellyfin Web URL remains frontend configuration; users sign in to Jellyfin separately. The app no longer requires a Jellyfin API URL, key or library UUID.
 
 ### Seerr availability webhook
 
@@ -261,15 +258,19 @@ App-user subscriptions live in `import_requests`; `media_request_operations` coo
 
 ### Cleanup and status semantics
 
-Orphan cleanup covers available/partially available **Seerr-known media**, not a guaranteed full disk inventory. Disk-size/reclaimed-space totals and “remove tracking, keep files” are unavailable. A TV physical deletion removes the whole regular-quality series, including every season. Media known only to Jellyfin remains playable and removable from app libraries, but cannot be physically deleted here.
+Playback matches Seerr records by media type and TMDB ID. Available/partially available records with a `jellyfinMediaId` are playable; `jellyfinMediaId4k` is the fallback. Season cards open the series without checking episodes. Missing IDs hide Play without changing the availability tag. Seerr errors disable playback until a successful refresh.
 
-Play depends on healthy Jellyfin availability, independently of Seerr. Tags and filters show green (Available) when Seerr reports available/partially available **or a healthy Jellyfin catalog contains a watchable match**. Otherwise, unknown/absent/deleted/blocklisted have no tag, pending is red, and processing is yellow. Processing with a future or missing app release date is blue (Unreleased); otherwise an explicitly empty download array is red (Missing). Missing download-progress data retains yellow Processing. Acquisition errors preserve stale data but disable physical deletion and requests until refresh. Existing filter URL values remain compatible: `missing` includes Pending and Missing, `queued` means Processing, and `downloaded` means Available.
+Discover's Recently Added reuses the shared Seerr inventory: the latest 50 available/partially available movies with a playback ID and valid `mediaAddedAt`, newest first, enriched with TMDB. Inventory, playback IDs and dates reflect Seerr's latest Jellyfin scan. No direct Jellyfin queries are made, and media absent from Seerr is excluded.
+
+Orphan cleanup covers available/partially available **Seerr-known media**, not a guaranteed full disk inventory. Disk-size/reclaimed-space totals and “remove tracking, keep files” are unavailable. A TV physical deletion removes the whole regular-quality series, including every season. Media absent from Seerr remains removable from app libraries but has no playback or physical deletion action here.
+
+Tags and filters show green (Available) when Seerr reports available/partially available. Unknown/absent/deleted/blocklisted have no tag, pending is red, and processing is yellow. Processing with a future or missing app release date is blue (Unreleased); otherwise an explicitly empty download array is red (Missing). Missing download-progress data retains yellow Processing. Seerr errors preserve stale tags but disable playback, physical deletion and requests until refresh. Existing filter URL values remain compatible: `missing` includes Pending and Missing, `queued` means Processing, and `downloaded` means Available.
 
 ### Coordinated cutover (requires explicit authorization)
 
-1. Provision secrets and non-secret settings; deploy the new backend and compatible frontend together. The changed `getMediaDataV2` rejects old client URL inputs, so old clients need a reload during cutover.
+1. Provision secrets and non-secret settings; deploy the new backend and compatible frontend together. The changed `getMediaDataV2` returns only Seerr data, so old clients need a reload during cutover.
 2. Configure and test the authenticated Seerr webhook; verify catalog/playback/Letterboxd reads.
-3. Explicitly retire deployed `serverSideGet`, `serverSidePost`, `serverSideDelete`, legacy v1 `getMediaData` and `mediaImportWebhook`. Removing exports locally does not delete deployed functions.
+3. Explicitly retire deployed `getJellyfinRecentlyAdded`, `serverSideGet`, `serverSidePost`, `serverSideDelete`, legacy v1 `getMediaData` and `mediaImportWebhook`. Removing exports locally does not delete deployed functions. After retirement, remove obsolete Jellyfin API settings and the app's unused Jellyfin secret with operator authorization; retain Seerr's own Jellyfin configuration.
 4. Remove old downloader webhook registrations and browser credential configuration/previously built assets. Rotate previously exposed keys with operator authorization.
 5. With explicit mutation authorization, smoke-test disposable movie/TV requests, duplicate requests, notifications, library-only removal and confirmed physical deletion.
 

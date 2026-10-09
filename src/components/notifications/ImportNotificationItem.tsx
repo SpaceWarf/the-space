@@ -4,7 +4,7 @@ import { DataContext } from "../../contexts/DataContext";
 import { formatRuntime } from "../../features/library/components/AddItemModal/utils";
 import { useToast } from "../../hooks";
 import { FirestoreService } from "../../services/firestore";
-import { findJellyfinItem } from "../../utils/jellyfinMatching";
+import { getSeerrPlaybackId } from "../../utils/seerrPlayback";
 import { JellyfinService } from "../../services/jellyfin";
 import { TmdbService } from "../../services/tmdb";
 import type { Item } from "../../state/item";
@@ -31,8 +31,8 @@ export function ImportNotificationItem({
     userData,
     refreshMedia,
     refreshItems,
-    jellyfinLibraryItems,
-    jellyfinError,
+    seerrMedia,
+    seerrError,
   } = useContext(DataContext);
   const toast = useToast();
   const [isAddingToLibrary, setIsAddingToLibrary] = useState(false);
@@ -59,21 +59,21 @@ export function ImportNotificationItem({
    */
   const isInLibrary = !!libraryItem;
 
-  const matchingJellyfinItem = useMemo(() => {
-    if (!libraryItem || jellyfinError) return undefined;
-    return findJellyfinItem(libraryItem, jellyfinLibraryItems);
-  }, [libraryItem, jellyfinLibraryItems, jellyfinError]);
+  const playbackId: string | undefined = useMemo(() => {
+    if (!libraryItem || seerrError) return undefined;
+    return getSeerrPlaybackId(libraryItem, seerrMedia);
+  }, [libraryItem, seerrMedia, seerrError]);
 
   /**
    * Automatically opens item for playback when it becomes available after refresh
    */
   useEffect(() => {
-    if (shouldAutoPlay && matchingJellyfinItem) {
+    if (shouldAutoPlay && playbackId) {
       const openAndDismiss = async () => {
         try {
           const target: Window | null = playbackWindowRef.current;
           if (!target || target.closed) throw new Error("Playback tab was closed.");
-          target.location.replace(JellyfinService.getPlaybackUrl(matchingJellyfinItem.id));
+          target.location.replace(JellyfinService.getPlaybackUrl(playbackId));
           playbackWindowRef.current = null;
           setShouldAutoPlay(false);
 
@@ -98,7 +98,7 @@ export function ImportNotificationItem({
     }
 
     // Clear the auto-play flag after 5 seconds if item doesn't become available
-    if (shouldAutoPlay && !matchingJellyfinItem) {
+    if (shouldAutoPlay && !playbackId) {
       const timeoutId = setTimeout(() => {
         setShouldAutoPlay(false);
         playbackWindowRef.current?.close();
@@ -110,7 +110,7 @@ export function ImportNotificationItem({
         clearTimeout(timeoutId);
       };
     }
-  }, [shouldAutoPlay, matchingJellyfinItem, toast, notification.id, onDismiss]);
+  }, [shouldAutoPlay, playbackId, toast, notification.id, onDismiss]);
 
   if (!notification.importData) {
     return null;
@@ -186,9 +186,9 @@ export function ImportNotificationItem({
     }
 
     // If already playable, open immediately
-    if (matchingJellyfinItem) {
+    if (playbackId) {
       try {
-        JellyfinService.openForPlayback(matchingJellyfinItem);
+        JellyfinService.openForPlayback(playbackId);
 
         // Dismiss the notification
         await FirestoreService.dismissNotification(notification.id);
@@ -208,10 +208,10 @@ export function ImportNotificationItem({
       playbackWindowRef.current = JellyfinService.reservePlaybackWindow();
       setIsRefreshing(true);
       const data = await refreshMedia();
-      if (!data || data.jellyfin.error) throw new Error(data?.jellyfin.error ?? "Unable to refresh media services.");
+      if (!data || data.seerr.error) throw new Error(data?.seerr.error ?? "Unable to refresh Seerr.");
       setShouldAutoPlay(true);
 
-      // The useEffect will automatically open the item when matchingJellyfinItem becomes available
+      // The useEffect will automatically open the item when playbackId becomes available
       // If it doesn't become available, the user will see the button enabled when it does
     } catch (error) {
       const errorMessage = ErrorHandler.handle(error, "Refresh Media Data");

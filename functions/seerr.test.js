@@ -6,6 +6,20 @@ afterEach(() => mock.restoreAll());
 process.env.SEERR_API_URL = 'https://seerr.test';
 process.env.SEERR_API_KEY = 'test-key';
 const raw = { id: 81, tmdbId: 123, mediaType: 'movie', status: 3, requests: [], seasons: [], downloadStatus: [] };
+test('retains validated Jellyfin playback IDs and scan-backed added dates', () => {
+  const id = 'a'.repeat(32);
+  const id4k = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
+  const media = seerr.normalizeMedia({ ...raw, jellyfinMediaId: id, jellyfinMediaId4k: id4k, mediaAddedAt: '2026-10-09T12:00:00.000Z' });
+  assert.equal(media.jellyfinMediaId, id);
+  assert.equal(media.jellyfinMediaId4k, id4k);
+  assert.equal(media.mediaAddedAt, '2026-10-09T12:00:00.000Z');
+  const missing = seerr.normalizeMedia({ ...raw, jellyfinMediaId: null, jellyfinMediaId4k: null, mediaAddedAt: null });
+  assert.equal(missing.jellyfinMediaId, undefined);
+  assert.equal(missing.mediaAddedAt, undefined);
+  for (const changed of [{ jellyfinMediaId: 'https://bad.test' }, { jellyfinMediaId4k: 123 }, { mediaAddedAt: 'invalid' }]) {
+    assert.throws(() => seerr.normalizeMedia({ ...raw, ...changed }));
+  }
+});
 test('normalizes release statuses without exposing raw entity fields', () => {
   for (const [index, status] of ['unknown', 'pending', 'processing', 'partial', 'available', 'blocklisted', 'deleted'].entries()) {
     assert.equal(seerr.normalizeMedia({ ...raw, status: index + 1 }).status, status);

@@ -1,10 +1,7 @@
 import type { DownloadStatus } from "../constants";
 import type { Item } from "../state/item";
 import type { SeerrMedia } from "../state/seerr";
-import type { JellyfinLibraryItem } from "../state/jellyfin";
-import { findJellyfinItem } from "./jellyfinMatching";
-export function getItemDownloadStatus(item: Pick<Item, "tmdbId" | "mediaType" | "title" | "releaseDate" | "seasonNumber" | "imdbId">, media: SeerrMedia[], jellyfin: JellyfinLibraryItem[] = [], jellyfinError: string | null = null, now: number = Date.now()): DownloadStatus | null {
-  if (!jellyfinError && findJellyfinItem(item, jellyfin)) return "downloaded";
+export function getItemDownloadStatus(item: Pick<Item, "tmdbId" | "mediaType" | "releaseDate">, media: SeerrMedia[], now: number = Date.now()): DownloadStatus | null {
   const record: SeerrMedia | undefined = media.find((m: SeerrMedia): boolean => m.tmdbId === item.tmdbId && m.mediaType === item.mediaType);
   if (!record) return null;
   if (record.status === "available" || record.status === "partial") return "downloaded";

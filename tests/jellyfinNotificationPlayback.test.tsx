@@ -36,8 +36,8 @@ test("refresh playback reserves a tab before awaiting and dismisses only after n
   expect(window.open).toHaveBeenCalledOnce();
   expect(target.opener).toBeNull();
   expect(FirestoreService.dismissNotification).not.toHaveBeenCalled();
-  const data: GetMediaDataResponse = { jellyfin: { items: [{ id: "one", title: "Example", kind: "movie", tmdbId: 1, playable: true }], error: null }, seerr: { items: [], error: null } };
-  await act(async (): Promise<void> => { context = { ...context, jellyfinLibraryItems: data.jellyfin.items }; render(); resolve(data); });
+  const data: GetMediaDataResponse = { seerr: { items: [{ id: 1, mediaType: "movie", tmdbId: 1, status: "available", jellyfinMediaId: "one", requests: [], seasons: [], downloads: [] }], error: null } };
+  await act(async (): Promise<void> => { context = { ...context, seerrMedia: data.seerr.items }; render(); resolve(data); });
   expect(navigate).toHaveBeenCalledWith("https://example.test/web/index.html#/details?id=one");
   expect(FirestoreService.dismissNotification).toHaveBeenCalledWith("notification");
   expect(close).not.toHaveBeenCalled();

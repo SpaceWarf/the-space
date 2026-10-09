@@ -28,7 +28,7 @@ export function useLibraryFilters(
   selectedGenres: number[],
   yearIntervals: YearInterval[]
 ) {
-  const { seerrMedia, jellyfinLibraryItems, jellyfinError } =
+  const { seerrMedia } =
     useContext(DataContext);
   /**
    * Filters and sorts items
@@ -81,8 +81,6 @@ export function useLibraryFilters(
         const status = getItemDownloadStatus(
           item,
           seerrMedia,
-          jellyfinLibraryItems,
-          jellyfinError,
         );
         // "none" matches items with no known acquisition availability.
         if (downloadStatusFilter === "none") {
@@ -246,8 +244,6 @@ export function useLibraryFilters(
     selectedGenres,
     yearIntervals,
     seerrMedia,
-    jellyfinLibraryItems,
-    jellyfinError,
   ]);
 
   return filteredAndSortedItems;
