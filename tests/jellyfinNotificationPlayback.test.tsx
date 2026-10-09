@@ -29,14 +29,14 @@ test("refresh playback reserves a tab before awaiting and dismisses only after n
   await act(async (): Promise<void> => root.render(<Defaults />));
   let resolve!: (data: GetMediaDataResponse) => void;
   const refresh = vi.fn((): Promise<GetMediaDataResponse> => new Promise((done): void => { resolve = done; }));
-  let context: DataContextProps = { ...defaults, items: [{ tmdbId: 1, title: "Example", mediaType: "movie", releaseDate: null }] as Item[], refreshRadarrSonarr: refresh };
+  let context: DataContextProps = { ...defaults, items: [{ tmdbId: 1, title: "Example", mediaType: "movie", releaseDate: null }] as Item[], refreshMedia: refresh };
   const render = (): void => root.render(<DataContext.Provider value={context}><ImportNotificationItem notification={notification} onDismiss={(): void => {}} /></DataContext.Provider>);
   await act(async (): Promise<void> => render());
   await act(async (): Promise<void> => { host.querySelector<HTMLButtonElement>('[aria-label="Open for playback"]')!.click(); });
   expect(window.open).toHaveBeenCalledOnce();
   expect(target.opener).toBeNull();
   expect(FirestoreService.dismissNotification).not.toHaveBeenCalled();
-  const data: GetMediaDataResponse = { jellyfin: { items: [{ id: "one", title: "Example", kind: "movie", tmdbId: 1, playable: true }], error: null }, radarr: [], sonarr: [], radarrQueue: [], sonarrQueue: [] };
+  const data: GetMediaDataResponse = { jellyfin: { items: [{ id: "one", title: "Example", kind: "movie", tmdbId: 1, playable: true }], error: null }, seerr: { items: [], error: null } };
   await act(async (): Promise<void> => { context = { ...context, jellyfinLibraryItems: data.jellyfin.items }; render(); resolve(data); });
   expect(navigate).toHaveBeenCalledWith("https://example.test/web/index.html#/details?id=one");
   expect(FirestoreService.dismissNotification).toHaveBeenCalledWith("notification");
@@ -50,7 +50,7 @@ test("failed refresh closes the reserved tab without dismissing notification", a
   let defaults!: DataContextProps;
   function Defaults(): null { defaults = useContext(DataContext); return null; }
   await act(async (): Promise<void> => root.render(<Defaults />));
-  const context: DataContextProps = { ...defaults, items: [{ tmdbId: 1, title: "Example", mediaType: "movie", releaseDate: null }] as Item[], refreshRadarrSonarr: async (): Promise<null> => null };
+  const context: DataContextProps = { ...defaults, items: [{ tmdbId: 1, title: "Example", mediaType: "movie", releaseDate: null }] as Item[], refreshMedia: async (): Promise<null> => null };
   const notification: Notification = { id: "notification", importData: { tmdbId: 1, mediaType: "movie", title: "Example", service: "radarr", year: 2020 } } as Notification;
   vi.spyOn(console, "error").mockImplementation((): void => {});
   await act(async (): Promise<void> => root.render(<DataContext.Provider value={context}><ImportNotificationItem notification={notification} onDismiss={(): void => {}} /></DataContext.Provider>));

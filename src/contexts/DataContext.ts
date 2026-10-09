@@ -5,10 +5,9 @@ import type { List } from "../state/list";
 import type { Notification } from "../state/notification";
 import type { GetMediaDataResponse } from "../services/functions";
 import type { JellyfinLibraryItem } from "../state/jellyfin";
-import type { RadarrMovie, RadarrQueueItem } from "../state/radarr";
+import type { SeerrMedia } from "../state/seerr";
 import type { Ranking } from "../state/ranking";
 import type { ShareRequest } from "../state/share-request";
-import type { SonarrSeries, SonarrQueueItem } from "../state/sonarr";
 import type { User } from "../state/user";
 
 /**
@@ -32,16 +31,11 @@ export interface DataContextProps {
   rankings: Ranking[];
   /** Whether rankings have been loaded at least once */
   rankingsLoaded: boolean;
-  /** Radarr movies */
-  radarrMovies: RadarrMovie[];
-  /** Whether Radarr/Sonarr data has been loaded at least once */
-  radarrSonarrLoaded: boolean;
-  /** Sonarr series */
-  sonarrSeries: SonarrSeries[];
-  /** Radarr download queue items */
-  radarrQueue: RadarrQueueItem[];
-  /** Sonarr download queue items */
-  sonarrQueue: SonarrQueueItem[];
+  /** Seerr media */
+  seerrMedia: SeerrMedia[];
+  seerrError: string | null;
+  /** Whether Seerr data has been loaded at least once */
+  seerrLoaded: boolean;
   /** Jellyfin library items */
   jellyfinLibraryItems: JellyfinLibraryItem[];
   /** Whether Jellyfin data has been loaded at least once */
@@ -72,8 +66,8 @@ export interface DataContextProps {
   refreshLists: () => Promise<void>;
   /** Function to refresh rankings */
   refreshRankings: () => Promise<void>;
-  /** Function to refresh Radarr and Sonarr data, returning the latest data */
-  refreshRadarrSonarr: () => Promise<GetMediaDataResponse | null>;
+  /** Function to refresh Seerr data, returning the latest data */
+  refreshMedia: () => Promise<GetMediaDataResponse | null>;
   /** Function to refresh all users data */
   refreshAllUsers: () => Promise<void>;
   /** Function to refresh share requests */
@@ -89,11 +83,9 @@ export const DataContext = createContext<DataContextProps>({
   listsLoaded: false,
   rankings: [],
   rankingsLoaded: false,
-  radarrMovies: [],
-  radarrSonarrLoaded: false,
-  sonarrSeries: [],
-  radarrQueue: [],
-  sonarrQueue: [],
+  seerrMedia: [],
+  seerrError: null,
+  seerrLoaded: false,
   jellyfinLibraryItems: [],
   jellyfinLoaded: false,
   jellyfinError: null,
@@ -108,7 +100,7 @@ export const DataContext = createContext<DataContextProps>({
   refreshItems: () => Promise.resolve(undefined),
   refreshLists: () => Promise.resolve(undefined),
   refreshRankings: () => Promise.resolve(undefined),
-  refreshRadarrSonarr: () => Promise.resolve(null),
+  refreshMedia: () => Promise.resolve(null),
   refreshAllUsers: () => Promise.resolve(undefined),
   refreshShareRequests: () => Promise.resolve(undefined),
   notifications: [],

@@ -1,122 +1,30 @@
 import type { DownloadStatus } from "../constants";
-import { DOWNLOAD_STATUS } from "../constants";
 import type { Item } from "../state/item";
-import type { RadarrMovie, RadarrQueueItem } from "../state/radarr";
-import type { SonarrQueueItem, SonarrSeries } from "../state/sonarr";
-
-/**
- * Determines the download status for a Radarr movie.
- *
- * Resolution order:
- * 1. Has a file on disk -> downloaded
- * 2. Present in the active download queue -> queued
- * 3. Not yet available per minimum availability -> unreleased
- * 4. Otherwise (available, monitored, no file) -> missing
- *
- * @param movie - The Radarr movie record
- * @param radarrQueue - Current Radarr download queue items
- * @returns The derived download status
- */
-export function getMovieDownloadStatus(
-  movie: RadarrMovie,
-  radarrQueue: RadarrQueueItem[],
-): DownloadStatus {
-  if (movie.statistics.movieFileCount > 0) {
-    return DOWNLOAD_STATUS.DOWNLOADED;
-  }
-  const isQueued = radarrQueue.some(
-    (queueItem) => queueItem.movieId === movie.id,
-  );
-  if (isQueued) {
-    return DOWNLOAD_STATUS.QUEUED;
-  }
-  if (!movie.isAvailable) {
-    return DOWNLOAD_STATUS.UNRELEASED;
-  }
-  return DOWNLOAD_STATUS.MISSING;
+import type { SeerrMedia } from "../state/seerr";
+import type { JellyfinLibraryItem } from "../state/jellyfin";
+import { findJellyfinItem } from "./jellyfinMatching";
+export function getItemDownloadStatus(item: Pick<Item, "tmdbId" | "mediaType" | "title" | "releaseDate" | "seasonNumber" | "imdbId">, media: SeerrMedia[], jellyfin: JellyfinLibraryItem[] = [], jellyfinError: string | null = null, now: number = Date.now()): DownloadStatus | null {
+  if (!jellyfinError && findJellyfinItem(item, jellyfin)) return "downloaded";
+  const record: SeerrMedia | undefined = media.find((m: SeerrMedia): boolean => m.tmdbId === item.tmdbId && m.mediaType === item.mediaType);
+  if (!record) return null;
+  if (record.status === "available" || record.status === "partial") return "downloaded";
+  if (record.status === "pending") return "missing";
+  if (record.status !== "processing") return null;
+  if (!item.releaseDate?.trim()) return "unreleased";
+  const release: number = item.releaseDate && /^\d{4}-\d{2}-\d{2}$/.test(item.releaseDate) ? Date.parse(`${item.releaseDate}T00:00:00Z`) : NaN;
+  if (release > now) return "unreleased";
+  return record.downloads?.length === 0 ? "missing" : "queued";
 }
-
-/**
- * Determines the download status for a Sonarr series.
- *
- * Resolution order:
- * 1. At least one episode downloaded -> downloaded (the series is playable,
- *    even if only a subset of seasons/episodes is present)
- * 2. Present in the active download queue -> queued
- * 3. No episodes have aired yet -> unreleased
- * 4. Otherwise (episodes have aired but none are downloaded) -> missing
- *
- * @param series - The Sonarr series record
- * @param sonarrQueue - Current Sonarr download queue items
- * @returns The derived download status
- */
-export function getSeriesDownloadStatus(
-  series: SonarrSeries,
-  sonarrQueue: SonarrQueueItem[],
-): DownloadStatus {
-  if (!series.statistics) {
-    return DOWNLOAD_STATUS.MISSING;
-  }
-  const { episodeFileCount, episodeCount } = series.statistics;
-  if (episodeFileCount > 0) {
-    return DOWNLOAD_STATUS.DOWNLOADED;
-  }
-  const isQueued = sonarrQueue.some(
-    (queueItem) => queueItem.seriesId === series.id,
-  );
-  if (isQueued) {
-    return DOWNLOAD_STATUS.QUEUED;
-  }
-  if (episodeCount === 0) {
-    return DOWNLOAD_STATUS.UNRELEASED;
-  }
-  return DOWNLOAD_STATUS.MISSING;
+export function getMediaRequestState(media: SeerrMedia | undefined): "pending" | "processing" | "declined" | "failed" | "blocklisted" | null {
+  if (!media) return null;
+  if (media.status === "blocklisted") return "blocklisted";
+  if (["available", "partial", "deleted"].includes(media.status)) return null;
+  const request = media.requests.reduce<SeerrMedia["requests"][number] | undefined>((latest, candidate) => !latest || candidate.id > latest.id ? candidate : latest, undefined);
+  if (request?.status === "failed" || request?.status === "declined") return request.status;
+  if (request?.status === "pending" || media.status === "pending") return "pending";
+  return media.status === "processing" ? "processing" : null;
 }
-
-/**
- * Determines the download status for a library item by matching it against
- * the relevant Radarr/Sonarr records and download queues.
- *
- * @param item - The library item to evaluate
- * @param radarrMovies - All Radarr movie records
- * @param sonarrSeries - All Sonarr series records
- * @param radarrQueue - Current Radarr download queue items
- * @param sonarrQueue - Current Sonarr download queue items
- * @returns The derived download status, or null when the item is not present
- * in Radarr/Sonarr
- */
-export function getItemDownloadStatus(
-  item: Item,
-  radarrMovies: RadarrMovie[],
-  sonarrSeries: SonarrSeries[],
-  radarrQueue: RadarrQueueItem[],
-  sonarrQueue: SonarrQueueItem[],
-): DownloadStatus | null {
-  if (item.mediaType === "movie") {
-    const radarrMovie = radarrMovies.find(
-      (movie) => movie.tmdbId === item.tmdbId,
-    );
-    if (radarrMovie) {
-      return getMovieDownloadStatus(radarrMovie, radarrQueue);
-    }
-  } else if (item.mediaType === "tv") {
-    const sonarrSeriesItem = sonarrSeries.find(
-      (series) => series.tmdbId === item.tmdbId,
-    );
-    if (sonarrSeriesItem) {
-      return getSeriesDownloadStatus(sonarrSeriesItem, sonarrQueue);
-    }
-  }
-  return null;
+export function canDeleteSeerrMedia(media: SeerrMedia | undefined, seerrError: string | null): boolean {
+  return !seerrError && !!media && ["available", "partial", "processing"].includes(media.status);
 }
-
-/**
- * Human-readable labels for each download status, used for tooltips and
- * accessibility annotations.
- */
-export const DOWNLOAD_STATUS_LABELS: Record<DownloadStatus, string> = {
-  [DOWNLOAD_STATUS.DOWNLOADED]: "Downloaded",
-  [DOWNLOAD_STATUS.QUEUED]: "Queued",
-  [DOWNLOAD_STATUS.MISSING]: "Missing",
-  [DOWNLOAD_STATUS.UNRELEASED]: "Unreleased",
-};
+export const DOWNLOAD_STATUS_LABELS: Record<DownloadStatus, string> = { downloaded: "Available", queued: "Processing", missing: "Missing", unreleased: "Unreleased" };

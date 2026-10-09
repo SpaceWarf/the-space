@@ -8,10 +8,9 @@ import type { Item } from "../state/item";
 import type { List } from "../state/list";
 import type { Notification } from "../state/notification";
 import type { JellyfinLibraryItem } from "../state/jellyfin";
-import type { RadarrMovie, RadarrQueueItem } from "../state/radarr";
+import type { SeerrMedia } from "../state/seerr";
 import type { Ranking } from "../state/ranking";
 import type { ShareRequest } from "../state/share-request";
-import type { SonarrSeries, SonarrQueueItem } from "../state/sonarr";
 import type { User } from "../state/user";
 import { ErrorHandler } from "../utils/errorHandler";
 import { clearJellyfinCaches } from "../utils/jellyfinCache";
@@ -28,7 +27,7 @@ type DataProviderProps = {
 
 /**
  * Data provider component
- * Fetches and manages all app data from Firestore, Radarr, and Sonarr
+ * Fetches and manages all app data from Firestore, Seerr, and Jellyfin
  */
 export function DataProvider({ children, firebaseUser }: DataProviderProps) {
   const [allUsers, setAllUsers] = useState<User[]>([]);
@@ -56,11 +55,10 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
   const rankingsUnsubscribeRef = useRef<(() => void) | null>(null);
   // Ref to track if initial data load has been initiated
   const initialLoadInitiatedRef = useRef<boolean>(false);
-  const [radarrMovies, setRadarrMovies] = useState<RadarrMovie[]>([]);
-  const [radarrSonarrLoaded, setRadarrSonarrLoaded] = useState<boolean>(false);
-  const [sonarrSeries, setSonarrSeries] = useState<SonarrSeries[]>([]);
-  const [radarrQueue, setRadarrQueue] = useState<RadarrQueueItem[]>([]);
-  const [sonarrQueue, setSonarrQueue] = useState<SonarrQueueItem[]>([]);
+  const [seerrMedia, setSeerrMedia] = useState<SeerrMedia[]>([]);
+  const [seerrError, setSeerrError] = useState<string | null>(null);
+  const refreshRequestRef = useRef<number>(0);
+  const [seerrLoaded, setSeerrLoaded] = useState<boolean>(false);
   const [jellyfinLibraryItems, setJellyfinLibraryItems] = useState<JellyfinLibraryItem[]>(
     []
   );
@@ -86,7 +84,7 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
 
   /**
    * Computes loading state based on ALL data being loaded
-   * Includes: allUsers, items, lists, rankings, friendRequests, and Jellyfin/Radarr/Sonarr
+   * Includes: allUsers, items, lists, rankings, friendRequests, and Jellyfin/Seerr
    * This ensures the app doesn't render until ALL data is available
    */
   const loading = useMemo(() => {
@@ -103,7 +101,7 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
       !friendRequestsLoaded ||
       !shareRequestsLoaded ||
       !notificationsLoaded ||
-      !radarrSonarrLoaded ||
+      !seerrLoaded ||
       !jellyfinLoaded
     );
   }, [
@@ -115,51 +113,51 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
     friendRequestsLoaded,
     shareRequestsLoaded,
     notificationsLoaded,
-    radarrSonarrLoaded,
+    seerrLoaded,
     jellyfinLoaded,
   ]);
 
   /**
-   * Fetches Radarr, Sonarr, and Jellyfin data together using a single call
+   * Fetches Seerr and Jellyfin data together using a single call
    */
-  const fetchRadarrSonarr =
+  const fetchMedia =
     useCallback(async (): Promise<GetMediaDataResponse | null> => {
       const session: string | undefined = firebaseUser?.uid;
       if (!session) return null;
+      const refreshRequest: number = ++refreshRequestRef.current;
       try {
         const response = await getMediaData();
-        if (mediaSessionRef.current !== session) return null;
+        if (mediaSessionRef.current !== session || refreshRequest !== refreshRequestRef.current) return null;
 
-        setRadarrMovies(response.data.radarr);
-        setSonarrSeries(response.data.sonarr);
-        setRadarrQueue(response.data.radarrQueue);
-        setSonarrQueue(response.data.sonarrQueue);
+        if (!response.data.seerr.error) setSeerrMedia(response.data.seerr.items);
+        setSeerrError(response.data.seerr.error);
         if (!response.data.jellyfin.error) setJellyfinLibraryItems(response.data.jellyfin.items);
         setJellyfinError(response.data.jellyfin.error);
         clearJellyfinCaches();
         setMediaRefreshVersion((version: number): number => version + 1);
-        setRadarrSonarrLoaded(true);
+        setSeerrLoaded(true);
         setJellyfinLoaded(true);
         return response.data;
       } catch (err) {
-        if (mediaSessionRef.current !== session) return null;
-        ErrorHandler.handle(err, "Radarr/Sonarr/Jellyfin Data Fetching");
+        if (mediaSessionRef.current !== session || refreshRequest !== refreshRequestRef.current) return null;
+        ErrorHandler.handle(err, "Seerr/Jellyfin Data Fetching");
         setJellyfinError("Media services are unavailable. Try refreshing.");
-        setRadarrSonarrLoaded(true); // Mark as loaded even on error to prevent infinite retries
+        setSeerrError("Media services are unavailable. Try refreshing.");
+        setSeerrLoaded(true); // Mark as loaded even on error to prevent infinite retries
         setJellyfinLoaded(true);
         return null;
       }
     }, [firebaseUser?.uid]);
 
   /**
-   * Refreshes Radarr, Sonarr, and Jellyfin data
+   * Refreshes Seerr and Jellyfin data
    *
    * @returns The latest media data response, or null when fetching failed
    */
-  const refreshRadarrSonarr =
+  const refreshMedia =
     useCallback(async (): Promise<GetMediaDataResponse | null> => {
-      return await fetchRadarrSonarr();
-    }, [fetchRadarrSonarr]);
+      return await fetchMedia();
+    }, [fetchMedia]);
 
   /**
    * Fetches all users from Firestore
@@ -422,14 +420,14 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
       });
 
       // Refresh media data to get the newly imported item
-      refreshRadarrSonarr().catch((error) => {
+      refreshMedia().catch((error) => {
         ErrorHandler.handle(
           error,
           "Auto-refresh Media Data on Import Notification"
         );
       });
     }
-  }, [notifications, notificationsLoaded, refreshRadarrSonarr]);
+  }, [notifications, notificationsLoaded, refreshMedia]);
 
   /**
    * Sets up a single real-time listener for all share requests
@@ -572,7 +570,7 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
 
   /**
    * Loads ALL app data when Firebase user is authenticated
-   * Loads all data (database + Jellyfin/Radarr/Sonarr) before allowing app to render
+   * Loads all data (database + Jellyfin/Seerr) before allowing app to render
    * Uses a ref to ensure it only runs once per user session
    */
   useEffect(() => {
@@ -592,9 +590,10 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
       setShareRequestsLoaded(false);
       setNotifications([]);
       setNotificationsLoaded(false);
-      setRadarrMovies([]);
-      setRadarrSonarrLoaded(false);
-      setSonarrSeries([]);
+      setSeerrMedia([]);
+      setSeerrError(null);
+      refreshRequestRef.current++;
+      setSeerrLoaded(false);
       setJellyfinLibraryItems([]);
       setJellyfinLoaded(false);
       setJellyfinError(null);
@@ -625,26 +624,26 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
           await fetchAllUsers();
         }
 
-        // Step 2: Load Jellyfin, Radarr, and Sonarr data (blocking)
+        // Step 2: Load Jellyfin and Seerr data (blocking)
         // Wait for this to complete before allowing app to render
-        await fetchRadarrSonarr();
+        await fetchMedia();
 
         // Note: Items, lists, rankings, and friendRequests are loaded via
         // snapshot listeners which are set up in separate useEffects
         // The loading state will automatically become false once all
         // snapshot listeners have received their first data AND all
-        // async fetches (users, radarr, sonarr, jellyfin) are complete
+        // async fetches (users, seerr, jellyfin) are complete
       } catch (err) {
         const errorMessage = ErrorHandler.handle(err, "Initial Data Loading");
         setError(errorMessage);
         // Mark as loaded even on error to prevent infinite loading
-        setRadarrSonarrLoaded(true);
+        setSeerrLoaded(true);
         setJellyfinLoaded(true);
       }
     };
 
     loadAllData();
-  }, [firebaseUser, allUsersLoaded, fetchAllUsers, fetchRadarrSonarr]);
+  }, [firebaseUser, allUsersLoaded, fetchAllUsers, fetchMedia]);
 
   return (
     <DataContext.Provider
@@ -657,11 +656,9 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
         listsLoaded,
         rankings,
         rankingsLoaded,
-        radarrMovies,
-        radarrSonarrLoaded,
-        sonarrSeries,
-        radarrQueue,
-        sonarrQueue,
+        seerrMedia,
+        seerrError,
+        seerrLoaded,
         jellyfinLibraryItems,
         jellyfinLoaded,
         jellyfinError,
@@ -678,7 +675,7 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
         refreshItems,
         refreshLists,
         refreshRankings,
-        refreshRadarrSonarr,
+        refreshMedia,
         refreshAllUsers,
         refreshShareRequests,
       }}

@@ -3,6 +3,7 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import { ITEM_STATUS } from "../../constants";
@@ -11,14 +12,14 @@ import { useToast, useUserRole } from "../../hooks";
 import { FirestoreService } from "../../services/firestore";
 import { findJellyfinItem } from "../../utils/jellyfinMatching";
 import { JellyfinService } from "../../services/jellyfin";
-import { RadarrService } from "../../services/radarr";
-import { SonarrService } from "../../services/sonarr";
+import { SeerrService } from "../../services/seerr";
 import { TmdbService } from "../../services/tmdb";
 import type { Item, ItemStatus } from "../../state/item";
 import type { List } from "../../state/list";
 import {
   DOWNLOAD_STATUS_LABELS,
   getItemDownloadStatus,
+  getMediaRequestState,
 } from "../../utils/downloadStatus";
 import { ErrorHandler } from "../../utils/errorHandler";
 import {
@@ -75,16 +76,14 @@ const PosterComponent = function Poster({
   inLibrary = false,
 }: PosterProps) {
   const {
-    radarrMovies,
-    sonarrSeries,
-    radarrQueue,
-    sonarrQueue,
+    seerrMedia,
+    seerrError,
     jellyfinLibraryItems,
     jellyfinError,
-    refreshRadarrSonarr,
-    userData,
+    refreshMedia,
   } = useContext(DataContext);
   const [isDownloading, setIsDownloading] = useState(false);
+  const requestInFlightRef = useRef<boolean>(false);
   const [isAddToListModalOpen, setIsAddToListModalOpen] = useState(false);
   const [isAddingToLibrary, setIsAddingToLibrary] = useState(false);
   const [isAdminLocked, setIsAdminLocked] = useState(false);
@@ -100,26 +99,23 @@ const PosterComponent = function Poster({
     () =>
       getItemDownloadStatus(
         item,
-        radarrMovies,
-        sonarrSeries,
-        radarrQueue,
-        sonarrQueue,
+        seerrMedia,
+        jellyfinLibraryItems,
+        jellyfinError,
       ),
-    [item, radarrMovies, sonarrSeries, radarrQueue, sonarrQueue],
+    [item, seerrMedia, jellyfinLibraryItems, jellyfinError],
   );
 
-  const isInDownloader = downloadStatus !== null;
+  const requestState = getMediaRequestState(seerrMedia.find((media): boolean => media.tmdbId === item.tmdbId && media.mediaType === item.mediaType));
+  const isRequestActive: boolean = downloadStatus === "downloaded" || ["pending", "processing", "blocklisted"].includes(requestState ?? "");
 
   const matchingJellyfinItem = useMemo(() => {
     if (!item || jellyfinError) return undefined;
-    const downloaderTitle: string | undefined = item.mediaType === "movie"
-      ? radarrMovies.find(movie => movie.tmdbId === item.tmdbId)?.title
-      : sonarrSeries.find(series => series.tmdbId === item.tmdbId)?.title;
-    return findJellyfinItem(item, jellyfinLibraryItems, downloaderTitle);
-  }, [item, jellyfinLibraryItems, jellyfinError, radarrMovies, sonarrSeries]);
+    return findJellyfinItem(item, jellyfinLibraryItems);
+  }, [item, jellyfinLibraryItems, jellyfinError]);
 
   const canPlay =
-    downloadStatus === "downloaded" && matchingJellyfinItem !== undefined;
+    matchingJellyfinItem !== undefined;
 
   /**
    * Handles click to navigate to TMDB page
@@ -139,52 +135,33 @@ const PosterComponent = function Poster({
   const handleDownloadClick = useCallback(
     async (e: React.MouseEvent) => {
       e.stopPropagation();
-      if (isDownloading || isInDownloader) {
+      if (requestInFlightRef.current || isDownloading || isRequestActive) {
         return;
       }
 
       try {
+        if (seerrError) throw new Error("Refresh Seerr before requesting media.");
+        requestInFlightRef.current = true;
         setIsDownloading(true);
-        if (item.mediaType === "movie") {
-          const movie = await RadarrService.getMovieById(item.tmdbId);
-          await RadarrService.addMovie(movie);
-        } else {
-          const series = await SonarrService.getSeriesById(item.tmdbId);
-          await SonarrService.addSeries(series);
-        }
+        const result = await SeerrService.requestMedia({ mediaType: item.mediaType, tmdbId: item.tmdbId });
 
-        // Create import request for this item
-        if (userData) {
-          try {
-            await FirestoreService.createImportRequest(
-              userData.id,
-              item.tmdbId,
-              item.mediaType,
-            );
-          } catch (error) {
-            // Log error but don't fail the import if request creation fails
-            ErrorHandler.handle(error, "Create Import Request");
-          }
-        }
+        // Refresh Seerr data to update the UI
+        const mediaData = await refreshMedia();
+        toast(({ submitted: "Request submitted", existing: "Request already exists", available: "Already available", reconciling: "Request outcome is being checked. Refresh before retrying." })[result.outcome], "success");
 
-        // Refresh Radarr/Sonarr data to update the UI
-        const mediaData = await refreshRadarrSonarr();
-        toast("Item added to download queue", "success");
-
-        // Radarr/Sonarr grab releases asynchronously, so the item is usually
-        // not in the queue yet. Poll a few times so the UI reflects the queued
-        // status once the torrent is picked up.
-        if (!isQueuedOrDownloaded(getStatusFromMediaData(item, mediaData))) {
-          await pollForQueuedStatus(item, refreshRadarrSonarr);
+        // Accepted requests may take time to reach the active download queue.
+        if (mediaData && result.outcome !== "reconciling" && !isQueuedOrDownloaded(getStatusFromMediaData(item, mediaData))) {
+          await pollForQueuedStatus(item, refreshMedia);
         }
       } catch (error) {
         const errorMessage = ErrorHandler.getUserMessage(error);
         toast(`Failed to add item: ${errorMessage}`, "error");
       } finally {
+        requestInFlightRef.current = false;
         setIsDownloading(false);
       }
     },
-    [isDownloading, isInDownloader, item, refreshRadarrSonarr, toast],
+    [isDownloading, isRequestActive, item, refreshMedia, toast, seerrError],
   );
 
   /**
@@ -405,12 +382,12 @@ const PosterComponent = function Poster({
           </span>
         </div>
       )}
-      {!isInDownloader && (
+      {!isRequestActive && (
         <button
           type="button"
           className="poster__download"
           onClick={handleDownloadClick}
-          disabled={isDownloading}
+           disabled={isDownloading || !!seerrError}
           aria-label="Add to download"
           title="Add to download"
         >

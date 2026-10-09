@@ -29,12 +29,10 @@ export function ImportNotificationItem({
   const {
     items,
     userData,
-    refreshRadarrSonarr,
+    refreshMedia,
     refreshItems,
     jellyfinLibraryItems,
     jellyfinError,
-    radarrMovies,
-    sonarrSeries,
   } = useContext(DataContext);
   const toast = useToast();
   const [isAddingToLibrary, setIsAddingToLibrary] = useState(false);
@@ -63,11 +61,8 @@ export function ImportNotificationItem({
 
   const matchingJellyfinItem = useMemo(() => {
     if (!libraryItem || jellyfinError) return undefined;
-    const downloaderTitle: string | undefined = libraryItem.mediaType === "movie"
-      ? radarrMovies.find(movie => movie.tmdbId === libraryItem.tmdbId)?.title
-      : sonarrSeries.find(series => series.tmdbId === libraryItem.tmdbId)?.title;
-    return findJellyfinItem(libraryItem, jellyfinLibraryItems, downloaderTitle);
-  }, [libraryItem, jellyfinLibraryItems, jellyfinError, radarrMovies, sonarrSeries]);
+    return findJellyfinItem(libraryItem, jellyfinLibraryItems);
+  }, [libraryItem, jellyfinLibraryItems, jellyfinError]);
 
   /**
    * Automatically opens item for playback when it becomes available after refresh
@@ -121,7 +116,7 @@ export function ImportNotificationItem({
     return null;
   }
 
-  const { title, service, mediaType, year, tmdbId } = notification.importData;
+  const { title, mediaType, year, tmdbId } = notification.importData;
 
   /**
    * Handles dismissing the notification
@@ -166,7 +161,7 @@ export function ImportNotificationItem({
       await refreshItems();
 
       // Refresh media data
-      await refreshRadarrSonarr();
+      await refreshMedia();
 
       // Dismiss the notification
       await FirestoreService.dismissNotification(notification.id);
@@ -212,7 +207,7 @@ export function ImportNotificationItem({
     try {
       playbackWindowRef.current = JellyfinService.reservePlaybackWindow();
       setIsRefreshing(true);
-      const data = await refreshRadarrSonarr();
+      const data = await refreshMedia();
       if (!data || data.jellyfin.error) throw new Error(data?.jellyfin.error ?? "Unable to refresh media services.");
       setShouldAutoPlay(true);
 
@@ -243,7 +238,7 @@ export function ImportNotificationItem({
             </div>
             <div className="notifications-dropdown__import-info">
               <p className="notifications-dropdown__sender-name">
-                Download Completed
+                Media available
               </p>
               <p className="notifications-dropdown__import-title">
                 {libraryItem.title}
@@ -274,16 +269,16 @@ export function ImportNotificationItem({
           <div className="notifications-dropdown__sender">
             <div className="notifications-dropdown__sender-avatar">
               <i
-                className={`fas ${service === "radarr" ? "fa-film" : "fa-tv"}`}
+                className={`fas ${mediaType === "movie" ? "fa-film" : "fa-tv"}`}
                 aria-hidden="true"
               />
             </div>
             <div className="notifications-dropdown__sender-info">
               <p className="notifications-dropdown__sender-name">
-                Download Completed
+                Media available
               </p>
               <p className="notifications-dropdown__request-text">
-                {title} ({year})
+                {title}{year > 0 ? ` (${year})` : ""}
               </p>
             </div>
           </div>

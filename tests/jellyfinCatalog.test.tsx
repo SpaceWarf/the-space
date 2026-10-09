@@ -18,7 +18,7 @@ let root: Root;
 let latest: DataContextProps;
 function Probe(): null { latest = useContext(DataContext); return null; }
 const user: User = { uid: "user" } as User;
-const good: GetMediaDataResponse = { jellyfin: { items: [{ id: "one", kind: "movie", title: "Arrival", playable: true }], error: null }, radarr: [], sonarr: [], radarrQueue: [], sonarrQueue: [] };
+const good: GetMediaDataResponse = { jellyfin: { items: [{ id: "one", kind: "movie", title: "Arrival", playable: true }], error: null }, seerr: { items: [], error: null } };
 afterEach(async (): Promise<void> => { if (root) await act(async (): Promise<void> => root.unmount()); vi.resetAllMocks(); });
 test("failed refresh preserves catalog but reports unavailable until recovery", async (): Promise<void> => {
   vi.mocked(getMediaData).mockResolvedValue({ data: good });
@@ -26,11 +26,11 @@ test("failed refresh preserves catalog but reports unavailable until recovery", 
   await act(async (): Promise<void> => { root.render(<DataProvider firebaseUser={user}><Probe /></DataProvider>); });
   expect(latest.jellyfinLibraryItems).toHaveLength(1);
   vi.mocked(getMediaData).mockResolvedValue({ data: { ...good, jellyfin: { items: [], error: "Unavailable" } } });
-  await act(async (): Promise<void> => { await latest.refreshRadarrSonarr(); });
+  await act(async (): Promise<void> => { await latest.refreshMedia(); });
   expect(latest.jellyfinLibraryItems).toHaveLength(1);
   expect(latest.jellyfinError).toBe("Unavailable");
   vi.mocked(getMediaData).mockResolvedValue({ data: good });
-  await act(async (): Promise<void> => { await latest.refreshRadarrSonarr(); });
+  await act(async (): Promise<void> => { await latest.refreshMedia(); });
   expect(latest.jellyfinError).toBeNull();
 });
 test("logout prevents an in-flight catalog response from repopulating state", async (): Promise<void> => {
@@ -57,4 +57,27 @@ test("switching authenticated users starts a fresh catalog session", async (): P
   await act(async (): Promise<void> => { root.render(<DataProvider firebaseUser={{ uid: "other" } as User}><Probe /></DataProvider>); });
   expect(getMediaData).toHaveBeenCalledTimes(2);
   expect(latest.jellyfinLibraryItems).toEqual([]);
+});
+test("Seerr failure preserves acquisition snapshot without disabling Jellyfin", async (): Promise<void> => {
+  const media = { id: 81, tmdbId: 123, mediaType: "movie" as const, status: "available" as const, requests: [], downloads: [], seasons: [] };
+  vi.mocked(getMediaData).mockResolvedValue({ data: { ...good, seerr: { items: [media], error: null } } });
+  root = createRoot(document.createElement("div"));
+  await act(async (): Promise<void> => root.render(<DataProvider firebaseUser={user}><Probe /></DataProvider>));
+  vi.mocked(getMediaData).mockResolvedValue({ data: { ...good, seerr: { items: [], error: "Unavailable" } } });
+  await act(async (): Promise<void> => { await latest.refreshMedia(); });
+  expect(latest.seerrMedia).toEqual([media]);
+  expect(latest.seerrError).toBe("Unavailable");
+  expect(latest.jellyfinError).toBeNull();
+});
+test("older refresh cannot clear a newer service failure", async (): Promise<void> => {
+  vi.mocked(getMediaData).mockResolvedValue({ data: good });
+  root = createRoot(document.createElement("div"));
+  await act(async (): Promise<void> => root.render(<DataProvider firebaseUser={user}><Probe /></DataProvider>));
+  let resolve!: (value: { data: GetMediaDataResponse }) => void;
+  vi.mocked(getMediaData).mockImplementationOnce((): Promise<{ data: GetMediaDataResponse }> => new Promise((done): void => { resolve = done; }));
+  const old: Promise<GetMediaDataResponse | null> = latest.refreshMedia();
+  vi.mocked(getMediaData).mockResolvedValue({ data: { ...good, seerr: { items: [], error: "New failure" } } });
+  await act(async (): Promise<void> => { await latest.refreshMedia(); });
+  await act(async (): Promise<void> => { resolve({ data: good }); await old; });
+  expect(latest.seerrError).toBe("New failure");
 });

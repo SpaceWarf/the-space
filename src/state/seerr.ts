@@ -1,0 +1,9 @@
+export type MediaIdentity = { mediaType: "movie" | "tv"; tmdbId: number };
+export type SeerrMediaStatus = "unknown" | "pending" | "processing" | "partial" | "available" | "blocklisted" | "deleted";
+export type SeerrRequestStatus = "pending" | "approved" | "declined" | "failed" | "completed";
+export type SeerrDownload = { status: string; size: number; sizeLeft: number; seasonNumber: number | null; episodeNumber: number | null };
+export type SeerrMedia = MediaIdentity & { id: number; status: SeerrMediaStatus; requests: { id: number; status: SeerrRequestStatus }[]; downloads: SeerrDownload[] | null; seasons: { seasonNumber: number; status: SeerrMediaStatus }[] };
+export type SeerrCatalogResult = { items: SeerrMedia[]; error: string | null };
+export type RequestMediaResult = { outcome: "submitted" | "existing" | "available" | "reconciling"; media: SeerrMedia | null };
+export type DeleteMediaRequest = MediaIdentity & { purpose: "library" | "collection" | "orphan"; libraryItemId?: string; removeLibraryItem?: boolean };
+export type DeleteMediaResult = { filesDeleted: true; libraryItemDeleted: boolean; error: string | null };

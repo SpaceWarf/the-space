@@ -12,7 +12,7 @@ export interface ImportNotificationData {
   mediaType: "movie" | "tv";
   title: string;
   tmdbId: number;
-  service: "radarr" | "sonarr";
+  service: "seerr" | "radarr" | "sonarr";
   year: number;
 }
 

@@ -1,57 +1,61 @@
-const { test, mock, afterEach } = require("node:test");
-const assert = require("node:assert/strict");
-const axios = require("axios");
-const endpoints = require("./index");
+const { test, mock, afterEach } = require('node:test');
+const assert = require('node:assert/strict');
+const axios = require('axios');
+const seerr = require('./seerr');
+const endpoints = require('./index');
 afterEach(() => mock.restoreAll());
-
-test("Jellyfin callables match the deployed second-generation platform and bind the secret", () => {
-  for (const name of ["getMediaDataV2", "getJellyfinRecentlyAdded"]) {
-    assert.equal(endpoints[name].__endpoint.platform, "gcfv2");
-    assert.ok(endpoints[name].__endpoint.secretEnvironmentVariables.some(secret => secret.key === "JELLYFIN_API_KEY"));
+test('media operations are authenticated second-generation functions', async () => {
+  for (const name of ['getMediaDataV2', 'getJellyfinRecentlyAdded', 'requestMedia', 'deleteSeerrMedia', 'getLetterboxdRss']) {
+    assert.equal(endpoints[name].__endpoint.platform, 'gcfv2');
+    await assert.rejects(endpoints[name].run({ data: {} }), e => e.code === 'unauthenticated');
   }
 });
-
-test("both Jellyfin callables reject unauthenticated access before HTTP", async () => {
-  const get = mock.method(axios, "get", async () => { throw new Error("Unexpected HTTP"); });
-  for (const name of ["getMediaDataV2", "getJellyfinRecentlyAdded"]) {
-    assert.ok(endpoints[name], "callable exists");
-    await assert.rejects(endpoints[name].run({ data: {} }), error => error.code === "unauthenticated");
-  }
-  assert.equal(get.mock.callCount(), 0);
-});
-
-test("recent callable rejects credentials and invalid limits", async () => {
-  for (const data of [{ limit: 51 }, { limit: 50, apiKey: "bad" }, null]) {
-    await assert.rejects(endpoints.getJellyfinRecentlyAdded.run({ data, auth: { uid: "user" } }), error => error.code === "invalid-argument");
+test('service callables bind server-only secrets', () => {
+  for (const [name, secrets] of [['getMediaDataV2', ['JELLYFIN_API_KEY', 'SEERR_API_KEY']], ['requestMedia', ['SEERR_API_KEY']], ['deleteSeerrMedia', ['SEERR_API_KEY']], ['seerrAvailabilityWebhook', ['SEERR_API_KEY', 'SEERR_WEBHOOK_SECRET']]]) {
+    for (const key of secrets) assert.ok(endpoints[name].__endpoint.secretEnvironmentVariables.some(secret => secret.key === key));
   }
 });
-
-test("aggregate preserves downloader data when Jellyfin fails", async () => {
-  process.env.JELLYFIN_API_URL = "https://jellyfin.test";
-  process.env.JELLYFIN_API_KEY = "test-key";
-  mock.method(axios, "get", async url => {
-    if (url.includes("jellyfin.test")) throw new Error("secret-bearing-error");
-    return { data: url.includes("queue") ? { records: [{ id: 1 }] } : [{ id: 2 }] };
+test('aggregate rejects browser URLs and keeps services independent', async () => {
+  await assert.rejects(endpoints.getMediaDataV2.run({ auth: { uid: 'user' }, data: { radarrUrl: 'https://bad.test' } }), e => e.code === 'invalid-argument');
+  process.env.JELLYFIN_API_URL = 'https://jellyfin.test';
+  process.env.JELLYFIN_API_KEY = 'test';
+  mock.method(axios, 'get', async () => ({ data: { Items: [], TotalRecordCount: 0 } }));
+  mock.method(seerr, 'fetchMedia', async () => { throw new Error('private-key'); });
+  const data = await endpoints.getMediaDataV2.run({ auth: { uid: 'user' }, data: {} });
+  assert.equal(data.jellyfin.error, null);
+  assert.ok(data.seerr.error);
+  assert.equal(JSON.stringify(data).includes('private-key'), false);
+});
+test('invalid identity and forged request user rejected', async () => {
+  for (const data of [null, { mediaType: 'movie', tmdbId: 0 }, { mediaType: 'movie', tmdbId: 123, userId: 'forged' }]) {
+    await assert.rejects(endpoints.requestMedia.run({ auth: { uid: 'user' }, data }), e => e.code === 'invalid-argument');
+  }
+});
+test('Letterboxd refuses URLs and path traversal', async () => {
+  for (const username of ['', '../admin', 'https://bad.test', 'member/name']) await assert.rejects(endpoints.getLetterboxdRss.run({ auth: { uid: 'user' }, data: { username } }), e => e.code === 'invalid-argument');
+  mock.method(axios, 'get', async (url, config) => {
+    assert.equal(url, 'https://letterboxd.com/member/rss/');
+    assert.equal(config.maxRedirects, 0);
+    return { status: 200, data: '<rss />' };
   });
-  const data = await endpoints.getMediaDataV2.run({ data: { radarrUrl: "https://radarr.test/movie", sonarrUrl: "https://sonarr.test/series", radarrQueueUrl: "https://radarr.test/queue", sonarrQueueUrl: "https://sonarr.test/queue" }, auth: { uid: "user" } });
-  assert.deepEqual(data.radarr, [{ id: 2 }]);
-  assert.deepEqual(data.sonarrQueue, [{ id: 1 }]);
-  assert.equal(data.jellyfin.error, "Jellyfin is unavailable.");
-  assert.equal(JSON.stringify(data).includes("secret-bearing-error"), false);
+  assert.equal(await endpoints.getLetterboxdRss.run({ auth: { uid: 'user' }, data: { username: 'member' } }), '<rss />');
 });
-test("aggregate rejects client-supplied Jellyfin credentials and unsupported URL schemes", async () => {
-  const data = { radarrUrl: "https://radarr.test", sonarrUrl: "https://sonarr.test", radarrQueueUrl: "https://radarr.test/queue", sonarrQueueUrl: "https://sonarr.test/queue" };
-  for (const request of [{ ...data, jellyfinUrl: "https://bad.test" }, { ...data, apiKey: "bad" }, { ...data, radarrUrl: "file:///private" }]) {
-    await assert.rejects(endpoints.getMediaDataV2.run({ data: request, auth: { uid: "user" } }), error => error.code === "invalid-argument");
-  }
+test('legacy arbitrary proxies and downloader webhook are absent', () => {
+  for (const name of ['serverSideGet', 'serverSidePost', 'serverSideDelete', 'getMediaData', 'mediaImportWebhook']) assert.equal(endpoints[name], undefined);
 });
-test("downloader requests retain their existing redirect behavior", async () => {
-  mock.method(axios, "get", async (url, config) => {
-    if (url.includes("jellyfin.test")) return { data: { Items: [], TotalRecordCount: 0 } };
-    assert.notEqual(config.maxRedirects, 0, "downloader redirects must not be disabled");
-    return { data: url.includes("queue") ? { records: [{ id: 1 }] } : [{ id: 2 }] };
-  });
-  const data = await endpoints.getMediaDataV2.run({ data: { radarrUrl: "https://radarr.test/movie", sonarrUrl: "https://sonarr.test/series", radarrQueueUrl: "https://radarr.test/queue", sonarrQueueUrl: "https://sonarr.test/queue" }, auth: { uid: "user" } });
-  assert.deepEqual(data.radarr, [{ id: 2 }]);
-  assert.deepEqual(data.sonarrQueue, [{ id: 1 }]);
+test('webhook rejects bad auth before service access', async () => {
+  process.env.SEERR_WEBHOOK_SECRET = 'test-secret';
+  const complete = mock.method(seerr, 'fetchDetails', async () => { throw new Error('Should not run'); });
+  let status;
+  const response = { status(value) { status = value; return this; }, json() {} };
+  await endpoints.seerrAvailabilityWebhook({ method: 'POST', get: () => 'Bearer bad', body: {} }, response);
+  assert.equal(status, 401);
+  await endpoints.seerrAvailabilityWebhook({ method: 'POST', get: () => 'Bearer test-secret', body: { notificationType: 'TEST_NOTIFICATION' } }, response);
+  assert.equal(status, 200);
+  assert.equal(complete.mock.callCount(), 0);
+});
+test('Letterboxd never follows an off-origin redirect', async () => {
+  const get = mock.method(axios, 'get', async () => ({ status: 302, headers: { location: 'https://private-downloader.test' } }));
+  await assert.rejects(endpoints.getLetterboxdRss.run({ auth: { uid: 'user' }, data: { username: 'member' } }), e => e.code === 'unavailable');
+  assert.equal(get.mock.callCount(), 1);
 });
