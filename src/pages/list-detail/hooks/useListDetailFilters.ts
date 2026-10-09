@@ -38,7 +38,7 @@ function parseDownloadStatusParam(value: string | null): DownloadStatusFilter {
  */
 export function useListDetailFilters(listItems: Item[]) {
   const [searchParams] = useSearchParams();
-  const { radarrMovies, sonarrSeries, radarrQueue, sonarrQueue } =
+  const { seerrMedia, jellyfinLibraryItems, jellyfinError } =
     useContext(DataContext);
 
   // Filter and sort state - initialize from URL params
@@ -332,12 +332,11 @@ export function useListDetailFilters(listItems: Item[]) {
       filtered = filtered.filter((item) => {
         const status = getItemDownloadStatus(
           item,
-          radarrMovies,
-          sonarrSeries,
-          radarrQueue,
-          sonarrQueue
+          seerrMedia,
+          jellyfinLibraryItems,
+          jellyfinError,
         );
-        // "none" matches items that are not present in Radarr/Sonarr
+        // "none" matches items with no known acquisition availability.
         if (downloadStatusFilter === "none") {
           return status === null;
         }
@@ -395,10 +394,9 @@ export function useListDetailFilters(listItems: Item[]) {
     lengthIntervals,
     downloadStatusFilter,
     sortOption,
-    radarrMovies,
-    sonarrSeries,
-    radarrQueue,
-    sonarrQueue,
+    seerrMedia,
+    jellyfinLibraryItems,
+    jellyfinError,
   ]);
 
   /**
@@ -475,4 +473,3 @@ export function useListDetailFilters(listItems: Item[]) {
     filteredAndSortedItems,
   };
 }
-

@@ -12,13 +12,11 @@ import {
 } from "../../features/rankings";
 import { useSharedEntities, useToast } from "../../hooks";
 import { FirestoreService } from "../../services/firestore";
-import { RadarrService } from "../../services/radarr";
-import { SonarrService } from "../../services/sonarr";
+import { SeerrService } from "../../services/seerr";
+import { canDeleteSeerrMedia } from "../../utils/downloadStatus";
 import type { ItemStatus } from "../../state/item";
 import { extractListItemMetadata, type List } from "../../state/list";
-import type { RadarrMovie } from "../../state/radarr";
 import type { Ranking } from "../../state/ranking";
-import type { SonarrSeries } from "../../state/sonarr";
 import { ErrorHandler } from "../../utils/errorHandler";
 import "./home.scss";
 import { PageWrapper } from "../page-wrapper";
@@ -34,11 +32,11 @@ export function Home() {
   const toast = useToast();
   const {
     userData,
-    radarrMovies,
-    sonarrSeries,
+    seerrMedia,
+    seerrError,
     shareRequests,
     allUsers,
-    refreshRadarrSonarr,
+    refreshMedia,
   } = useContext(DataContext);
   const [deleteItemId, setDeleteItemId] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -295,28 +293,19 @@ export function Home() {
   };
 
   /**
-   * Gets the Radarr/Sonarr ID for the item being deleted
+   * Gets the Seerr ID for the item being deleted
    */
-  const getDeleteItemDownloaderId = (): number | null => {
+  const getDeleteItemSeerrId = (): number | null => {
     const item = getDeleteItem();
     if (!item) {
       return null;
     }
-    if (item.mediaType === "movie") {
-      const radarrMovie = radarrMovies.find(
-        (movie: RadarrMovie) => movie.tmdbId === item.tmdbId
-      );
-      return radarrMovie?.id ?? null;
-    } else {
-      const sonarrSeriesItem = sonarrSeries.find(
-        (series: SonarrSeries) => series.tmdbId === item.tmdbId
-      );
-      return sonarrSeriesItem?.id ?? null;
-    }
+    const media = seerrMedia.find((media): boolean => media.tmdbId === item.tmdbId && media.mediaType === item.mediaType);
+    return canDeleteSeerrMedia(media, seerrError) ? media?.id ?? null : null;
   };
 
   /**
-   * Checks if the item being deleted is in the downloader (Radarr/Sonarr)
+   * Checks if the item being deleted is in the downloader (Seerr)
    * Returns true if the item is in the downloader, even if it's still downloading
    */
   const getDeleteItemHasFiles = (): boolean => {
@@ -324,10 +313,10 @@ export function Home() {
     if (!item) {
       return false;
     }
-    // Check if item is in Radarr/Sonarr (has a downloaderId)
+    // Check if item is in Seerr (has a seerrId)
     // This allows deletion even when item is currently downloading
-    const downloaderId = getDeleteItemDownloaderId();
-    return downloaderId !== null;
+    const seerrId = getDeleteItemSeerrId();
+    return seerrId !== null;
   };
 
   /**
@@ -339,21 +328,16 @@ export function Home() {
     }
 
     const item = getDeleteItem();
-    const downloaderId = getDeleteItemDownloaderId();
-    if (!item || !downloaderId) {
+    const seerrId = getDeleteItemSeerrId();
+    if (!item || !seerrId) {
       return;
     }
 
     try {
       setIsDeleting(true);
-      if (item.mediaType === "movie") {
-        await RadarrService.deleteMovie(downloaderId, true);
-      } else {
-        await SonarrService.deleteSeries(downloaderId, true);
-      }
-      // Delete import requests since user no longer wants to import this item
-      await FirestoreService.deleteImportRequestsByItem(item.tmdbId, item.mediaType);
-      await refreshRadarrSonarr();
+      const result = await SeerrService.deleteMedia({ mediaType: item.mediaType, tmdbId: item.tmdbId, purpose: "library", libraryItemId: item.id, removeLibraryItem: false });
+      if (result.error) { await refreshMedia(); throw new Error(result.error); }
+      await refreshMedia();
       await refreshItems();
       setDeleteItemId(null);
     } catch (error) {
@@ -390,36 +374,20 @@ export function Home() {
   /**
    * Handles deleting both files and library item
    */
-  const handleDeleteBoth = async () => {
-    if (!deleteItemId) {
-      return;
-    }
-
+  const handleDeleteBoth = async (): Promise<void> => {
     const item = getDeleteItem();
-    const downloaderId = getDeleteItemDownloaderId();
-
+    if (!item) return;
     try {
       setIsDeleting(true);
-      // Delete files first if they exist
-      if (item && downloaderId) {
-        if (item.mediaType === "movie") {
-          await RadarrService.deleteMovie(downloaderId, true);
-        } else {
-          await SonarrService.deleteSeries(downloaderId, true);
-        }
-        await refreshRadarrSonarr();
-      }
-      // Then delete from library
-      await FirestoreService.deleteItem(deleteItemId);
+      const result = await SeerrService.deleteMedia({ mediaType: item.mediaType, tmdbId: item.tmdbId, purpose: "library", libraryItemId: item.id, removeLibraryItem: true });
+      await refreshMedia();
       await refreshItems();
+      if (result.error) throw new Error(result.error);
       setDeleteItemId(null);
     } catch (error) {
-      const errorMessage = ErrorHandler.handle(error, "Delete Item and Files");
-      toast(errorMessage, "error");
+      toast(ErrorHandler.getUserMessage(error), "error");
       throw error;
-    } finally {
-      setIsDeleting(false);
-    }
+    } finally { setIsDeleting(false); }
   };
 
   /**

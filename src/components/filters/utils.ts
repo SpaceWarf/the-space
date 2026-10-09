@@ -90,9 +90,9 @@ export function getDownloadStatusLabel(filter: DownloadStatusFilter): string {
     case "all":
       return "All Statuses";
     case "downloaded":
-      return "Downloaded";
+      return "Available";
     case "queued":
-      return "Queued";
+      return "Processing";
     case "missing":
       return "Missing";
     case "unreleased":
@@ -161,4 +161,3 @@ export function getYearLabel(interval: YearInterval): string {
       return "";
   }
 }
-

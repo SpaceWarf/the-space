@@ -694,7 +694,8 @@ export class FirestoreService {
       await this.deleteImportRequestsByItem(
         item.tmdbId,
         item.mediaType,
-        item.seasonNumber
+        undefined,
+        item.userId
       );
 
       await this.updateDocument<Item>(DbTable.ITEMS, itemId, {
@@ -3707,12 +3708,14 @@ export class FirestoreService {
   static async deleteImportRequestsByItem(
     tmdbId: number,
     mediaType: "movie" | "tv",
-    seasonNumber?: number
+    seasonNumber: number | undefined,
+    userId: string
   ): Promise<void> {
     try {
       const constraints: QueryConstraint[] = [
         where("tmdbId", "==", tmdbId),
         where("mediaType", "==", mediaType),
+        where("userId", "==", userId),
         where("deleted", "==", false),
       ];
 

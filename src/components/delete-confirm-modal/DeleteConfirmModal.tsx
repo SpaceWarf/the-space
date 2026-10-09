@@ -89,20 +89,10 @@ export function DeleteConfirmModal({
     }
     return userItems.filter(
       (item) =>
-        item.tmdbId === itemTmdbId &&
+        item.mediaType === itemMediaType && item.tmdbId === itemTmdbId &&
         (item.status === "to_watch" || item.status === "watching")
     ).length;
-  }, [itemTmdbId, userItems]);
-
-  /**
-   * Counts how many seasons of this TV show are in the user's library
-   */
-  const tvShowSeasonsCount = useMemo(() => {
-    if (itemMediaType !== "tv" || !itemTmdbId) {
-      return 0;
-    }
-    return userItems.filter((item) => item.tmdbId === itemTmdbId).length;
-  }, [itemMediaType, itemTmdbId, userItems]);
+  }, [itemTmdbId, itemMediaType, userItems]);
 
   // Check if file deletion is locked
   // File deletion is locked if:
@@ -139,11 +129,10 @@ export function DeleteConfirmModal({
   const showTvShowWarning = useMemo(() => {
     return (
       itemMediaType === "tv" &&
-      tvShowSeasonsCount > 1 &&
       hasDownloadedFiles &&
       (selectedOption === "files" || selectedOption === "both")
     );
-  }, [itemMediaType, tvShowSeasonsCount, hasDownloadedFiles, selectedOption]);
+  }, [itemMediaType, hasDownloadedFiles, selectedOption]);
 
   /**
    * Reset to first available option when modal opens
@@ -246,8 +235,8 @@ export function DeleteConfirmModal({
               <p>
                 <strong>Warning:</strong> Deleting files for this TV show will
                 delete files for{" "}
-                <strong>all {tvShowSeasonsCount} seasons</strong> of the show in
-                your library, not just the selected season. This action cannot
+                <strong>all seasons</strong> of the show on the server,
+                not just the selected season. This action cannot
                 be undone.
               </p>
             </div>
