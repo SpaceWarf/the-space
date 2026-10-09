@@ -38,8 +38,6 @@ export function getStatusFromMediaData(
   return getItemDownloadStatus(
     item,
     data.seerr.items,
-    data.jellyfin.items,
-    data.jellyfin.error,
   );
 }
 

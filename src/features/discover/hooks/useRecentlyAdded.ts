@@ -1,29 +1,19 @@
 import { useContext, useEffect, useState } from "react";
 import { DataContext } from "../../../contexts/DataContext";
 import { TmdbService } from "../../../services/tmdb";
-import type { JellyfinLibraryItem } from "../../../state/jellyfin";
+import type { SeerrMedia } from "../../../state/seerr";
 import type {
   TmdbDiscoverMovieResult,
   TmdbMovieDetailsResponse,
 } from "../../../state/tmdb";
 import { ErrorHandler } from "../../../utils/errorHandler";
-import { recentDetailsCache as recentlyAddedCache, resolvedMovieIdsCache as resolvedIdCache } from "../../../utils/jellyfinCache";
-
-/**
- * Session cache of fetched recently-added results, keyed by the joined set of
- * Jellyfin rating keys, so toggling the view does not re-fetch.
- */
-
-/**
- * Session cache of resolved TMDB ids keyed by Jellyfin rating key (null = no match
- * found), so resolution is not repeated across renders/sessions.
- */
+import { recentDetailsCache as recentlyAddedCache } from "../../../utils/recentlyAddedCache";
 
 /**
  * Return shape for the useRecentlyAdded hook.
  */
 interface UseRecentlyAddedResult {
-  /** TMDB-enriched results for the recently-added Jellyfin movies (newest first) */
+  /** TMDB-enriched results for the recently-added Seerr movies (newest first) */
   results: TmdbDiscoverMovieResult[];
   /** Whether the TMDB data is currently loading */
   loading: boolean;
@@ -60,45 +50,16 @@ function detailsToDiscoverResult(
 }
 
 /**
- * Resolves a Jellyfin movie to a TMDB id, trying the most reliable sources first:
- * an explicit TMDB ID, an IMDb lookup, then title/year search.
- * @param movie - The Jellyfin library item
- * @returns The resolved TMDB id, or null when no match is found
- */
-async function resolveJellyfinTmdbId(
-  movie: JellyfinLibraryItem,
-  cachePrefix: string,
-): Promise<number | null> {
-  if (movie.tmdbId !== undefined) {
-    return movie.tmdbId;
-  }
-
-  const idKey: string = `${cachePrefix}:${movie.id}`;
-  const cached = resolvedIdCache.get(idKey);
-  if (cached !== undefined) {
-    return cached;
-  }
-
-  let resolved: number | null = null;
-  if (movie.imdbId) resolved = await TmdbService.findByImdbId(movie.imdbId);
-  if (resolved === null && movie.title) resolved = await TmdbService.searchMovieByTitleYear(movie.title, movie.year);
-
-  resolvedIdCache.set(idKey, resolved);
-  return resolved;
-}
-
-/**
- * Fetches TMDB data for the supplied recently-added Jellyfin movies so they can be
- * displayed with the standard poster, preserving the input order. Each movie's
- * TMDB id is resolved (by id, guid, IMDb id, or title+year) when not present.
- * Cached per rating-key-set for the session.
+ * Fetches TMDB data for the supplied recently-added Seerr movies so they can be
+ * displayed with the standard poster, preserving input order and caching per
+ * media-ID set for the session.
  *
- * @param movies - The recently-added Jellyfin movies
+ * @param movies - The recently-added Seerr movies
  * @param enabled - Whether the recently-added view is active
  * @returns The TMDB results and loading/error state
  */
 export function useRecentlyAdded(
-  movies: JellyfinLibraryItem[],
+  movies: SeerrMedia[],
   enabled: boolean
 ): UseRecentlyAddedResult {
   const { userData, mediaRefreshVersion } = useContext(DataContext);
@@ -132,11 +93,7 @@ export function useRecentlyAdded(
         const settled = await Promise.all(
           movies.map(async (movie) => {
             try {
-               const tmdbId = await resolveJellyfinTmdbId(movie, cacheKey);
-              if (tmdbId === null) {
-                return null;
-              }
-              const details = await TmdbService.getMovieDetails(tmdbId);
+              const details = await TmdbService.getMovieDetails(movie.tmdbId);
               return detailsToDiscoverResult(details);
             } catch {
               return null;
@@ -146,7 +103,7 @@ export function useRecentlyAdded(
         if (cancelled) {
           return;
         }
-        // Deduplicate (different Jellyfin entries can resolve to the same TMDB id).
+        // Deduplicate (different media entries can share a TMDB id).
         const seenIds = new Set<number>();
         const mapped = settled.filter(
           (result): result is TmdbDiscoverMovieResult => {

@@ -2,7 +2,6 @@ const { onCall, onRequest, HttpsError } = require('firebase-functions/v2/https')
 const axios = require('axios');
 const { timingSafeEqual } = require('node:crypto');
 const admin = require('firebase-admin');
-const { fetchLibrary, fetchRecentlyAdded, validateRecentLimit, failureDiagnostic } = require('./jellyfin');
 const seerr = require('./seerr');
 const mediaRequests = require('./mediaRequests');
 if (!admin.apps.length) admin.initializeApp();
@@ -13,24 +12,10 @@ function validateRequest(request, keys) {
   const data = request.data;
   if (!data || typeof data !== 'object' || Array.isArray(data) || Object.keys(data).some(key => !keys.includes(key))) throw new HttpsError('invalid-argument', 'Invalid request.');
 }
-exports.getJellyfinRecentlyAdded = onCall({ secrets: ['JELLYFIN_API_KEY'] }, async request => {
-  validateRequest(request, ['limit']);
-  try { validateRecentLimit(request.data.limit); } catch { throw new HttpsError('invalid-argument', 'Limit must be an integer from 1 to 50.'); }
-  try { return await fetchRecentlyAdded(request.data.limit); } catch (error) {
-    console.warn('getJellyfinRecentlyAdded failed:', failureDiagnostic(error));
-    throw new HttpsError('unavailable', 'Jellyfin is unavailable.');
-  }
-});
-exports.getMediaDataV2 = onCall({ secrets: ['JELLYFIN_API_KEY', 'SEERR_API_KEY'] }, async request => {
+exports.getMediaDataV2 = onCall({ secrets: ['SEERR_API_KEY'] }, async request => {
   validateRequest(request, []);
-  const [jellyfin, catalog] = await Promise.all([
-    fetchLibrary().then(items => ({ items, error: null })).catch(error => {
-      console.warn('Jellyfin fetch failed:', failureDiagnostic(error));
-      return { items: [], error: 'Jellyfin is unavailable.' };
-    }),
-    seerr.fetchMedia().then(items => ({ items, error: null })).catch(() => ({ items: [], error: 'Seerr is unavailable. Acquisition data may be stale.' })),
-  ]);
-  return { jellyfin, seerr: catalog };
+  const catalog = await seerr.fetchMedia().then(items => ({ items, error: null })).catch(() => ({ items: [], error: 'Seerr is unavailable. Media data may be stale.' }));
+  return { seerr: catalog };
 });
 exports.requestMedia = onCall({ secrets: ['SEERR_API_KEY'] }, async request => {
   validateRequest(request, ['mediaType', 'tmdbId']);

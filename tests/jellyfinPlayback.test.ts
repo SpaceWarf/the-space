@@ -19,7 +19,7 @@ test("playback isolates the reserved window before navigation", (): void => {
   const replace = vi.fn();
   const target: Window = { opener: {}, location: { replace } } as unknown as Window;
   vi.stubGlobal("window", { open: vi.fn((): Window => target) });
-  JellyfinService.openForPlayback({ id: "one", kind: "movie", title: "Example", playable: true });
+  JellyfinService.openForPlayback("one");
   expect(target.opener).toBeNull();
   expect(replace).toHaveBeenCalledWith("https://example.test/web/index.html#/details?id=one");
 });

@@ -33,11 +33,20 @@ test("requests send only typed identity and suppress double clicks", async (): P
   expect(SeerrService.requestMedia).toHaveBeenCalledWith({ mediaType: "movie", tmdbId: 123 });
   await act(async (): Promise<void> => { resolve({ outcome: "submitted", media: null }); });
 });
-test("Jellyfin Play remains available during Seerr outage", async (): Promise<void> => {
-  const host = await render({ seerrError: "Unavailable", jellyfinLibraryItems: [{ id: "jf", kind: "movie", title: "Example", tmdbId: 123, playable: true }] });
-  expect(host.querySelector('[aria-label="Play in Jellyfin"]')).not.toBeNull();
+test("Seerr outage disables playback even with a retained media snapshot", async (): Promise<void> => {
+  const host = await render({ seerrError: "Unavailable", seerrMedia: [{ id: 1, mediaType: "movie", tmdbId: 123, status: "available", jellyfinMediaId: "jf", requests: [], downloads: [], seasons: [] }] });
+  expect(host.querySelector('[aria-label="Play in Jellyfin"]')).toBeNull();
   expect(host.querySelector('[aria-label="Add to download"]')).toBeNull();
   expect(host.querySelector(".poster__download-indicator--downloaded")).not.toBeNull();
+});
+test("available Seerr media exposes Play only when a Jellyfin ID is present", async (): Promise<void> => {
+  const media = { id: 1, mediaType: "movie" as const, tmdbId: 123, status: "available" as const, jellyfinMediaId: "a".repeat(32), requests: [], downloads: [], seasons: [] };
+  const host = await render({ seerrMedia: [media] });
+  expect(host.querySelector('[aria-label="Play in Jellyfin"]')).not.toBeNull();
+  await act(async (): Promise<void> => root.unmount());
+  const missing = await render({ seerrMedia: [{ ...media, jellyfinMediaId: undefined }] });
+  expect(missing.querySelector('[aria-label="Play in Jellyfin"]')).toBeNull();
+  expect(missing.querySelector(".poster__download-indicator--downloaded")).not.toBeNull();
 });
 test("blocklisted has no status tag or request button", async (): Promise<void> => {
   const host = await render({ seerrMedia: [{ id: 81, mediaType: "movie", tmdbId: 123, status: "blocklisted", requests: [], seasons: [], downloads: [] }] });

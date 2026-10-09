@@ -46,7 +46,18 @@ function bytes(value) {
 function normalizeMedia(raw) {
   const value = object(raw);
   const identity = validateIdentity({ mediaType: value.mediaType, tmdbId: value.tmdbId });
-  return { ...identity, id: integer(value.id), status: status(value.status, MEDIA_STATUS),
+  /** @type {Record<string, string>} */
+  const playback = {};
+  for (const key of ['jellyfinMediaId', 'jellyfinMediaId4k']) {
+    if (value[key] == null || value[key] === '') continue;
+    if (typeof value[key] !== 'string' || !/^(?:[a-f\d]{32}|[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12})$/i.test(value[key])) throw new Error('Invalid Jellyfin playback ID.');
+    playback[key] = value[key];
+  }
+  if (value.mediaAddedAt != null) {
+    if (typeof value.mediaAddedAt !== 'string' || !/^\d{4}-\d{2}-\d{2}T/.test(value.mediaAddedAt) || !Number.isFinite(Date.parse(value.mediaAddedAt))) throw new Error('Invalid media added date.');
+    playback.mediaAddedAt = value.mediaAddedAt;
+  }
+  return { ...identity, ...playback, id: integer(value.id), status: status(value.status, MEDIA_STATUS),
     requests: array(value.requests).map(rawRequest => { const r = object(rawRequest); return { id: integer(r.id), status: status(r.status, REQUEST_STATUS) }; }),
     seasons: array(value.seasons).map(rawSeason => { const s = object(rawSeason); return { seasonNumber: integer(s.seasonNumber, 0), status: status(s.status, MEDIA_STATUS) }; }),
     downloads: value.downloadStatus === undefined ? null : array(value.downloadStatus).map(rawDownload => {

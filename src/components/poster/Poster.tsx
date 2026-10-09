@@ -10,7 +10,7 @@ import { ITEM_STATUS } from "../../constants";
 import { DataContext } from "../../contexts/DataContext";
 import { useToast, useUserRole } from "../../hooks";
 import { FirestoreService } from "../../services/firestore";
-import { findJellyfinItem } from "../../utils/jellyfinMatching";
+import { getSeerrPlaybackId } from "../../utils/seerrPlayback";
 import { JellyfinService } from "../../services/jellyfin";
 import { SeerrService } from "../../services/seerr";
 import { TmdbService } from "../../services/tmdb";
@@ -78,8 +78,6 @@ const PosterComponent = function Poster({
   const {
     seerrMedia,
     seerrError,
-    jellyfinLibraryItems,
-    jellyfinError,
     refreshMedia,
   } = useContext(DataContext);
   const [isDownloading, setIsDownloading] = useState(false);
@@ -100,22 +98,20 @@ const PosterComponent = function Poster({
       getItemDownloadStatus(
         item,
         seerrMedia,
-        jellyfinLibraryItems,
-        jellyfinError,
       ),
-    [item, seerrMedia, jellyfinLibraryItems, jellyfinError],
+    [item, seerrMedia],
   );
 
   const requestState = getMediaRequestState(seerrMedia.find((media): boolean => media.tmdbId === item.tmdbId && media.mediaType === item.mediaType));
   const isRequestActive: boolean = downloadStatus === "downloaded" || ["pending", "processing", "blocklisted"].includes(requestState ?? "");
 
-  const matchingJellyfinItem = useMemo(() => {
-    if (!item || jellyfinError) return undefined;
-    return findJellyfinItem(item, jellyfinLibraryItems);
-  }, [item, jellyfinLibraryItems, jellyfinError]);
+  const playbackId: string | undefined = useMemo(() => {
+    if (seerrError) return undefined;
+    return getSeerrPlaybackId(item, seerrMedia);
+  }, [item, seerrMedia, seerrError]);
 
   const canPlay =
-    matchingJellyfinItem !== undefined;
+    playbackId !== undefined;
 
   /**
    * Handles click to navigate to TMDB page
@@ -170,13 +166,13 @@ const PosterComponent = function Poster({
   const handlePlayClick = useCallback(
     (e: React.MouseEvent) => {
       e.stopPropagation();
-      if (matchingJellyfinItem) {
-        try { JellyfinService.openForPlayback(matchingJellyfinItem); } catch (error) {
+      if (playbackId) {
+        try { JellyfinService.openForPlayback(playbackId); } catch (error) {
           toast(ErrorHandler.getUserMessage(error), "error");
         }
       }
     },
-    [matchingJellyfinItem, toast],
+    [playbackId, toast],
   );
 
   /**

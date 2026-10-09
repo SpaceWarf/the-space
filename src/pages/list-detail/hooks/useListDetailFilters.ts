@@ -38,7 +38,7 @@ function parseDownloadStatusParam(value: string | null): DownloadStatusFilter {
  */
 export function useListDetailFilters(listItems: Item[]) {
   const [searchParams] = useSearchParams();
-  const { seerrMedia, jellyfinLibraryItems, jellyfinError } =
+  const { seerrMedia } =
     useContext(DataContext);
 
   // Filter and sort state - initialize from URL params
@@ -333,8 +333,6 @@ export function useListDetailFilters(listItems: Item[]) {
         const status = getItemDownloadStatus(
           item,
           seerrMedia,
-          jellyfinLibraryItems,
-          jellyfinError,
         );
         // "none" matches items with no known acquisition availability.
         if (downloadStatusFilter === "none") {
@@ -395,8 +393,6 @@ export function useListDetailFilters(listItems: Item[]) {
     downloadStatusFilter,
     sortOption,
     seerrMedia,
-    jellyfinLibraryItems,
-    jellyfinError,
   ]);
 
   /**
