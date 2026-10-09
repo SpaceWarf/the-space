@@ -1,6 +1,7 @@
 const { test, mock, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 const seerr = require('./seerr');
+const logger = require('firebase-functions/logger');
 const { requestMedia, completeAvailability, parseAvailabilityEvent, deleteMedia } = require('./mediaRequests');
 afterEach(() => mock.restoreAll());
 function makeDb(seed = {}) {
@@ -44,10 +45,35 @@ test('availability delivers once and completes subscriptions transactionally', a
   assert.equal((await db.collection('notifications').doc('seerr_one_1').get()).data().importData.service, 'seerr');
   assert.equal((await db.collection('import_requests').doc('one').get()).data().deleted, true);
 });
+test('availability notifies subscribers before Seerr marks media available', async () => {
+  for (const snapshot of [media, null]) {
+    const db = makeDb({ import_requests: { one: { ...identity, userId: 'alice', generation: 1, deleted: false } } });
+    mock.method(seerr, 'fetchDetails', async () => ({ title: 'Example', year: 2026, media: snapshot, managed: false }));
+    await completeAvailability(db, identity);
+    const notification = (await db.collection('notifications').doc('seerr_one_1').get()).data();
+    assert.equal(notification?.userId, 'alice');
+    assert.equal(notification?.importData.title, 'Example');
+    assert.equal((await db.collection('import_requests').doc('one').get()).data().state, 'completed');
+    mock.restoreAll();
+  }
+});
+test('availability logs subscriber count and committed notification outcome', async () => {
+  const info = mock.method(logger, 'info', () => {});
+  mock.method(seerr, 'fetchDetails', async () => ({ title: 'Example', year: 2026, media: null }));
+  const db = makeDb({ import_requests: { one: { ...identity, userId: 'alice', deleted: false } } });
+  await completeAvailability(db, identity);
+  await completeAvailability(db, identity);
+  assert.ok(info.mock.calls.some(call => call.arguments[1]?.subscriberCount === 1));
+  assert.ok(info.mock.calls.some(call => call.arguments[0] === 'Availability notification created'));
+  assert.ok(info.mock.calls.some(call => call.arguments[1]?.subscriberCount === 0));
+});
 test('parses only supported authenticated event bodies', () => {
-  assert.deepEqual(parseAvailabilityEvent({ notificationType: 'MEDIA_AVAILABLE', mediaType: 'movie', tmdbId: '123' }), identity);
+  assert.deepEqual(parseAvailabilityEvent({ notificationType: 'ItemAdded', mediaType: 'movie', tmdbId: '123' }), identity);
+  assert.deepEqual(parseAvailabilityEvent({ notificationType: 'ItemAdded', mediaType: 'tv', tmdbId: '123' }), { mediaType: 'tv', tmdbId: 123 });
+  assert.equal(parseAvailabilityEvent({ notificationType: 'ItemAdded', mediaType: 'Episode', tmdbId: '456' }), null);
+  assert.equal(parseAvailabilityEvent({ notificationType: 'ItemAdded', mediaType: 'Season', tmdbId: '' }), null);
   assert.equal(parseAvailabilityEvent({ notificationType: 'TEST_NOTIFICATION' }), null);
-  for (const tmdbId of ['1e3', ' 123 ', '0', '12x']) assert.throws(() => parseAvailabilityEvent({ notificationType: 'MEDIA_AVAILABLE', mediaType: 'movie', tmdbId }));
+  for (const tmdbId of ['1e3', ' 123 ', '0', '12x']) assert.throws(() => parseAvailabilityEvent({ notificationType: 'ItemAdded', mediaType: 'movie', tmdbId }));
 });
 test('physical deletion checks role and other active users before HTTP', async () => {
   const db = makeDb({ items: { other: { ...identity, userId: 'bob', status: 'watching', deleted: false } } });
