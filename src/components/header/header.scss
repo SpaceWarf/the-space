@@ -236,6 +236,7 @@
   position: relative;
 }
 
+.header__app-link,
 .header__notifications-button {
   width: 40px;
   height: 40px;
@@ -264,6 +265,16 @@
   &[aria-expanded="true"] {
     box-shadow: $shadow-md;
     border-color: $brand-red;
+  }
+}
+
+.header__app-link {
+  flex-shrink: 0;
+
+  img {
+    width: 24px;
+    height: 24px;
+    object-fit: contain;
   }
 }
 
