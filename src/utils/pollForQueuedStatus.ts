@@ -2,7 +2,7 @@ import { DOWNLOAD_STATUS } from "../constants";
 import type { DownloadStatus } from "../constants";
 import type { GetMediaDataResponse } from "../services/functions";
 import type { Item } from "../state/item";
-import { getItemDownloadStatus } from "./downloadStatus";
+import { getItemDownloadStatus, getMediaRequestState } from "./downloadStatus";
 
 /** Default delay between polls, in milliseconds */
 export const DEFAULT_POLL_INTERVAL_MS = 3000;
@@ -29,7 +29,7 @@ function delay(ms: number): Promise<void> {
  * @returns The derived download status, or null when it cannot be determined
  */
 export function getStatusFromMediaData(
-  item: Item,
+  item: Pick<Item, "tmdbId" | "mediaType" | "releaseDate" | "title">,
   data: GetMediaDataResponse | null
 ): DownloadStatus | null {
   if (!data) {
@@ -37,10 +37,7 @@ export function getStatusFromMediaData(
   }
   return getItemDownloadStatus(
     item,
-    data.radarr,
-    data.sonarr,
-    data.radarrQueue,
-    data.sonarrQueue
+    data.seerr.items,
   );
 }
 
@@ -72,7 +69,7 @@ export type PollForQueuedStatusOptions = {
  * queue (or is downloaded), or until the maximum number of polls is reached.
  *
  * This should only be called once the item has been confirmed added to the
- * Radarr/Sonarr server, i.e. after the add request has resolved successfully.
+ * Seerr server, i.e. after the add request has resolved successfully.
  * The server grabs a release asynchronously after the add, so the item is
  * typically not in the queue immediately; polling lets the UI reflect the
  * "queued" status once the torrent is picked up.
@@ -84,7 +81,7 @@ export type PollForQueuedStatusOptions = {
  * status, or false if the polls were exhausted first
  */
 export async function pollForQueuedStatus(
-  item: Item,
+  item: Pick<Item, "tmdbId" | "mediaType" | "releaseDate" | "title">,
   refresh: () => Promise<GetMediaDataResponse | null>,
   options: PollForQueuedStatusOptions = {}
 ): Promise<boolean> {
@@ -95,10 +92,13 @@ export async function pollForQueuedStatus(
 
   for (let attempt = 0; attempt < maxPolls; attempt += 1) {
     await delay(intervalMs);
-    const status = getStatusFromMediaData(item, await refresh());
+    const data: GetMediaDataResponse | null = await refresh();
+    const status = getStatusFromMediaData(item, data);
     if (isQueuedOrDownloaded(status)) {
       return true;
     }
+    const record = data?.seerr.items.find((media): boolean => media.tmdbId === item.tmdbId && media.mediaType === item.mediaType);
+    if (["blocklisted", "failed", "declined"].includes(getMediaRequestState(record) ?? "")) return false;
   }
   return false;
 }

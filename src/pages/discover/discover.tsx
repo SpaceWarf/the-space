@@ -19,7 +19,7 @@ import "./discover.scss";
  * Discover page.
  *
  * A tabbed browser for finding things to watch: Movies and TV Series (TMDB
- * discover), Recently Added (Plex), and Letterboxd Recommendations. Each tab
+ * discover), Recently Added (Jellyfin), and Letterboxd Recommendations. Each tab
  * renders its own filters and results.
  */
 /**

@@ -41,13 +41,13 @@ A personal media library management application for tracking movies and TV serie
 - **Drag & Drop**: @dnd-kit/core and @dnd-kit/sortable
 - **Backend**: Firebase (Authentication, Firestore, Cloud Functions)
 - **API**: The Movie Database (TMDB) API
-- **Media Services**: Radarr, Sonarr, Plex integration
+- **Media Services**: Seerr and Jellyfin integration
 - **HTTP Client**: Axios
 - **Icons**: FontAwesome
 
 ## Prerequisites
 
-- Node.js (v18 or higher)
+- Node.js (v20.19 or higher, or v22.12 or higher)
 - npm or yarn
 - Firebase project with Authentication and Firestore enabled
 - TMDB API access token
@@ -112,7 +112,7 @@ src/
 │   ├── profile/       # Profile feature
 │   └── signup/        # Signup feature
 ├── pages/              # Page components (can import from features)
-├── services/           # API services (Firestore, TMDB, Radarr, Sonarr, Plex)
+├── services/           # API services (Firestore, TMDB, Seerr, Jellyfin)
 ├── state/              # TypeScript type definitions
 ├── styles/             # Global styles and theme
 └── utils/              # Utility functions
@@ -186,8 +186,8 @@ functions/              # Firebase Cloud Functions
 
 - Full item metadata from TMDB
 - Status change actions
-- Download functionality (Radarr/Sonarr integration)
-- Play functionality (Plex integration)
+- Download requests (Seerr integration)
+- Play functionality (Jellyfin integration)
 - Delete functionality
 - Add to collection action
 - Responsive layout with backdrop images
@@ -217,50 +217,64 @@ VITE_FIREBASE_APP_ID=your_app_id
 # TMDB API
 VITE_TMDB_ACCESS_TOKEN=your_tmdb_token
 
-# Radarr Configuration
-VITE_ENV_RADARR_BASE_URL=http://localhost:7878
-VITE_ENV_RADARR_API_KEY=your_radarr_api_key
-VITE_ENV_RADARR_FOLDER_PATH=/path/to/movies
-
-# Sonarr Configuration
-VITE_ENV_SONARR_BASE_URL=http://localhost:8989
-VITE_ENV_SONARR_API_KEY=your_sonarr_api_key
-VITE_ENV_SONARR_FOLDER_PATH=/path/to/tv
-
-# Plex Configuration
-VITE_ENV_PLEX_API_URL=http://localhost:32400
-VITE_ENV_PLEX_TOKEN=your_plex_token
-VITE_ENV_PLEX_SERVER_ID=your_plex_server_id
-VITE_ENV_PLEX_MOVIES_SECTION_ID=1
+# Public Jellyfin Web entry point (no API credentials)
+VITE_ENV_JELLYFIN_WEB_URL=https://watch.the-space.tv/web/index.html
 ```
 
 ## Server Functions
 
-The application uses Firebase Cloud Functions for server-side operations to avoid CORS issues and keep API keys secure. The following functions are available:
+Authenticated second-generation callables expose fixed operations; the browser never sends service URLs or credentials:
 
-### `getMediaData`
+- `getMediaDataV2({})`: `{ seerr: { items, error } }`, including scan-backed Jellyfin playback IDs and added dates.
+- `requestMedia({ mediaType, tmdbId })`: shared-account movie or all-season TV request with app-user notification attribution.
+- `deleteSeerrMedia`: fresh server-side ownership, active-library and admin-lock checks before whole-movie/series deletion.
+- `getLetterboxdRss({ username })`: bounded public RSS fetch at the fixed Letterboxd origin.
 
-Queries all three media services (Plex, Radarr, Sonarr) in parallel and returns their data in a single response. This is the recommended way to fetch media data for better performance.
+### Backend configuration
 
-**Usage:**
+Configure non-secret settings in ignored `functions/.env`:
 
-```typescript
-import { getMediaData } from "./services/functions";
-
-const response = await getMediaData();
-// response.data.plex - Plex library metadata (PlexLibraryMetadata)
-// response.data.radarr - Radarr movies array (RadarrMovie[])
-// response.data.sonarr - Sonarr series array (SonarrSeries[])
+```dotenv
+SEERR_API_URL=https://seerr.example.com
 ```
 
-**Example:**
+Seerr base URL must omit `/api/v1`. Seerr **3.5.0** is the tested contract. Configure default regular/non-4K download services, quality profiles, root folders and automatic approval in Seerr. The shared API account needs request and media-management permissions. Configure Jellyfin in Seerr and enable library scans to populate playback IDs and added dates. Seerr itself connects to media/download services; this application only queries Seerr.
 
-```typescript
-const { data } = await getMediaData();
-const plexItems = data.plex.MediaContainer.Metadata;
-const movies = data.radarr;
-const series = data.sonarr;
+Production secrets: `SEERR_API_KEY`, `SEERR_WEBHOOK_SECRET` in Firebase Secret Manager. Emulator overrides belong in ignored `functions/.secret.local`. Never place a secret-bound variable, even empty, in deployable `functions/.env`; Cloud Run rejects the secret/non-secret overlap. Never use `VITE_` service keys. Public Jellyfin Web URL remains frontend configuration; users sign in to Jellyfin separately. The app no longer requires a Jellyfin API URL, key or library UUID.
+
+### Seerr availability webhook
+
+Configure Seerr's webhook agent to POST to the deployed `seerrAvailabilityWebhook` endpoint. Enable `MEDIA_AVAILABLE`; authenticated test notifications are acknowledged without creating app notifications. Set the Authorization header to `Bearer <SEERR_WEBHOOK_SECRET>` and use:
+
+```json
+{
+  "notificationType": "{{notification_type}}",
+  "mediaType": "{{media_type}}",
+  "tmdbId": "{{media_tmdbid}}"
+}
 ```
+
+App-user subscriptions live in `import_requests`; `media_request_operations` coordinates concurrent/ambiguous requests server-side. Duplicate availability deliveries do not duplicate notifications. Existing historical download-source notification records remain readable.
+
+### Cleanup and status semantics
+
+Playback matches Seerr records by media type and TMDB ID. Available/partially available records with a `jellyfinMediaId` are playable; `jellyfinMediaId4k` is the fallback. Season cards open the series without checking episodes. Missing IDs hide Play without changing the availability tag. Seerr errors disable playback until a successful refresh.
+
+Discover's Recently Added reuses the shared Seerr inventory: the latest 50 available/partially available movies with a playback ID and valid `mediaAddedAt`, newest first, enriched with TMDB. Inventory, playback IDs and dates reflect Seerr's latest Jellyfin scan. No direct Jellyfin queries are made, and media absent from Seerr is excluded.
+
+Orphan cleanup covers available/partially available **Seerr-known media**, not a guaranteed full disk inventory. Disk-size/reclaimed-space totals and “remove tracking, keep files” are unavailable. A TV physical deletion removes the whole regular-quality series, including every season. Media absent from Seerr remains removable from app libraries but has no playback or physical deletion action here.
+
+Tags and filters show green (Available) when Seerr reports available/partially available. Unknown/absent/deleted/blocklisted have no tag, pending is red, and processing is yellow. Processing with a future or missing app release date is blue (Unreleased); otherwise an explicitly empty download array is red (Missing). Missing download-progress data retains yellow Processing. Seerr errors preserve stale tags but disable playback, physical deletion and requests until refresh. Existing filter URL values remain compatible: `missing` includes Pending and Missing, `queued` means Processing, and `downloaded` means Available.
+
+### Coordinated cutover (requires explicit authorization)
+
+1. Provision secrets and non-secret settings; deploy the new backend and compatible frontend together. The changed `getMediaDataV2` returns only Seerr data, so old clients need a reload during cutover.
+2. Configure and test the authenticated Seerr webhook; verify catalog/playback/Letterboxd reads.
+3. Explicitly retire deployed `getJellyfinRecentlyAdded`, `serverSideGet`, `serverSidePost`, `serverSideDelete`, legacy v1 `getMediaData` and `mediaImportWebhook`. Removing exports locally does not delete deployed functions. After retirement, remove obsolete Jellyfin API settings and the app's unused Jellyfin secret with operator authorization; retain Seerr's own Jellyfin configuration.
+4. Remove old downloader webhook registrations and browser credential configuration/previously built assets. Rotate previously exposed keys with operator authorization.
+5. With explicit mutation authorization, smoke-test disposable movie/TV requests, duplicate requests, notifications, library-only removal and confirmed physical deletion.
+
+Verification: `npm test`, `npm --prefix functions test`, `npm run build`, `npm run lint`.
 
 ## Deployment
 

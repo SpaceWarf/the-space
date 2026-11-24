@@ -1,10 +1,11 @@
-import { useContext, useEffect, useMemo, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { ITEM_STATUS } from "../../constants/status";
 import { DataContext } from "../../contexts/DataContext";
 import { formatRuntime } from "../../features/library/components/AddItemModal/utils";
 import { useToast } from "../../hooks";
 import { FirestoreService } from "../../services/firestore";
-import { PlexService } from "../../services/plex";
+import { getSeerrPlaybackId } from "../../utils/seerrPlayback";
+import { JellyfinService } from "../../services/jellyfin";
 import { TmdbService } from "../../services/tmdb";
 import type { Item } from "../../state/item";
 import type { Notification } from "../../state/notification";
@@ -28,16 +29,17 @@ export function ImportNotificationItem({
   const {
     items,
     userData,
-    refreshRadarrSonarr,
+    refreshMedia,
     refreshItems,
-    plexLibraryItems,
-    radarrMovies,
-    sonarrSeries,
+    seerrMedia,
+    seerrError,
   } = useContext(DataContext);
   const toast = useToast();
   const [isAddingToLibrary, setIsAddingToLibrary] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [shouldAutoPlay, setShouldAutoPlay] = useState(false);
+  const playbackWindowRef = useRef<Window | null>(null);
+  useEffect(() => (): void => { playbackWindowRef.current?.close(); }, []);
 
   /**
    * Gets the library item if it exists
@@ -57,80 +59,22 @@ export function ImportNotificationItem({
    */
   const isInLibrary = !!libraryItem;
 
-  /**
-   * Finds matching Plex item by tmdbId first, then by title, then by radarr/sonarr title
-   */
-  const matchingPlexItem = useMemo(() => {
-    if (!libraryItem) {
-      return undefined;
-    }
-    // First try to match by tmdbId
-    if (libraryItem.tmdbId) {
-      const matchByTmdbId = plexLibraryItems.find(
-        (plexItem) => plexItem.tmdbId === libraryItem.tmdbId
-      );
-      if (matchByTmdbId) {
-        return matchByTmdbId;
-      }
-    }
-
-    // Fallback to title matching
-    const normalizedTitle = libraryItem.title.toLowerCase().trim();
-    const matchByTitle = plexLibraryItems.find((plexItem) => {
-      const plexTitle = plexItem.title?.toLowerCase().trim();
-      // For TV shows, also check grandparentTitle (series title)
-      const plexSeriesTitle = plexItem.grandparentTitle?.toLowerCase().trim();
-      return (
-        plexTitle === normalizedTitle || plexSeriesTitle === normalizedTitle
-      );
-    });
-    if (matchByTitle) {
-      return matchByTitle;
-    }
-
-    // Third step: match by radarr/sonarr title
-    if (libraryItem.tmdbId) {
-      let downloaderTitle: string | undefined;
-
-      if (libraryItem.mediaType === "movie") {
-        const radarrMovie = radarrMovies.find(
-          (movie) => movie.tmdbId === libraryItem.tmdbId
-        );
-        downloaderTitle = radarrMovie?.title;
-      } else if (libraryItem.mediaType === "tv") {
-        const sonarrSeriesItem = sonarrSeries.find(
-          (series) => series.tmdbId === libraryItem.tmdbId
-        );
-        downloaderTitle = sonarrSeriesItem?.title;
-      }
-
-      if (downloaderTitle) {
-        const normalizedDownloaderTitle = downloaderTitle.toLowerCase().trim();
-        return plexLibraryItems.find((plexItem) => {
-          const plexTitle = plexItem.title?.toLowerCase().trim();
-          // For TV shows, also check grandparentTitle (series title)
-          const plexSeriesTitle = plexItem.grandparentTitle
-            ?.toLowerCase()
-            .trim();
-          return (
-            plexTitle === normalizedDownloaderTitle ||
-            plexSeriesTitle === normalizedDownloaderTitle
-          );
-        });
-      }
-    }
-
-    return undefined;
-  }, [libraryItem, radarrMovies, sonarrSeries, plexLibraryItems]);
+  const playbackId: string | undefined = useMemo(() => {
+    if (!libraryItem || seerrError) return undefined;
+    return getSeerrPlaybackId(libraryItem, seerrMedia);
+  }, [libraryItem, seerrMedia, seerrError]);
 
   /**
    * Automatically opens item for playback when it becomes available after refresh
    */
   useEffect(() => {
-    if (shouldAutoPlay && matchingPlexItem) {
+    if (shouldAutoPlay && playbackId) {
       const openAndDismiss = async () => {
         try {
-          PlexService.openForPlayback(matchingPlexItem);
+          const target: Window | null = playbackWindowRef.current;
+          if (!target || target.closed) throw new Error("Playback tab was closed.");
+          target.location.replace(JellyfinService.getPlaybackUrl(playbackId));
+          playbackWindowRef.current = null;
           setShouldAutoPlay(false);
 
           // Dismiss the notification
@@ -144,6 +88,8 @@ export function ImportNotificationItem({
             "Open Item for Playback"
           );
           toast(errorMessage, "error");
+          playbackWindowRef.current?.close();
+          playbackWindowRef.current = null;
           setShouldAutoPlay(false);
         }
       };
@@ -152,9 +98,11 @@ export function ImportNotificationItem({
     }
 
     // Clear the auto-play flag after 5 seconds if item doesn't become available
-    if (shouldAutoPlay && !matchingPlexItem) {
+    if (shouldAutoPlay && !playbackId) {
       const timeoutId = setTimeout(() => {
         setShouldAutoPlay(false);
+        playbackWindowRef.current?.close();
+        playbackWindowRef.current = null;
         toast("Item not available for playback after refresh", "error");
       }, 5000);
 
@@ -162,13 +110,13 @@ export function ImportNotificationItem({
         clearTimeout(timeoutId);
       };
     }
-  }, [shouldAutoPlay, matchingPlexItem, toast, notification.id, onDismiss]);
+  }, [shouldAutoPlay, playbackId, toast, notification.id, onDismiss]);
 
   if (!notification.importData) {
     return null;
   }
 
-  const { title, service, mediaType, year, tmdbId } = notification.importData;
+  const { title, mediaType, year, tmdbId } = notification.importData;
 
   /**
    * Handles dismissing the notification
@@ -213,7 +161,7 @@ export function ImportNotificationItem({
       await refreshItems();
 
       // Refresh media data
-      await refreshRadarrSonarr();
+      await refreshMedia();
 
       // Dismiss the notification
       await FirestoreService.dismissNotification(notification.id);
@@ -238,9 +186,9 @@ export function ImportNotificationItem({
     }
 
     // If already playable, open immediately
-    if (matchingPlexItem) {
+    if (playbackId) {
       try {
-        PlexService.openForPlayback(matchingPlexItem);
+        JellyfinService.openForPlayback(playbackId);
 
         // Dismiss the notification
         await FirestoreService.dismissNotification(notification.id);
@@ -257,15 +205,19 @@ export function ImportNotificationItem({
 
     // If not playable, refresh media data first
     try {
+      playbackWindowRef.current = JellyfinService.reservePlaybackWindow();
       setIsRefreshing(true);
+      const data = await refreshMedia();
+      if (!data || data.seerr.error) throw new Error(data?.seerr.error ?? "Unable to refresh Seerr.");
       setShouldAutoPlay(true);
-      await refreshRadarrSonarr();
 
-      // The useEffect will automatically open the item when matchingPlexItem becomes available
+      // The useEffect will automatically open the item when playbackId becomes available
       // If it doesn't become available, the user will see the button enabled when it does
     } catch (error) {
       const errorMessage = ErrorHandler.handle(error, "Refresh Media Data");
       toast(errorMessage, "error");
+      playbackWindowRef.current?.close();
+      playbackWindowRef.current = null;
       setShouldAutoPlay(false);
     } finally {
       setIsRefreshing(false);
@@ -286,7 +238,7 @@ export function ImportNotificationItem({
             </div>
             <div className="notifications-dropdown__import-info">
               <p className="notifications-dropdown__sender-name">
-                Download Completed
+                Media available
               </p>
               <p className="notifications-dropdown__import-title">
                 {libraryItem.title}
@@ -317,16 +269,16 @@ export function ImportNotificationItem({
           <div className="notifications-dropdown__sender">
             <div className="notifications-dropdown__sender-avatar">
               <i
-                className={`fas ${service === "radarr" ? "fa-film" : "fa-tv"}`}
+                className={`fas ${mediaType === "movie" ? "fa-film" : "fa-tv"}`}
                 aria-hidden="true"
               />
             </div>
             <div className="notifications-dropdown__sender-info">
               <p className="notifications-dropdown__sender-name">
-                Download Completed
+                Media available
               </p>
               <p className="notifications-dropdown__request-text">
-                {title} ({year})
+                {title}{year > 0 ? ` (${year})` : ""}
               </p>
             </div>
           </div>
