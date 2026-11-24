@@ -1,5 +1,5 @@
 import { ErrorHandler } from "../utils/errorHandler";
-import { serverSideGet } from "./functions";
+import { getLetterboxdRss } from "./functions";
 
 /**
  * A single rated film parsed from a user's Letterboxd RSS feed.
@@ -34,8 +34,6 @@ export interface LetterboxdVerifyResult {
  * avoid CORS restrictions, then parsed client-side.
  */
 export class LetterboxdService {
-  /** Base URL for a member's public RSS feed */
-  private static readonly RSS_BASE_URL = "https://letterboxd.com";
 
   /** Lowest possible Letterboxd member rating (half a star). */
   static readonly MIN_RATING = 0.5;
@@ -93,16 +91,6 @@ export class LetterboxdService {
       options.push(Number(value.toFixed(1)));
     }
     return options;
-  }
-
-  /**
-   * Builds the public RSS feed URL for a given username.
-   * @param username - The Letterboxd account username
-   * @returns The fully-qualified RSS feed URL
-   */
-  private static buildRssUrl(username: string): string {
-    const normalized = encodeURIComponent(username.trim().toLowerCase());
-    return `${this.RSS_BASE_URL}/${normalized}/rss/`;
   }
 
   /**
@@ -233,8 +221,7 @@ export class LetterboxdService {
     }
 
     try {
-      const url = this.buildRssUrl(trimmed);
-      const { data } = await serverSideGet<string>(url);
+      const data: string = await getLetterboxdRss(trimmed);
 
       if (typeof data !== "string") {
         throw new Error("Unexpected Letterboxd RSS response");

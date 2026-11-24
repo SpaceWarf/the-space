@@ -14,7 +14,6 @@ export { useInfiniteScroll } from "./hooks/useInfiniteScroll";
 export { useLetterboxdRecommendations } from "./hooks/useLetterboxdRecommendations";
 export { useLibraryTmdbIds } from "./hooks/useLibraryTmdbIds";
 export { useGenres, useMovieGenres } from "./hooks/useMovieGenres";
-export { usePlexRecentlyAdded } from "./hooks/usePlexRecentlyAdded";
 export { useRecentlyAdded } from "./hooks/useRecentlyAdded";
 
 // Utils

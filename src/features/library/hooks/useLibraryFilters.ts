@@ -28,7 +28,7 @@ export function useLibraryFilters(
   selectedGenres: number[],
   yearIntervals: YearInterval[]
 ) {
-  const { radarrMovies, sonarrSeries, radarrQueue, sonarrQueue } =
+  const { seerrMedia } =
     useContext(DataContext);
   /**
    * Filters and sorts items
@@ -80,12 +80,9 @@ export function useLibraryFilters(
       filtered = filtered.filter((item) => {
         const status = getItemDownloadStatus(
           item,
-          radarrMovies,
-          sonarrSeries,
-          radarrQueue,
-          sonarrQueue
+          seerrMedia,
         );
-        // "none" matches items that are not present in Radarr/Sonarr
+        // "none" matches items with no known acquisition availability.
         if (downloadStatusFilter === "none") {
           return status === null;
         }
@@ -246,10 +243,7 @@ export function useLibraryFilters(
     ratingFilter,
     selectedGenres,
     yearIntervals,
-    radarrMovies,
-    sonarrSeries,
-    radarrQueue,
-    sonarrQueue,
+    seerrMedia,
   ]);
 
   return filteredAndSortedItems;

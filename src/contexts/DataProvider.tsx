@@ -7,14 +7,12 @@ import type { FriendRequest } from "../state/friend-request";
 import type { Item } from "../state/item";
 import type { List } from "../state/list";
 import type { Notification } from "../state/notification";
-import type { PlexLibraryItem } from "../state/plex";
-import type { RadarrMovie, RadarrQueueItem } from "../state/radarr";
+import type { SeerrMedia } from "../state/seerr";
 import type { Ranking } from "../state/ranking";
 import type { ShareRequest } from "../state/share-request";
-import type { SonarrSeries, SonarrQueueItem } from "../state/sonarr";
 import type { User } from "../state/user";
 import { ErrorHandler } from "../utils/errorHandler";
-import { withPlexExternalIds } from "../utils/plexGuids";
+import { clearRecentlyAddedCache } from "../utils/recentlyAddedCache";
 import { DataContext } from "./DataContext";
 
 /**
@@ -28,7 +26,7 @@ type DataProviderProps = {
 
 /**
  * Data provider component
- * Fetches and manages all app data from Firestore, Radarr, and Sonarr
+ * Fetches and manages all app data from Firestore and Seerr
  */
 export function DataProvider({ children, firebaseUser }: DataProviderProps) {
   const [allUsers, setAllUsers] = useState<User[]>([]);
@@ -56,15 +54,14 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
   const rankingsUnsubscribeRef = useRef<(() => void) | null>(null);
   // Ref to track if initial data load has been initiated
   const initialLoadInitiatedRef = useRef<boolean>(false);
-  const [radarrMovies, setRadarrMovies] = useState<RadarrMovie[]>([]);
-  const [radarrSonarrLoaded, setRadarrSonarrLoaded] = useState<boolean>(false);
-  const [sonarrSeries, setSonarrSeries] = useState<SonarrSeries[]>([]);
-  const [radarrQueue, setRadarrQueue] = useState<RadarrQueueItem[]>([]);
-  const [sonarrQueue, setSonarrQueue] = useState<SonarrQueueItem[]>([]);
-  const [plexLibraryItems, setPlexLibraryItems] = useState<PlexLibraryItem[]>(
-    []
-  );
-  const [plexLoaded, setPlexLoaded] = useState<boolean>(false);
+  const [seerrMedia, setSeerrMedia] = useState<SeerrMedia[]>([]);
+  const [seerrError, setSeerrError] = useState<string | null>(null);
+  const refreshRequestRef = useRef<number>(0);
+  const [seerrLoaded, setSeerrLoaded] = useState<boolean>(false);
+  const [mediaRefreshVersion, setMediaRefreshVersion] = useState<number>(0);
+  const mediaSessionRef = useRef<string | undefined>(firebaseUser?.uid);
+  const loadedMediaUserRef = useRef<string | undefined>(undefined);
+  mediaSessionRef.current = firebaseUser?.uid;
   const [friendRequests, setFriendRequests] = useState<FriendRequest[]>([]);
   const [friendRequestsLoaded, setFriendRequestsLoaded] =
     useState<boolean>(false);
@@ -81,7 +78,7 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
 
   /**
    * Computes loading state based on ALL data being loaded
-   * Includes: allUsers, items, lists, rankings, friendRequests, and Plex/Radarr/Sonarr
+   * Includes: allUsers, items, lists, rankings, friendRequests, and Seerr
    * This ensures the app doesn't render until ALL data is available
    */
   const loading = useMemo(() => {
@@ -98,8 +95,7 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
       !friendRequestsLoaded ||
       !shareRequestsLoaded ||
       !notificationsLoaded ||
-      !radarrSonarrLoaded ||
-      !plexLoaded
+      !seerrLoaded
     );
   }, [
     firebaseUser,
@@ -110,58 +106,45 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
     friendRequestsLoaded,
     shareRequestsLoaded,
     notificationsLoaded,
-    radarrSonarrLoaded,
-    plexLoaded,
+    seerrLoaded,
   ]);
 
   /**
-   * Fetches Radarr, Sonarr, and Plex data together using a single call
+   * Fetches the shared Seerr catalog
    */
-  const fetchRadarrSonarr =
+  const fetchMedia =
     useCallback(async (): Promise<GetMediaDataResponse | null> => {
+      const session: string | undefined = firebaseUser?.uid;
+      if (!session) return null;
+      const refreshRequest: number = ++refreshRequestRef.current;
       try {
-        const response = await getMediaData().catch((err) => {
-          ErrorHandler.handle(err, "Media Data Fetching");
-          // Return empty data structure on error
-          const emptyData: { data: GetMediaDataResponse } = {
-            data: {
-              plex: { MediaContainer: { size: 0, totalSize: 0, Metadata: [] } },
-              radarr: [],
-              sonarr: [],
-              radarrQueue: [],
-              sonarrQueue: [],
-            },
-          };
-          return emptyData;
-        });
+        const response = await getMediaData();
+        if (mediaSessionRef.current !== session || refreshRequest !== refreshRequestRef.current) return null;
 
-        setRadarrMovies(response.data.radarr);
-        setSonarrSeries(response.data.sonarr);
-        setRadarrQueue(response.data.radarrQueue);
-        setSonarrQueue(response.data.sonarrQueue);
-        setPlexLibraryItems(
-          response.data.plex.MediaContainer.Metadata.map(withPlexExternalIds)
-        );
-        setRadarrSonarrLoaded(true);
-        setPlexLoaded(true);
+        if (!response.data.seerr.error) setSeerrMedia(response.data.seerr.items);
+        setSeerrError(response.data.seerr.error);
+        clearRecentlyAddedCache();
+        setMediaRefreshVersion((version: number): number => version + 1);
+        setSeerrLoaded(true);
         return response.data;
       } catch (err) {
-        ErrorHandler.handle(err, "Radarr/Sonarr/Plex Data Fetching");
-        setRadarrSonarrLoaded(true); // Mark as loaded even on error to prevent infinite retries
-        setPlexLoaded(true);
+        if (mediaSessionRef.current !== session || refreshRequest !== refreshRequestRef.current) return null;
+        ErrorHandler.handle(err, "Seerr Data Fetching");
+        setSeerrError("Media services are unavailable. Try refreshing.");
+        setSeerrLoaded(true); // Mark as loaded even on error to prevent infinite retries
         return null;
       }
-    }, []);
+    }, [firebaseUser?.uid]);
 
   /**
-   * Refreshes Radarr, Sonarr, and Plex data
+   * Refreshes Seerr data
    *
    * @returns The latest media data response, or null when fetching failed
    */
-  const refreshRadarrSonarr =
+  const refreshMedia =
     useCallback(async (): Promise<GetMediaDataResponse | null> => {
-      return await fetchRadarrSonarr();
-    }, [fetchRadarrSonarr]);
+      return await fetchMedia();
+    }, [fetchMedia]);
 
   /**
    * Fetches all users from Firestore
@@ -335,6 +318,11 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
    * This listener is set up once on app load and shared across all components
    */
   useEffect(() => {
+    if (loadedMediaUserRef.current !== firebaseUser?.uid) {
+      loadedMediaUserRef.current = firebaseUser?.uid;
+      initialLoadInitiatedRef.current = false;
+      clearRecentlyAddedCache();
+    }
     if (!firebaseUser) {
       setFriendRequests([]);
       setFriendRequestsLoaded(false);
@@ -416,14 +404,14 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
       });
 
       // Refresh media data to get the newly imported item
-      refreshRadarrSonarr().catch((error) => {
+      refreshMedia().catch((error) => {
         ErrorHandler.handle(
           error,
           "Auto-refresh Media Data on Import Notification"
         );
       });
     }
-  }, [notifications, notificationsLoaded, refreshRadarrSonarr]);
+  }, [notifications, notificationsLoaded, refreshMedia]);
 
   /**
    * Sets up a single real-time listener for all share requests
@@ -566,7 +554,7 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
 
   /**
    * Loads ALL app data when Firebase user is authenticated
-   * Loads all data (database + Plex/Radarr/Sonarr) before allowing app to render
+   * Loads all data (database + Seerr) before allowing app to render
    * Uses a ref to ensure it only runs once per user session
    */
   useEffect(() => {
@@ -586,11 +574,12 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
       setShareRequestsLoaded(false);
       setNotifications([]);
       setNotificationsLoaded(false);
-      setRadarrMovies([]);
-      setRadarrSonarrLoaded(false);
-      setSonarrSeries([]);
-      setPlexLibraryItems([]);
-      setPlexLoaded(false);
+      setSeerrMedia([]);
+      setSeerrError(null);
+      refreshRequestRef.current++;
+      setSeerrLoaded(false);
+      setMediaRefreshVersion(0);
+      clearRecentlyAddedCache();
       setError(null);
       initialLoadInitiatedRef.current = false;
       return;
@@ -616,28 +605,25 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
           await fetchAllUsers();
         }
 
-        // Step 2: Load Plex, Radarr, and Sonarr data (blocking)
+        // Step 2: Load Seerr data (blocking)
         // Wait for this to complete before allowing app to render
-        if (!radarrSonarrLoaded || !plexLoaded) {
-          await fetchRadarrSonarr();
-        }
+        await fetchMedia();
 
         // Note: Items, lists, rankings, and friendRequests are loaded via
         // snapshot listeners which are set up in separate useEffects
         // The loading state will automatically become false once all
         // snapshot listeners have received their first data AND all
-        // async fetches (users, radarr, sonarr, plex) are complete
+        // async fetches (users, seerr) are complete
       } catch (err) {
         const errorMessage = ErrorHandler.handle(err, "Initial Data Loading");
         setError(errorMessage);
         // Mark as loaded even on error to prevent infinite loading
-        setRadarrSonarrLoaded(true);
-        setPlexLoaded(true);
+        setSeerrLoaded(true);
       }
     };
 
     loadAllData();
-  }, [firebaseUser, allUsersLoaded, fetchAllUsers, fetchRadarrSonarr]);
+  }, [firebaseUser, allUsersLoaded, fetchAllUsers, fetchMedia]);
 
   return (
     <DataContext.Provider
@@ -650,13 +636,10 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
         listsLoaded,
         rankings,
         rankingsLoaded,
-        radarrMovies,
-        radarrSonarrLoaded,
-        sonarrSeries,
-        radarrQueue,
-        sonarrQueue,
-        plexLibraryItems,
-        plexLoaded,
+        seerrMedia,
+        seerrError,
+        seerrLoaded,
+        mediaRefreshVersion,
         friendRequests,
         friendRequestsLoaded,
         shareRequests,
@@ -669,7 +652,7 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
         refreshItems,
         refreshLists,
         refreshRankings,
-        refreshRadarrSonarr,
+        refreshMedia,
         refreshAllUsers,
         refreshShareRequests,
       }}

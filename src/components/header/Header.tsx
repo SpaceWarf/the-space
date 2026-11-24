@@ -2,6 +2,8 @@ import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router";
 import logoImage from "../../assets/logo.webp";
 import tmdbLogo from "../../assets/tmdb.svg";
+import jellyfinLogo from "../../assets/jellyfin.svg";
+import seerrLogo from "../../assets/seerr.svg";
 import { UI_CONSTANTS } from "../../constants/ui";
 import { AuthContext } from "../../contexts/AuthContext";
 import { DataContext } from "../../contexts/DataContext";
@@ -183,6 +185,12 @@ export function Header() {
 
         {/* Notifications and Profile */}
         <div className="header__actions">
+          <a href="https://watch.the-space.tv" target="_blank" rel="noopener noreferrer" className="header__app-link" aria-label="Open Jellyfin (opens in a new tab)" title="Jellyfin">
+            <img src={jellyfinLogo} alt="" />
+          </a>
+          <a href="https://request.the-space.tv" target="_blank" rel="noopener noreferrer" className="header__app-link" aria-label="Open Seerr (opens in a new tab)" title="Seerr">
+            <img src={seerrLogo} alt="" />
+          </a>
           {/* Notifications Dropdown */}
           <div className="header__notifications" ref={notificationsRef}>
             <button
