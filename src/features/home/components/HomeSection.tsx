@@ -76,7 +76,7 @@ export function HomeSection({
                 aria-label={isWrap ? "Switch to scroll layout" : "Switch to wrap layout"}
                 title={isWrap ? "Wrap mode" : "Scroll mode"}
               >
-                <i className={`fas ${isWrap ? "fa-grip-lines" : "fa-table-cells"}`} aria-hidden="true" />
+                <i className={`fas ${isWrap ? "fa-grip-lines" : "fa-solid fa-grid-2"}`} aria-hidden="true" />
               </button>
               <button
                 type="button"
