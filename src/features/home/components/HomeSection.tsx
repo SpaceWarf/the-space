@@ -1,3 +1,4 @@
+import { useState } from "react";
 import "../styles/home-section.scss";
 
 /**
@@ -16,11 +17,13 @@ type HomeSectionProps = {
   onViewAll?: () => void;
   /** Optional view all label (default: "View All") */
   viewAllLabel?: string;
+  /** Whether the section is initially expanded (default: true) */
+  defaultExpanded?: boolean;
 };
 
 /**
  * Home section component
- * Displays a non-collapsible section with a title bar and horizontal row
+ * Displays a collapsible section with a title bar and horizontal row
  * (Jellyfin-style: no card enclosure, full-width section header).
  */
 export function HomeSection({
@@ -30,27 +33,41 @@ export function HomeSection({
   children,
   onViewAll,
   viewAllLabel = "View All",
+  defaultExpanded = true,
 }: HomeSectionProps) {
+  const [isExpanded, setIsExpanded] = useState(defaultExpanded);
+
   return (
-    <section className="home-section">
+    <section className={`home-section${isExpanded ? "" : " home-section--collapsed"}`}>
       <div className="home-section__header">
         <div className="home-section__title-group">
           {icon && <i className={`fas ${icon} home-section__icon`} aria-hidden="true" />}
           <h2 className="home-section__title">{title}</h2>
           {count > 0 && <span className="home-section__badge">{count}</span>}
         </div>
-        {onViewAll && (
+        <div className="home-section__header-actions">
+          {onViewAll && (
+            <button
+              type="button"
+              className="home-section__view-all"
+              onClick={onViewAll}
+            >
+              {viewAllLabel}
+              <i className="fas fa-chevron-right" aria-hidden="true" />
+            </button>
+          )}
           <button
             type="button"
-            className="home-section__view-all"
-            onClick={onViewAll}
+            className="home-section__collapse"
+            onClick={() => setIsExpanded(!isExpanded)}
+            aria-expanded={isExpanded}
+            aria-label={isExpanded ? `Collapse ${title}` : `Expand ${title}`}
           >
-            {viewAllLabel}
-            <i className="fas fa-chevron-right" aria-hidden="true" />
+            <i className={`fas fa-chevron-down home-section__chevron${isExpanded ? "" : " home-section__chevron--collapsed"}`} aria-hidden="true" />
           </button>
-        )}
+        </div>
       </div>
-      <div className="home-section__content">{children}</div>
+      {isExpanded && <div className="home-section__content">{children}</div>}
     </section>
   );
 }
