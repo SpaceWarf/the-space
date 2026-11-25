@@ -102,6 +102,46 @@
   }
 }
 
+.home-section__layout {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  background: transparent;
+  border: 1px solid $border-primary;
+  border-radius: $radius-full;
+  color: $text-secondary;
+  font-size: $font-size-xs;
+  cursor: pointer;
+  transition: color $transition-base, border-color $transition-base,
+    background-color $transition-base;
+  margin-left: $spacing-xs;
+  flex-shrink: 0;
+
+  &:hover {
+    color: $text-primary;
+    border-color: rgba($brand-red, 0.5);
+    background-color: rgba($brand-red, 0.08);
+  }
+
+  &:focus-visible {
+    outline: 2px solid $border-focus;
+    outline-offset: 2px;
+  }
+
+  i {
+    transition: transform $transition-base;
+  }
+
+  // Active (wrap mode) state
+  &.home-section__layout--wrap {
+    border-color: rgba($brand-red, 0.5);
+    color: $text-primary;
+  }
+}
+
 .home-section__view-all {
   display: inline-flex;
   align-items: center;
@@ -176,21 +216,19 @@
     }
     scrollbar-width: none;
 
-    // Inner rows switch to flex-wrap with proper gap handling
+    // Inner rows switch to flex-wrap with proper gap handling.
+    // Keep the fixed flex-basis (220px) so card sizes stay identical
+    // to scroll mode; only remove the horizontal overflow/scrolling
+    // and enable wrapping.
     .home-sections__row,
     .pinned-items__row,
     .almost-completed-collections__row {
-      display: flex;
       flex-wrap: wrap;
-      gap: $spacing-lg;
       overflow-x: visible;
       overflow-y: visible;
       padding-top: 0;
-
-      > * {
-        // Allow flex items to wrap and grow/shrink within the row
-        flex: 0 0 auto;
-      }
+      // Remove scroll-snap so wrapping behaves naturally
+      scroll-snap-type: none;
     }
   }
 }

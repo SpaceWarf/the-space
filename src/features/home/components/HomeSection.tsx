@@ -58,7 +58,7 @@ export function HomeSection({
               </button>
               <button
                 type="button"
-                className="home-section__layout"
+                className={`home-section__layout${isWrap ? " home-section__layout--wrap" : ""}`}
                 onClick={() => setIsWrap(!isWrap)}
                 aria-label={isWrap ? "Switch to scroll layout" : "Switch to wrap layout"}
                 title={isWrap ? "Wrap mode" : "Scroll mode"}
