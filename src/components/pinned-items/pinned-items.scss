@@ -10,10 +10,10 @@
   gap: $spacing-sm;
   align-items: stretch;
   overflow-x: auto;
-  overflow-y: hidden;
+  overflow-y: visible;
   scroll-behavior: smooth;
   scroll-snap-type: x mandatory;
-  padding: 0 0 $spacing-xs 0;
+  padding: 6px 0 $spacing-xs 0;
   -webkit-overflow-scrolling: touch;
 
   &::-webkit-scrollbar {

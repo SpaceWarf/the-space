@@ -43,29 +43,31 @@ export function HomeSection({
         <div className="home-section__title-group">
           {icon && <i className={`fas ${icon} home-section__icon`} aria-hidden="true" />}
           <h2 className="home-section__title">{title}</h2>
-          {count > 0 && <span className="home-section__badge">{count}</span>}
-        </div>
-        <div className="home-section__header-actions">
-          {onViewAll && (
-            <button
-              type="button"
-              className="home-section__view-all"
-              onClick={onViewAll}
-            >
-              {viewAllLabel}
-              <i className="fas fa-chevron-right" aria-hidden="true" />
-            </button>
+          {count > 0 && (
+            <>
+              <span className="home-section__badge">{count}</span>
+              <button
+                type="button"
+                className="home-section__collapse"
+                onClick={() => setIsExpanded(!isExpanded)}
+                aria-expanded={isExpanded}
+                aria-label={isExpanded ? `Collapse ${title}` : `Expand ${title}`}
+              >
+                <i className={`fas fa-chevron-down home-section__chevron${isExpanded ? "" : " home-section__chevron--collapsed"}`} aria-hidden="true" />
+              </button>
+            </>
           )}
+        </div>
+        {onViewAll && (
           <button
             type="button"
-            className="home-section__collapse"
-            onClick={() => setIsExpanded(!isExpanded)}
-            aria-expanded={isExpanded}
-            aria-label={isExpanded ? `Collapse ${title}` : `Expand ${title}`}
+            className="home-section__view-all"
+            onClick={onViewAll}
           >
-            <i className={`fas fa-chevron-down home-section__chevron${isExpanded ? "" : " home-section__chevron--collapsed"}`} aria-hidden="true" />
+            {viewAllLabel}
+            <i className="fas fa-chevron-right" aria-hidden="true" />
           </button>
-        </div>
+        )}
       </div>
       {isExpanded && <div className="home-section__content">{children}</div>}
     </section>

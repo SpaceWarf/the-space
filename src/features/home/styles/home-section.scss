@@ -139,11 +139,13 @@
   // Horizontally-scrollable row of cards (Jellyfin-style).
   // Uses CSS scroll-snap for a native carousel feel and hides the
   // scrollbar to keep the visual clean.
+  // Padding-top provides breathing room so the card hover lift (4px)
+  // doesn't get clipped at the section boundary.
   overflow-x: auto;
   overflow-y: visible;
   scroll-behavior: smooth;
   scroll-snap-type: x mandatory;
-  padding: $spacing-sm 0;
+  padding: $spacing-md 0;
   -webkit-overflow-scrolling: touch;
 
   // Hide scrollbar (Webkit).
