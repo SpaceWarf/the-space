@@ -134,12 +134,6 @@
   i {
     transition: transform $transition-base;
   }
-
-  // Active (wrap mode) state
-  &.home-section__layout--wrap {
-    border-color: rgba($brand-red, 0.5);
-    color: $text-primary;
-  }
 }
 
 .home-section__view-all {
