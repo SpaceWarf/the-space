@@ -60,6 +60,9 @@ type HomeSectionProps = {
   count: number;
   icon?: string;
   children: React.ReactNode;
+  onViewAll?: () => void;
+  viewAllLabel?: string;
+  defaultExpanded?: boolean;
 };
 
 /**
