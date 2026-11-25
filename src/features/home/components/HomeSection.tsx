@@ -49,21 +49,21 @@ export function HomeSection({
               <span className="home-section__badge">{count}</span>
               <button
                 type="button"
+                className={`home-section__layout${isWrap ? " home-section__layout--wrap" : ""}`}
+                onClick={() => setIsWrap(!isWrap)}
+                aria-label={isWrap ? "Switch to scroll layout" : "Switch to wrap layout"}
+                title={isWrap ? "Wrap mode" : "Scroll mode"}
+              >
+                <i className={`fas ${isWrap ? "fa-grip-lines" : "fa-solid fa-grid-2"}`} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
                 className="home-section__collapse"
                 onClick={() => setIsExpanded(!isExpanded)}
                 aria-expanded={isExpanded}
                 aria-label={isExpanded ? `Collapse ${title}` : `Expand ${title}`}
               >
                 <i className={`fas fa-chevron-down home-section__chevron${isExpanded ? "" : " home-section__chevron--collapsed"}`} aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                className={`home-section__layout${isWrap ? " home-section__layout--wrap" : ""}`}
-                onClick={() => setIsWrap(!isWrap)}
-                aria-label={isWrap ? "Switch to scroll layout" : "Switch to wrap layout"}
-                title={isWrap ? "Wrap mode" : "Scroll mode"}
-              >
-                <i className={`fas ${isWrap ? "fa-grip-lines" : "fa-table-cells"}`} aria-hidden="true" />
               </button>
             </>
           )}
