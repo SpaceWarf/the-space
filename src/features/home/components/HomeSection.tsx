@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import "../styles/home-section.scss";
 
 /**
@@ -36,7 +36,29 @@ export function HomeSection({
   defaultExpanded = true,
 }: HomeSectionProps) {
   const [isExpanded, setIsExpanded] = useState(defaultExpanded);
-  const [isWrap, setIsWrap] = useState(false);
+
+  /**
+   * Persist the wrap preference for this section in localStorage so it
+   * survives page navigations and browser reloads.
+   */
+  const STORAGE_KEY = `home-section-${title}-wrap`;
+
+  const [isWrap, setIsWrap] = useState(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      return saved === "true";
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, String(isWrap));
+    } catch {
+      // localStorage unavailable (private browsing, etc.) — silently ignore
+    }
+  }, [STORAGE_KEY, isWrap]);
 
   return (
     <section className={`home-section${isExpanded ? "" : " home-section--collapsed"}`}>
@@ -54,7 +76,7 @@ export function HomeSection({
                 aria-label={isWrap ? "Switch to scroll layout" : "Switch to wrap layout"}
                 title={isWrap ? "Wrap mode" : "Scroll mode"}
               >
-                <i className={`fas ${isWrap ? "fa-grip-lines" : "fa-solid fa-grid-2"}`} aria-hidden="true" />
+                <i className={`fas ${isWrap ? "fa-grip-lines" : "fa-table-cells"}`} aria-hidden="true" />
               </button>
               <button
                 type="button"
