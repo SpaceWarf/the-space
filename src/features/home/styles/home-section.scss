@@ -158,4 +158,39 @@
   > * {
     scroll-snap-align: start;
   }
+
+  // ========================================================================
+  // WRAP MODE
+  // ========================================================================
+  // When the user toggles to wrap layout, switch from horizontal scroll
+  // to a multi-row grid where cards flow naturally across rows.
+
+  &--wrap {
+    overflow-x: visible;
+    overflow-y: visible;
+    padding: $spacing-md 0 $spacing-lg 0;
+
+    // Hide scrollbar completely in wrap mode
+    &::-webkit-scrollbar {
+      display: none;
+    }
+    scrollbar-width: none;
+
+    // Inner rows switch to flex-wrap with proper gap handling
+    .home-sections__row,
+    .pinned-items__row,
+    .almost-completed-collections__row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: $spacing-lg;
+      overflow-x: visible;
+      overflow-y: visible;
+      padding-top: 0;
+
+      > * {
+        // Allow flex items to wrap and grow/shrink within the row
+        flex: 0 0 auto;
+      }
+    }
+  }
 }

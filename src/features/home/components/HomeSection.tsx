@@ -36,6 +36,7 @@ export function HomeSection({
   defaultExpanded = true,
 }: HomeSectionProps) {
   const [isExpanded, setIsExpanded] = useState(defaultExpanded);
+  const [isWrap, setIsWrap] = useState(false);
 
   return (
     <section className={`home-section${isExpanded ? "" : " home-section--collapsed"}`}>
@@ -55,6 +56,15 @@ export function HomeSection({
               >
                 <i className={`fas fa-chevron-down home-section__chevron${isExpanded ? "" : " home-section__chevron--collapsed"}`} aria-hidden="true" />
               </button>
+              <button
+                type="button"
+                className="home-section__layout"
+                onClick={() => setIsWrap(!isWrap)}
+                aria-label={isWrap ? "Switch to scroll layout" : "Switch to wrap layout"}
+                title={isWrap ? "Wrap mode" : "Scroll mode"}
+              >
+                <i className={`fas ${isWrap ? "fa-grip-lines" : "fa-up-down-left-right"}`} aria-hidden="true" />
+              </button>
             </>
           )}
         </div>
@@ -69,7 +79,9 @@ export function HomeSection({
           </button>
         )}
       </div>
-      {isExpanded && <div className="home-section__content">{children}</div>}
+      <div className={`home-section__content${isWrap ? " home-section__content--wrap" : ""}`}>
+        {isExpanded && children}
+      </div>
     </section>
   );
 }
