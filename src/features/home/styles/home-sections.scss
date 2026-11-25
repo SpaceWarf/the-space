@@ -18,7 +18,7 @@
 
 .home-sections__row {
   display: flex;
-  gap: $spacing-sm;
+  gap: $spacing-md;
   // Stretch cards to equal height so the row looks uniform.
   align-items: stretch;
   // Allow the row to scroll horizontally.
