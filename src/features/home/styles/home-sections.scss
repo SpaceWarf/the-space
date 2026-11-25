@@ -3,109 +3,62 @@
 // ============================================================================
 // HOME SECTIONS
 // ============================================================================
+// Vertical stack of horizontal-row sections (Jellyfin-style).
 
 .home-sections {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: $spacing-lg;
-  margin-top: 0;
-
-  @include respond-to-max("md") {
-    grid-template-columns: 1fr;
-    gap: $spacing-md;
-  }
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-xl;
+  // Remove the old grid layout entirely.
 }
 
 // ============================================================================
-// GRID
+// SCROLL ROW (horizontal card carousel)
 // ============================================================================
 
-.home-sections__grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: $spacing-lg;
-  // No top/bottom padding: item rows must start flush with the section
-  // content top so they align across sections (the section header provides the
-  // gap above, and the content wrapper provides the gap below).
-  padding: 0;
-  align-items: start;
+.home-sections__row {
+  display: flex;
+  gap: $spacing-sm;
+  // Stretch cards to equal height so the row looks uniform.
+  align-items: stretch;
+  // Allow the row to scroll horizontally.
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-behavior: smooth;
+  scroll-snap-type: x mandatory;
+  padding: 0 0 $spacing-xs 0;
+  -webkit-overflow-scrolling: touch;
 
-  .media-tile {
-    @include stagger-entrance(24);
+  // Hide scrollbar.
+  &::-webkit-scrollbar {
+    display: none;
   }
+  scrollbar-width: none;
 
-  @include respond-to-max("md") {
-    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-    gap: $spacing-md;
-  }
+  > * {
+    scroll-snap-align: start;
+    // Fixed flex basis so the card stays at this width (not expanding to fill the row).
+    flex: 0 0 220px;
 
-  @include respond-to-max("sm") {
-    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
-    gap: $spacing-sm;
-  }
+    @include respond-to-max("xl") {
+      flex: 0 0 200px;
+    }
 
-  &--small {
-    // Match the library tile scale so items are sized consistently across the
-    // app (fewer columns fit inside the half-width home sections).
-    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-    gap: $spacing-md;
+    @include respond-to-max("lg") {
+      flex: 0 0 190px;
+    }
 
     @include respond-to-max("md") {
-      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-      gap: $spacing-sm;
+      flex: 0 0 180px;
     }
 
     @include respond-to-max("sm") {
-      grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-      gap: $spacing-sm;
+      flex: 0 0 160px;
     }
   }
-}
 
-// ============================================================================
-// EMPTY STATE
-// ============================================================================
-
-.home-sections__empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  padding: $spacing-2xl;
-  gap: $spacing-md;
-  height: calc(450px - #{$spacing-md});
-  max-height: calc(450px - #{$spacing-md});
-  box-sizing: border-box;
-
-  @include respond-to-max("md") {
-    height: calc(400px - #{$spacing-md});
-    max-height: calc(400px - #{$spacing-md});
-  }
-
-  @include respond-to-max("sm") {
-    height: calc(350px - #{$spacing-md});
-    max-height: calc(350px - #{$spacing-md});
+  // Stagger entrance for cards inside the row.
+  .media-tile {
+    @include stagger-entrance(12);
   }
 }
-
-.home-sections__empty-icon {
-  font-size: 3rem;
-  color: $text-tertiary;
-  margin-bottom: $spacing-sm;
-}
-
-.home-sections__empty-text {
-  font-size: $font-size-lg;
-  font-weight: $font-weight-semibold;
-  color: $text-primary;
-  margin: 0;
-}
-
-.home-sections__empty-description {
-  font-size: $font-size-base;
-  color: $text-secondary;
-  margin: 0;
-  max-width: 400px;
-}
-

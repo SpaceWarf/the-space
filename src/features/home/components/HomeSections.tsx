@@ -73,11 +73,16 @@ type HomeSectionsProps = {
   onShareRanking?: (ranking: Ranking) => void;
   /** Handler for removing a shared ranking */
   onRemoveSharedRanking?: (rankingId: string) => void;
+  /** Navigate to the library page with a "watching" filter */
+  onNavigateWatching?: () => void;
+  /** Navigate to the library page (recently added view all) */
+  onNavigateRecentlyAdded?: () => void;
 };
 
 /**
  * Home sections component
  * Displays currently watching shows and recently added items
+ * in a Jellyfin-style vertical layout (no card enclosures).
  */
 export function HomeSections({
   currentlyWatching,
@@ -100,6 +105,8 @@ export function HomeSections({
   onTogglePinRanking,
   onShareRanking,
   onRemoveSharedRanking,
+  onNavigateWatching,
+  onNavigateRecentlyAdded,
 }: HomeSectionsProps) {
   return (
     <div className="home-sections">
@@ -108,9 +115,11 @@ export function HomeSections({
         title="Currently Watching"
         count={currentlyWatching.length}
         icon="fa-play-circle"
+        onViewAll={onNavigateWatching}
+        viewAllLabel="View All"
       >
         {currentlyWatching.length > 0 ? (
-          <div className="home-sections__grid home-sections__grid--small">
+          <div className="home-sections__row">
             {currentlyWatching.map((item) => (
               <Poster
                 key={item.id}
@@ -150,25 +159,16 @@ export function HomeSections({
         onRemoveSharedRanking={onRemoveSharedRanking}
       />
 
-      {/* Almost Completed Collections Section */}
-      <AlmostCompletedCollections
-        collections={collections || []}
-        items={items}
-        onEditCollection={onEditCollection}
-        onDeleteCollection={onDeleteCollection}
-        onTogglePinCollection={onTogglePinCollection}
-        onShareCollection={onShareCollection}
-        onRemoveSharedCollection={onRemoveSharedCollection}
-      />
-
       {/* Recently Added Section */}
       <HomeSection
         title="Recently Added"
         count={recentlyAdded.length}
         icon="fa-plus-circle"
+        onViewAll={onNavigateRecentlyAdded}
+        viewAllLabel="View All"
       >
         {recentlyAdded.length > 0 ? (
-          <div className="home-sections__grid home-sections__grid--small">
+          <div className="home-sections__row">
             {recentlyAdded.map((item) => (
               <Poster
                 key={item.id}
@@ -188,6 +188,17 @@ export function HomeSections({
           />
         )}
       </HomeSection>
+
+      {/* Almost Completed Collections Section */}
+      <AlmostCompletedCollections
+        collections={collections || []}
+        items={items}
+        onEditCollection={onEditCollection}
+        onDeleteCollection={onDeleteCollection}
+        onTogglePinCollection={onTogglePinCollection}
+        onShareCollection={onShareCollection}
+        onRemoveSharedCollection={onRemoveSharedCollection}
+      />
     </div>
   );
 }

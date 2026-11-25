@@ -3,21 +3,23 @@
 // ============================================================================
 // HOME SECTION
 // ============================================================================
+// Jellyfin-style: no card enclosure, full-width section header above a
+// horizontally-scrollable row of cards.
 
 .home-section {
-  background-color: $bg-secondary;
-  border-radius: $radius-xl;
-  border: 1px solid $border-primary;
-  overflow: hidden;
+  margin-bottom: 0;
+
+  &:last-child {
+    margin-bottom: 0;
+  }
 }
 
 .home-section__header {
-  width: 100%;
-  padding: $spacing-md;
-  background-color: transparent;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  margin-bottom: $spacing-md;
+  padding: 0 $spacing-sm;
 }
 
 .home-section__title-group {
@@ -37,6 +39,7 @@
   font-weight: $font-weight-semibold;
   color: $text-primary;
   margin: 0;
+  letter-spacing: $letter-spacing-tight;
 }
 
 .home-section__badge {
@@ -54,60 +57,58 @@
   line-height: 1;
 }
 
-.home-section__content {
-  // Small top padding gives cards room to lift on hover without the scroll
-  // container (overflow-y: auto) clipping their top edge.
-  padding: $spacing-sm $spacing-md $spacing-md $spacing-md;
-  // Fixed height (not min/max) so every home section is the same height
-  // regardless of how much content it holds; overflow scrolls internally.
-  height: 450px;
-  overflow-y: auto;
-  overflow-x: hidden;
+.home-section__view-all {
+  display: inline-flex;
+  align-items: center;
+  gap: $spacing-xs;
+  padding: $spacing-xs $spacing-sm;
+  background: transparent;
+  border: 1px solid $border-primary;
+  border-radius: $radius-full;
+  color: $text-secondary;
+  font-size: $font-size-sm;
+  font-weight: $font-weight-medium;
+  cursor: pointer;
+  transition: color $transition-base, border-color $transition-base,
+    background-color $transition-base;
+  flex-shrink: 0;
+
+  &:hover {
+    color: $text-primary;
+    border-color: rgba($brand-red, 0.5);
+    background-color: rgba($brand-red, 0.08);
+  }
+
+  &:focus-visible {
+    outline: 2px solid $border-focus;
+    outline-offset: 2px;
+  }
 
   @include respond-to-max("md") {
-    height: 400px;
+    display: none;
   }
+}
 
-  @include respond-to-max("sm") {
-    height: 350px;
-  }
+.home-section__content {
+  // Horizontally-scrollable row of cards (Jellyfin-style).
+  // Uses CSS scroll-snap for a native carousel feel and hides the
+  // scrollbar to keep the visual clean.
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-behavior: smooth;
+  scroll-snap-type: x mandatory;
+  padding: $spacing-sm 0;
+  -webkit-overflow-scrolling: touch;
 
-  // Custom scrollbar styling
-  scrollbar-width: thin;
-  scrollbar-color: $border-primary transparent;
-
+  // Hide scrollbar (Webkit).
   &::-webkit-scrollbar {
-    width: 6px;
+    display: none;
   }
 
-  &::-webkit-scrollbar-track {
-    background: transparent;
-  }
+  // Hide scrollbar (Firefox).
+  scrollbar-width: none;
 
-  &::-webkit-scrollbar-thumb {
-    background-color: $border-primary;
-    border-radius: $radius-sm;
-
-    &:hover {
-      background-color: $text-tertiary;
-    }
-  }
-
-  // When content is an empty state, make it fill and center
-  > .empty-state {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    min-height: calc(450px - #{$spacing-md});
-    margin: 0;
-
-    @include respond-to-max("md") {
-      min-height: calc(400px - #{$spacing-md});
-    }
-
-    @include respond-to-max("sm") {
-      min-height: calc(350px - #{$spacing-md});
-    }
+  > * {
+    scroll-snap-align: start;
   }
 }

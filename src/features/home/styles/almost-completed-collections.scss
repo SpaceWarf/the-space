@@ -3,35 +3,46 @@
 // ============================================================================
 // ALMOST COMPLETED COLLECTIONS
 // ============================================================================
-// Uses the same grid layout as pinned items
+// Horizontal row of collection cards (Jellyfin-style).
 
-.almost-completed-collections {
-  padding: 0;
-}
+.almost-completed-collections__row {
+  display: flex;
+  gap: $spacing-sm;
+  align-items: stretch;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-behavior: smooth;
+  scroll-snap-type: x mandatory;
+  padding: 0 0 $spacing-xs 0;
+  -webkit-overflow-scrolling: touch;
 
-.almost-completed-collections__masonry {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  gap: $spacing-md;
-  width: 100%;
-
-  @include respond-to-max("lg") {
-    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-    gap: $spacing-sm;
+  &::-webkit-scrollbar {
+    display: none;
   }
+  scrollbar-width: none;
 
-  @include respond-to-max("md") {
-    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-    gap: $spacing-sm;
-  }
+  > * {
+    scroll-snap-align: start;
+    flex: 0 0 220px;
 
-  @include respond-to-max("sm") {
-    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-    gap: $spacing-xs;
+    @include respond-to-max("xl") {
+      flex: 0 0 200px;
+    }
+
+    @include respond-to-max("lg") {
+      flex: 0 0 190px;
+    }
+
+    @include respond-to-max("md") {
+      flex: 0 0 180px;
+    }
+
+    @include respond-to-max("sm") {
+      flex: 0 0 160px;
+    }
   }
 }
 
 .almost-completed-collections__item {
   width: 100%;
 }
-

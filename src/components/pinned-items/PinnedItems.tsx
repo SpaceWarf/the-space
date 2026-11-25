@@ -100,7 +100,7 @@ type PinnedItemsProps = {
 
 /**
  * Pinned items component
- * Displays pinned collections and rankings together
+ * Displays pinned collections and rankings together in a horizontal row.
  */
 export function PinnedItems({
   pinnedCollections,
@@ -128,39 +128,37 @@ export function PinnedItems({
       icon="fa-thumbtack"
     >
       {totalPinned > 0 ? (
-        <div className="pinned-items">
-          <div className="pinned-items__masonry">
-            {pinnedCollections.map((collection) => (
-              <div key={collection.id} className="pinned-items__item">
-                <ListCard
-                  list={collection}
-                  onEdit={onEditCollection}
-                  onDelete={onDeleteCollection}
-                  onTogglePin={onTogglePinCollection}
-                  onShare={onShareCollection}
-                  onRemoveShared={onRemoveSharedCollection}
-                  isShared={collection.isShared}
-                  sharedBy={collection.sharedBy}
-                  shareCount={collection.shareCount}
-                />
-              </div>
-            ))}
-            {pinnedRankings.map((ranking) => (
-              <div key={ranking.id} className="pinned-items__item">
-                <RankingCard
-                  ranking={ranking}
-                  onEdit={onEditRanking}
-                  onDelete={onDeleteRanking}
-                  onTogglePin={onTogglePinRanking}
-                  onShare={onShareRanking}
-                  onRemoveShared={onRemoveSharedRanking}
-                  isShared={ranking.isShared}
-                  sharedBy={ranking.sharedBy}
-                  shareCount={ranking.shareCount}
-                />
-              </div>
-            ))}
-          </div>
+        <div className="pinned-items__row">
+          {pinnedCollections.map((collection) => (
+            <div key={collection.id} className="pinned-items__item">
+              <ListCard
+                list={collection}
+                onEdit={onEditCollection}
+                onDelete={onDeleteCollection}
+                onTogglePin={onTogglePinCollection}
+                onShare={onShareCollection}
+                onRemoveShared={onRemoveSharedCollection}
+                isShared={collection.isShared}
+                sharedBy={collection.sharedBy}
+                shareCount={collection.shareCount}
+              />
+            </div>
+          ))}
+          {pinnedRankings.map((ranking) => (
+            <div key={ranking.id} className="pinned-items__item">
+              <RankingCard
+                ranking={ranking}
+                onEdit={onEditRanking}
+                onDelete={onDeleteRanking}
+                onTogglePin={onTogglePinRanking}
+                onShare={onShareRanking}
+                onRemoveShared={onRemoveSharedRanking}
+                isShared={ranking.isShared}
+                sharedBy={ranking.sharedBy}
+                shareCount={ranking.shareCount}
+              />
+            </div>
+          ))}
         </div>
       ) : (
         <EmptyState
@@ -172,4 +170,3 @@ export function PinnedItems({
     </HomeSection>
   );
 }
-

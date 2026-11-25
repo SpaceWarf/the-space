@@ -40,6 +40,7 @@ type AlmostCompletedCollectionsProps = {
 /**
  * Almost completed collections component
  * Displays collections that are almost completed (2 or less unwatched items or >90% complete)
+ * in a horizontal row (Jellyfin-style).
  */
 export function AlmostCompletedCollections({
   collections,
@@ -115,24 +116,22 @@ export function AlmostCompletedCollections({
       icon="fa-check-circle"
     >
       {almostCompletedCollections.length > 0 ? (
-        <div className="almost-completed-collections">
-          <div className="almost-completed-collections__masonry">
-            {almostCompletedCollections.map(({ collection }) => (
-              <div key={collection.id} className="almost-completed-collections__item">
-                <ListCard
-                  list={collection}
-                  onEdit={onEditCollection}
-                  onDelete={onDeleteCollection}
-                  onTogglePin={onTogglePinCollection}
-                  onShare={onShareCollection}
-                  onRemoveShared={onRemoveSharedCollection}
-                  isShared={collection.isShared}
-                  sharedBy={collection.sharedBy}
-                  shareCount={collection.shareCount}
-                />
-              </div>
-            ))}
-          </div>
+        <div className="almost-completed-collections__row">
+          {almostCompletedCollections.map(({ collection }) => (
+            <div key={collection.id} className="almost-completed-collections__item">
+              <ListCard
+                list={collection}
+                onEdit={onEditCollection}
+                onDelete={onDeleteCollection}
+                onTogglePin={onTogglePinCollection}
+                onShare={onShareCollection}
+                onRemoveShared={onRemoveSharedCollection}
+                isShared={collection.isShared}
+                sharedBy={collection.sharedBy}
+                shareCount={collection.shareCount}
+              />
+            </div>
+          ))}
         </div>
       ) : (
         <EmptyState
@@ -144,4 +143,3 @@ export function AlmostCompletedCollections({
     </HomeSection>
   );
 }
-
