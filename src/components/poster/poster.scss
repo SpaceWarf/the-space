@@ -9,8 +9,7 @@
 // ============================================================================
 
 // On touch devices (no hover), reveal the primary center affordances so they
-// are reachable without hover. Secondary actions live in the always-visible
-// TileMenu.
+// are reachable without hover. Secondary actions live in the TileMenu group.
 @media (hover: none) {
   .poster__download,
   .poster__play {
@@ -19,6 +18,9 @@
   }
 }
 
+// The download indicator corner triangle sits above the poster image but below
+// the download/play buttons.  It is raised on hover so its tooltip clears
+// everything (z-index 1000 via $z-index-tooltip).
 .poster__download-indicator {
   position: absolute;
   top: 0;
@@ -427,5 +429,80 @@
 
   span {
     font-size: $font-size-xs;
+  }
+}
+
+// ============================================================================
+// TOP-RIGHT ACTION GROUP (hover-revealed status buttons + 3-dot menu)
+// ============================================================================
+
+.poster__actions {
+  position: absolute;
+  top: $spacing-xs;
+  right: $spacing-xs;
+  z-index: 11;
+  display: flex;
+  align-items: center;
+  gap: $spacing-xs;
+}
+
+// Wrapper for the hover-revealed status icon buttons.
+// Hidden until the card is hovered; always visible on touch devices.
+.poster__actions-secondary {
+  display: flex;
+  align-items: center;
+  gap: $spacing-xs;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity $transition-base;
+
+  .media-tile:hover & {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  // Always visible on touch devices (no hover).
+  @media (hover: none) {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+// Icon button for watch-status actions.
+// Matches the visual style of the 3-dot menu button (.tile-menu__button).
+.poster__actions__button {
+  width: 32px;
+  height: 32px;
+  border-radius: $radius-full;
+  background-color: rgba(0, 0, 0, 0.8);
+  border: 1px solid $border-primary;
+  color: $text-primary;
+  font-size: $font-size-sm;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    background-color $transition-base,
+    transform $transition-base,
+    border-color $transition-base;
+
+  &:hover {
+    background-color: rgba(0, 0, 0, 0.95);
+    border-color: $border-focus;
+    transform: scale(1.1);
+  }
+
+  &:active {
+    transform: scale(0.95);
+  }
+
+  &:focus-visible {
+    outline: 2px solid $border-focus;
+    outline-offset: 2px;
+  }
+
+  i {
+    color: $text-primary;
   }
 }
