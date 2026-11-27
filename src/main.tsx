@@ -1,4 +1,4 @@
-import { lazy, Suspense, useContext } from "react";
+import { lazy, Suspense, useEffect, useContext } from "react";
 import { createRoot } from "react-dom/client";
 import {
   BrowserRouter,
@@ -104,11 +104,25 @@ export function ProtectedRoute() {
 }
 
 /**
+ * Scrolls the window to the top whenever the route changes
+ */
+function ScrollToTop() {
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+
+  return null;
+}
+
+/**
  * Main app component with routing
  */
 function App() {
   return (
     <BrowserRouter>
+      <ScrollToTop />
       <Routes>
         <Route path={ROUTES.LOGIN} element={<Login />} />
         <Route path={ROUTES.SIGNUP} element={<Signup />} />
