@@ -237,32 +237,6 @@ const PosterComponent = function Poster({
   );
 
   /**
-   * Handles add to library button click
-   */
-  const handleAddToLibraryClick = useCallback(
-    async (e: React.MouseEvent) => {
-      e.stopPropagation();
-      if (!onAddToLibrary) {
-        return;
-      }
-      try {
-        setIsAddingToLibrary(true);
-        await onAddToLibrary(item.tmdbId, item.mediaType);
-        toast("Item added to library", "success");
-      } catch (error) {
-        const errorMessage =
-          error instanceof Error
-            ? error.message
-            : "Failed to add item to library";
-        toast(errorMessage, "error");
-      } finally {
-        setIsAddingToLibrary(false);
-      }
-    },
-    [onAddToLibrary, item.tmdbId, item.mediaType, toast],
-  );
-
-  /**
    * Fetches admin lock status for the item
    */
   useEffect(() => {
