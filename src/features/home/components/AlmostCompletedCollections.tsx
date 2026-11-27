@@ -117,6 +117,7 @@ export function AlmostCompletedCollections({
       title="Almost Completed Collections"
       count={almostCompletedCollections.length}
       icon="fa-check-circle"
+      showScrollArrows
     >
       <div className="almost-completed-collections__row">
         {almostCompletedCollections.map(({ collection }) => (

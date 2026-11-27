@@ -117,6 +117,7 @@ export function HomeSections({
           icon="fa-play-circle"
           onViewAll={onNavigateWatching}
           viewAllLabel="View All"
+          showScrollArrows
         >
           <div className="home-sections__row">
             {currentlyWatching.map((item) => (
@@ -151,6 +152,7 @@ export function HomeSections({
           onTogglePinRanking={onTogglePinRanking}
           onShareRanking={onShareRanking}
           onRemoveSharedRanking={onRemoveSharedRanking}
+          showScrollArrows
         />
       ) : null}
 
@@ -162,6 +164,7 @@ export function HomeSections({
           icon="fa-plus-circle"
           onViewAll={onNavigateRecentlyAdded}
           viewAllLabel="View All"
+          showScrollArrows
         >
           <div className="home-sections__row">
             {recentlyAdded.map((item) => (
