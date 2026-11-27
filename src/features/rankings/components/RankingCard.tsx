@@ -59,18 +59,6 @@ const RankingCardComponent = function RankingCard({
   );
 
   /**
-   * Ranked/unranked item counts.
-   */
-  const stats = useMemo(
-    () => ({
-      total: ranking.items.length + (ranking.unrankedItems?.length ?? 0),
-      ranked: ranking.items.length,
-      unranked: ranking.unrankedItems?.length ?? 0,
-    }),
-    [ranking.items.length, ranking.unrankedItems]
-  );
-
-  /**
    * Preview posters: ranked items first (carrying their rank), then unranked
    * items to fill up to the preview count.
    */
@@ -113,6 +101,54 @@ const RankingCardComponent = function RankingCard({
 
     return [...ranked, ...unranked];
   }, [items, ranking.items, ranking.unrankedItems]);
+
+  /**
+   * Ranked/unranked item counts (still needed for inline stats).
+   */
+  const stats = useMemo(
+    () => ({
+      total: ranking.items.length + (ranking.unrankedItems?.length ?? 0),
+      ranked: ranking.items.length,
+      unranked: ranking.unrankedItems?.length ?? 0,
+    }),
+    [ranking.items.length, ranking.unrankedItems]
+  );
+
+  /**
+   * Simple inline stats for the overlay display (icon + count).
+   */
+  const statsInline = useMemo(() => {
+    const parts: Array<{
+      display: string;
+      icon: string;
+      className?: string;
+      title: string;
+    }> = [
+      {
+        display: `${stats.total} ${stats.total === 1 ? "title" : "titles"}`,
+        icon: "fas fa-list",
+        title: `${stats.total} ${stats.total === 1 ? "title" : "titles"}`,
+      },
+    ];
+    if (stats.ranked > 0) {
+      parts.push({
+        display: `${stats.ranked}`,
+        icon: "fas fa-check",
+        title: `${stats.ranked} ranked`,
+        className: "entity-card__stat-item--watched",
+      });
+    }
+    return parts.map((part, i) => (
+      <span
+        key={i}
+        className={`entity-card__stat-item${part.className ? ` ${part.className}` : ""}`}
+        title={part.title}
+      >
+        <i className={part.icon} aria-hidden="true" />
+        {part.display}
+      </span>
+    ));
+  }, [stats]);
 
   /**
    * Overflow menu actions based on ownership.
@@ -192,36 +228,6 @@ const RankingCardComponent = function RankingCard({
     onRemoveShared,
   ]);
 
-  const statsContent = (
-    <div className="entity-card__stats-details entity-card__stats-details--ranking">
-      <span
-        className="entity-card__stat-item"
-        title={`${stats.total} ${stats.total === 1 ? "title" : "titles"}`}
-      >
-        <i className="fas fa-list" aria-hidden="true" />
-        {stats.total}
-      </span>
-      {stats.ranked > 0 && (
-        <span
-          className="entity-card__stat-item"
-          title={`${stats.ranked} ranked`}
-        >
-          <i className="fas fa-sort-numeric-down" aria-hidden="true" />
-          {stats.ranked}
-        </span>
-      )}
-      {stats.unranked > 0 && (
-        <span
-          className="entity-card__stat-item"
-          title={`${stats.unranked} unranked`}
-        >
-          <i className="fas fa-grip-lines" aria-hidden="true" />
-          {stats.unranked}
-        </span>
-      )}
-    </div>
-  );
-
   return (
     <EntityCard
       title={ranking.name}
@@ -233,8 +239,7 @@ const RankingCardComponent = function RankingCard({
       menuItems={menuItems}
       menuAriaLabel="Ranking options"
       previewItems={previewItems}
-      totalItems={stats.total}
-      stats={statsContent}
+      stats={statsInline}
       onOpen={() => navigate(`/rankings/${ranking.id}`)}
     />
   );

@@ -207,59 +207,57 @@ const ListCardComponent = function ListCard({
     onRemoveShared,
   ]);
 
-  const statsContent = (
-    <>
-      <div className="entity-card__stats-main">
-        <div className="entity-card__completion">
-          <div className="entity-card__completion-bar">
-            <div
-              className="entity-card__completion-fill"
-              style={{ width: `${stats.completionPercentage}%` }}
-            />
-          </div>
-          <span className="entity-card__completion-text">
-            {stats.completionPercentage}%
-          </span>
-        </div>
-      </div>
-      <div className="entity-card__stats-details">
-        <span
-          className="entity-card__stat-item"
-          title={`${stats.total} ${stats.total === 1 ? "title" : "titles"}`}
-        >
-          <i className="fas fa-list" aria-hidden="true" />
-          {stats.total}
-        </span>
-        {stats.watched > 0 && (
-          <span
-            className="entity-card__stat-item entity-card__stat-item--watched"
-            title={`${stats.watched} watched`}
-          >
-            <i className="fas fa-check" aria-hidden="true" />
-            {stats.watched}
-          </span>
-        )}
-        {stats.watching > 0 && (
-          <span
-            className="entity-card__stat-item entity-card__stat-item--watching"
-            title={`${stats.watching} watching`}
-          >
-            <i className="fas fa-play" aria-hidden="true" />
-            {stats.watching}
-          </span>
-        )}
-        {!isShared && stats.notInLibrary > 0 && (
-          <span
-            className="entity-card__stat-item entity-card__stat-item--warning"
-            title={`${stats.notInLibrary} not in library`}
-          >
-            <i className="fas fa-exclamation-triangle" aria-hidden="true" />
-            {stats.notInLibrary}
-          </span>
-        )}
-      </div>
-    </>
-  );
+  /**
+   * Simple inline stats for the overlay display (icon + count).
+   */
+  const statsInline = useMemo(() => {
+    const parts: Array<{
+      display: string;
+      icon: string;
+      className?: string;
+      title: string;
+    }> = [
+      {
+        display: `${stats.total} ${stats.total === 1 ? "title" : "titles"}`,
+        icon: "fas fa-list",
+        title: `${stats.total} ${stats.total === 1 ? "title" : "titles"}`,
+      },
+    ];
+    if (stats.watched > 0) {
+      parts.push({
+        display: `${stats.watched}`,
+        icon: "fas fa-check",
+        title: `${stats.watched} watched`,
+        className: "entity-card__stat-item--watched",
+      });
+    }
+    if (stats.watching > 0) {
+      parts.push({
+        display: `${stats.watching}`,
+        icon: "fas fa-play",
+        title: `${stats.watching} watching`,
+        className: "entity-card__stat-item--watching",
+      });
+    }
+    if (!isShared && stats.notInLibrary > 0) {
+      parts.push({
+        display: `${stats.notInLibrary}`,
+        icon: "fas fa-exclamation-triangle",
+        title: `${stats.notInLibrary} not in library`,
+        className: "entity-card__stat-item--warning",
+      });
+    }
+    return parts.map((part, i) => (
+      <span
+        key={i}
+        className={`entity-card__stat-item${part.className ? ` ${part.className}` : ""}`}
+        title={part.title}
+      >
+        <i className={part.icon} aria-hidden="true" />
+        {part.display}
+      </span>
+    ));
+  }, [stats, isShared]);
 
   return (
     <EntityCard
@@ -273,7 +271,7 @@ const ListCardComponent = function ListCard({
       menuAriaLabel="Collection options"
       previewItems={previewItems}
       totalItems={list.items.length}
-      stats={statsContent}
+      stats={statsInline}
       onOpen={() => navigate(`/collections/${list.id}`)}
     />
   );
