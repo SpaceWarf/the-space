@@ -63,8 +63,6 @@ export function HomeSection({
     }
   }, [STORAGE_KEY, isWrap]);
 
-  const showArrows = showScrollArrows && !isWrap && count > 0;
-
   // Scroll step — three card widths + gaps (3 × 236px)
   const scrollStep = 708;
 
@@ -81,6 +79,8 @@ export function HomeSection({
 
   // Attach / detach scroll listener on the inner row whenever the container
   // changes (expanded ↔ collapsed, or first mount).
+  // We force a re-render after setting initial metrics so the arrows appear
+  // on the next paint (the callback ref runs after the render phase).
   const setContainer = useCallback(
     (node: HTMLDivElement | null) => {
       // Clean up previous listener
@@ -107,6 +107,8 @@ export function HomeSection({
           scrollWidth: row.scrollWidth,
         };
         row.addEventListener("scroll", onScroll, { passive: true });
+        // Force a re-render so arrows appear immediately when there's overflow
+        forceUpdate((n) => n + 1);
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -179,7 +181,8 @@ export function HomeSection({
           )}
         </div>
         <div className="home-section__header-actions">
-          {showArrows && (
+          {showScrollArrows && !isWrap && count > 0 && row &&
+            scrollMetrics.current.scrollWidth > scrollMetrics.current.width + 1 && (
             <div className="home-section__arrows">
               <button
                 type="button"
