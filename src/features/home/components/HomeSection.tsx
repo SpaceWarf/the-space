@@ -38,7 +38,6 @@ export function HomeSection({
   defaultExpanded = true,
   showScrollArrows = false,
 }: HomeSectionProps) {
-  const contentRef = useRef<HTMLDivElement>(null);
   const [isExpanded, setIsExpanded] = useState(defaultExpanded);
 
   /** Persist the wrap preference for this section in localStorage so it
@@ -83,9 +82,10 @@ export function HomeSection({
   // on the next paint (the callback ref runs after the render phase).
   const setContainer = useCallback(
     (node: HTMLDivElement | null) => {
-      // Clean up previous listener
-      if (contentRef.current) {
-        contentRef.current.removeEventListener("scroll", onScroll);
+      // Remove scroll listener from the previous row
+      const oldRow = rowRef.current;
+      if (oldRow) {
+        oldRow.removeEventListener("scroll", onScroll);
       }
 
       // Find the actual scrollable row inside the container
@@ -96,23 +96,22 @@ export function HomeSection({
 
       // Update both the ref (for render-time reads) and the DOM reference
       rowRef.current = row;
-      contentRef.current = node;
 
       // Attach scroll listener to the inner row
       if (row) {
-        // Capture initial metrics immediately
+        // Capture metrics immediately (row overflow may differ between
+        // wrap and scroll modes, so we always re-read on attach).
         scrollMetrics.current = {
           left: row.scrollLeft,
           width: row.clientWidth,
           scrollWidth: row.scrollWidth,
         };
         row.addEventListener("scroll", onScroll, { passive: true });
-        // Force a re-render so arrows appear immediately when there's overflow
         forceUpdate((n) => n + 1);
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [isExpanded] // re-run when expand state changes (row is recreated)
+    [isExpanded, isWrap] // re-run when expand or wrap state changes
   );
 
   const onScroll = () => {
