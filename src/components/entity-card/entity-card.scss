@@ -377,11 +377,10 @@
   top: 100%;
   right: 0;
   margin-top: $spacing-xs;
-  background-color: $bg-secondary;
-  border: 1px solid $border-primary;
+  @include glass-surface($bg-secondary, 0.95, 16px);
   border-radius: $radius-lg;
-  box-shadow: $shadow-lg;
-  z-index: 100;
+  box-shadow: $shadow-xl;
+  z-index: $z-index-popover;
   min-width: 150px;
   overflow: hidden;
 }
@@ -393,14 +392,20 @@
   border: none;
   text-align: left;
   color: $text-primary;
-  font-size: $font-size-base;
+  font-size: $font-size-sm;
   cursor: pointer;
   display: flex;
   align-items: center;
   gap: $spacing-sm;
   transition: background-color $transition-base;
 
-  &:hover {
+  i {
+    width: 16px;
+    text-align: center;
+    font-size: $font-size-xs;
+  }
+
+  &:hover:not(:disabled) {
     background-color: $bg-tertiary;
   }
 
@@ -409,15 +414,15 @@
     outline-offset: -2px;
   }
 
-  i {
-    width: 16px;
-    text-align: center;
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
   }
 
   &--danger {
     color: $brand-red;
 
-    &:hover {
+    &:hover:not(:disabled) {
       background-color: rgba($brand-red, 0.1);
     }
   }
