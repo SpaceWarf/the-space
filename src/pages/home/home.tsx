@@ -603,10 +603,11 @@ export function Home() {
   };
 
   /**
-   * Navigate to the library (Recently Added → View All).
+   * Navigate to the library (Recently Added → View All) with sort set to
+   * Added Date (Newest), overriding any previously saved sort preference.
    */
   const handleNavigateRecentlyAdded = () => {
-    navigate(ROUTES.LIBRARY);
+    navigate(`${ROUTES.LIBRARY}?sort=added_date_desc`);
   };
 
   return (
