@@ -27,6 +27,13 @@
   padding: 0 $spacing-sm;
 }
 
+.home-section__header-actions {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+  flex-shrink: 0;
+}
+
 .home-section__title-group {
   display: flex;
   align-items: center;
@@ -168,26 +175,61 @@
   }
 }
 
+// ============================================================================
+// SCROLL ARROWS (inline in header)
+// ============================================================================
+
+.home-section__arrows {
+  display: flex;
+  align-items: center;
+  gap: $spacing-xs;
+
+  .home-section__arrow {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    background: transparent;
+    border: 1px solid $border-primary;
+    border-radius: $radius-full;
+    color: $text-secondary;
+    font-size: $font-size-xs;
+    cursor: pointer;
+    transition: color $transition-base, border-color $transition-base,
+      background-color $transition-base, transform $transition-fast;
+
+    &:hover:not(:disabled) {
+      color: $text-primary;
+      border-color: rgba($brand-red, 0.5);
+      background-color: rgba($brand-red, 0.08);
+      transform: scale(1.05);
+    }
+
+    &:focus-visible {
+      outline: 2px solid $border-focus;
+      outline-offset: 2px;
+    }
+
+    &:disabled {
+      color: $text-disabled;
+      border-color: rgba($border-primary, 0.3);
+      cursor: default;
+      pointer-events: none;
+      opacity: 0.4;
+    }
+  }
+}
+
 .home-section__content {
-  // Horizontally-scrollable row of cards (Jellyfin-style).
-  // Uses CSS scroll-snap for a native carousel feel and hides the
-  // scrollbar to keep the visual clean.
-  // Padding-top provides breathing room so the card hover lift (4px)
-  // doesn't get clipped at the section boundary.
-  overflow-x: auto;
+  // The actual scrollable element is the inner row (.home-sections__row,
+  // .pinned-items__row, .almost-completed-collections__row).
+  // Hide overflow here so the inner row is the scroll container.
+  overflow-x: hidden;
   overflow-y: visible;
-  scroll-behavior: smooth;
-  scroll-snap-type: x mandatory;
   padding: $spacing-md 0;
   -webkit-overflow-scrolling: touch;
-
-  // Hide scrollbar (Webkit).
-  &::-webkit-scrollbar {
-    display: none;
-  }
-
-  // Hide scrollbar (Firefox).
-  scrollbar-width: none;
 
   > * {
     scroll-snap-align: start;

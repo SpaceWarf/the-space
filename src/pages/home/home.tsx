@@ -74,7 +74,7 @@ export function Home() {
   }, [items]);
 
   /**
-   * Gets the 10 most recently added items (regardless of date, sorted by creation date, most recent first)
+   * Gets the 25 most recently added items (regardless of date, sorted by creation date, most recent first)
    */
   const recentlyAdded = useMemo(() => {
     return [...items]

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import "../styles/home-section.scss";
 
 /**
@@ -19,6 +19,8 @@ type HomeSectionProps = {
   viewAllLabel?: string;
   /** Whether the section is initially expanded (default: true) */
   defaultExpanded?: boolean;
+  /** Whether to show horizontal scroll arrows (default: false) */
+  showScrollArrows?: boolean;
 };
 
 /**
@@ -34,11 +36,12 @@ export function HomeSection({
   onViewAll,
   viewAllLabel = "View All",
   defaultExpanded = true,
+  showScrollArrows = false,
 }: HomeSectionProps) {
+  const contentRef = useRef<HTMLDivElement>(null);
   const [isExpanded, setIsExpanded] = useState(defaultExpanded);
 
-  /**
-   * Persist the wrap preference for this section in localStorage so it
+  /** Persist the wrap preference for this section in localStorage so it
    * survives page navigations and browser reloads.
    */
   const STORAGE_KEY = `home-section-${title}-wrap`;
@@ -59,6 +62,91 @@ export function HomeSection({
       // localStorage unavailable (private browsing, etc.) — silently ignore
     }
   }, [STORAGE_KEY, isWrap]);
+
+  const showArrows = showScrollArrows && !isWrap && count > 0;
+
+  // Scroll step — three card widths + gaps (3 × 236px)
+  const scrollStep = 708;
+
+  // ───────────────────────────────────────────────────────────────────────
+  // Scroll-arrow state
+  // The actual scrollable element is the INNER row (.home-sections__row,
+  // .pinned-items__row, .almost-completed-collections__row).
+  // We track it via a callback ref so scroll metrics are always read from
+  // the current element during render (no stale closures).
+  // ───────────────────────────────────────────────────────────────────────
+  const rowRef = useRef<HTMLElement | null>(null);
+  const scrollMetrics = useRef({ left: 0, width: 0, scrollWidth: 0 });
+  const [, forceUpdate] = useState(0);
+
+  // Attach / detach scroll listener on the inner row whenever the container
+  // changes (expanded ↔ collapsed, or first mount).
+  const setContainer = useCallback(
+    (node: HTMLDivElement | null) => {
+      // Clean up previous listener
+      if (contentRef.current) {
+        contentRef.current.removeEventListener("scroll", onScroll);
+      }
+
+      // Find the actual scrollable row inside the container
+      const row =
+        node?.querySelector<HTMLElement>(
+          ".home-sections__row, .pinned-items__row, .almost-completed-collections__row"
+        ) ?? null;
+
+      // Update both the ref (for render-time reads) and the DOM reference
+      rowRef.current = row;
+      contentRef.current = node;
+
+      // Attach scroll listener to the inner row
+      if (row) {
+        // Capture initial metrics immediately
+        scrollMetrics.current = {
+          left: row.scrollLeft,
+          width: row.clientWidth,
+          scrollWidth: row.scrollWidth,
+        };
+        row.addEventListener("scroll", onScroll, { passive: true });
+      }
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [isExpanded] // re-run when expand state changes (row is recreated)
+  );
+
+  const onScroll = () => {
+    const row = rowRef.current;
+    if (!row) return;
+    scrollMetrics.current = {
+      left: row.scrollLeft,
+      width: row.clientWidth,
+      scrollWidth: row.scrollWidth,
+    };
+    forceUpdate((n) => n + 1);
+  };
+
+  const handleScrollLeft = () => {
+    const row = rowRef.current;
+    if (!row) return;
+    row.scrollBy({ left: -scrollStep, behavior: "smooth" });
+  };
+
+  const handleScrollRight = () => {
+    const row = rowRef.current;
+    if (!row) return;
+    row.scrollBy({ left: scrollStep, behavior: "smooth" });
+  };
+
+  // Disabled state — computed from the row's scroll metrics.
+  // rowRef.current is null until the effect runs (first render), so we
+  // default to left=disabled / right=enabled which is visually correct.
+  const row = rowRef.current;
+  const leftDisabled = row
+    ? scrollMetrics.current.left <= 0
+    : true;
+  const rightDisabled = row
+    ? scrollMetrics.current.left + scrollMetrics.current.width >=
+      scrollMetrics.current.scrollWidth - 1
+    : false;
 
   return (
     <section className={`home-section${isExpanded ? "" : " home-section--collapsed"}`}>
@@ -90,18 +178,47 @@ export function HomeSection({
             </>
           )}
         </div>
-        {onViewAll && (
-          <button
-            type="button"
-            className="home-section__view-all"
-            onClick={onViewAll}
-          >
-            {viewAllLabel}
-            <i className="fas fa-chevron-right" aria-hidden="true" />
-          </button>
-        )}
+        <div className="home-section__header-actions">
+          {showArrows && (
+            <div className="home-section__arrows">
+              <button
+                type="button"
+                className="home-section__arrow home-section__arrow--left"
+                onClick={handleScrollLeft}
+                disabled={leftDisabled}
+                aria-label="Scroll left"
+                title="Scroll left"
+              >
+                <i className="fas fa-chevron-left" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                className="home-section__arrow home-section__arrow--right"
+                onClick={handleScrollRight}
+                disabled={rightDisabled}
+                aria-label="Scroll right"
+                title="Scroll right"
+              >
+                <i className="fas fa-chevron-right" aria-hidden="true" />
+              </button>
+            </div>
+          )}
+          {onViewAll && (
+            <button
+              type="button"
+              className="home-section__view-all"
+              onClick={onViewAll}
+            >
+              {viewAllLabel}
+              <i className="fas fa-chevron-right" aria-hidden="true" />
+            </button>
+          )}
+        </div>
       </div>
-      <div className={`home-section__content${isWrap ? " home-section__content--wrap" : ""}`}>
+      <div
+        ref={setContainer}
+        className={`home-section__content${isWrap ? " home-section__content--wrap" : ""}`}
+      >
         {isExpanded && children}
       </div>
     </section>

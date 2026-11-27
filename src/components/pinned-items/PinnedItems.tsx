@@ -62,6 +62,7 @@ type HomeSectionProps = {
   onViewAll?: () => void;
   viewAllLabel?: string;
   defaultExpanded?: boolean;
+  showScrollArrows?: boolean;
 };
 
 /**
@@ -98,6 +99,8 @@ type PinnedItemsProps = {
   onShareRanking?: (ranking: Ranking) => void;
   /** Handler for removing a shared ranking */
   onRemoveSharedRanking?: (rankingId: string) => void;
+  /** Whether to show horizontal scroll arrows (default: false) */
+  showScrollArrows?: boolean;
 };
 
 /**
@@ -120,6 +123,7 @@ export function PinnedItems({
   onTogglePinRanking,
   onShareRanking,
   onRemoveSharedRanking,
+  showScrollArrows = false,
 }: PinnedItemsProps) {
   const totalPinned = pinnedCollections.length + pinnedRankings.length;
 
@@ -132,6 +136,7 @@ export function PinnedItems({
       title="Pinned"
       count={totalPinned}
       icon="fa-thumbtack"
+      showScrollArrows={showScrollArrows}
     >
       <div className="pinned-items__row">
         {pinnedCollections.map((collection) => (
