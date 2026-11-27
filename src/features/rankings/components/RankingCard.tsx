@@ -239,6 +239,7 @@ const RankingCardComponent = function RankingCard({
       menuItems={menuItems}
       menuAriaLabel="Ranking options"
       previewItems={previewItems}
+      totalItems={stats.total}
       stats={statsInline}
       onOpen={() => navigate(`/rankings/${ranking.id}`)}
     />
