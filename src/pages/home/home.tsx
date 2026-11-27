@@ -74,15 +74,12 @@ export function Home() {
   }, [items]);
 
   /**
-   * Gets recently added items (added in the last week, sorted by creation date, most recent first)
+   * Gets the 10 most recently added items (regardless of date, sorted by creation date, most recent first)
    */
   const recentlyAdded = useMemo(() => {
-    const oneWeekAgo = new Date();
-    oneWeekAgo.setDate(oneWeekAgo.getDate() - 7);
-
     return [...items]
-      .filter((item) => item.createdAt.getTime() >= oneWeekAgo.getTime())
-      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+      .slice(0, 25);
   }, [items]);
 
   /**

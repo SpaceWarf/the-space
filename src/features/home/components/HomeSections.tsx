@@ -1,6 +1,5 @@
 import { PinnedItems } from "../../../components/pinned-items";
 import { Poster } from "../../../components/poster";
-import { EmptyState } from "../../../components/empty-state";
 import type { Item, ItemStatus } from "../../../state/item";
 import type { List } from "../../../state/list";
 import type { Ranking } from "../../../state/ranking";
@@ -111,14 +110,14 @@ export function HomeSections({
   return (
     <div className="home-sections">
       {/* Currently Watching Section */}
-      <HomeSection
-        title="Currently Watching"
-        count={currentlyWatching.length}
-        icon="fa-play-circle"
-        onViewAll={onNavigateWatching}
-        viewAllLabel="View All"
-      >
-        {currentlyWatching.length > 0 ? (
+      {currentlyWatching.length > 0 && (
+        <HomeSection
+          title="Currently Watching"
+          count={currentlyWatching.length}
+          icon="fa-play-circle"
+          onViewAll={onNavigateWatching}
+          viewAllLabel="View All"
+        >
           <div className="home-sections__row">
             {currentlyWatching.map((item) => (
               <Poster
@@ -131,43 +130,39 @@ export function HomeSections({
               />
             ))}
           </div>
-        ) : (
-          <EmptyState
-            icon="fa-play-circle"
-            title="No TV series currently being watched"
-            description="Start watching a TV series to see it here"
-          />
-        )}
-      </HomeSection>
+        </HomeSection>
+      )}
 
       {/* Pinned Items Section */}
-      <PinnedItems
-        pinnedCollections={pinnedCollections}
-        pinnedRankings={pinnedRankings}
-        ListCard={ListCard}
-        RankingCard={RankingCard}
-        HomeSection={HomeSection}
-        onEditCollection={onEditCollection}
-        onDeleteCollection={onDeleteCollection}
-        onTogglePinCollection={onTogglePinCollection}
-        onShareCollection={onShareCollection}
-        onRemoveSharedCollection={onRemoveSharedCollection}
-        onEditRanking={onEditRanking}
-        onDeleteRanking={onDeleteRanking}
-        onTogglePinRanking={onTogglePinRanking}
-        onShareRanking={onShareRanking}
-        onRemoveSharedRanking={onRemoveSharedRanking}
-      />
+      {pinnedCollections.length > 0 || pinnedRankings.length > 0 ? (
+        <PinnedItems
+          pinnedCollections={pinnedCollections}
+          pinnedRankings={pinnedRankings}
+          ListCard={ListCard}
+          RankingCard={RankingCard}
+          HomeSection={HomeSection}
+          onEditCollection={onEditCollection}
+          onDeleteCollection={onDeleteCollection}
+          onTogglePinCollection={onTogglePinCollection}
+          onShareCollection={onShareCollection}
+          onRemoveSharedCollection={onRemoveSharedCollection}
+          onEditRanking={onEditRanking}
+          onDeleteRanking={onDeleteRanking}
+          onTogglePinRanking={onTogglePinRanking}
+          onShareRanking={onShareRanking}
+          onRemoveSharedRanking={onRemoveSharedRanking}
+        />
+      ) : null}
 
       {/* Recently Added Section */}
-      <HomeSection
-        title="Recently Added"
-        count={recentlyAdded.length}
-        icon="fa-plus-circle"
-        onViewAll={onNavigateRecentlyAdded}
-        viewAllLabel="View All"
-      >
-        {recentlyAdded.length > 0 ? (
+      {recentlyAdded.length > 0 && (
+        <HomeSection
+          title="Recently Added"
+          count={recentlyAdded.length}
+          icon="fa-plus-circle"
+          onViewAll={onNavigateRecentlyAdded}
+          viewAllLabel="View All"
+        >
           <div className="home-sections__row">
             {recentlyAdded.map((item) => (
               <Poster
@@ -180,14 +175,8 @@ export function HomeSections({
               />
             ))}
           </div>
-        ) : (
-          <EmptyState
-            icon="fa-plus-circle"
-            title="No items added in the last week"
-            description="Add new movies or TV series to your library to see them here"
-          />
-        )}
-      </HomeSection>
+        </HomeSection>
+      )}
 
       {/* Almost Completed Collections Section */}
       <AlmostCompletedCollections
