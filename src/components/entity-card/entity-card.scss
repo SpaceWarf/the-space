@@ -245,7 +245,7 @@
 }
 
 .entity-card__title {
-  font-size: $font-size-sm;
+  font-size: calc($font-size-sm + 2px);
   font-weight: $font-weight-semibold;
   color: #fff;
   margin: 0;
