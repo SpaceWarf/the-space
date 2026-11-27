@@ -40,7 +40,7 @@ type EntityCardProps = {
   totalItems: number;
   /** Label shown when there are no preview items */
   emptyLabel?: string;
-  /** Stats footer content */
+  /** Stats rendered as a frosted-glass overlay on the mosaic bottom-left */
   stats: ReactNode;
   /** Invoked when the card is activated */
   onOpen: () => void;
@@ -116,6 +116,32 @@ const EntityCardComponent = function EntityCard({
             <i className="fas fa-film" aria-hidden="true" />
           </div>
         )}
+
+        {/* Bottom gradient scrim */}
+        <div className="entity-card__scrim" />
+
+        {/* Title + stats overlaid on the scrim (title first, stats below) */}
+        <div className="entity-card__scrim-content">
+          <div className="entity-card__title-group">
+            {pinned && (
+              <i
+                className="fas fa-thumbtack entity-card__pin-icon"
+                aria-hidden="true"
+              />
+            )}
+            <h3 className="entity-card__title" title={title}>
+              {title}
+            </h3>
+            {sharedByInitials && (
+              <div className="entity-card__shared-badge" title={sharedByLabel}>
+                {sharedByInitials}
+              </div>
+            )}
+          </div>
+          <div className="entity-card__stats-inline">
+            {stats}
+          </div>
+        </div>
       </div>
 
       <div className="entity-card__actions">
@@ -143,26 +169,6 @@ const EntityCardComponent = function EntityCard({
           </button>
         )}
         <CardMenu items={menuItems} ariaLabel={menuAriaLabel} />
-      </div>
-
-      <div className="entity-card__body">
-        <div className="entity-card__title-group">
-          {pinned && (
-            <i
-              className="fas fa-thumbtack entity-card__pin-icon"
-              aria-hidden="true"
-            />
-          )}
-          <h3 className="entity-card__title" title={title}>
-            {title}
-          </h3>
-          {sharedByInitials && (
-            <div className="entity-card__shared-badge" title={sharedByLabel}>
-              {sharedByInitials}
-            </div>
-          )}
-        </div>
-        <div className="entity-card__stats">{stats}</div>
       </div>
     </div>
   );

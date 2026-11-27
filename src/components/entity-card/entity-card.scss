@@ -11,8 +11,6 @@
 .entity-card {
   position: relative;
   isolation: isolate;
-  display: flex;
-  flex-direction: column;
   background-color: $bg-secondary;
   border: 1px solid $border-primary;
   border-radius: $radius-xl;
@@ -57,12 +55,14 @@
 // ============================================================================
 
 .entity-card__mosaic {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   grid-auto-rows: 1fr;
   aspect-ratio: 2 / 3;
   gap: 2px;
   background-color: $bg-tertiary;
+  overflow: hidden;
 }
 
 .entity-card__mosaic-item {
@@ -141,15 +141,94 @@
 }
 
 // ============================================================================
-// BODY (title + eyebrow + stats, below the mosaic)
+// SCRIM (bottom gradient fade for title overlay)
 // ============================================================================
 
-.entity-card__body {
+.entity-card__scrim {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 4;
+  // Let hover affordances underneath receive pointer events.
+  pointer-events: none;
+  height: 25%;
+  background: linear-gradient(
+    to top,
+    rgba(0, 0, 0, 0.95) 0%,
+    rgba(0, 0, 0, 0.82) 30%,
+    rgba(0, 0, 0, 0.45) 65%,
+    rgba(0, 0, 0, 0) 100%
+  );
+}
+
+.entity-card__scrim-content {
+  position: absolute;
+  bottom: $spacing-sm;
+  left: $spacing-sm;
+  right: $spacing-sm;
+  z-index: 5;
+  pointer-events: auto;
   display: flex;
   flex-direction: column;
+  gap: 3px;
+}
+
+.entity-card__stats-inline {
+  display: flex;
+  align-items: center;
   gap: $spacing-xs;
-  // Extra 5px at the bottom so the card height matches the library item cards.
-  padding: $spacing-sm $spacing-md calc(#{$spacing-sm} + 5px);
+  font-size: $font-size-xs;
+  color: rgba(255, 255, 255, 0.82);
+  line-height: 1.2;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+
+  i {
+    font-size: 10px;
+    opacity: 0.85;
+  }
+
+  .entity-card__stat-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: $font-size-xs;
+    color: rgba(255, 255, 255, 0.82);
+    line-height: 1.2;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+    pointer-events: auto;
+    cursor: default;
+
+    i {
+      font-size: 10px;
+      opacity: 0.85;
+      pointer-events: none;
+    }
+
+    &--watched {
+      color: rgba(70, 211, 105, 1);
+
+      i {
+        opacity: 1;
+      }
+    }
+
+    &--watching {
+      color: rgba(59, 130, 246, 1);
+
+      i {
+        opacity: 1;
+      }
+    }
+
+    &--warning {
+      color: rgba(234, 179, 8, 1);
+
+      i {
+        opacity: 1;
+      }
+    }
+  }
 }
 
 .entity-card__title-group {
@@ -161,22 +240,25 @@
 
 .entity-card__pin-icon {
   font-size: $font-size-sm;
-  color: $text-secondary;
+  color: rgba(255, 255, 255, 0.6);
   flex-shrink: 0;
 }
 
 .entity-card__title {
-  font-size: $font-size-base;
+  font-size: $font-size-sm;
   font-weight: $font-weight-semibold;
-  color: $text-primary;
+  color: #fff;
   margin: 0;
   min-width: 0;
   @include truncate;
+  line-height: $line-height-tight;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+  pointer-events: auto;
 }
 
 .entity-card__shared-badge {
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
   border-radius: $radius-full;
   background-color: $brand-red;
   color: #fff;
@@ -187,6 +269,7 @@
   justify-content: center;
   flex-shrink: 0;
   line-height: 1;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
 }
 
 // ============================================================================
@@ -197,7 +280,7 @@
   position: absolute;
   top: $spacing-sm;
   right: $spacing-sm;
-  z-index: 4;
+  z-index: 10;
   display: flex;
   align-items: center;
   gap: $spacing-xs;
@@ -354,110 +437,5 @@
 }
 
 // ============================================================================
-// STATS (overlaid on the scrim)
+// STATS & TITLE (stacked inside the scrim, above the bottom edge)
 // ============================================================================
-
-.entity-card__stats {
-  display: flex;
-  flex-direction: column;
-  gap: $spacing-xs;
-}
-
-.entity-card__stats-main {
-  display: flex;
-  align-items: center;
-  gap: $spacing-sm;
-}
-
-.entity-card__completion {
-  display: flex;
-  align-items: center;
-  gap: $spacing-sm;
-  flex: 1;
-}
-
-.entity-card__completion-bar {
-  flex: 1;
-  height: 6px;
-  background-color: $bg-tertiary;
-  border-radius: $radius-full;
-  overflow: hidden;
-  position: relative;
-}
-
-.entity-card__completion-fill {
-  height: 100%;
-  background: linear-gradient(90deg, $brand-red 0%, $brand-red-light 100%);
-  border-radius: $radius-full;
-  transition: width $transition-base;
-}
-
-.entity-card__completion-text {
-  font-size: $font-size-sm;
-  font-weight: $font-weight-semibold;
-  color: $text-primary;
-  min-width: 40px;
-  text-align: right;
-}
-
-.entity-card__stats-details {
-  display: flex;
-  align-items: center;
-  gap: $spacing-xs;
-  flex-wrap: wrap;
-
-  // Ranking cards have no completion-bar row above their tags, so add a little
-  // top spacing to better match the breathing room on collection cards.
-  &--ranking {
-    padding-top: $spacing-sm;
-  }
-}
-
-.entity-card__stat-item {
-  display: inline-flex;
-  align-items: center;
-  gap: $spacing-xs;
-  font-size: $font-size-xs;
-  color: $text-secondary;
-  font-weight: $font-weight-semibold;
-  padding: 3px $spacing-sm;
-  background-color: $bg-tertiary;
-  border: 1px solid $border-secondary;
-  border-radius: $radius-full;
-  line-height: 1.2;
-
-  i {
-    font-size: 10px;
-    opacity: 0.8;
-  }
-
-  &--watched {
-    color: rgba(70, 211, 105, 1);
-    background-color: rgba(70, 211, 105, 0.12);
-    border-color: rgba(70, 211, 105, 0.25);
-
-    i {
-      opacity: 1;
-    }
-  }
-
-  &--watching {
-    color: rgba(59, 130, 246, 1);
-    background-color: rgba(59, 130, 246, 0.12);
-    border-color: rgba(59, 130, 246, 0.25);
-
-    i {
-      opacity: 1;
-    }
-  }
-
-  &--warning {
-    color: rgba(234, 179, 8, 1);
-    background-color: rgba(234, 179, 8, 0.12);
-    border-color: rgba(234, 179, 8, 0.25);
-
-    i {
-      opacity: 1;
-    }
-  }
-}
