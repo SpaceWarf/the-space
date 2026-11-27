@@ -1,4 +1,3 @@
-import { EmptyState } from "../empty-state";
 import type { List } from "../../state/list";
 import type { Ranking } from "../../state/ranking";
 import type { User } from "../../state/user";
@@ -124,52 +123,48 @@ export function PinnedItems({
 }: PinnedItemsProps) {
   const totalPinned = pinnedCollections.length + pinnedRankings.length;
 
+  if (totalPinned === 0) {
+    return null;
+  }
+
   return (
     <HomeSection
       title="Pinned"
       count={totalPinned}
       icon="fa-thumbtack"
     >
-      {totalPinned > 0 ? (
-        <div className="pinned-items__row">
-          {pinnedCollections.map((collection) => (
-            <div key={collection.id} className="pinned-items__item">
-              <ListCard
-                list={collection}
-                onEdit={onEditCollection}
-                onDelete={onDeleteCollection}
-                onTogglePin={onTogglePinCollection}
-                onShare={onShareCollection}
-                onRemoveShared={onRemoveSharedCollection}
-                isShared={collection.isShared}
-                sharedBy={collection.sharedBy}
-                shareCount={collection.shareCount}
-              />
-            </div>
-          ))}
-          {pinnedRankings.map((ranking) => (
-            <div key={ranking.id} className="pinned-items__item">
-              <RankingCard
-                ranking={ranking}
-                onEdit={onEditRanking}
-                onDelete={onDeleteRanking}
-                onTogglePin={onTogglePinRanking}
-                onShare={onShareRanking}
-                onRemoveShared={onRemoveSharedRanking}
-                isShared={ranking.isShared}
-                sharedBy={ranking.sharedBy}
-                shareCount={ranking.shareCount}
-              />
-            </div>
-          ))}
-        </div>
-      ) : (
-        <EmptyState
-          icon="fa-thumbtack"
-          title="No pinned items"
-          description="Pin collections or rankings to see them here for quick access"
-        />
-      )}
+      <div className="pinned-items__row">
+        {pinnedCollections.map((collection) => (
+          <div key={collection.id} className="pinned-items__item">
+            <ListCard
+              list={collection}
+              onEdit={onEditCollection}
+              onDelete={onDeleteCollection}
+              onTogglePin={onTogglePinCollection}
+              onShare={onShareCollection}
+              onRemoveShared={onRemoveSharedCollection}
+              isShared={collection.isShared}
+              sharedBy={collection.sharedBy}
+              shareCount={collection.shareCount}
+            />
+          </div>
+        ))}
+        {pinnedRankings.map((ranking) => (
+          <div key={ranking.id} className="pinned-items__item">
+            <RankingCard
+              ranking={ranking}
+              onEdit={onEditRanking}
+              onDelete={onDeleteRanking}
+              onTogglePin={onTogglePinRanking}
+              onShare={onShareRanking}
+              onRemoveShared={onRemoveSharedRanking}
+              isShared={ranking.isShared}
+              sharedBy={ranking.sharedBy}
+              shareCount={ranking.shareCount}
+            />
+          </div>
+        ))}
+      </div>
     </HomeSection>
   );
 }
