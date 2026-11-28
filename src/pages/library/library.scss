@@ -21,6 +21,22 @@
   justify-content: center;
 }
 
+.library__skeleton-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: $spacing-lg;
+
+  @include respond-to-max("md") {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: $spacing-md;
+  }
+
+  @include respond-to-max("sm") {
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    gap: $spacing-sm;
+  }
+}
+
 .library__view-controls {
   display: flex;
   align-items: center;

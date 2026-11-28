@@ -1,6 +1,7 @@
 import { useContext, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { DeleteConfirmModal } from "../../components/delete-confirm-modal";
+import { Skeleton } from "../../components/skeleton";
 import { DataContext } from "../../contexts/DataContext";
 import { HomeSections, HomeStats } from "../../features/home";
 import { useLibraryItems } from "../../features/library";
@@ -11,10 +12,8 @@ import {
   ShareRankingModal,
   useRankings,
 } from "../../features/rankings";
-import { useSharedEntities, useToast } from "../../hooks";
+import { useSharedEntities, useToast, useDeleteItem } from "../../hooks";
 import { FirestoreService } from "../../services/firestore";
-import { SeerrService } from "../../services/seerr";
-import { canDeleteSeerrMedia } from "../../utils/downloadStatus";
 import { ITEM_STATUS } from "../../constants";
 import { ROUTES } from "../../constants";
 import type { ItemStatus } from "../../state/item";
@@ -42,10 +41,28 @@ export function Home() {
     allUsers,
     refreshMedia,
   } = useContext(DataContext);
-  const [deleteItemId, setDeleteItemId] = useState<string | null>(null);
-  const [isDeleting, setIsDeleting] = useState(false);
-  const [deleteLockCount, setDeleteLockCount] = useState<number>(0);
-  const [isAdminLocked, setIsAdminLocked] = useState<boolean>(false);
+  const {
+    deleteItemId,
+    deleteLockCount,
+    isAdminLocked,
+    isDeleting,
+    getDeleteItem,
+    getDeleteItemTitle,
+    getDeleteItemHasFiles,
+    handleDeleteClick,
+    handleDeleteFiles,
+    handleDeleteFromLibrary,
+    handleDeleteBoth,
+    handleClose: handleDeleteClose,
+  } = useDeleteItem({
+    items,
+    seerrMedia,
+    seerrError,
+    refreshItems,
+    refreshMedia,
+    toast,
+  });
+
   const [editingCollection, setEditingCollection] = useState<List | null>(null);
   const [deleteCollectionId, setDeleteCollectionId] = useState<string | null>(null);
   const [isDeletingCollection, setIsDeletingCollection] = useState(false);
@@ -264,142 +281,6 @@ export function Home() {
   };
 
   /**
-   * Handles delete button click - opens confirmation modal
-   */
-  const handleDeleteClick = async (itemId: string) => {
-    setDeleteItemId(itemId);
-    // Fetch delete lock count
-    const item = items.find((i) => i.id === itemId);
-    if (item) {
-      try {
-        const lock = await FirestoreService.getDeleteLock(item.tmdbId);
-        setDeleteLockCount(lock?.count ?? 0);
-        setIsAdminLocked(lock?.adminLocked ?? false);
-      } catch (error) {
-        ErrorHandler.handle(error, "Get Delete Lock");
-        setDeleteLockCount(0);
-        setIsAdminLocked(false);
-      }
-    }
-  };
-
-  /**
-   * Gets the item being deleted
-   */
-  const getDeleteItem = () => {
-    if (!deleteItemId) {
-      return null;
-    }
-    return items.find((item) => item.id === deleteItemId) ?? null;
-  };
-
-  /**
-   * Gets the Seerr ID for the item being deleted
-   */
-  const getDeleteItemSeerrId = (): number | null => {
-    const item = getDeleteItem();
-    if (!item) {
-      return null;
-    }
-    const media = seerrMedia.find((media): boolean => media.tmdbId === item.tmdbId && media.mediaType === item.mediaType);
-    return canDeleteSeerrMedia(media, seerrError) ? media?.id ?? null : null;
-  };
-
-  /**
-   * Checks if the item being deleted is in the downloader (Seerr)
-   * Returns true if the item is in the downloader, even if it's still downloading
-   */
-  const getDeleteItemHasFiles = (): boolean => {
-    const item = getDeleteItem();
-    if (!item) {
-      return false;
-    }
-    // Check if item is in Seerr (has a seerrId)
-    // This allows deletion even when item is currently downloading
-    const seerrId = getDeleteItemSeerrId();
-    return seerrId !== null;
-  };
-
-  /**
-   * Handles deleting files only
-   */
-  const handleDeleteFiles = async () => {
-    if (!deleteItemId) {
-      return;
-    }
-
-    const item = getDeleteItem();
-    const seerrId = getDeleteItemSeerrId();
-    if (!item || !seerrId) {
-      return;
-    }
-
-    try {
-      setIsDeleting(true);
-      const result = await SeerrService.deleteMedia({ mediaType: item.mediaType, tmdbId: item.tmdbId, purpose: "library", libraryItemId: item.id, removeLibraryItem: false });
-      if (result.error) { await refreshMedia(); throw new Error(result.error); }
-      await refreshMedia();
-      await refreshItems();
-      setDeleteItemId(null);
-    } catch (error) {
-      const errorMessage = ErrorHandler.handle(error, "Delete Files");
-      toast(errorMessage, "error");
-      throw error;
-    } finally {
-      setIsDeleting(false);
-    }
-  };
-
-  /**
-   * Handles deleting from library only
-   */
-  const handleDeleteFromLibrary = async () => {
-    if (!deleteItemId) {
-      return;
-    }
-
-    try {
-      setIsDeleting(true);
-      await FirestoreService.deleteItem(deleteItemId);
-      await refreshItems();
-      setDeleteItemId(null);
-    } catch (error) {
-      const errorMessage = ErrorHandler.handle(error, "Delete Item");
-      toast(errorMessage, "error");
-      throw error;
-    } finally {
-      setIsDeleting(false);
-    }
-  };
-
-  /**
-   * Handles deleting both files and library item
-   */
-  const handleDeleteBoth = async (): Promise<void> => {
-    const item = getDeleteItem();
-    if (!item) return;
-    try {
-      setIsDeleting(true);
-      const result = await SeerrService.deleteMedia({ mediaType: item.mediaType, tmdbId: item.tmdbId, purpose: "library", libraryItemId: item.id, removeLibraryItem: true });
-      await refreshMedia();
-      await refreshItems();
-      if (result.error) throw new Error(result.error);
-      setDeleteItemId(null);
-    } catch (error) {
-      toast(ErrorHandler.getUserMessage(error), "error");
-      throw error;
-    } finally { setIsDeleting(false); }
-  };
-
-  /**
-   * Gets the title of the item being deleted
-   */
-  const getDeleteItemTitle = (): string => {
-    const item = getDeleteItem();
-    return item?.title ?? "Unknown";
-  };
-
-  /**
    * Handles editing a collection name
    */
   const handleEditCollection = async (name: string) => {
@@ -614,31 +495,48 @@ export function Home() {
     <PageWrapper>
       <div className="home">
         <h1 className="home__title">Welcome Back</h1>
-        <HomeStats items={items} />
-        <HomeSections
-          currentlyWatching={currentlyWatching}
-          recentlyAdded={recentlyAdded}
-          collections={listsWithShareInfo}
-          items={items}
-          pinnedCollections={pinnedCollections}
-          pinnedRankings={pinnedRankings}
-          onStatusChange={handleStatusChange}
-          onDelete={handleDeleteClick}
-          lists={lists}
-          onAddToList={handleAddToList}
-          onEditCollection={setEditingCollection}
-          onDeleteCollection={setDeleteCollectionId}
-          onTogglePinCollection={handleTogglePinCollection}
-          onShareCollection={handleShare}
-          onRemoveSharedCollection={handleRemoveShared}
-          onEditRanking={setEditingRanking}
-          onDeleteRanking={setDeleteRankingId}
-          onTogglePinRanking={handleTogglePinRanking}
-          onShareRanking={handleShareRanking}
-          onRemoveSharedRanking={handleRemoveSharedRanking}
-          onNavigateWatching={handleNavigateWatching}
-          onNavigateRecentlyAdded={handleNavigateRecentlyAdded}
-        />
+        {items.length === 0 ? (
+          <div className="home__skeleton-rows">
+            <div className="home__skeleton-row">
+              {[...Array(3)].map((_, i) => (
+                <Skeleton key={i} height="280px" />
+              ))}
+            </div>
+            <div className="home__skeleton-row">
+              {[...Array(5)].map((_, i) => (
+                <Skeleton key={i} height="280px" />
+              ))}
+            </div>
+          </div>
+        ) : (
+          <>
+            <HomeStats items={items} />
+            <HomeSections
+              currentlyWatching={currentlyWatching}
+              recentlyAdded={recentlyAdded}
+              collections={listsWithShareInfo}
+              items={items}
+              pinnedCollections={pinnedCollections}
+              pinnedRankings={pinnedRankings}
+              onStatusChange={handleStatusChange}
+              onDelete={handleDeleteClick}
+              lists={lists}
+              onAddToList={handleAddToList}
+              onEditCollection={setEditingCollection}
+              onDeleteCollection={setDeleteCollectionId}
+              onTogglePinCollection={handleTogglePinCollection}
+              onShareCollection={handleShare}
+              onRemoveSharedCollection={handleRemoveShared}
+              onEditRanking={setEditingRanking}
+              onDeleteRanking={setDeleteRankingId}
+              onTogglePinRanking={handleTogglePinRanking}
+              onShareRanking={handleShareRanking}
+              onRemoveSharedRanking={handleRemoveSharedRanking}
+              onNavigateWatching={handleNavigateWatching}
+              onNavigateRecentlyAdded={handleNavigateRecentlyAdded}
+            />
+          </>
+        )}
         <DeleteConfirmModal
           isOpen={deleteItemId !== null}
           itemTitle={getDeleteItemTitle()}
@@ -649,11 +547,7 @@ export function Home() {
           itemTmdbId={getDeleteItem()?.tmdbId}
           userItems={items}
           itemMediaType={getDeleteItem()?.mediaType}
-          onClose={() => {
-            setDeleteItemId(null);
-            setDeleteLockCount(0);
-            setIsAdminLocked(false);
-          }}
+          onClose={handleDeleteClose}
           onDeleteFiles={handleDeleteFiles}
           onDeleteFromLibrary={handleDeleteFromLibrary}
           onDeleteBoth={handleDeleteBoth}

@@ -2,6 +2,7 @@ import React, { type KeyboardEvent, type ReactNode, useMemo } from "react";
 import { ITEM_STATUS } from "../../constants";
 import { TmdbService } from "../../services/tmdb";
 import type { DisplayItem } from "../../state/mediaDisplay";
+import { useImageState } from "../../utils/imageCache";
 import "./media-tile.scss";
 
 /**
@@ -57,6 +58,7 @@ const MediaTileComponent = function MediaTile({
     [item.posterPath]
   );
   const hasPoster = Boolean(item.posterPath);
+  const imageState = useImageState(hasPoster ? posterUrl : undefined);
 
   /**
    * Release year, or "N/A" when unavailable.
@@ -127,15 +129,20 @@ const MediaTileComponent = function MediaTile({
     >
       <div className="media-tile__poster">
         {hasPoster ? (
-          <img
-            src={posterUrl}
-            alt={item.title}
-            className="media-tile__image"
-            loading="lazy"
-          />
+          <>
+            <div
+              className={`media-tile__placeholder media-tile__placeholder--${imageState}`}
+            />
+            <img
+              src={posterUrl}
+              alt={item.title}
+              className={`media-tile__image media-tile__image--${imageState}`}
+              loading="lazy"
+            />
+          </>
         ) : (
-          <div className="media-tile__placeholder">
-            <span className="media-tile__placeholder-text">No Poster</span>
+          <div className="media-tile__placeholder media-tile__placeholder--missing">
+            <span className="media-tile__placeholder-text">{item.title}</span>
           </div>
         )}
 

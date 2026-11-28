@@ -69,25 +69,86 @@
 }
 
 .media-tile__image {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
+  transition: opacity $transition-base;
+}
+
+.media-tile__image--loading {
+  opacity: 0;
+}
+
+.media-tile__image--loaded {
+  opacity: 1;
+}
+
+.media-tile__image--error {
+  opacity: 0;
 }
 
 .media-tile__placeholder {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
   background-color: $bg-tertiary;
+  background-image: linear-gradient(
+    110deg,
+    $bg-tertiary 25%,
+    $bg-hover 37%,
+    $bg-tertiary 63%
+  );
+  background-size: 400% 100%;
 }
 
-.media-tile__placeholder-text {
-  color: $text-tertiary;
+.media-tile__placeholder--missing {
+  background: linear-gradient(135deg, $bg-tertiary 0%, $bg-hover 100%);
+  flex-direction: column;
+  gap: $spacing-xs;
+}
+
+.media-tile__placeholder--missing .media-tile__placeholder-text {
   font-size: $font-size-sm;
+  color: $text-tertiary;
   text-align: center;
+  padding: 0 $spacing-sm;
+  @include truncate;
+  white-space: normal;
+}
+
+.media-tile__placeholder--loading {
+  animation: shimmer 1.5s infinite;
+}
+
+.media-tile__placeholder--loaded {
+  opacity: 0;
+  pointer-events: none;
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .media-tile__image {
+    transition: none;
+  }
+
+  .media-tile__placeholder--loading {
+    animation: none;
+  }
 }
 
 .media-tile__rank {

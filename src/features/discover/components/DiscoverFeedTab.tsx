@@ -1,5 +1,6 @@
 import { useContext, useMemo } from "react";
 import { EmptyState } from "../../../components/empty-state";
+import { Skeleton } from "../../../components/skeleton";
 import { SortMenu } from "../../../components/sort-menu";
 import { Spinner } from "../../../components/spinner/spinner";
 import { DataContext } from "../../../contexts/DataContext";
@@ -32,8 +33,6 @@ interface DiscoverFeedTabProps {
   showSearch: boolean;
   /** Whether to show the Language filter */
   showLanguage: boolean;
-  /** Noun used in loading/empty copy (e.g. "movies", "TV series") */
-  noun: string;
 }
 
 /**
@@ -48,7 +47,6 @@ export function DiscoverFeedTab({
   showLength,
   showSearch,
   showLanguage,
-  noun,
 }: DiscoverFeedTabProps) {
   const { userData } = useContext(DataContext);
   const { genres, genresById, loading: genresLoading } = useGenres(mediaType);
@@ -104,7 +102,11 @@ export function DiscoverFeedTab({
 
       <div className="discover__results">
         {loading ? (
-          <Spinner size="large" text={`Finding ${noun}...`} centered />
+          <div className="discover__skeleton-grid">
+            {[...Array(10)].map((_, i) => (
+              <Skeleton key={i} height="280px" />
+            ))}
+          </div>
         ) : error ? (
           <EmptyState
             icon="fa-triangle-exclamation"

@@ -3,6 +3,7 @@
  */
 
 export { useBodyScrollLock } from "./useBodyScrollLock";
+export { useDeleteItem } from "./useDeleteItem";
 export { useFocusTrap } from "./useFocusTrap";
 export {
   readPersisted,
