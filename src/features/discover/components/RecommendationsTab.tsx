@@ -1,8 +1,8 @@
 import { useContext, useMemo } from "react";
 import { Link } from "react-router";
 import { EmptyState } from "../../../components/empty-state";
+import { Skeleton } from "../../../components/skeleton";
 import { SortMenu } from "../../../components/sort-menu";
-import { Spinner } from "../../../components/spinner/spinner";
 import { ROUTES } from "../../../constants";
 import { DataContext } from "../../../contexts/DataContext";
 import { usePersistedState } from "../../../hooks";
@@ -126,11 +126,11 @@ export function RecommendationsTab({
 
       <div className="discover__results">
         {loading ? (
-          <Spinner
-            size="large"
-            text="Building your recommendations..."
-            centered
-          />
+          <div className="discover__skeleton-grid">
+            {[...Array(10)].map((_, i) => (
+              <Skeleton key={i} height="280px" />
+            ))}
+          </div>
         ) : error ? (
           <EmptyState
             icon="fa-triangle-exclamation"

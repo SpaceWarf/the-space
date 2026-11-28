@@ -1,6 +1,19 @@
 {
-  "universe_usage_history": [],
-  "assignment_cast_snapshots": {},
-  "transaction_id": "2562a43d-dcd2-44c8-84ed-52f1a5f82ac4",
-  "registry_revision": 1
+  "assignment_cast_snapshots": {
+    "cli-cast-r2-2026-11-28T02:13:22.040Z": {
+      "created_at": "2026-11-28T02:13:22.040Z",
+      "agents": [
+        "dallas"
+      ],
+      "universe": "cli-cast"
+    }
+  },
+  "universe_usage_history": [
+    {
+      "universe": "cli-cast",
+      "used_at": "2026-11-28T02:13:22.040Z"
+    }
+  ],
+  "transaction_id": "c9f7803f-ad01-427f-b107-801dcfe19822",
+  "registry_revision": 2
 }

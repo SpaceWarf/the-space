@@ -26,7 +26,6 @@ export function MoviesTab({ filters, onFiltersChange }: MoviesTabProps) {
       showLength={true}
       showSearch={true}
       showLanguage={true}
-      noun="movies"
     />
   );
 }

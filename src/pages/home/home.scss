@@ -41,3 +41,24 @@
   justify-content: center;
 }
 
+// Skeleton placeholder rows for the currently-watching and recently-added sections.
+.home__skeleton-rows {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-xl;
+}
+
+.home__skeleton-row {
+  display: flex;
+  gap: $spacing-md;
+  overflow-x: hidden;
+
+  > * {
+    flex: 0 0 220px;
+    @include respond-to-max("xl") { flex: 0 0 200px; }
+    @include respond-to-max("lg") { flex: 0 0 190px; }
+    @include respond-to-max("md") { flex: 0 0 180px; }
+    @include respond-to-max("sm") { flex: 0 0 160px; }
+  }
+}
+
