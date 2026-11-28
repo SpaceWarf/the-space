@@ -1,4 +1,4 @@
-# Implementation Plan — 10 Priority Improvements
+# Implementation Plan — 7 Priority Improvements
 
 > Status: In Progress | Created: 2026-11-27 | Last Updated: 2026-11-28
 
@@ -14,7 +14,6 @@ This document breaks down the selected improvements from the codebase analysis i
 |---|------|--------|
 | 1.2 | FirestoreService modularization | ✅ Completed (2026-11-28) |
 | 1.3 | Shared delete logic extraction | ✅ Completed (2026-11-28) |
-| 2.1 | Firestore offline persistence | 📋 Pending |
 | 2.2 | Shared entities listener batching | 📋 Pending |
 | 2.3 | Virtualized lists | 📋 Pending |
 | 4.5 | Collection templates | 📋 Pending |
@@ -22,7 +21,7 @@ This document breaks down the selected improvements from the codebase analysis i
 | 5.3 | Rich empty states | ✅ Completed (2026-11-28) |
 | 5.5 | Poster image loading UX | ✅ Completed (2026-11-28) |
 
-**Removed:** 5.2 Enhanced toasts (deferred — not needed)
+**Removed:** 5.2 Enhanced toasts, 2.1 Firestore offline persistence (deferred — not needed)
 
 ---
 
@@ -193,77 +192,6 @@ And the JSX is reduced to mounting the `DeleteConfirmModal` with the hook's valu
 3. No TypeScript errors
 4. Delete lock counts still display correctly
 5. Seerr deletion paths (files only / library only / both) all work
-
----
-
-## 2.1 — Firestore Offline Persistence
-
-**Risk:** 🔴 App shows loading spinner indefinitely or errors when offline.
-
-### What changes
-
-| File | Action |
-|------|--------|
-| `src/config/firebase.ts` | **Modify** — enable Firestore offline persistence |
-| `src/contexts/DataProvider.tsx` | **Modify** — handle offline state in loading logic |
-| `src/main.scss` | **Modify** — add offline banner styles |
-| `src/components/offline-banner/OfflineBanner.tsx` | **Create** |
-| `src/main.tsx` | **Modify** — render offline banner |
-
-### Implementation details
-
-**Enable persistence in Firebase config:**
-```ts
-// src/config/firebase.ts
-import { enableIndexedDbPersistence } from "firebase/firestore";
-
-enableIndexedDbPersistence(db)
-  .catch((err) => {
-    if (err.code == 'failed-precondition') {
-      // Multiple tabs open — persistence can only work in one tab at a time
-      console.warn('Firestore persistence failed: multiple tabs open');
-    } else if (err.code == 'unimplemented') {
-      console.warn('Firestore persistence not available in this browser');
-    }
-  });
-```
-
-**Offline detection hook:**
-```ts
-// src/hooks/useOnlineStatus.ts
-export function useOnlineStatus(): boolean {
-  const [isOnline, setIsOnline] = useState(navigator.onLine);
-  useEffect(() => {
-    const handleOnline = () => setIsOnline(true);
-    const handleOffline = () => setIsOnline(false);
-    window.addEventListener('online', handleOnline);
-    window.addEventListener('offline', handleOffline);
-    return () => {
-      window.removeEventListener('online', handleOnline);
-      window.removeEventListener('offline', handleOffline);
-    };
-  }, []);
-  return isOnline;
-}
-```
-
-**OfflineBanner component:**
-A small dismissable banner at the top of the app:
-```
-⚠ You're offline — changes will sync when reconnected
-```
-
-**DataProvider adjustments:**
-- Set `seerrLoaded = true` immediately when offline (Seerr data was loaded on last online session, so use cached version)
-- Don't block rendering on Seerr fetch when offline
-- Items/lists/rankings listeners continue from Firestore cache
-
-### Verification steps
-
-1. Load app fully online, then disconnect network
-2. Confirm pages render from cache (not infinite spinner)
-3. Make a change (e.g., toggle item status) while offline
-4. Reconnect — confirm change syncs to Firestore
 
 ---
 
@@ -828,7 +756,6 @@ Show a blurred low-res version or gradient placeholder, then crossfade to full i
 Priority 1 (Foundational — do first):
   1.2  FirestoreService modularization   → no deps (backward compatible)  ✅ Completed
   1.3  Shared delete logic extraction    → no deps                        ✅ Completed
-  2.1  Firestore offline persistence     → no deps                        📋 Pending
 
 Priority 2 (Performance — do second):
   2.2  Shared entities listener batching → depends on 1.2 complete        📋 Pending
@@ -844,7 +771,6 @@ Priority 3 (UX — do third):
 **Estimated effort:**
 - 1.2: 6–8 hours (extract, refactor, test all 31 import sites) ✅ Done
 - 1.3: 2 hours (extract hook, wire up home + library) ✅ Done
-- 2.1: 4 hours (enable persistence, offline banner, edge case handling) 📋
 - 2.2: 3 hours (batch listeners, test with many shared entities) 📋
 - 2.3: 3 hours (install virtualizer, wrap grid, test scroll) 📋
 - 4.5: 5 hours (template system, TMDB queries, modal flow) 📋
@@ -852,7 +778,7 @@ Priority 3 (UX — do third):
 - 5.3: 3 hours (rich empty states, wire into pages) ✅ Done
 - 5.5: 3 hours (image loading states, blur-up, placeholders) ✅ Done
 
-**Completed: ~14–16 hours | Remaining: ~15 hours**
+**Completed: ~14–16 hours | Remaining: ~11 hours**
 
 ---
 
@@ -862,7 +788,6 @@ Priority 3 (UX — do third):
 |------|------|------------|--------|
 | 1.2 | No breaking changes (backward compat layer) | Gradual migration; all imports still work | ✅ Done |
 | 1.3 | Hook API mismatch with existing code | Full signature review before extract | ✅ Done |
-| 2.1 | Multiple-tab persistence conflict | Catch and log; fall back to in-memory | 📋 |
 | 2.2 | >10 shared entities need batching | Grouped whereIn with 10-value batches | 📋 |
 | 2.3 | Grouped views can't be virtualized | Only virtualize flat lists, keep groups | 📋 |
 | 4.5 | TMDB rate limits on template fetch | Cache template results; show error toasts | 📋 |
@@ -882,7 +807,6 @@ Priority 3 (UX — do third):
 - [x] 5.5 Poster image loading UX ✅
 
 **Remaining items (3/8):**
-- [ ] 2.1 Firestore offline persistence
 - [ ] 2.2 Shared entities listener batching
 - [ ] 2.3 Virtualized lists
 - [ ] 4.5 Collection templates
