@@ -3,21 +3,35 @@
 // ============================================================================
 // HOME SECTION
 // ============================================================================
+// Jellyfin-style: no card enclosure, full-width section header above a
+// horizontally-scrollable row of cards.
 
 .home-section {
-  background-color: $bg-secondary;
-  border-radius: $radius-xl;
-  border: 1px solid $border-primary;
-  overflow: hidden;
+  margin-bottom: 0;
+
+  &:last-child {
+    margin-bottom: 0;
+  }
+
+  &--collapsed {
+    .home-section__content {
+      display: none;
+    }
+  }
 }
 
 .home-section__header {
-  width: 100%;
-  padding: $spacing-md;
-  background-color: transparent;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  padding: 0 $spacing-sm;
+}
+
+.home-section__header-actions {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+  flex-shrink: 0;
 }
 
 .home-section__title-group {
@@ -37,6 +51,7 @@
   font-weight: $font-weight-semibold;
   color: $text-primary;
   margin: 0;
+  letter-spacing: $letter-spacing-tight;
 }
 
 .home-section__badge {
@@ -52,62 +67,204 @@
   font-weight: $font-weight-semibold;
   border-radius: $radius-full;
   line-height: 1;
+  margin-left: $spacing-xs;
+}
+
+.home-section__collapse {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  background: transparent;
+  border: 1px solid $border-primary;
+  border-radius: $radius-full;
+  color: $text-secondary;
+  font-size: $font-size-xs;
+  cursor: pointer;
+  transition: color $transition-base, border-color $transition-base,
+    background-color $transition-base;
+  margin-left: $spacing-xs;
+  flex-shrink: 0;
+
+  &:hover {
+    color: $text-primary;
+    border-color: rgba($brand-red, 0.5);
+    background-color: rgba($brand-red, 0.08);
+  }
+
+  &:focus-visible {
+    outline: 2px solid $border-focus;
+    outline-offset: 2px;
+  }
+
+  .home-section__chevron {
+    font-size: $font-size-xs;
+    transition: transform $transition-base;
+  }
+
+  .home-section__chevron--collapsed {
+    transform: rotate(-90deg);
+  }
+}
+
+.home-section__layout {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  background: transparent;
+  border: 1px solid $border-primary;
+  border-radius: $radius-full;
+  color: $text-secondary;
+  font-size: $font-size-xs;
+  cursor: pointer;
+  transition: color $transition-base, border-color $transition-base,
+    background-color $transition-base;
+  margin-left: $spacing-xs;
+  flex-shrink: 0;
+
+  &:hover {
+    color: $text-primary;
+    border-color: rgba($brand-red, 0.5);
+    background-color: rgba($brand-red, 0.08);
+  }
+
+  &:focus-visible {
+    outline: 2px solid $border-focus;
+    outline-offset: 2px;
+  }
+
+  i {
+    transition: transform $transition-base;
+  }
+}
+
+.home-section__view-all {
+  display: inline-flex;
+  align-items: center;
+  gap: $spacing-xs;
+  padding: $spacing-xs $spacing-sm;
+  background: transparent;
+  border: 1px solid $border-primary;
+  border-radius: $radius-full;
+  color: $text-secondary;
+  font-size: $font-size-sm;
+  font-weight: $font-weight-medium;
+  cursor: pointer;
+  transition: color $transition-base, border-color $transition-base,
+    background-color $transition-base;
+  flex-shrink: 0;
+
+  &:hover {
+    color: $text-primary;
+    border-color: rgba($brand-red, 0.5);
+    background-color: rgba($brand-red, 0.08);
+  }
+
+  &:focus-visible {
+    outline: 2px solid $border-focus;
+    outline-offset: 2px;
+  }
+
+  @include respond-to-max("md") {
+    display: none;
+  }
+}
+
+// ============================================================================
+// SCROLL ARROWS (inline in header)
+// ============================================================================
+
+.home-section__arrows {
+  display: flex;
+  align-items: center;
+  gap: $spacing-xs;
+
+  .home-section__arrow {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    background: transparent;
+    border: 1px solid $border-primary;
+    border-radius: $radius-full;
+    color: $text-secondary;
+    font-size: $font-size-xs;
+    cursor: pointer;
+    transition: color $transition-base, border-color $transition-base,
+      background-color $transition-base, transform $transition-fast;
+
+    &:hover:not(:disabled) {
+      color: $text-primary;
+      border-color: rgba($brand-red, 0.5);
+      background-color: rgba($brand-red, 0.08);
+      transform: scale(1.05);
+    }
+
+    &:focus-visible {
+      outline: 2px solid $border-focus;
+      outline-offset: 2px;
+    }
+
+    &:disabled {
+      color: $text-disabled;
+      border-color: rgba($border-primary, 0.3);
+      cursor: default;
+      pointer-events: none;
+      opacity: 0.4;
+    }
+  }
 }
 
 .home-section__content {
-  // Small top padding gives cards room to lift on hover without the scroll
-  // container (overflow-y: auto) clipping their top edge.
-  padding: $spacing-sm $spacing-md $spacing-md $spacing-md;
-  // Fixed height (not min/max) so every home section is the same height
-  // regardless of how much content it holds; overflow scrolls internally.
-  height: 450px;
-  overflow-y: auto;
+  // The actual scrollable element is the inner row (.home-sections__row,
+  // .pinned-items__row, .almost-completed-collections__row).
+  // Hide overflow here so the inner row is the scroll container.
   overflow-x: hidden;
+  overflow-y: visible;
+  padding: $spacing-md 0;
+  -webkit-overflow-scrolling: touch;
 
-  @include respond-to-max("md") {
-    height: 400px;
+  > * {
+    scroll-snap-align: start;
   }
 
-  @include respond-to-max("sm") {
-    height: 350px;
-  }
+  // ========================================================================
+  // WRAP MODE
+  // ========================================================================
+  // When the user toggles to wrap layout, switch from horizontal scroll
+  // to a multi-row grid where cards flow naturally across rows.
 
-  // Custom scrollbar styling
-  scrollbar-width: thin;
-  scrollbar-color: $border-primary transparent;
+  &--wrap {
+    overflow-x: visible;
+    overflow-y: visible;
+    padding: $spacing-md 0 $spacing-lg 0;
 
-  &::-webkit-scrollbar {
-    width: 6px;
-  }
-
-  &::-webkit-scrollbar-track {
-    background: transparent;
-  }
-
-  &::-webkit-scrollbar-thumb {
-    background-color: $border-primary;
-    border-radius: $radius-sm;
-
-    &:hover {
-      background-color: $text-tertiary;
+    // Hide scrollbar completely in wrap mode
+    &::-webkit-scrollbar {
+      display: none;
     }
-  }
+    scrollbar-width: none;
 
-  // When content is an empty state, make it fill and center
-  > .empty-state {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    min-height: calc(450px - #{$spacing-md});
-    margin: 0;
-
-    @include respond-to-max("md") {
-      min-height: calc(400px - #{$spacing-md});
-    }
-
-    @include respond-to-max("sm") {
-      min-height: calc(350px - #{$spacing-md});
+    // Inner rows switch to flex-wrap with proper gap handling.
+    // Keep the fixed flex-basis (220px) so card sizes stay identical
+    // to scroll mode; only remove the horizontal overflow/scrolling
+    // and enable wrapping.
+    .home-sections__row,
+    .pinned-items__row,
+    .almost-completed-collections__row {
+      flex-wrap: wrap;
+      overflow-x: visible;
+      overflow-y: visible;
+      padding-top: 0;
+      // Remove scroll-snap so wrapping behaves naturally
+      scroll-snap-type: none;
     }
   }
 }

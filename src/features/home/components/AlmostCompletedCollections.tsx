@@ -1,6 +1,5 @@
 import { useMemo } from "react";
 import { ITEM_STATUS } from "../../../constants";
-import { EmptyState } from "../../../components/empty-state";
 import type { Item } from "../../../state/item";
 import type { List } from "../../../state/list";
 import type { User } from "../../../state/user";
@@ -40,6 +39,7 @@ type AlmostCompletedCollectionsProps = {
 /**
  * Almost completed collections component
  * Displays collections that are almost completed (2 or less unwatched items or >90% complete)
+ * in a horizontal row (Jellyfin-style).
  */
 export function AlmostCompletedCollections({
   collections,
@@ -108,40 +108,34 @@ export function AlmostCompletedCollections({
       });
   }, [collections, items]);
 
+  if (almostCompletedCollections.length === 0) {
+    return null;
+  }
+
   return (
     <HomeSection
       title="Almost Completed Collections"
       count={almostCompletedCollections.length}
       icon="fa-check-circle"
+      showScrollArrows
     >
-      {almostCompletedCollections.length > 0 ? (
-        <div className="almost-completed-collections">
-          <div className="almost-completed-collections__masonry">
-            {almostCompletedCollections.map(({ collection }) => (
-              <div key={collection.id} className="almost-completed-collections__item">
-                <ListCard
-                  list={collection}
-                  onEdit={onEditCollection}
-                  onDelete={onDeleteCollection}
-                  onTogglePin={onTogglePinCollection}
-                  onShare={onShareCollection}
-                  onRemoveShared={onRemoveSharedCollection}
-                  isShared={collection.isShared}
-                  sharedBy={collection.sharedBy}
-                  shareCount={collection.shareCount}
-                />
-              </div>
-            ))}
+      <div className="almost-completed-collections__row">
+        {almostCompletedCollections.map(({ collection }) => (
+          <div key={collection.id} className="almost-completed-collections__item">
+            <ListCard
+              list={collection}
+              onEdit={onEditCollection}
+              onDelete={onDeleteCollection}
+              onTogglePin={onTogglePinCollection}
+              onShare={onShareCollection}
+              onRemoveShared={onRemoveSharedCollection}
+              isShared={collection.isShared}
+              sharedBy={collection.sharedBy}
+              shareCount={collection.shareCount}
+            />
           </div>
-        </div>
-      ) : (
-        <EmptyState
-          icon="fa-check-circle"
-          title="No collections are almost completed yet"
-          description="Collections with 2 or fewer unwatched items or over 90% completion will appear here"
-        />
-      )}
+        ))}
+      </div>
     </HomeSection>
   );
 }
-

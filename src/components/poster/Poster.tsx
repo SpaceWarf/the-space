@@ -28,7 +28,6 @@ import {
   pollForQueuedStatus,
 } from "../../utils/pollForQueuedStatus";
 import { AddToListModal } from "../add-to-list-modal";
-import { ItemActions } from "../item-actions";
 import { MediaTile } from "../media-tile";
 import { TileMenu, type TileMenuItem } from "../tile-menu";
 import "./poster.scss";
@@ -55,8 +54,10 @@ type PosterProps = {
   onAddToLibrary?: (tmdbId: number, mediaType: "movie" | "tv") => Promise<void>;
   /** Whether to show the admin lock action (defaults to true) */
   enableAdminLock?: boolean;
-  /** Whether this item is already in the user's library (shows an indicator) */
+  /** Whether this item is already in the user's library (hides the "Add to Library" button) */
   inLibrary?: boolean;
+  /** Optional recommendation badge info (Letterboxd) */
+  recommendationBadge?: { count: number; seeds: string[] };
 };
 
 /**
@@ -74,6 +75,7 @@ const PosterComponent = function Poster({
   onAddToLibrary,
   enableAdminLock = true,
   inLibrary = false,
+  recommendationBadge,
 }: PosterProps) {
   const {
     seerrMedia,
@@ -238,32 +240,6 @@ const PosterComponent = function Poster({
   );
 
   /**
-   * Handles add to library button click
-   */
-  const handleAddToLibraryClick = useCallback(
-    async (e: React.MouseEvent) => {
-      e.stopPropagation();
-      if (!onAddToLibrary) {
-        return;
-      }
-      try {
-        setIsAddingToLibrary(true);
-        await onAddToLibrary(item.tmdbId, item.mediaType);
-        toast("Item added to library", "success");
-      } catch (error) {
-        const errorMessage =
-          error instanceof Error
-            ? error.message
-            : "Failed to add item to library";
-        toast(errorMessage, "error");
-      } finally {
-        setIsAddingToLibrary(false);
-      }
-    },
-    [onAddToLibrary, item.tmdbId, item.mediaType, toast],
-  );
-
-  /**
    * Fetches admin lock status for the item
    */
   useEffect(() => {
@@ -321,6 +297,7 @@ const PosterComponent = function Poster({
    * are reachable without hover (touch-friendly).
    */
   const overlayMenuItems: TileMenuItem[] = [];
+  // Add to list is available for all items that can be added to lists.
   if (onAddToList && lists) {
     overlayMenuItems.push({
       id: "add-to-list",
@@ -405,46 +382,157 @@ const PosterComponent = function Poster({
           <i className="fas fa-play" />
         </button>
       )}
-      <TileMenu items={overlayMenuItems} ariaLabel="Item actions" />
-    </>
-  );
-
-  const footer = (
-    <>
-      {onStatusChange && (
-        <ItemActions item={item} onStatusChange={onStatusChange} />
-      )}
-      {inLibrary && !onStatusChange && (
-        <div className="item-actions">
-          <div className="poster__in-library" aria-label="In Library">
-            <i className="fas fa-check" aria-hidden="true" />
-            <span>In Library</span>
+      {/* Top-right action group: hover-revealed status buttons + 3-dot menu */}
+      <div className="poster__actions">
+        {recommendationBadge && (
+          <span
+            className="poster__recommendation-badge"
+            title={`Recommended because you rated these highly: ${recommendationBadge.seeds.join(", ")}`}
+          >
+            <i className="fas fa-heart" aria-hidden="true" />
+            {recommendationBadge.count}
+          </span>
+        )}
+        {onStatusChange && (
+          <div className="poster__actions-secondary">
+            {/* Movies: toggle watched / to-watch */}
+            {item.mediaType === "movie" && (
+              <button
+                type="button"
+                className="poster__actions__button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onStatusChange(
+                    item.id,
+                    item.status === ITEM_STATUS.WATCHED
+                      ? ITEM_STATUS.TO_WATCH
+                      : ITEM_STATUS.WATCHED,
+                  );
+                }}
+                aria-label={
+                  item.status === ITEM_STATUS.WATCHED
+                    ? "Mark as to watch"
+                    : "Mark as watched"
+                }
+                title={
+                  item.status === ITEM_STATUS.WATCHED
+                    ? "Mark as to watch"
+                    : "Mark as watched"
+                }
+              >
+                <i
+                  className={
+                    item.status === ITEM_STATUS.WATCHED
+                      ? "fas fa-redo"
+                      : "fas fa-check"
+                  }
+                  aria-hidden="true"
+                />
+              </button>
+            )}
+            {/* TV series: start/stop watching */}
+            {item.mediaType === "tv" && (
+              <button
+                type="button"
+                className="poster__actions__button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onStatusChange(
+                    item.id,
+                    item.status === ITEM_STATUS.WATCHING
+                      ? ITEM_STATUS.TO_WATCH
+                      : ITEM_STATUS.WATCHING,
+                  );
+                }}
+                aria-label={
+                  item.status === ITEM_STATUS.WATCHING
+                    ? "Stop watching"
+                    : "Start watching"
+                }
+                title={
+                  item.status === ITEM_STATUS.WATCHING
+                    ? "Stop watching"
+                    : "Start watching"
+                }
+              >
+                <i
+                  className={
+                    item.status === ITEM_STATUS.WATCHING
+                      ? "fas fa-pause"
+                      : "fas fa-play"
+                  }
+                  aria-hidden="true"
+                />
+              </button>
+            )}
+            {/* TV series: mark as watched / to-watch (when watching) */}
+            {item.mediaType === "tv" && item.status === ITEM_STATUS.WATCHING && (
+              <button
+                type="button"
+                className="poster__actions__button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onStatusChange(item.id, ITEM_STATUS.WATCHED);
+                }}
+                aria-label="Mark as watched"
+                title="Mark as watched"
+              >
+                <i className="fas fa-check" aria-hidden="true" />
+              </button>
+            )}
+            {/* TV series: mark as to-watch (when watched) */}
+            {item.mediaType === "tv" && item.status === ITEM_STATUS.WATCHED && (
+              <button
+                type="button"
+                className="poster__actions__button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onStatusChange(item.id, ITEM_STATUS.TO_WATCH);
+                }}
+                aria-label="Mark as to watch"
+                title="Mark as to watch"
+              >
+                <i className="fas fa-redo" aria-hidden="true" />
+              </button>
+            )}
           </div>
-        </div>
-      )}
-      {onAddToLibrary && !onStatusChange && !inLibrary && (
-        <div className="item-actions" onClick={(e) => e.stopPropagation()}>
+        )}
+        {onAddToLibrary && !onStatusChange && !inLibrary && (
           <button
             type="button"
-            className="item-actions__button btn-secondary"
-            onClick={handleAddToLibraryClick}
-            disabled={isAddingToLibrary}
+            className="poster__actions__button"
+            onClick={(e) => {
+              e.stopPropagation();
+              if (onAddToLibrary) {
+                setIsAddingToLibrary(true);
+                onAddToLibrary(item.tmdbId, item.mediaType)
+                  .then(() => toast("Item added to library", "success"))
+                  .catch((error) => {
+                    const errorMessage =
+                      error instanceof Error
+                        ? error.message
+                        : "Failed to add item to library";
+                    toast(errorMessage, "error");
+                  })
+                  .finally(() => setIsAddingToLibrary(false));
+              }
+            }}
             aria-label="Add to library"
+            title="Add to library"
+            disabled={isAddingToLibrary}
           >
-            {isAddingToLibrary ? (
-              <>
-                <i className="fas fa-spinner fa-spin" aria-hidden="true" />
-                <span>Adding...</span>
-              </>
-            ) : (
-              <>
-                <i className="fas fa-plus" aria-hidden="true" />
-                <span>Add to Library</span>
-              </>
-            )}
+            <i
+              className={
+                isAddingToLibrary
+                  ? "fas fa-spinner fa-spin"
+                  : "fas fa-plus"
+              }
+              aria-hidden="true"
+            />
           </button>
-        </div>
-      )}
+        )}
+        <TileMenu items={overlayMenuItems} ariaLabel="Item actions" />
+      </div>
     </>
   );
 
@@ -457,7 +545,6 @@ const PosterComponent = function Poster({
         dimmed={item.status === ITEM_STATUS.WATCHED}
         showRuntime
         posterOverlay={posterOverlay}
-        footer={footer}
       />
 
       {onAddToList && lists && (

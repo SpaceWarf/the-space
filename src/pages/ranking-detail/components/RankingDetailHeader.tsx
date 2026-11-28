@@ -124,19 +124,13 @@ export function RankingDetailHeader({
     stats.total > 0 ? (
       <div className="detail-hero__stats">
         <span className="detail-hero__stat">
-          <i className="fas fa-film" aria-hidden="true" />
+          <i className="fas fa-list" aria-hidden="true" />
           {stats.total} {stats.total === 1 ? "title" : "titles"}
         </span>
         {stats.ranked > 0 && (
-          <span className="detail-hero__stat">
-            <i className="fas fa-sort-numeric-down" aria-hidden="true" />
+          <span className="detail-hero__stat detail-hero__stat--watched">
+            <i className="fas fa-check" aria-hidden="true" />
             {stats.ranked} ranked
-          </span>
-        )}
-        {stats.unranked > 0 && (
-          <span className="detail-hero__stat detail-hero__stat--warning">
-            <i className="fas fa-grip-lines" aria-hidden="true" />
-            {stats.unranked} unranked
           </span>
         )}
       </div>

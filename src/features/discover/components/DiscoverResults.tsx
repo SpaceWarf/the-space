@@ -60,24 +60,12 @@ export function DiscoverResults({
         const inLibrary = libraryTmdbIds?.has(result.id) ?? false;
         return (
           <div key={result.id} className="discover-results__card">
-            {info && info.count > 0 && (
-              <div className="discover-results__badges">
-                <span
-                  className="discover-results__badge discover-results__badge--favorites"
-                  title={`Recommended because you rated these highly: ${info.seeds.join(
-                    ", "
-                  )}`}
-                >
-                  <i className="fas fa-heart" aria-hidden="true" />
-                  {info.count}
-                </span>
-              </div>
-            )}
             <Poster
               item={discoverResultToItem(result, genresById, userId)}
               onAddToLibrary={onAddToLibrary}
               enableAdminLock={false}
               inLibrary={inLibrary}
+              recommendationBadge={info && info.count > 0 ? { count: info.count, seeds: info.seeds } : undefined}
             />
           </div>
         );

@@ -1,4 +1,5 @@
 import { useContext, useMemo, useState } from "react";
+import { useNavigate } from "react-router";
 import { DeleteConfirmModal } from "../../components/delete-confirm-modal";
 import { DataContext } from "../../contexts/DataContext";
 import { HomeSections, HomeStats } from "../../features/home";
@@ -14,6 +15,8 @@ import { useSharedEntities, useToast } from "../../hooks";
 import { FirestoreService } from "../../services/firestore";
 import { SeerrService } from "../../services/seerr";
 import { canDeleteSeerrMedia } from "../../utils/downloadStatus";
+import { ITEM_STATUS } from "../../constants";
+import { ROUTES } from "../../constants";
 import type { ItemStatus } from "../../state/item";
 import { extractListItemMetadata, type List } from "../../state/list";
 import type { Ranking } from "../../state/ranking";
@@ -26,6 +29,7 @@ import { PageWrapper } from "../page-wrapper";
  * Displays currently watching shows and recently added items
  */
 export function Home() {
+  const navigate = useNavigate();
   const { items, refreshItems } = useLibraryItems();
   const { lists, refreshLists } = useLists();
   const { rankings, refreshRankings } = useRankings();
@@ -70,15 +74,12 @@ export function Home() {
   }, [items]);
 
   /**
-   * Gets recently added items (added in the last week, sorted by creation date, most recent first)
+   * Gets the 25 most recently added items (regardless of date, sorted by creation date, most recent first)
    */
   const recentlyAdded = useMemo(() => {
-    const oneWeekAgo = new Date();
-    oneWeekAgo.setDate(oneWeekAgo.getDate() - 7);
-
     return [...items]
-      .filter((item) => item.createdAt.getTime() >= oneWeekAgo.getTime())
-      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+      .slice(0, 25);
   }, [items]);
 
   /**
@@ -594,6 +595,21 @@ export function Home() {
     }
   };
 
+  /**
+   * Navigate to the library with "watching" filter (Currently Watching → View All).
+   */
+  const handleNavigateWatching = () => {
+    navigate(`${ROUTES.LIBRARY}?status=${ITEM_STATUS.WATCHING}`);
+  };
+
+  /**
+   * Navigate to the library (Recently Added → View All) with sort set to
+   * Added Date (Newest), overriding any previously saved sort preference.
+   */
+  const handleNavigateRecentlyAdded = () => {
+    navigate(`${ROUTES.LIBRARY}?sort=added_date_desc`);
+  };
+
   return (
     <PageWrapper>
       <div className="home">
@@ -620,6 +636,8 @@ export function Home() {
           onTogglePinRanking={handleTogglePinRanking}
           onShareRanking={handleShareRanking}
           onRemoveSharedRanking={handleRemoveSharedRanking}
+          onNavigateWatching={handleNavigateWatching}
+          onNavigateRecentlyAdded={handleNavigateRecentlyAdded}
         />
         <DeleteConfirmModal
           isOpen={deleteItemId !== null}
