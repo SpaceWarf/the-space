@@ -19,6 +19,7 @@ import {
   updateDocument,
   timestampToDate,
 } from "./itemService";
+import { subscribeToBatchedIds } from "./listenerBatch";
 
 // ============================================================================
 // RANKING SERVICE
@@ -130,16 +131,16 @@ export class RankingService {
           }
         });
 
-        sharedRankingIds.forEach((rankingId) => {
-          const rankingDocRef = doc(db, DbTable.RANKINGS, rankingId);
-          const unsubscribeShared = onSnapshot(
-            rankingDocRef,
-            (docSnapshot) => {
-              if (docSnapshot.exists()) {
-                const data = docSnapshot.data();
+        if (sharedRankingIds.size > 0) {
+          const unsubscribeShared = subscribeToBatchedIds(
+            DbTable.RANKINGS,
+            sharedRankingIds,
+            (docs) => {
+              for (const docData of docs) {
+                const data = docData as unknown as Ranking;
+                const rankingId = data.id;
                 if (!data.deleted && data.userId !== userId) {
                   const ranking: Ranking = {
-                    id: docSnapshot.id,
                     ...data,
                     createdAt: timestampToDate(data.createdAt),
                     updatedAt: timestampToDate(data.updatedAt),
@@ -148,22 +149,14 @@ export class RankingService {
                 } else {
                   sharedRankingsMap.delete(rankingId);
                 }
-              } else {
-                sharedRankingsMap.delete(rankingId);
               }
+
               mergeAndCallback();
             },
-            (error) => {
-              ErrorHandler.handle(
-                error,
-                `Shared Ranking Snapshot (${rankingId})`
-              );
-              sharedRankingsMap.delete(rankingId);
-              mergeAndCallback();
-            }
+            [where("deleted", "==", false)]
           );
           sharedRankingUnsubscribes.push(unsubscribeShared);
-        });
+        }
       }
 
       return () => {
