@@ -1,6 +1,5 @@
 import { PinnedItems } from "../../../components/pinned-items";
 import { Poster } from "../../../components/poster";
-import { EmptyState } from "../../../components/empty-state";
 import type { Item, ItemStatus } from "../../../state/item";
 import type { List } from "../../../state/list";
 import type { Ranking } from "../../../state/ranking";
@@ -73,11 +72,16 @@ type HomeSectionsProps = {
   onShareRanking?: (ranking: Ranking) => void;
   /** Handler for removing a shared ranking */
   onRemoveSharedRanking?: (rankingId: string) => void;
+  /** Navigate to the library page with a "watching" filter */
+  onNavigateWatching?: () => void;
+  /** Navigate to the library page (recently added view all) */
+  onNavigateRecentlyAdded?: () => void;
 };
 
 /**
  * Home sections component
  * Displays currently watching shows and recently added items
+ * in a Jellyfin-style vertical layout (no card enclosures).
  */
 export function HomeSections({
   currentlyWatching,
@@ -100,17 +104,22 @@ export function HomeSections({
   onTogglePinRanking,
   onShareRanking,
   onRemoveSharedRanking,
+  onNavigateWatching,
+  onNavigateRecentlyAdded,
 }: HomeSectionsProps) {
   return (
     <div className="home-sections">
       {/* Currently Watching Section */}
-      <HomeSection
-        title="Currently Watching"
-        count={currentlyWatching.length}
-        icon="fa-play-circle"
-      >
-        {currentlyWatching.length > 0 ? (
-          <div className="home-sections__grid home-sections__grid--small">
+      {currentlyWatching.length > 0 && (
+        <HomeSection
+          title="Currently Watching"
+          count={currentlyWatching.length}
+          icon="fa-play-circle"
+          onViewAll={onNavigateWatching}
+          viewAllLabel="View All"
+          showScrollArrows
+        >
+          <div className="home-sections__row">
             {currentlyWatching.map((item) => (
               <Poster
                 key={item.id}
@@ -122,53 +131,42 @@ export function HomeSections({
               />
             ))}
           </div>
-        ) : (
-          <EmptyState
-            icon="fa-play-circle"
-            title="No TV series currently being watched"
-            description="Start watching a TV series to see it here"
-          />
-        )}
-      </HomeSection>
+        </HomeSection>
+      )}
 
       {/* Pinned Items Section */}
-      <PinnedItems
-        pinnedCollections={pinnedCollections}
-        pinnedRankings={pinnedRankings}
-        ListCard={ListCard}
-        RankingCard={RankingCard}
-        HomeSection={HomeSection}
-        onEditCollection={onEditCollection}
-        onDeleteCollection={onDeleteCollection}
-        onTogglePinCollection={onTogglePinCollection}
-        onShareCollection={onShareCollection}
-        onRemoveSharedCollection={onRemoveSharedCollection}
-        onEditRanking={onEditRanking}
-        onDeleteRanking={onDeleteRanking}
-        onTogglePinRanking={onTogglePinRanking}
-        onShareRanking={onShareRanking}
-        onRemoveSharedRanking={onRemoveSharedRanking}
-      />
-
-      {/* Almost Completed Collections Section */}
-      <AlmostCompletedCollections
-        collections={collections || []}
-        items={items}
-        onEditCollection={onEditCollection}
-        onDeleteCollection={onDeleteCollection}
-        onTogglePinCollection={onTogglePinCollection}
-        onShareCollection={onShareCollection}
-        onRemoveSharedCollection={onRemoveSharedCollection}
-      />
+      {pinnedCollections.length > 0 || pinnedRankings.length > 0 ? (
+        <PinnedItems
+          pinnedCollections={pinnedCollections}
+          pinnedRankings={pinnedRankings}
+          ListCard={ListCard}
+          RankingCard={RankingCard}
+          HomeSection={HomeSection}
+          onEditCollection={onEditCollection}
+          onDeleteCollection={onDeleteCollection}
+          onTogglePinCollection={onTogglePinCollection}
+          onShareCollection={onShareCollection}
+          onRemoveSharedCollection={onRemoveSharedCollection}
+          onEditRanking={onEditRanking}
+          onDeleteRanking={onDeleteRanking}
+          onTogglePinRanking={onTogglePinRanking}
+          onShareRanking={onShareRanking}
+          onRemoveSharedRanking={onRemoveSharedRanking}
+          showScrollArrows
+        />
+      ) : null}
 
       {/* Recently Added Section */}
-      <HomeSection
-        title="Recently Added"
-        count={recentlyAdded.length}
-        icon="fa-plus-circle"
-      >
-        {recentlyAdded.length > 0 ? (
-          <div className="home-sections__grid home-sections__grid--small">
+      {recentlyAdded.length > 0 && (
+        <HomeSection
+          title="Recently Added"
+          count={recentlyAdded.length}
+          icon="fa-plus-circle"
+          onViewAll={onNavigateRecentlyAdded}
+          viewAllLabel="View All"
+          showScrollArrows
+        >
+          <div className="home-sections__row">
             {recentlyAdded.map((item) => (
               <Poster
                 key={item.id}
@@ -180,14 +178,19 @@ export function HomeSections({
               />
             ))}
           </div>
-        ) : (
-          <EmptyState
-            icon="fa-plus-circle"
-            title="No items added in the last week"
-            description="Add new movies or TV series to your library to see them here"
-          />
-        )}
-      </HomeSection>
+        </HomeSection>
+      )}
+
+      {/* Almost Completed Collections Section */}
+      <AlmostCompletedCollections
+        collections={collections || []}
+        items={items}
+        onEditCollection={onEditCollection}
+        onDeleteCollection={onDeleteCollection}
+        onTogglePinCollection={onTogglePinCollection}
+        onShareCollection={onShareCollection}
+        onRemoveSharedCollection={onRemoveSharedCollection}
+      />
     </div>
   );
 }

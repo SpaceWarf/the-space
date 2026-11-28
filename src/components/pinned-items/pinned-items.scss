@@ -3,34 +3,46 @@
 // ============================================================================
 // PINNED ITEMS
 // ============================================================================
+// Horizontal row of pinned cards (Jellyfin-style).
 
-.pinned-items {
-  padding: 0;
-}
-
-.pinned-items__masonry {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+.pinned-items__row {
+  display: flex;
   gap: $spacing-md;
-  width: 100%;
+  align-items: stretch;
+  overflow-x: auto;
+  overflow-y: visible;
+  scroll-behavior: smooth;
+  scroll-snap-type: x mandatory;
+  padding: 6px 0 $spacing-xs 0;
+  -webkit-overflow-scrolling: touch;
 
-  @include respond-to-max("lg") {
-    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-    gap: $spacing-sm;
+  &::-webkit-scrollbar {
+    display: none;
   }
+  scrollbar-width: none;
 
-  @include respond-to-max("md") {
-    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-    gap: $spacing-sm;
-  }
+  > * {
+    scroll-snap-align: start;
+    flex: 0 0 220px;
 
-  @include respond-to-max("sm") {
-    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-    gap: $spacing-xs;
+    @include respond-to-max("xl") {
+      flex: 0 0 200px;
+    }
+
+    @include respond-to-max("lg") {
+      flex: 0 0 190px;
+    }
+
+    @include respond-to-max("md") {
+      flex: 0 0 180px;
+    }
+
+    @include respond-to-max("sm") {
+      flex: 0 0 160px;
+    }
   }
 }
 
 .pinned-items__item {
   width: 100%;
 }
-

@@ -157,7 +157,7 @@ export function ListDetailHeader({
         />
         <div className="detail-hero__stats">
           <span className="detail-hero__stat">
-            <i className="fas fa-film" aria-hidden="true" />
+            <i className="fas fa-list" aria-hidden="true" />
             {stats.total} {stats.total === 1 ? "title" : "titles"}
           </span>
           {stats.watched > 0 && (

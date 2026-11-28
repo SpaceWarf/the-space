@@ -5,10 +5,10 @@
 // ============================================================================
 
 .tile-menu {
-  position: absolute;
-  top: $spacing-xs;
-  right: $spacing-xs;
-  z-index: 11;
+  // Positioning is handled by the parent container (e.g. .poster__actions or
+  // .ranking-item__menu) so the tile menu can flow naturally as a flex sibling
+  // rather than being absolutely-positioned on its own.
+  flex-shrink: 0;
 }
 
 .tile-menu__button {
