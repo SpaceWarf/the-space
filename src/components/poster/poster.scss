@@ -405,30 +405,24 @@
   }
 }
 
-.poster__in-library {
-  // Match the dimensions of .item-actions__button (+ btn-secondary border).
-  display: flex;
+// Letterboxd recommendation badge (placed inside the top-right action row)
+.poster__recommendation-badge {
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: $spacing-sm;
-  width: 100%;
-  min-height: 34px;
-  box-sizing: border-box;
-  padding: $spacing-xs $spacing-sm;
-  border: 1px solid rgba(70, 211, 105, 0.4);
+  gap: 4px;
+  padding: 2px 6px;
   border-radius: $radius-full;
-  background-color: rgba(70, 211, 105, 0.12);
-  color: $success;
+  background-color: rgba(0, 0, 0, 0.8);
+  border: 1px solid $border-primary;
+  color: $text-primary;
   font-size: $font-size-xs;
-  font-weight: $font-weight-medium;
+  font-weight: $font-weight-bold;
   white-space: nowrap;
+  pointer-events: auto;
+  cursor: help;
 
   i {
-    font-size: $font-size-xs;
-  }
-
-  span {
-    font-size: $font-size-xs;
+    color: $brand-red;
   }
 }
 

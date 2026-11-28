@@ -54,8 +54,10 @@ type PosterProps = {
   onAddToLibrary?: (tmdbId: number, mediaType: "movie" | "tv") => Promise<void>;
   /** Whether to show the admin lock action (defaults to true) */
   enableAdminLock?: boolean;
-  /** Whether this item is already in the user's library (shows an indicator) */
+  /** Whether this item is already in the user's library (hides the "Add to Library" button) */
   inLibrary?: boolean;
+  /** Optional recommendation badge info (Letterboxd) */
+  recommendationBadge?: { count: number; seeds: string[] };
 };
 
 /**
@@ -73,6 +75,7 @@ const PosterComponent = function Poster({
   onAddToLibrary,
   enableAdminLock = true,
   inLibrary = false,
+  recommendationBadge,
 }: PosterProps) {
   const {
     seerrMedia,
@@ -381,6 +384,15 @@ const PosterComponent = function Poster({
       )}
       {/* Top-right action group: hover-revealed status buttons + 3-dot menu */}
       <div className="poster__actions">
+        {recommendationBadge && (
+          <span
+            className="poster__recommendation-badge"
+            title={`Recommended because you rated these highly: ${recommendationBadge.seeds.join(", ")}`}
+          >
+            <i className="fas fa-heart" aria-hidden="true" />
+            {recommendationBadge.count}
+          </span>
+        )}
         {onStatusChange && (
           <div className="poster__actions-secondary">
             {/* Movies: toggle watched / to-watch */}
@@ -524,16 +536,6 @@ const PosterComponent = function Poster({
     </>
   );
 
-  const footer =
-    inLibrary && !onStatusChange ? (
-      <div className="item-actions">
-        <div className="poster__in-library" aria-label="In Library">
-          <i className="fas fa-check" aria-hidden="true" />
-          <span>In Library</span>
-        </div>
-      </div>
-    ) : null;
-
   return (
     <>
       <MediaTile
@@ -543,7 +545,6 @@ const PosterComponent = function Poster({
         dimmed={item.status === ITEM_STATUS.WATCHED}
         showRuntime
         posterOverlay={posterOverlay}
-        footer={footer}
       />
 
       {onAddToList && lists && (
