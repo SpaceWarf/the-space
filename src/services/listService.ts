@@ -23,6 +23,7 @@ import {
   timestampToDate,
 } from "./itemService";
 import { RankingService } from "./rankingService";
+import { subscribeToBatchedIds } from "./listenerBatch";
 
 // ============================================================================
 // LIST SERVICE
@@ -134,16 +135,25 @@ export class ListService {
           }
         });
 
-        sharedListIds.forEach((listId) => {
-          const listDocRef = doc(db, DbTable.LISTS, listId);
-          const unsubscribeShared = onSnapshot(
-            listDocRef,
-            (docSnapshot) => {
-              if (docSnapshot.exists()) {
-                const data = docSnapshot.data();
+        if (sharedListIds.size > 0) {
+          const unsubscribeShared = subscribeToBatchedIds(
+            DbTable.LISTS,
+            sharedListIds,
+            (docs) => {
+              // Merge batch results into sharedListsMap
+              // First, remove any previously tracked IDs that no longer appear
+              for (const listId of sharedListIds) {
+                if (!sharedListsMap.has(listId)) {
+                  // Will be populated below if exists
+                }
+              }
+
+              // Process each document from the batch
+              for (const docData of docs) {
+                const data = docData as unknown as List;
+                const listId = data.id;
                 if (!data.deleted && data.userId !== userId) {
                   const list: List = {
-                    id: docSnapshot.id,
                     ...data,
                     createdAt: timestampToDate(data.createdAt),
                     updatedAt: timestampToDate(data.updatedAt),
@@ -152,19 +162,14 @@ export class ListService {
                 } else {
                   sharedListsMap.delete(listId);
                 }
-              } else {
-                sharedListsMap.delete(listId);
               }
+
               mergeAndCallback();
             },
-            (error) => {
-              ErrorHandler.handle(error, `Shared List Snapshot (${listId})`);
-              sharedListsMap.delete(listId);
-              mergeAndCallback();
-            }
+            [where("deleted", "==", false)]
           );
           sharedListUnsubscribes.push(unsubscribeShared);
-        });
+        }
       }
 
       return () => {

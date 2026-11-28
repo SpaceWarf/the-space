@@ -14,14 +14,12 @@ This document breaks down the selected improvements from the codebase analysis i
 |---|------|--------|
 | 1.2 | FirestoreService modularization | ✅ Completed (2026-11-28) |
 | 1.3 | Shared delete logic extraction | ✅ Completed (2026-11-28) |
-| 2.2 | Shared entities listener batching | 📋 Pending |
+| 2.2 | Shared entities listener batching | ✅ Completed (2026-11-28) |
 | 2.3 | Virtualized lists | 📋 Pending |
 | 4.5 | Collection templates | 📋 Pending |
 | 5.1 | Skeleton loaders | ✅ Completed (2026-11-28) |
 | 5.3 | Rich empty states | ✅ Completed (2026-11-28) |
 | 5.5 | Poster image loading UX | ✅ Completed (2026-11-28) |
-
-**Removed:** 5.2 Enhanced toasts, 2.1 Firestore offline persistence (deferred — not needed)
 
 ---
 
@@ -195,61 +193,32 @@ And the JSX is reduced to mounting the `DeleteConfirmModal` with the hook's valu
 
 ---
 
-## 2.2 — Shared Entities Listener Batching
+## 2.2 — Shared Entities Listener Batching ✅ Completed
 
 **Risk:** 🟡 Each shared list/ranking spawns a separate `onSnapshot` listener. With 20 shared lists, that's 20 concurrent listeners.
+
+**Completed:** 2026-11-28 — Extracted `subscribeToBatchedIds` utility using Firestore `whereIn` queries (batched in groups of 10). Replaced per-document listeners with single batched listener in both `subscribeToLists()` and `subscribeToRankings()`.
+
+> **What changed:**
+> - `src/services/listenerBatch.ts`: new utility — `subscribeToBatchedIds()` using `whereIn` with 10-value batching
+> - `src/services/listService.ts`: `subscribeToLists()` now uses batched listener for shared lists (1 listener instead of N)
+> - `src/services/rankingService.ts`: `subscribeToRankings()` now uses batched listener for shared rankings (1 listener instead of N)
+> - Firestore `whereIn` has a 10-value limit; larger sets are split into multiple queries, each with one listener
+> - With 20 shared entities: reduces from 20 listeners → 2-3 listeners
 
 ### What changes
 
 | File | Action |
 |------|--------|
-| `src/services/firestore.ts` | **Modify** — in `subscribeToLists()` and `subscribeToRankings()`, replace per-entity listeners with a single `whereIn` query |
-
-### Implementation details
-
-**Current approach:**
-```ts
-// For each shared list ID, spawn onSnapshot(docRef) — one per list
-sharedListIds.forEach((listId) => {
-  const listDocRef = doc(db, DbTable.LISTS, listId);
-  const unsubscribeShared = onSnapshot(listDocRef, ...);
-  sharedListUnsubscribes.push(unsubscribeShared);
-});
-```
-
-**New approach — batch with `whereIn`:**
-```ts
-// Firestore supports whereIn for up to 10 values; for larger sets, batch in groups of 10
-const BATCH_SIZE = 10;
-const sharedListIdsArray = Array.from(sharedListIds);
-
-for (let i = 0; i < sharedListIdsArray.length; i += BATCH_SIZE) {
-  const batch = sharedListIdsArray.slice(i, i + BATCH_SIZE);
-  const listsQuery = query(
-    collection(db, DbTable.LISTS),
-    whereFieldArray("id", "==", batch), // Note: Firestore whereIn has 10-limit
-  );
-  // ... single listener per batch
-}
-```
-
-**Caveat:** Firestore `whereIn` has a 10-value limit. For lists > 10, use multiple `whereIn` queries with one listener each. This still reduces 20 listeners to 2-3.
-
-**Alternative approach — polling fallback:**
-If batching is too complex, fall back to a single `onSnapshot` that polls shared list documents every 30 seconds instead of real-time:
-```ts
-const pollSharedEntities = async (ids: string[], collection: string) => {
-  const q = query(collection(db, collection), whereFieldArray("id", "==", ids));
-  const snap = await getDocs(q);
-  // merge into callback
-};
-```
+| `src/services/listenerBatch.ts` | **Create** — shared batching utility using `whereIn` |
+| `src/services/listService.ts` | **Modify** — `subscribeToLists()` uses batched shared list listener |
+| `src/services/rankingService.ts` | **Modify** — `subscribeToRankings()` uses batched shared ranking listener |
 
 ### Verification steps
 
 1. Create 15+ shared lists (or use test account)
 2. Verify all shared lists appear in UI
-3. Verify changes to shared lists still propagate (real-time or within poll interval)
+3. Verify changes to shared lists still propagate in real-time
 4. Confirm listener count in browser devtools is reduced
 
 ---
@@ -758,7 +727,7 @@ Priority 1 (Foundational — do first):
   1.3  Shared delete logic extraction    → no deps                        ✅ Completed
 
 Priority 2 (Performance — do second):
-  2.2  Shared entities listener batching → depends on 1.2 complete        📋 Pending
+  2.2  Shared entities listener batching → depends on 1.2 complete        ✅ Completed
   2.3  Virtualized lists                 → no deps                        📋 Pending
 
 Priority 3 (UX — do third):
@@ -771,14 +740,14 @@ Priority 3 (UX — do third):
 **Estimated effort:**
 - 1.2: 6–8 hours (extract, refactor, test all 31 import sites) ✅ Done
 - 1.3: 2 hours (extract hook, wire up home + library) ✅ Done
-- 2.2: 3 hours (batch listeners, test with many shared entities) 📋
+- 2.2: 3 hours (batch listeners, test with many shared entities) ✅ Done
 - 2.3: 3 hours (install virtualizer, wrap grid, test scroll) 📋
 - 4.5: 5 hours (template system, TMDB queries, modal flow) 📋
 - 5.1: 3 hours (skeleton component, wire into pages) ✅ Done
 - 5.3: 3 hours (rich empty states, wire into pages) ✅ Done
 - 5.5: 3 hours (image loading states, blur-up, placeholders) ✅ Done
 
-**Completed: ~14–16 hours | Remaining: ~11 hours**
+**Completed: ~17–19 hours | Remaining: ~8 hours**
 
 ---
 
@@ -788,7 +757,7 @@ Priority 3 (UX — do third):
 |------|------|------------|--------|
 | 1.2 | No breaking changes (backward compat layer) | Gradual migration; all imports still work | ✅ Done |
 | 1.3 | Hook API mismatch with existing code | Full signature review before extract | ✅ Done |
-| 2.2 | >10 shared entities need batching | Grouped whereIn with 10-value batches | 📋 |
+| 2.2 | >10 shared entities need batching | Grouped whereIn with 10-value batches | ✅ Done |
 | 2.3 | Grouped views can't be virtualized | Only virtualize flat lists, keep groups | 📋 |
 | 4.5 | TMDB rate limits on template fetch | Cache template results; show error toasts | 📋 |
 | 5.1 | Skeleton mismatch with real layout | Use same CSS grid classes for skeletons | ✅ Done |
@@ -799,15 +768,15 @@ Priority 3 (UX — do third):
 
 ## Post-Implementation Checklist
 
-**Completed items (5/8):**
+**Completed items (6/8):**
 - [x] 1.2 FirestoreService modularization ✅
 - [x] 1.3 Shared delete logic extraction ✅
+- [x] 2.2 Shared entities listener batching ✅
 - [x] 5.1 Skeleton loaders ✅
 - [x] 5.3 Rich empty states ✅
 - [x] 5.5 Poster image loading UX ✅
 
-**Remaining items (3/8):**
-- [ ] 2.2 Shared entities listener batching
+**Remaining items (2/8):**
 - [ ] 2.3 Virtualized lists
 - [ ] 4.5 Collection templates
 
