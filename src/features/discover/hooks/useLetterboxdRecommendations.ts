@@ -5,6 +5,11 @@ import type { TmdbDiscoverMovieResult } from "../../../state/tmdb";
 import { ErrorHandler } from "../../../utils/errorHandler";
 
 /**
+ * Recommendation algorithms available to the user.
+ */
+export type DiscoverRecAlgorithm = "collaborative" | "metadata";
+
+/**
  * Recommendations considered per seed.
  */
 const MAX_RECS_PER_SEED = 5;
@@ -47,18 +52,20 @@ interface UseLetterboxdRecommendationsResult {
  * reading the public RSS feed, taking the highly-rated films (rated at or above
  * the given positive-rating threshold) as seeds, and unioning their TMDB
  * recommendations (excluding films already rated on Letterboxd). Results are
- * cached per username and threshold for the session.
+ * cached per username, threshold, and algorithm for the session.
  *
  * @param username - The member's Letterboxd username (or null/empty)
  * @param positiveRatingThreshold - Minimum star rating (0.5 - 5) for a film to
  *   be used as a recommendation seed
  * @param enabled - Whether the recommendations view is active
+ * @param algorithm - The recommendation algorithm to use ("collaborative" or "metadata")
  * @returns The recommendations and loading/error state
  */
 export function useLetterboxdRecommendations(
   username: string | null | undefined,
   positiveRatingThreshold: number,
   enabled: boolean,
+  algorithm: DiscoverRecAlgorithm = "collaborative",
 ): UseLetterboxdRecommendationsResult {
   const [recommendations, setRecommendations] = useState<
     LetterboxdRecommendation[]
@@ -78,8 +85,8 @@ export function useLetterboxdRecommendations(
       return;
     }
 
-    // Include the threshold in the cache key so changing it rebuilds the list.
-    const cacheKey = `${trimmed.toLowerCase()}::${threshold}`;
+    // Include the threshold and algorithm in the cache key so changing them rebuilds the list.
+    const cacheKey = `${trimmed.toLowerCase()}::${threshold}::${algorithm}`;
     const cached = recommendationsCache.get(cacheKey);
     if (cached) {
       setRecommendations(cached);
@@ -105,9 +112,10 @@ export function useLetterboxdRecommendations(
         const seedResponses = await Promise.all(
           seeds.map(async (seed) => {
             try {
-              const response = await TmdbService.getMovieRecommendations(
-                seed.tmdbId,
-              );
+              const response =
+                algorithm === "collaborative"
+                  ? await TmdbService.getMovieRecommendations(seed.tmdbId)
+                  : await TmdbService.getSimilar(seed.tmdbId);
               return {
                 seed,
                 recs: response.results.slice(0, MAX_RECS_PER_SEED),
@@ -176,7 +184,7 @@ export function useLetterboxdRecommendations(
     return () => {
       cancelled = true;
     };
-  }, [username, positiveRatingThreshold, enabled]);
+  }, [username, positiveRatingThreshold, enabled, algorithm]);
 
   return { recommendations, loading, error };
 }
