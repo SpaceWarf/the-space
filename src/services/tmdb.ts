@@ -437,6 +437,29 @@ export class TmdbService {
   }
 
   /**
+   * Gets similar movies for a given movie (TMDB's metadata-based similarity,
+   * i.e. movies with the same genres, themes, and keywords).
+   * @param tmdbId - The seed movie's TMDB id
+   * @param page - The page of results to request (defaults to 1)
+   * @returns The paginated similar movies response
+   */
+  static async getSimilar(
+    tmdbId: number,
+    page: number = 1
+  ): Promise<TmdbDiscoverResponse> {
+    try {
+      const response = await axios.get<TmdbDiscoverResponse>(
+        buildUrl(`/movie/${tmdbId}/similar`, { page }),
+        getAuthConfig()
+      );
+      return response.data;
+    } catch (error) {
+      ErrorHandler.handle(error, "Fetch Similar Movies");
+      throw error;
+    }
+  }
+
+  /**
    * Resolves an IMDb id to a TMDB movie id via the /find endpoint.
    * @param imdbId - The IMDb id (e.g. "tt0133093")
    * @returns The matching TMDB movie id, or null if none/unavailable
