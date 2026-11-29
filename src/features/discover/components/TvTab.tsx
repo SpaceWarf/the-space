@@ -26,7 +26,6 @@ export function TvTab({ filters, onFiltersChange }: TvTabProps) {
       showLength={false}
       showSearch={false}
       showLanguage={false}
-      noun="TV series"
     />
   );
 }
