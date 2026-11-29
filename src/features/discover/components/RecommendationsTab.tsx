@@ -2,7 +2,7 @@ import { useContext, useMemo } from "react";
 import { Link } from "react-router";
 import { EmptyState } from "../../../components/empty-state";
 import { Skeleton } from "../../../components/skeleton";
-import { SortMenu } from "../../../components/sort-menu";
+import { SortMenu, type SortOption } from "../../../components/sort-menu";
 import { ROUTES } from "../../../constants";
 import { DataContext } from "../../../contexts/DataContext";
 import { usePersistedState } from "../../../hooks";
@@ -10,7 +10,7 @@ import { LetterboxdService } from "../../../services/letterboxd";
 import type { DiscoverFilters as DiscoverFiltersState } from "../../../state/discover";
 import type { TmdbDiscoverMovieResult } from "../../../state/tmdb";
 import { useAddToLibrary } from "../hooks/useAddToLibrary";
-import { useLetterboxdRecommendations } from "../hooks/useLetterboxdRecommendations";
+import { useLetterboxdRecommendations, type DiscoverRecAlgorithm } from "../hooks/useLetterboxdRecommendations";
 import { useLibraryTmdbIds } from "../hooks/useLibraryTmdbIds";
 import { useGenres } from "../hooks/useMovieGenres";
 import { matchesDiscoverFilters } from "../utils/clientFilter";
@@ -27,6 +27,14 @@ import { DiscoverResults, type RecommendationInfo } from "./DiscoverResults";
  * strength order).
  */
 const SORT_OPTIONS = buildClientSortOptions("Recommended");
+
+/**
+ * Recommendation algorithm options for the Recommendations tab.
+ */
+const ALGORITHM_OPTIONS: Array<SortOption<DiscoverRecAlgorithm>> = [
+  { id: "collaborative", label: "Community Picks" },
+  { id: "metadata", label: "Similar Titles" },
+];
 
 /**
  * Props for the RecommendationsTab component.
@@ -52,6 +60,10 @@ export function RecommendationsTab({
     "space.discover.recommendations.sort",
     "default"
   );
+  const [algorithm, setAlgorithm] = usePersistedState<DiscoverRecAlgorithm>(
+    "space.discover.rec.algorithm",
+    "collaborative"
+  );
   const username = userData?.letterboxdUsername ?? null;
   const positiveRatingThreshold =
     LetterboxdService.normalizePositiveRatingThreshold(
@@ -62,6 +74,7 @@ export function RecommendationsTab({
     username,
     positiveRatingThreshold,
     true,
+    algorithm,
   );
   const { genres, genresById, loading: genresLoading } = useGenres("movie");
   const libraryTmdbIds = useLibraryTmdbIds();
@@ -106,8 +119,8 @@ export function RecommendationsTab({
         <i className="fas fa-circle-info" aria-hidden="true" />
         <span className="discover__notice-text">
           Built from your latest 50 Letterboxd ratings: films you rated{" "}
-          {positiveRatingThreshold.toFixed(1)}★ or higher are used as seeds for
-          the recommendations.
+          {positiveRatingThreshold.toFixed(1)}★ or higher are used as seeds to
+          find movies you might like.
         </span>
         <Link
           className="discover__notice-link"
@@ -121,6 +134,7 @@ export function RecommendationsTab({
       {!loading && !error && results.length > 0 && (
         <div className="discover__toolbar">
           <SortMenu options={SORT_OPTIONS} value={sort} onChange={setSort} />
+          <SortMenu options={ALGORITHM_OPTIONS} value={algorithm ?? "collaborative"} onChange={setAlgorithm} label="Algorithm" />
         </div>
       )}
 
