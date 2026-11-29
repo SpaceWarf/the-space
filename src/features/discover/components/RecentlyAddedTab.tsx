@@ -1,7 +1,7 @@
 import { useContext, useMemo } from "react";
 import { EmptyState } from "../../../components/empty-state";
+import { Skeleton } from "../../../components/skeleton";
 import { SortMenu } from "../../../components/sort-menu";
-import { Spinner } from "../../../components/spinner/spinner";
 import { DataContext } from "../../../contexts/DataContext";
 import { usePersistedState } from "../../../hooks";
 import type { DiscoverFilters as DiscoverFiltersState } from "../../../state/discover";
@@ -106,7 +106,11 @@ export function RecentlyAddedTab({
 
       <div className="discover__results">
         {loading ? (
-          <Spinner size="large" text="Loading recent additions..." centered />
+          <div className="discover__skeleton-grid">
+            {[...Array(10)].map((_, i) => (
+              <Skeleton key={i} height="280px" />
+            ))}
+          </div>
         ) : error ? (
           <EmptyState
             icon="fa-triangle-exclamation"

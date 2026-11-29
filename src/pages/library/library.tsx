@@ -1,5 +1,6 @@
 import { useContext, useState } from "react";
 import { DeleteConfirmModal } from "../../components/delete-confirm-modal";
+import { EmptyState } from "../../components/empty-state";
 import { SortMenu } from "../../components/sort-menu";
 import { SORT_MENU_OPTIONS } from "../../components/filters";
 import { ViewControls, type GroupByMode } from "../../components/view-controls";
@@ -13,11 +14,9 @@ import {
   useLibraryItems,
 } from "../../features/library";
 import { useLists } from "../../features/lists";
-import { usePersistedState, useToast } from "../../hooks";
+import { useDeleteItem, usePersistedState, useToast } from "../../hooks";
 import { ITEM_STATUS } from "../../constants";
 import { FirestoreService } from "../../services/firestore";
-import { SeerrService } from "../../services/seerr";
-import { canDeleteSeerrMedia } from "../../utils/downloadStatus";
 import type { Item, ItemStatus } from "../../state/item";
 import type { TmdbEnrichedItem } from "../../state/tmdb";
 import { extractListItemMetadata } from "../../state/list";
@@ -42,10 +41,28 @@ export function Library() {
   const { lists, refreshLists } = useLists();
   const toast = useToast();
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-  const [deleteItemId, setDeleteItemId] = useState<string | null>(null);
-  const [deleteLockCount, setDeleteLockCount] = useState<number>(0);
-  const [isAdminLocked, setIsAdminLocked] = useState<boolean>(false);
-  const [isDeleting, setIsDeleting] = useState(false);
+  const {
+    deleteItemId,
+    deleteLockCount,
+    isAdminLocked,
+    isDeleting,
+    getDeleteItem,
+    getDeleteItemTitle,
+    getDeleteItemHasFiles,
+    handleDeleteClick,
+    handleDeleteFiles,
+    handleDeleteFromLibrary,
+    handleDeleteBoth,
+    handleClose: handleDeleteClose,
+  } = useDeleteItem({
+    items,
+    seerrMedia,
+    seerrError,
+    refreshItems,
+    refreshMedia,
+    toast,
+    titleFallback: "this item",
+  });
   const [groupBy, setGroupBy] = usePersistedState<GroupByMode>(
     "space.library.groupBy",
     "status"
@@ -236,142 +253,6 @@ export function Library() {
     await refreshLists();
   };
 
-  /**
-   * Handles delete button click - opens confirmation modal
-   */
-  const handleDeleteClick = async (itemId: string) => {
-    setDeleteItemId(itemId);
-    // Fetch delete lock count
-    const item = items.find((i) => i.id === itemId);
-    if (item) {
-      try {
-        const lock = await FirestoreService.getDeleteLock(item.tmdbId);
-        setDeleteLockCount(lock?.count ?? 0);
-        setIsAdminLocked(lock?.adminLocked ?? false);
-      } catch (error) {
-        ErrorHandler.handle(error, "Get Delete Lock");
-        setDeleteLockCount(0);
-        setIsAdminLocked(false);
-      }
-    }
-  };
-
-  /**
-   * Gets the item being deleted
-   */
-  const getDeleteItem = () => {
-    if (!deleteItemId) {
-      return null;
-    }
-    return items.find((item) => item.id === deleteItemId) ?? null;
-  };
-
-  /**
-   * Gets the Seerr ID for the item being deleted
-   */
-  const getDeleteItemSeerrId = (): number | null => {
-    const item = getDeleteItem();
-    if (!item) {
-      return null;
-    }
-    const media = seerrMedia.find((media): boolean => media.tmdbId === item.tmdbId && media.mediaType === item.mediaType);
-    return canDeleteSeerrMedia(media, seerrError) ? media?.id ?? null : null;
-  };
-
-  /**
-   * Checks if the item being deleted is in the downloader (Seerr)
-   * Returns true if the item is in the downloader, even if it's still downloading
-   */
-  const getDeleteItemHasFiles = (): boolean => {
-    const item = getDeleteItem();
-    if (!item) {
-      return false;
-    }
-    // Check if item is in Seerr (has a seerrId)
-    // This allows deletion even when item is currently downloading
-    const seerrId = getDeleteItemSeerrId();
-    return seerrId !== null;
-  };
-
-  /**
-   * Handles deleting files only
-   */
-  const handleDeleteFiles = async () => {
-    if (!deleteItemId) {
-      return;
-    }
-
-    const item = getDeleteItem();
-    const seerrId = getDeleteItemSeerrId();
-    if (!item || !seerrId) {
-      return;
-    }
-
-    try {
-      setIsDeleting(true);
-      const result = await SeerrService.deleteMedia({ mediaType: item.mediaType, tmdbId: item.tmdbId, purpose: "library", libraryItemId: item.id, removeLibraryItem: false });
-      if (result.error) { await refreshMedia(); throw new Error(result.error); }
-      await refreshMedia();
-      await refreshItems();
-      setDeleteItemId(null);
-    } catch (error) {
-      const errorMessage = ErrorHandler.handle(error, "Delete Files");
-      toast(errorMessage, "error");
-      throw error;
-    } finally {
-      setIsDeleting(false);
-    }
-  };
-
-  /**
-   * Handles deleting from library only
-   */
-  const handleDeleteFromLibrary = async () => {
-    if (!deleteItemId) {
-      return;
-    }
-
-    try {
-      setIsDeleting(true);
-      await FirestoreService.deleteItem(deleteItemId);
-      await refreshItems();
-      setDeleteItemId(null);
-    } catch (error) {
-      const errorMessage = ErrorHandler.handle(error, "Delete Item");
-      toast(errorMessage, "error");
-      throw error;
-    } finally {
-      setIsDeleting(false);
-    }
-  };
-
-  /**
-   * Handles deleting both files and library item
-   */
-  const handleDeleteBoth = async (): Promise<void> => {
-    const item = getDeleteItem();
-    if (!item) return;
-    try {
-      setIsDeleting(true);
-      const result = await SeerrService.deleteMedia({ mediaType: item.mediaType, tmdbId: item.tmdbId, purpose: "library", libraryItemId: item.id, removeLibraryItem: true });
-      await refreshMedia();
-      await refreshItems();
-      if (result.error) throw new Error(result.error);
-      setDeleteItemId(null);
-    } catch (error) {
-      toast(ErrorHandler.getUserMessage(error), "error");
-      throw error;
-    } finally { setIsDeleting(false); }
-  };
-
-  /**
-   * Gets the title of the item being deleted
-   */
-  const getDeleteItemTitle = (): string => {
-    const item = getDeleteItem();
-    return item?.title || "this item";
-  };
-
   return (
     <PageWrapper>
       <div className="library">
@@ -415,17 +296,35 @@ export function Library() {
           <ViewControls groupBy={groupBy} onGroupByChange={setGroupBy} />
         </div>
 
-        <LibrarySections
-          key={`${groupBy}-${sortOption}`}
-          itemsByStatus={itemsByStatus}
-          sortedItems={filteredAndSortedItems}
-          onStatusChange={handleStatusChange}
-          onDelete={handleDeleteClick}
-          lists={lists}
-          onAddToList={handleAddToList}
-          expandedStatus={statusFilterFromUrl}
-          groupBy={groupBy}
-        />
+        {items.length === 0 ? (
+          <EmptyState
+            icon="fa-film"
+            title="Your library is empty"
+            description="Discover movies and TV shows to add to your collection."
+            action={
+              <a href="/discover" className="btn-primary">
+                <i className="fas fa-compass" /> Discover
+              </a>
+            }
+            secondaryAction={
+              <button onClick={() => setIsAddModalOpen(true)}>
+                <i className="fas fa-plus" /> Add manually
+              </button>
+            }
+          />
+        ) : (
+          <LibrarySections
+            key={`${groupBy}-${sortOption}`}
+            itemsByStatus={itemsByStatus}
+            sortedItems={filteredAndSortedItems}
+            onStatusChange={handleStatusChange}
+            onDelete={handleDeleteClick}
+            lists={lists}
+            onAddToList={handleAddToList}
+            expandedStatus={statusFilterFromUrl}
+            groupBy={groupBy}
+          />
+        )}
 
         <AddItemModal
           isOpen={isAddModalOpen}
@@ -444,11 +343,7 @@ export function Library() {
           itemTmdbId={getDeleteItem()?.tmdbId}
           userItems={items}
           itemMediaType={getDeleteItem()?.mediaType}
-          onClose={() => {
-            setDeleteItemId(null);
-            setDeleteLockCount(0);
-            setIsAdminLocked(false);
-          }}
+          onClose={handleDeleteClose}
           onDeleteFiles={handleDeleteFiles}
           onDeleteFromLibrary={handleDeleteFromLibrary}
           onDeleteBoth={handleDeleteBoth}
