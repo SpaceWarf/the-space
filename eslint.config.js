@@ -19,5 +19,14 @@ export default defineConfig([
       ecmaVersion: 2020,
       globals: globals.browser,
     },
+    rules: {
+      // The codebase marks intentionally-unused params/vars with a leading
+      // underscore (e.g. FriendService.acceptFriendRequest's API-consistency
+      // params); keep them from tripping no-unused-vars.
+      "@typescript-eslint/no-unused-vars": [
+        "error",
+        { argsIgnorePattern: "^_", varsIgnorePattern: "^_" },
+      ],
+    },
   },
 ]);

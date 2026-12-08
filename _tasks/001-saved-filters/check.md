@@ -1,0 +1,7 @@
+pass
+
+`npm run lint` — 0 errors (4 pre-existing warnings in untouched files; exit 0).
+`npm test` — 13 files, 40 tests passed, including the 7 tests in `tests/savedFilters.test.tsx` (bar render/apply/delete/save gating, More-pill overflow invariant, DataProvider wiring, hook snapshot capture/apply with legacy-preset fallback).
+`npm run build` — also verified clean (tsc -b + vite build) as an extra check.
+
+Follow-up (same task, uncommitted): snapshot now also captures the toolbar's sort and grouping controls (`sort`/`groupBy` optional fields on `SavedFilterSnapshot`; `groupBy` state moved from `library.tsx` into `useLibraryFilterState`). The save button and chips now share the view-controls row as a left-anchored group (`SaveFiltersButton` + `.library__saved-filters-group`), so the layout never shifts when filters activate. Chips collapse into a "More" pill on overflow; the group/bar `flex: 1` fix breaks the content-width feedback loop that could send every chip into the pill (details in CONTEXT.md item 9). Gap fix: the "More" pill now lives inside the chips container so it sits directly after the last chip (no dead gap); this also corrected a double-reservation of the pill width in the fit check (details in CONTEXT.md item 9). Two later follow-ups: dropdown menu chips are content-sized (`align-items: flex-start` on the menu), and chips render oldest-first (`createdAt` ascending, replacing the alphabetical sort) so the earliest-saved preset sits leftmost.

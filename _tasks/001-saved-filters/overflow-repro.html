@@ -1,0 +1,344 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>repro: saved filters overflow (faithful layout)</title>
+<style>
+  :root {
+    --bg-secondary: #1c1c1e;
+    --border-primary: #3a3a3c;
+    --text-primary: #f5f5f7;
+    --text-secondary: #98989d;
+    --spacing-sm: 0.4375rem;
+    --spacing-xs: 0.25rem;
+    --spacing-md: 0.75rem;
+    --spacing-lg: 1rem;
+    --radius-full: 999px;
+    --font-size-sm: 0.8125rem;
+    --font-size-xs: 0.6875rem;
+  }
+  body { margin: 0; font-family: sans-serif; background: #111; color: var(--text-primary); }
+  .page { max-width: 1100px; margin: 0 auto; padding: 16px; }
+  .controls-row { display: flex; gap: 8px; margin-bottom: 16px; align-items: center; }
+  .controls-row input, .controls-row select {
+    background: var(--bg-secondary); color: var(--text-primary);
+    border: 1px solid var(--border-primary); border-radius: var(--radius-full);
+    padding: 4px 10px; font-size: var(--font-size-sm);
+  }
+  .controls-row .spacer { flex: 1; }
+
+  /* ===== Faithful mirror of .library__view-controls ===== */
+  .library__view-controls {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--spacing-sm);
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+
+  /* ===== Faithful mirror of .library__saved-filters-group ===== */
+  .library__saved-filters-group {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    flex: 1;
+    gap: var(--spacing-sm);
+    min-width: 0;
+    margin-right: auto;
+  }
+
+  /* Save button stand-in */
+  .save-filters-button {
+    flex-shrink: 0;
+    gap: var(--spacing-xs);
+    padding: var(--spacing-xs) var(--spacing-md);
+    font-size: var(--font-size-sm);
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    border: 1px solid var(--border-primary);
+    border-radius: var(--radius-full);
+    cursor: pointer;
+  }
+
+  /* ===== Faithful mirror of .saved-filters-bar ===== */
+  .saved-filters-bar {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    flex: 1;
+    min-width: 0;
+  }
+
+  /* ===== THE VARIABLE: .saved-filters-bar__chips ===== */
+  .saved-filters-bar__chips {
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: var(--spacing-sm);
+    min-width: 0;
+    /* flex value is toggled by the test harness */
+  }
+
+  .saved-filters-bar__measure {
+    position: absolute;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+    visibility: hidden;
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+  }
+
+  .saved-filters-bar__chip {
+    display: inline-flex;
+    align-items: stretch;
+    flex-shrink: 0;
+    background-color: var(--bg-secondary);
+    border: 1px solid var(--border-primary);
+    border-radius: var(--radius-full);
+    overflow: hidden;
+  }
+  .saved-filters-bar__chip-apply {
+    display: inline-flex; align-items: center; gap: var(--spacing-xs);
+    background: none; border: none; color: var(--text-primary);
+    font-size: var(--font-size-sm); padding: var(--spacing-xs) var(--spacing-md); cursor: pointer;
+  }
+  .saved-filters-bar__chip-name { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .saved-filters-bar__chip-delete {
+    display: flex; align-items: center; justify-content: center;
+    background: none; border: none; border-left: 1px solid var(--border-primary);
+    color: var(--text-secondary); cursor: pointer; padding: 0 var(--spacing-sm);
+  }
+
+  .saved-filters-bar__more-wrapper { position: relative; flex-shrink: 0; }
+  .saved-filters-bar__more {
+    display: inline-flex; align-items: center; flex-shrink: 0; gap: var(--spacing-xs);
+    padding: var(--spacing-xs) var(--spacing-md);
+    background-color: var(--bg-secondary); border: 1px solid var(--border-primary);
+    border-radius: var(--radius-full); color: var(--text-primary);
+    font-size: var(--font-size-sm); cursor: pointer;
+  }
+  .saved-filters-bar__more-menu {
+    position: absolute; top: calc(100% + 4px); left: 0; z-index: 50;
+    display: flex; flex-direction: column; gap: var(--spacing-sm);
+    padding: var(--spacing-sm); background: #2c2c2e; border-radius: 12px;
+    max-width: 320px; max-height: 320px; overflow-y: auto;
+  }
+
+  /* Sort / ViewControls stand-ins (real flex items in the view-controls row) */
+  .sort-menu-standin, .view-controls-standin {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: var(--spacing-xs) var(--spacing-md);
+    background: var(--bg-secondary); border: 1px solid var(--border-primary);
+    border-radius: var(--radius-full); color: var(--text-primary);
+    font-size: var(--font-size-sm); flex-shrink: 0;
+  }
+
+  #log { white-space: pre-wrap; font-family: monospace; font-size: 12px; padding: 16px; color: #8f8; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="controls-row">
+    <label>chips flex:
+      <select id="flexMode">
+        <option value="grow">flex: 1 (current / gap)</option>
+        <option value="content">flex: 0 0 auto (content-sized)</option>
+        <option value="content-shrink">flex: 0 1 auto (content, shrinkable)</option>
+      </select>
+    </label>
+    <label>pill position:
+      <select id="pillPosition">
+        <option value="sibling">sibling of container (current)</option>
+        <option value="inside">inside container (proposed)</option>
+      </select>
+    </label>
+    <label>page max-width:
+      <input id="pageWidth" type="number" value="1100" min="200" max="2000" step="50" />
+    </label>
+    <label>chip count:
+      <input id="chipCount" type="number" value="9" min="0" max="20" step="1" />
+    </label>
+  </div>
+
+  <div class="library__view-controls" id="viewControls">
+    <div class="library__saved-filters-group" id="group">
+      <button class="save-filters-button" type="button">Save filters</button>
+      <div class="saved-filters-bar" id="bar" role="group" aria-label="Saved filters">
+        <div class="saved-filters-bar__chips" id="chips"></div>
+        <div class="saved-filters-bar__measure" id="measure"></div>
+      </div>
+    </div>
+    <div class="sort-menu-standin">Sort: Title</div>
+    <div class="view-controls-standin">Group: Status</div>
+  </div>
+
+  <div id="log"></div>
+</div>
+<script>
+  const chipsEl = document.getElementById("chips");
+  const barEl = document.getElementById("bar");
+  const measureEl = document.getElementById("measure");
+  const log = document.getElementById("log");
+  const NAMES = ["Alpha","Beta","Gamma","Delta","Epsilon","Zeta","Eta","Theta","Iota","Kappa","Lambda","Mu","Nu","Xi","Pi","Rho","Sigma","Tau","Upsilon","Phi"];
+
+  function chip(name) {
+    const div = document.createElement("div");
+    div.className = "saved-filters-bar__chip";
+    const apply = document.createElement("button");
+    apply.className = "saved-filters-bar__chip-apply";
+    apply.type = "button";
+    const nameSpan = document.createElement("span");
+    nameSpan.className = "saved-filters-bar__chip-name";
+    nameSpan.textContent = name;
+    apply.appendChild(nameSpan);
+    const del = document.createElement("button");
+    del.className = "saved-filters-bar__chip-delete";
+    del.type = "button";
+    del.textContent = "x";
+    div.appendChild(apply);
+    div.appendChild(del);
+    return div;
+  }
+
+  function morePill() {
+    const btn = document.createElement("button");
+    btn.className = "saved-filters-bar__more";
+    btn.type = "button";
+    btn.textContent = "More";
+    return btn;
+  }
+
+  function renderChips(count) {
+    chipsEl.innerHTML = "";
+    measureEl.innerHTML = "";
+    for (let i = 0; i < count; i++) {
+      chipsEl.appendChild(chip(NAMES[i % NAMES.length] + (i >= NAMES.length ? i : "")));
+      measureEl.appendChild(chip(NAMES[i % NAMES.length] + (i >= NAMES.length ? i : "")));
+    }
+    measureEl.appendChild(morePill());
+    renderVisiblePill();
+  }
+
+  // Render the visible-row More pill as a sibling of the container or inside it
+  function renderVisiblePill() {
+    // Remove any existing visible pill wrapper
+    const existing = barEl.querySelector(".saved-filters-bar__more-wrapper.visible-pill");
+    if (existing) existing.remove();
+    const position = document.getElementById("pillPosition").value;
+    if (position !== "inside" && position !== "sibling") return;
+    const wrapper = document.createElement("div");
+    wrapper.className = "saved-filters-bar__more-wrapper visible-pill";
+    wrapper.appendChild(morePill());
+    if (position === "inside") {
+      chipsEl.appendChild(wrapper);
+    } else {
+      // Insert as sibling of the container, inside the bar (before the measure row)
+      barEl.insertBefore(wrapper, measureEl);
+    }
+  }
+
+  function applyFlexMode() {
+    const mode = document.getElementById("flexMode").value;
+    chipsEl.style.flex = mode === "grow" ? "1" : (mode === "content" ? "0 0 auto" : "0 1 auto");
+  }
+
+  function applyPageWidth() {
+    document.querySelector(".page").style.maxWidth = document.getElementById("pageWidth").value + "px";
+  }
+
+  // Mirror of the component's measureOverflow, but reading the BAR width
+  // (the window-driven reference) — this is what the "clipped version" would do.
+  function measureFromBar() {
+    const available = barEl.clientWidth;
+    const gap = parseFloat(getComputedStyle(chipsEl).columnGap) || 0;
+    const chipEls = Array.from(measureEl.querySelectorAll(".saved-filters-bar__chip"));
+    const moreEl = measureEl.querySelector(".saved-filters-bar__more");
+    const moreWidth = moreEl ? moreEl.offsetWidth : 0;
+    const total = chipEls.length;
+    let fullWidth = 0;
+    for (let i = 0; i < total; i++) fullWidth += chipEls[i].offsetWidth + (i > 0 ? gap : 0);
+    let fits = 0, used = 0;
+    if (fullWidth > available) {
+      for (let i = 0; i < total; i++) {
+        used += chipEls[i].offsetWidth + gap;
+        if (used + moreWidth > available) break;
+        fits = i + 1;
+      }
+    } else {
+      fits = total;
+    }
+    if (fits === 0 && total > 0 && available > 0) fits = 1;
+    return { available, gap, moreWidth, total, fits, overflow: total - fits, chipWidths: chipEls.map(el => el.offsetWidth) };
+  }
+
+  // Mirror measuring from the CONTAINER width (current behavior)
+  function measureFromContainer() {
+    const available = chipsEl.clientWidth;
+    const gap = parseFloat(getComputedStyle(chipsEl).columnGap) || 0;
+    const chipEls = Array.from(measureEl.querySelectorAll(".saved-filters-bar__chip"));
+    const moreEl = measureEl.querySelector(".saved-filters-bar__more");
+    const moreWidth = moreEl ? moreEl.offsetWidth : 0;
+    const total = chipEls.length;
+    let fullWidth = 0;
+    for (let i = 0; i < total; i++) fullWidth += chipEls[i].offsetWidth + (i > 0 ? gap : 0);
+    let fits = 0, used = 0;
+    if (fullWidth > available) {
+      for (let i = 0; i < total; i++) {
+        used += chipEls[i].offsetWidth + gap;
+        if (used + moreWidth > available) break;
+        fits = i + 1;
+      }
+    } else {
+      fits = total;
+    }
+    if (fits === 0 && total > 0 && available > 0) fits = 1;
+    return { available, gap, moreWidth, total, fits, overflow: total - fits, chipWidths: chipEls.map(el => el.offsetWidth) };
+  }
+
+  function report() {
+    const mBar = measureFromBar();
+    const mCont = measureFromContainer();
+    const chipsClientWidth = chipsEl.clientWidth;
+    const barClientWidth = barEl.clientWidth;
+    const groupClientWidth = document.getElementById("group").clientWidth;
+    const viewControlsClientWidth = document.getElementById("viewControls").clientWidth;
+    const bodyScrollWidth = document.body.scrollWidth;
+
+    // Gap between the last visible chip and the visible More pill (if any)
+    let gapText = "no visible pill";
+    const visibleChips = chipsEl.querySelectorAll(":scope > .saved-filters-bar__chip");
+    const visiblePill = barEl.querySelector(".saved-filters-bar__more-wrapper.visible-pill .saved-filters-bar__more");
+    if (visibleChips.length > 0 && visiblePill) {
+      const lastChip = visibleChips[visibleChips.length - 1];
+      const gap = visiblePill.getBoundingClientRect().left - lastChip.getBoundingClientRect().right;
+      gapText = "gap(lastChip->pill)=" + Math.round(gap * 100) / 100;
+    }
+
+    log.textContent =
+      "flexMode=" + document.getElementById("flexMode").value +
+      " pillPosition=" + document.getElementById("pillPosition").value +
+      "\n" + gapText +
+      "\npageMaxWidth=" + document.querySelector(".page").style.maxWidth +
+      "\n--- measure from BAR ---\navailable=" + mBar.available + " total=" + mBar.total + " fits=" + mBar.fits + " overflow=" + mBar.overflow +
+      "\n--- measure from CONTAINER ---\navailable=" + mCont.available + " total=" + mCont.total + " fits=" + mCont.fits + " overflow=" + mCont.overflow +
+      "\n--- geometry ---\nchipsClientWidth=" + chipsClientWidth + "\nbarClientWidth=" + barClientWidth + "\ngroupClientWidth=" + groupClientWidth + "\nviewControlsClientWidth=" + viewControlsClientWidth + "\nbodyScrollWidth=" + bodyScrollWidth;
+  }
+
+  document.getElementById("flexMode").addEventListener("change", () => { applyFlexMode(); report(); });
+  document.getElementById("pillPosition").addEventListener("change", () => { renderVisiblePill(); report(); });
+  document.getElementById("pageWidth").addEventListener("input", () => { applyPageWidth(); report(); });
+  document.getElementById("chipCount").addEventListener("input", () => { renderChips(Number(document.getElementById("chipCount").value)); report(); });
+
+  applyFlexMode();
+  applyPageWidth();
+  renderChips(9);
+  report();
+  window.addEventListener("resize", report);
+  new ResizeObserver(report).observe(chipsEl);
+</script>
+</body>
+</html>

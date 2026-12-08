@@ -16,6 +16,7 @@ Collection names are defined once, in `DbTable` (`src/state/db.ts`). Every persi
 | `import_requests` (`IMPORT_REQUESTS`) | `ImportRequest` | `src/state/import-request.ts` | `importRequestService.ts` |
 | `item_delete_locks` (`ITEM_DELETE_LOCKS`) | `ItemDeleteLock` | `src/state/item-delete-lock.ts` | `itemService.ts` |
 | `announcements` (`ANNOUNCEMENTS`) | `Announcement` | `src/state/announcement.ts` | `notificationService.ts` |
+| `saved_filters` (`SAVED_FILTERS`) | `SavedFilter` | `src/state/saved-filter.ts` | `savedFilterService.ts` |
 
 ## Client-side types (no collection)
 

@@ -5,6 +5,7 @@ import { ListService, ShareService } from "./listService";
 import { RankingService } from "./rankingService";
 import { NotificationService, AnnouncementService } from "./notificationService";
 import { ImportRequestService } from "./importRequestService";
+import { SavedFilterService } from "./savedFilterService";
 
 // Re-export individual services for direct imports
 export { UserService, FriendService } from "./userService";
@@ -13,6 +14,7 @@ export { ListService, ShareService } from "./listService";
 export { RankingService } from "./rankingService";
 export { NotificationService, AnnouncementService } from "./notificationService";
 export { ImportRequestService } from "./importRequestService";
+export { SavedFilterService } from "./savedFilterService";
 
 // Backward-compat: keep FirestoreService class that delegates to the new modules
 export class FirestoreService {
@@ -528,5 +530,28 @@ export class FirestoreService {
     callback: (announcement: import("../state/announcement").Announcement | null) => void
   ): import("firebase/firestore").Unsubscribe {
     return AnnouncementService.subscribeToAnnouncement(callback);
+  }
+
+  // =========================================================================
+  // SAVED FILTER METHODS
+  // =========================================================================
+
+  static subscribeToSavedFilters(
+    userId: string,
+    callback: (savedFilters: import("../state/saved-filter").SavedFilter[]) => void
+  ): import("firebase/firestore").Unsubscribe {
+    return SavedFilterService.subscribeToSavedFilters(userId, callback);
+  }
+
+  static async createSavedFilter(
+    userId: string,
+    name: string,
+    filters: import("../state/saved-filter").SavedFilterSnapshot
+  ): Promise<import("../state/saved-filter").SavedFilter> {
+    return SavedFilterService.createSavedFilter(userId, name, filters);
+  }
+
+  static async deleteSavedFilter(savedFilterId: string): Promise<void> {
+    return SavedFilterService.deleteSavedFilter(savedFilterId);
   }
 }

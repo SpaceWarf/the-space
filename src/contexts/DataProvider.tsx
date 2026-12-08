@@ -9,6 +9,7 @@ import type { List } from "../state/list";
 import type { Notification } from "../state/notification";
 import type { SeerrMedia } from "../state/seerr";
 import type { Ranking } from "../state/ranking";
+import type { SavedFilter } from "../state/saved-filter";
 import type { ShareRequest } from "../state/share-request";
 import type { User } from "../state/user";
 import { ErrorHandler } from "../utils/errorHandler";
@@ -71,6 +72,9 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [notificationsLoaded, setNotificationsLoaded] =
     useState<boolean>(false);
+  const [savedFilters, setSavedFilters] = useState<SavedFilter[]>([]);
+  const [savedFiltersLoaded, setSavedFiltersLoaded] =
+    useState<boolean>(false);
   const notificationsUnsubscribeRef = useRef<(() => void) | null>(null);
   // Ref to track which import notification IDs have been processed for auto-refresh
   const processedImportNotificationIdsRef = useRef<Set<string>>(new Set());
@@ -78,7 +82,7 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
 
   /**
    * Computes loading state based on ALL data being loaded
-   * Includes: allUsers, items, lists, rankings, friendRequests, and Seerr
+   * Includes: allUsers, items, lists, rankings, friendRequests, savedFilters, and Seerr
    * This ensures the app doesn't render until ALL data is available
    */
   const loading = useMemo(() => {
@@ -95,6 +99,7 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
       !friendRequestsLoaded ||
       !shareRequestsLoaded ||
       !notificationsLoaded ||
+      !savedFiltersLoaded ||
       !seerrLoaded
     );
   }, [
@@ -106,6 +111,7 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
     friendRequestsLoaded,
     shareRequestsLoaded,
     notificationsLoaded,
+    savedFiltersLoaded,
     seerrLoaded,
   ]);
 
@@ -381,6 +387,30 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
   }, [firebaseUser]);
 
   /**
+   * Sets up a real-time listener for the user's saved library filter presets
+   */
+  useEffect(() => {
+    if (!firebaseUser) {
+      setSavedFilters([]);
+      setSavedFiltersLoaded(false);
+      return;
+    }
+
+    // Set up listener for saved filters
+    const unsubscribe = FirestoreService.subscribeToSavedFilters(
+      firebaseUser.uid,
+      (userSavedFilters: SavedFilter[]) => {
+        setSavedFilters(userSavedFilters);
+        setSavedFiltersLoaded(true);
+      }
+    );
+
+    return () => {
+      unsubscribe();
+    };
+  }, [firebaseUser]);
+
+  /**
    * Automatically refreshes media data when a new import notification is received
    */
   useEffect(() => {
@@ -646,6 +676,8 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
         shareRequestsLoaded,
         notifications,
         notificationsLoaded,
+        savedFilters,
+        savedFiltersLoaded,
         loading,
         error,
         refreshUserData,
