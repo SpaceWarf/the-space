@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
-import { readPersisted, writePersisted } from "../../../hooks";
+import { readPersisted, usePersistedState, writePersisted } from "../../../hooks";
 import type {
   DownloadStatusFilter,
   LengthInterval,
@@ -9,14 +9,16 @@ import type {
   SortOption,
   YearInterval,
 } from "../../../components/filters";
+import type { GroupByMode } from "../../../components/view-controls";
 import type { Item, ItemStatus } from "../../../state/item";
+import type { SavedFilterSnapshot } from "../../../state/saved-filter";
 
 type UseLibraryFilterStateProps = {
   items: Item[];
 };
 
 /**
- * Hook for managing filter and sort state for the Library page
+ * Hook for managing filter, sort, and grouping state for the Library page
  */
 export function useLibraryFilterState({ items }: UseLibraryFilterStateProps) {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -38,6 +40,12 @@ export function useLibraryFilterState({ items }: UseLibraryFilterStateProps) {
   useEffect(() => {
     writePersisted("space.library.sort", sortOption);
   }, [sortOption]);
+  // Grouping is a view preference (not a filter): persisted under its own
+  // localStorage key, never read from the URL.
+  const [groupBy, setGroupBy] = usePersistedState<GroupByMode>(
+    "space.library.groupBy",
+    "status"
+  );
   const [mediaTypeFilter, setMediaTypeFilter] = useState<MediaTypeFilter>(
     (searchParams.get("mediaType") as MediaTypeFilter) || "all"
   );
@@ -235,6 +243,69 @@ export function useLibraryFilterState({ items }: UseLibraryFilterStateProps) {
   };
 
   /**
+   * Snapshot of the current Library view state, for saving as a preset.
+   * Includes the filter panel plus the toolbar's sort and grouping controls.
+   */
+  const currentFilterSnapshot: SavedFilterSnapshot = useMemo(
+    () => ({
+      searchQuery,
+      mediaTypeFilter,
+      lengthIntervals,
+      downloadStatusFilter,
+      director: selectedDirector,
+      productionCompany: selectedProductionCompany,
+      productionCountry: selectedProductionCountry,
+      ratingFilter,
+      genreIds: selectedGenres,
+      yearIntervals,
+      sort: sortOption,
+      groupBy,
+    }),
+    [
+      searchQuery,
+      mediaTypeFilter,
+      lengthIntervals,
+      downloadStatusFilter,
+      selectedDirector,
+      selectedProductionCompany,
+      selectedProductionCountry,
+      ratingFilter,
+      selectedGenres,
+      yearIntervals,
+      sortOption,
+      groupBy,
+    ]
+  );
+
+  /**
+   * Applies a saved filter snapshot to the filter, sort, and grouping state.
+   * The URL sync effect below mirrors the new state back into the URL.
+   * Sort and grouping are optional on the snapshot: presets saved before
+   * they were captured leave the current toolbar state untouched.
+   */
+  const applyFilterSnapshot = useCallback((snapshot: SavedFilterSnapshot) => {
+    setSearchQuery(snapshot.searchQuery);
+    setMediaTypeFilter(snapshot.mediaTypeFilter);
+    setLengthIntervals(snapshot.lengthIntervals);
+    setDownloadStatusFilter(snapshot.downloadStatusFilter);
+    setSelectedDirector(snapshot.director);
+    setSelectedProductionCompany(snapshot.productionCompany);
+    setSelectedProductionCountry(snapshot.productionCountry);
+    setRatingFilter(snapshot.ratingFilter);
+    setSelectedGenres(snapshot.genreIds);
+    setYearIntervals(snapshot.yearIntervals);
+    if (snapshot.sort !== undefined) {
+      setSortOption(snapshot.sort);
+    }
+    if (snapshot.groupBy !== undefined) {
+      setGroupBy(snapshot.groupBy);
+    }
+    // setGroupBy is a useState setter under the hood (stable identity); it is
+    // listed only because the exhaustive-deps rule can't prove that through
+    // the custom usePersistedState hook.
+  }, [setGroupBy]);
+
+  /**
    * Updates URL params when filters change
    */
   useEffect(() => {
@@ -279,6 +350,8 @@ export function useLibraryFilterState({ items }: UseLibraryFilterStateProps) {
     setSearchQuery,
     sortOption,
     setSortOption,
+    groupBy,
+    setGroupBy,
     mediaTypeFilter,
     setMediaTypeFilter,
     lengthIntervals,
@@ -303,6 +376,8 @@ export function useLibraryFilterState({ items }: UseLibraryFilterStateProps) {
     availableGenres,
     hasActiveFilters,
     handleResetFilters,
+    currentFilterSnapshot,
+    applyFilterSnapshot,
     statusFilterFromUrl,
   };
 }

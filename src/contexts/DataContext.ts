@@ -6,6 +6,7 @@ import type { Notification } from "../state/notification";
 import type { GetMediaDataResponse } from "../services/functions";
 import type { SeerrMedia } from "../state/seerr";
 import type { Ranking } from "../state/ranking";
+import type { SavedFilter } from "../state/saved-filter";
 import type { ShareRequest } from "../state/share-request";
 import type { User } from "../state/user";
 
@@ -48,6 +49,10 @@ export interface DataContextProps {
   notifications: Notification[];
   /** Whether notifications listener has been set up */
   notificationsLoaded: boolean;
+  /** User's saved library filter presets (cached, real-time updated) */
+  savedFilters: SavedFilter[];
+  /** Whether saved filters have been loaded at least once */
+  savedFiltersLoaded: boolean;
   /** Loading state for data fetching */
   loading: boolean;
   /** Error message if data fetching fails */
@@ -96,4 +101,6 @@ export const DataContext = createContext<DataContextProps>({
   refreshShareRequests: () => Promise.resolve(undefined),
   notifications: [],
   notificationsLoaded: false,
+  savedFilters: [],
+  savedFiltersLoaded: false,
 });

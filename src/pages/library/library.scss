@@ -50,6 +50,27 @@
   }
 }
 
+// Save button + saved-filter chips, kept together at the left end of the
+// view-controls row; the auto margin pushes sort/grouping to the right.
+// flex: 1 (grow, basis 0) makes the group's width window-driven instead of
+// content-driven: without it the group is sized by its content, so every chip
+// that collapses into the "More" pill shrinks the group, which shrinks the
+// measured row width, which collapses even more chips — a feedback loop that
+// can swallow all chips into the pill. min-width: 0 lets it shrink below its
+// content width so the chips row can collapse overflow instead of wrapping.
+.library__saved-filters-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  flex: 1;
+  gap: $spacing-sm;
+  min-width: 0;
+
+  @include respond-to("sm") {
+    margin-right: auto;
+  }
+}
+
 // ============================================================================
 // FILTERS WRAPPER
 // ============================================================================

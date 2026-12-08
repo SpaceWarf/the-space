@@ -1,20 +1,23 @@
-import { useContext, useState } from "react";
+import { useContext, useMemo, useState } from "react";
 import { DeleteConfirmModal } from "../../components/delete-confirm-modal";
 import { EmptyState } from "../../components/empty-state";
 import { SortMenu } from "../../components/sort-menu";
 import { SORT_MENU_OPTIONS } from "../../components/filters";
-import { ViewControls, type GroupByMode } from "../../components/view-controls";
+import { ViewControls } from "../../components/view-controls";
 import { DataContext } from "../../contexts/DataContext";
 import {
   AddItemModal,
   LibraryHeader,
   LibrarySections,
+  SavedFiltersBar,
+  SaveFiltersButton,
   useLibraryFilters,
   useLibraryGroups,
   useLibraryItems,
+  useSavedFilters,
 } from "../../features/library";
 import { useLists } from "../../features/lists";
-import { useDeleteItem, usePersistedState, useToast } from "../../hooks";
+import { useDeleteItem, useToast } from "../../hooks";
 import { ITEM_STATUS } from "../../constants";
 import { FirestoreService } from "../../services/firestore";
 import type { Item, ItemStatus } from "../../state/item";
@@ -39,6 +42,7 @@ export function Library() {
   } = useContext(DataContext);
   const { items, refreshItems } = useLibraryItems();
   const { lists, refreshLists } = useLists();
+  const { savedFilters } = useSavedFilters();
   const toast = useToast();
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const {
@@ -63,11 +67,6 @@ export function Library() {
     toast,
     titleFallback: "this item",
   });
-  const [groupBy, setGroupBy] = usePersistedState<GroupByMode>(
-    "space.library.groupBy",
-    "status"
-  );
-
 
   // Use filter state hook
   const {
@@ -75,6 +74,8 @@ export function Library() {
     setSearchQuery,
     sortOption,
     setSortOption,
+    groupBy,
+    setGroupBy,
     mediaTypeFilter,
     setMediaTypeFilter,
     lengthIntervals,
@@ -99,6 +100,8 @@ export function Library() {
     availableGenres,
     hasActiveFilters,
     handleResetFilters,
+    currentFilterSnapshot,
+    applyFilterSnapshot,
     statusFilterFromUrl,
   } = useLibraryFilterState({ items });
 
@@ -120,6 +123,12 @@ export function Library() {
 
   // Group items by status
   const itemsByStatus = useLibraryGroups(filteredAndSortedItems);
+
+  // Genre id -> name lookup so saved-filter tooltips can show readable genres
+  const genreNamesById = useMemo(
+    () => new Map(availableGenres.map((genre) => [genre.id, genre.name])),
+    [availableGenres]
+  );
 
   /**
    * Handles adding a new item
@@ -156,6 +165,33 @@ export function Library() {
       await refreshItems();
     } catch (error) {
       const errorMessage = ErrorHandler.handle(error, "Item Status Update");
+      toast(errorMessage, "error");
+    }
+  };
+
+  /**
+   * Handles saving the current filter panel state as a named preset.
+   * Throws on failure so the save modal can surface the error.
+   */
+  const handleSaveSavedFilter = async (name: string) => {
+    if (!userData) {
+      throw new Error("User not authenticated");
+    }
+    await FirestoreService.createSavedFilter(
+      userData.id,
+      name,
+      currentFilterSnapshot
+    );
+  };
+
+  /**
+   * Handles deleting a saved filter preset
+   */
+  const handleDeleteSavedFilter = async (savedFilterId: string) => {
+    try {
+      await FirestoreService.deleteSavedFilter(savedFilterId);
+    } catch (error) {
+      const errorMessage = ErrorHandler.handle(error, "Delete Saved Filter");
       toast(errorMessage, "error");
     }
   };
@@ -288,6 +324,15 @@ export function Library() {
         />
 
         <div className="library__view-controls">
+          <div className="library__saved-filters-group">
+            <SaveFiltersButton onSave={handleSaveSavedFilter} />
+            <SavedFiltersBar
+              savedFilters={savedFilters}
+              genreNamesById={genreNamesById}
+              onApply={applyFilterSnapshot}
+              onDelete={handleDeleteSavedFilter}
+            />
+          </div>
           <SortMenu
             options={SORT_MENU_OPTIONS}
             value={sortOption}

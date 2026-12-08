@@ -1,0 +1,214 @@
+@use "../../../styles/theme" as *;
+
+// ============================================================================
+// SAVED FILTERS BAR
+// ============================================================================
+
+.saved-filters-bar {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+  // Fill the saved-filters group so the chips container's width is driven by
+  // the window, not by how many chips are visible (see the feedback-loop note
+  // on .library__saved-filters-group). Without flex: 1 the bar is content-sized
+  // and collapses as chips move into the "More" pill.
+  flex: 1;
+  // Allow the bar to shrink inside the view-controls row so overflow
+  // detection (the "More" pill) can kick in instead of wrapping.
+  min-width: 0;
+}
+
+.saved-filters-bar__chips {
+  display: flex;
+  align-items: center;
+  // No wrapping: chips that cannot fit collapse into the "More" pill
+  flex-wrap: nowrap;
+  gap: $spacing-sm;
+  flex: 1;
+  min-width: 0;
+}
+
+// Hidden row mirroring the real chips + pill for width measurement.
+// visibility:hidden keeps layout metrics but removes it from the a11y tree
+// and tab order; width/height 0 + overflow hidden keep it out of the
+// page's scrollable area.
+.saved-filters-bar__measure {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+}
+
+.saved-filters-bar__chip {
+  display: inline-flex;
+  align-items: stretch;
+  flex-shrink: 0;
+  background-color: $bg-secondary;
+  border: 1px solid $border-primary;
+  border-radius: $radius-full;
+  overflow: hidden;
+  transition: border-color $transition-base;
+
+  &:hover {
+    border-color: rgba($brand-red, 0.4);
+  }
+}
+
+.saved-filters-bar__chip-apply {
+  display: inline-flex;
+  align-items: center;
+  gap: $spacing-xs;
+  background: none;
+  border: none;
+  color: $text-primary;
+  font-size: $font-size-sm;
+  font-weight: $font-weight-medium;
+  padding: $spacing-xs $spacing-md;
+  cursor: pointer;
+  transition: background-color $transition-base;
+
+  &:hover {
+    background-color: $bg-tertiary;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $border-focus;
+    outline-offset: -2px;
+  }
+
+  i {
+    font-size: $font-size-xs;
+    color: $text-secondary;
+  }
+}
+
+.saved-filters-bar__chip-name {
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.saved-filters-bar__chip-delete {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: none;
+  border-left: 1px solid $border-primary;
+  color: $text-secondary;
+  cursor: pointer;
+  padding: 0 $spacing-sm;
+  transition: color $transition-base, background-color $transition-base;
+
+  &:hover {
+    color: $text-primary;
+    background-color: $bg-tertiary;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $border-focus;
+    outline-offset: -2px;
+  }
+
+  i {
+    font-size: $font-size-xs;
+  }
+}
+
+.save-filters-button {
+  flex-shrink: 0;
+  gap: $spacing-xs;
+  padding: $spacing-xs $spacing-md;
+  font-size: $font-size-sm;
+}
+
+// ============================================================================
+// "MORE" PILL (overflow dropdown for chips that cannot fit the row)
+// ============================================================================
+
+.saved-filters-bar__more-wrapper {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.saved-filters-bar__more {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: $spacing-xs;
+  padding: $spacing-xs $spacing-md;
+  background-color: $bg-secondary;
+  border: 1px solid $border-primary;
+  border-radius: $radius-full;
+  color: $text-primary;
+  font-size: $font-size-sm;
+  font-weight: $font-weight-medium;
+  cursor: pointer;
+  transition: border-color $transition-base, background-color $transition-base;
+
+  &:hover {
+    border-color: rgba($brand-red, 0.4);
+  }
+
+  &:focus-visible {
+    outline: 2px solid $border-focus;
+    outline-offset: -2px;
+  }
+
+  &[aria-expanded="true"] {
+    border-color: $border-focus;
+  }
+
+  i {
+    font-size: $font-size-xs;
+    color: $text-secondary;
+    transition: transform $transition-base;
+  }
+}
+
+.saved-filters-bar__more-caret--open {
+  transform: rotate(180deg);
+}
+
+.saved-filters-bar__more-menu {
+  position: absolute;
+  top: calc(100% + #{$spacing-xs});
+  left: 0;
+  z-index: $z-index-dropdown;
+  display: flex;
+  flex-direction: column;
+  // Content-size the chips instead of stretching them to the menu's full
+  // width (the column flex default): each chip is exactly as wide as its
+  // name + icon + delete button, left-aligned.
+  align-items: flex-start;
+  gap: $spacing-sm;
+  padding: $spacing-sm;
+  max-width: 320px;
+  max-height: 320px;
+  overflow-y: auto;
+  overscroll-behavior: none;
+  @include glass-surface($bg-secondary, 0.94, 16px);
+  border-radius: $radius-lg;
+  box-shadow: $shadow-xl;
+  scrollbar-width: thin;
+  scrollbar-color: $border-primary transparent;
+
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background-color: $border-primary;
+    border-radius: $radius-sm;
+
+    &:hover {
+      background-color: $text-tertiary;
+    }
+  }
+}

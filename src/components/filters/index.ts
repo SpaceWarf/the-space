@@ -1,5 +1,14 @@
 export { Filters } from "./Filters";
-export { getSortLabel, SORT_OPTIONS, SORT_MENU_OPTIONS } from "./utils";
+export {
+  getDownloadStatusLabel,
+  getLengthLabel,
+  getMediaTypeLabel,
+  getRatingLabel,
+  getSortLabel,
+  getYearLabel,
+  SORT_OPTIONS,
+  SORT_MENU_OPTIONS,
+} from "./utils";
 export type {
   DownloadStatusFilter,
   LengthInterval,
