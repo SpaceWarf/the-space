@@ -4,7 +4,10 @@ import { Skeleton } from "../../../components/skeleton";
 import { SortMenu } from "../../../components/sort-menu";
 import { DataContext } from "../../../contexts/DataContext";
 import { usePersistedState } from "../../../hooks";
-import type { DiscoverFilters as DiscoverFiltersState } from "../../../state/discover";
+import type {
+  DiscoverFilters as DiscoverFiltersState,
+  DiscoverFiltersUpdate,
+} from "../../../state/discover";
 import type { TmdbDiscoverMovieResult } from "../../../state/tmdb";
 import { useAddToLibrary } from "../hooks/useAddToLibrary";
 import { useGenres } from "../hooks/useMovieGenres";
@@ -36,8 +39,8 @@ const RECENTLY_ADDED_LIMIT = 50;
 interface RecentlyAddedTabProps {
   /** The current recently-added filter state */
   filters: DiscoverFiltersState;
-  /** Called with the next filter state when a control changes */
-  onFiltersChange: (filters: DiscoverFiltersState) => void;
+  /** Applies the next filter state (value or functional update) on change */
+  onFiltersChange: (update: DiscoverFiltersUpdate) => void;
 }
 
 /**

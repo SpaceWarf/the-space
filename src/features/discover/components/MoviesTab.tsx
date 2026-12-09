@@ -1,4 +1,7 @@
-import type { DiscoverFilters as DiscoverFiltersState } from "../../../state/discover";
+import type {
+  DiscoverFilters as DiscoverFiltersState,
+  DiscoverFiltersUpdate,
+} from "../../../state/discover";
 import { MOVIE_SORT_OPTIONS } from "../constants";
 import { DiscoverFeedTab } from "./DiscoverFeedTab";
 
@@ -8,8 +11,8 @@ import { DiscoverFeedTab } from "./DiscoverFeedTab";
 interface MoviesTabProps {
   /** The current movie filter state */
   filters: DiscoverFiltersState;
-  /** Called with the next filter state when a control changes */
-  onFiltersChange: (filters: DiscoverFiltersState) => void;
+  /** Applies the next filter state (value or functional update) on change */
+  onFiltersChange: (update: DiscoverFiltersUpdate) => void;
 }
 
 /**

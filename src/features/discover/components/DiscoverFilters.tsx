@@ -5,7 +5,10 @@ import { LengthFilter } from "../../../components/filters/LengthFilter";
 import { RatingFilter as RatingFilterComponent } from "../../../components/filters/RatingFilter";
 import { YearFilter } from "../../../components/filters/YearFilter";
 import { TmdbService } from "../../../services/tmdb";
-import type { DiscoverFilters as DiscoverFiltersState } from "../../../state/discover";
+import type {
+  DiscoverFilters as DiscoverFiltersState,
+  DiscoverFiltersUpdate,
+} from "../../../state/discover";
 import type { TmdbGenre } from "../../../state/tmdb";
 import { TagSearchFilter } from "./TagSearchFilter";
 import { DEFAULT_DISCOVER_FILTERS, LANGUAGE_OPTIONS } from "../constants";
@@ -27,8 +30,8 @@ type OpenDropdown = "language" | null;
 interface DiscoverFiltersProps {
   /** The current filter state */
   filters: DiscoverFiltersState;
-  /** Called with the next filter state whenever a control changes */
-  onChange: (filters: DiscoverFiltersState) => void;
+  /** Applies the next filter state (value or functional update) on change */
+  onChange: (update: DiscoverFiltersUpdate) => void;
   /** The available TMDB movie genres */
   genres: TmdbGenre[];
   /** Whether the genre list is still loading */
@@ -176,13 +179,18 @@ export function DiscoverFilters({
               onGenresChange={(genreIds) => onChange({ ...filters, genreIds })}
             />
 
+            {/* YearFilter notifies both callbacks in one click when the decade
+                changes; functional updates keep the two composed changes from
+                clobbering each other via stale props under React batching. */}
             <YearFilter
               decade={filters.decade}
               onDecadeChange={(decade) =>
-                onChange({ ...filters, decade, year: null })
+                onChange((previous) => ({ ...previous, decade, year: null }))
               }
               year={filters.year}
-              onYearChange={(year) => onChange({ ...filters, year })}
+              onYearChange={(year) =>
+                onChange((previous) => ({ ...previous, year }))
+              }
             />
 
             <RatingFilterComponent
