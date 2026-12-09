@@ -11,6 +11,7 @@ import type {
   SavedFilter,
   SavedFilterSnapshot,
 } from "../../../state/saved-filter";
+import { ConfirmModal } from "../../../components/modal";
 import { describeSavedFilter } from "../utils/describeSavedFilter";
 import "../styles/saved-filters-bar.scss";
 
@@ -29,7 +30,8 @@ type ChipProps = {
   savedFilter: SavedFilter;
   genreNamesById?: ReadonlyMap<number, string>;
   onApply: (snapshot: SavedFilterSnapshot) => void;
-  onDelete: (savedFilterId: string) => void;
+  /** Requests deletion of this chip's saved filter (opens the confirm modal) */
+  onRequestDelete: (savedFilter: SavedFilter) => void;
   /** Invoked after applying (closes the More menu when used from it) */
   onApplied?: () => void;
 };
@@ -42,7 +44,7 @@ function Chip({
   savedFilter,
   genreNamesById,
   onApply,
-  onDelete,
+  onRequestDelete,
   onApplied,
 }: ChipProps): ReactNode {
   return (
@@ -67,7 +69,7 @@ function Chip({
       <button
         type="button"
         className="saved-filters-bar__chip-delete"
-        onClick={() => onDelete(savedFilter.id)}
+        onClick={() => onRequestDelete(savedFilter)}
         aria-label={`Delete saved filter "${savedFilter.name}"`}
         title="Delete saved filter"
       >
@@ -109,6 +111,8 @@ export function SavedFiltersBar({
   const moreWrapperRef = useRef<HTMLDivElement>(null);
   const [overflowCount, setOverflowCount] = useState(0);
   const [isMoreOpen, setIsMoreOpen] = useState(false);
+  /** Saved filter awaiting delete confirmation, or null when none is pending */
+  const [pendingDelete, setPendingDelete] = useState<SavedFilter | null>(null);
 
   /**
    * Counts how many chips fit the visible row. Widths come from a hidden
@@ -214,6 +218,18 @@ export function SavedFiltersBar({
     return null;
   }
 
+  /**
+   * Confirms the pending delete: hands the id to the parent's onDelete
+   * (a soft delete; the real-time listener removes the chip) and closes
+   * the modal.
+   */
+  const handleConfirmDelete = (): void => {
+    if (pendingDelete) {
+      onDelete(pendingDelete.id);
+    }
+    setPendingDelete(null);
+  };
+
   const visibleFilters = sortedFilters.slice(
     0,
     sortedFilters.length - overflowCount
@@ -231,7 +247,7 @@ export function SavedFiltersBar({
             savedFilter={savedFilter}
             genreNamesById={genreNamesById}
             onApply={onApply}
-            onDelete={onDelete}
+            onRequestDelete={setPendingDelete}
           />
         ))}
         {/* The "More" pill lives INSIDE the chips container so it flows directly
@@ -266,7 +282,7 @@ export function SavedFiltersBar({
                     savedFilter={savedFilter}
                     genreNamesById={genreNamesById}
                     onApply={onApply}
-                    onDelete={onDelete}
+                    onRequestDelete={setPendingDelete}
                     onApplied={() => setIsMoreOpen(false)}
                   />
                 ))}
@@ -286,7 +302,7 @@ export function SavedFiltersBar({
             savedFilter={savedFilter}
             genreNamesById={genreNamesById}
             onApply={onApply}
-            onDelete={onDelete}
+            onRequestDelete={setPendingDelete}
           />
         ))}
         <button
@@ -299,6 +315,26 @@ export function SavedFiltersBar({
           <i className="fas fa-chevron-down" aria-hidden="true" />
         </button>
       </div>
+
+      {/* Delete confirmation: clicking a chip's X asks first, so a mis-click
+          never silently drops a preset. */}
+      <ConfirmModal
+        isOpen={pendingDelete !== null}
+        onClose={() => setPendingDelete(null)}
+        title="Delete Saved Filter"
+        message={
+          <>
+            Are you sure you want to delete{" "}
+            <strong>{pendingDelete?.name}</strong>?
+            <br />
+            This action cannot be undone.
+          </>
+        }
+        confirmLabel="Delete"
+        cancelLabel="Cancel"
+        onConfirm={handleConfirmDelete}
+        danger
+      />
     </div>
   );
 }

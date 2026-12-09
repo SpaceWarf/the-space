@@ -116,7 +116,7 @@ function makeSavedFilter(
   };
 }
 
-test("saved filters render as oldest-first chips and apply/delete on click", async (): Promise<void> => {
+test("saved filters render as oldest-first chips, apply on click, and confirm before delete", async (): Promise<void> => {
   const onApply = vi.fn();
   const onDelete = vi.fn();
   const genreNamesById = new Map<number, string>([[28, "Action"]]);
@@ -157,7 +157,27 @@ test("saved filters render as oldest-first chips and apply/delete on click", asy
   const deleteButtons = host.querySelectorAll<HTMLButtonElement>(
     ".saved-filters-bar__chips .saved-filters-bar__chip-delete"
   );
+  // Clicking X opens the confirmation modal instead of deleting right away
   await act(async (): Promise<void> => { deleteButtons[0]?.click(); });
+  expect(onDelete).not.toHaveBeenCalled();
+  const modalTitle = host.querySelector(".base-modal__title");
+  expect(modalTitle?.textContent).toBe("Delete Saved Filter");
+  expect(host.querySelector(".confirm-modal__message")?.textContent).toContain("Zorro");
+
+  // Cancel dismisses the modal without deleting
+  const cancelButton = host.querySelector<HTMLButtonElement>(
+    ".confirm-modal__button--secondary"
+  );
+  await act(async (): Promise<void> => { cancelButton?.click(); });
+  expect(onDelete).not.toHaveBeenCalled();
+  expect(host.querySelector(".base-modal")).toBeNull();
+
+  // Confirming deletes the pending filter
+  await act(async (): Promise<void> => { deleteButtons[0]?.click(); });
+  const confirmButton = host.querySelector<HTMLButtonElement>(
+    ".confirm-modal__button--danger"
+  );
+  await act(async (): Promise<void> => { confirmButton?.click(); });
   expect(onDelete).toHaveBeenCalledWith("sf-2");
 });
 
