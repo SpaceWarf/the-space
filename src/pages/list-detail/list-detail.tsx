@@ -276,8 +276,10 @@ export function ListDetail() {
     setRatingFilter,
     selectedGenres,
     setSelectedGenres,
-    yearIntervals,
-    setYearIntervals,
+    decade,
+    setDecade,
+    year,
+    setYear,
     availableDirectors,
     availableProductionCompanies,
     availableGenres,
@@ -303,7 +305,7 @@ export function ListDetail() {
     selectedProductionCountry !== null ||
     ratingFilter !== "all" ||
     selectedGenres.length > 0 ||
-    yearIntervals.length > 0;
+    decade !== null;
 
   /**
    * Resets all filters to default state. Sort is intentionally excluded since
@@ -319,7 +321,8 @@ export function ListDetail() {
     setSelectedProductionCountry(null);
     setRatingFilter("all");
     setSelectedGenres([]);
-    setYearIntervals([]);
+    setDecade(null);
+    setYear(null);
   };
 
 
@@ -893,8 +896,10 @@ export function ListDetail() {
           availableGenres={availableGenres}
           selectedGenres={selectedGenres}
           onGenresChange={setSelectedGenres}
-          yearIntervals={yearIntervals}
-          onYearIntervalsChange={setYearIntervals}
+          decade={decade}
+          onDecadeChange={setDecade}
+          year={year}
+          onYearChange={setYear}
         />
 
         <div className="list-detail__view-controls">

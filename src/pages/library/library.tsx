@@ -93,8 +93,10 @@ export function Library() {
     setRatingFilter,
     selectedGenres,
     setSelectedGenres,
-    yearIntervals,
-    setYearIntervals,
+    decade,
+    setDecade,
+    year,
+    setYear,
     availableDirectors,
     availableProductionCompanies,
     availableGenres,
@@ -118,7 +120,8 @@ export function Library() {
     selectedProductionCountry,
     ratingFilter,
     selectedGenres,
-    yearIntervals
+    decade,
+    year
   );
 
   // Group items by status
@@ -317,8 +320,10 @@ export function Library() {
           availableGenres={availableGenres}
           selectedGenres={selectedGenres}
           onGenresChange={setSelectedGenres}
-          yearIntervals={yearIntervals}
-          onYearIntervalsChange={setYearIntervals}
+          decade={decade}
+          onDecadeChange={setDecade}
+          year={year}
+          onYearChange={setYear}
           hasActiveFilters={hasActiveFilters}
           onResetFilters={handleResetFilters}
         />

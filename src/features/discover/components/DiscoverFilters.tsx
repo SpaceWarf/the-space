@@ -49,7 +49,7 @@ interface DiscoverFiltersProps {
 function hasActiveFilters(filters: DiscoverFiltersState): boolean {
   return (
     filters.genreIds.length > 0 ||
-    filters.yearIntervals.length > 0 ||
+    filters.decade !== null ||
     filters.ratingFilter !== "all" ||
     filters.lengthIntervals.length > 0 ||
     filters.originalLanguage !== null ||
@@ -177,10 +177,12 @@ export function DiscoverFilters({
             />
 
             <YearFilter
-              yearIntervals={filters.yearIntervals}
-              onYearIntervalsChange={(yearIntervals) =>
-                onChange({ ...filters, yearIntervals })
+              decade={filters.decade}
+              onDecadeChange={(decade) =>
+                onChange({ ...filters, decade, year: null })
               }
+              year={filters.year}
+              onYearChange={(year) => onChange({ ...filters, year })}
             />
 
             <RatingFilterComponent

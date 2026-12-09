@@ -5,7 +5,6 @@ import type {
   MediaTypeFilter,
   RatingFilter,
   SortOption,
-  YearInterval,
 } from "../../../components/filters";
 import { DataContext } from "../../../contexts/DataContext";
 import type { Item } from "../../../state/item";
@@ -26,7 +25,8 @@ export function useLibraryFilters(
   selectedProductionCountry: string | null,
   ratingFilter: RatingFilter,
   selectedGenres: number[],
-  yearIntervals: YearInterval[]
+  decade: number | null,
+  year: number | null
 ) {
   const { seerrMedia } =
     useContext(DataContext);
@@ -162,40 +162,17 @@ export function useLibraryFilters(
       });
     }
 
-    // Year filter
-    if (yearIntervals.length > 0) {
+    // Decade/year filter: the year narrows within the selected decade.
+    if (decade !== null || year !== null) {
       filtered = filtered.filter((item) => {
         if (!item.releaseDate) {
           return false;
         }
         const releaseYear = new Date(item.releaseDate).getFullYear();
-
-        return yearIntervals.some((interval) => {
-          switch (interval) {
-            case "before_1940":
-              return releaseYear < 1940;
-            case "1940s":
-              return releaseYear >= 1940 && releaseYear < 1950;
-            case "1950s":
-              return releaseYear >= 1950 && releaseYear < 1960;
-            case "1960s":
-              return releaseYear >= 1960 && releaseYear < 1970;
-            case "1970s":
-              return releaseYear >= 1970 && releaseYear < 1980;
-            case "1980s":
-              return releaseYear >= 1980 && releaseYear < 1990;
-            case "1990s":
-              return releaseYear >= 1990 && releaseYear < 2000;
-            case "2000s":
-              return releaseYear >= 2000 && releaseYear < 2010;
-            case "2010s":
-              return releaseYear >= 2010 && releaseYear < 2020;
-            case "2020s":
-              return releaseYear >= 2020 && releaseYear < 2030;
-            default:
-              return false;
-          }
-        });
+        if (year !== null) {
+          return releaseYear === year;
+        }
+        return decade !== null && releaseYear >= decade && releaseYear <= decade + 9;
       });
     }
 
@@ -242,7 +219,8 @@ export function useLibraryFilters(
     selectedProductionCountry,
     ratingFilter,
     selectedGenres,
-    yearIntervals,
+    decade,
+    year,
     seerrMedia,
   ]);
 

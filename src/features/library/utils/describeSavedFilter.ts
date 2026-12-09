@@ -1,10 +1,10 @@
 import {
+  getDecadeLabel,
   getDownloadStatusLabel,
   getLengthLabel,
   getMediaTypeLabel,
   getRatingLabel,
   getSortLabel,
-  getYearLabel,
 } from "../../../components/filters";
 import type { GroupByMode } from "../../../components/view-controls";
 import type { SavedFilterSnapshot } from "../../../state/saved-filter";
@@ -66,8 +66,11 @@ export function describeSavedFilter(
         .join(", ")}`
     );
   }
-  if (snapshot.yearIntervals.length > 0) {
-    lines.push(`Years: ${snapshot.yearIntervals.map(getYearLabel).join(", ")}`);
+  if (snapshot.decade != null) {
+    lines.push(`Decade: ${getDecadeLabel(snapshot.decade)}`);
+  }
+  if (snapshot.year != null) {
+    lines.push(`Year: ${snapshot.year}`);
   }
   if (snapshot.sort) {
     lines.push(`Sort: ${getSortLabel(snapshot.sort)}`);

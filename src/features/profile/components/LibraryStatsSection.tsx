@@ -1,6 +1,5 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
-import type { YearInterval } from "../../../components/filters";
 import { ITEM_STATUS, ROUTES } from "../../../constants";
 import { useLibraryItems } from "../../../features/library/hooks/useLibraryItems";
 import type { Item } from "../../../state/item";
@@ -31,25 +30,6 @@ export function LibraryStatsSection() {
       }
     }
     return null;
-  };
-
-  /**
-   * Converts decade name (e.g., "1990s") to YearInterval
-   */
-  const decadeToYearInterval = (decade: string): YearInterval | null => {
-    const decadeMap: Record<string, YearInterval> = {
-      before_1940: "before_1940",
-      "1940s": "1940s",
-      "1950s": "1950s",
-      "1960s": "1960s",
-      "1970s": "1970s",
-      "1980s": "1980s",
-      "1990s": "1990s",
-      "2000s": "2000s",
-      "2010s": "2010s",
-      "2020s": "2020s",
-    };
-    return decadeMap[decade] || null;
   };
 
   /**
@@ -86,10 +66,11 @@ export function LibraryStatsSection() {
    * Navigates to library with decade/year filter
    */
   const handleDecadeClick = (decadeName: string) => {
-    const yearInterval = decadeToYearInterval(decadeName);
-    if (yearInterval) {
+    // Decade names look like "1990s"; the URL param carries the start year.
+    const startYear = Number.parseInt(decadeName, 10);
+    if (Number.isFinite(startYear)) {
       const params = new URLSearchParams();
-      params.set("years", yearInterval);
+      params.set("decade", String(startYear));
       navigate(`${ROUTES.LIBRARY}?${params.toString()}`);
     }
   };

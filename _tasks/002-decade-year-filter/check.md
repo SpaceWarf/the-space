@@ -1,0 +1,5 @@
+pass
+
+`npm run lint`: 0 errors (4 pre-existing warnings in untouched files). `npm test`: 13 files, 40 tests passed. `tsc -b`: clean (checked separately because the lint script is eslint-only).
+
+Changes: `YearInterval` multi-select replaced by `decade: number | null` (1900–2020, start year) + `year: number | null` (exact year within the decade). `YearFilter` now renders a single-select Decade dropdown plus a Year dropdown revealed only while a decade is selected; changing/clearing the decade resets the year. URL params `decade`/`year` replace `years` on Library and list detail; profile decade stats navigate with `?decade=<start year>`. Discover state, TMDB discover param builders, client-side recommendation filtering, saved-filter snapshots (decade/year optional for legacy presets), and the saved-filter tooltip (`Decade: 2010s` / `Year: <year>`) all follow the new model.

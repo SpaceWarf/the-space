@@ -1,86 +1,97 @@
 import { useState } from "react";
-import type { YearInterval } from "./types";
-import { getYearLabel } from "./utils";
+import { DECADE_OPTIONS, getDecadeLabel, getDecadeYears } from "./utils";
 import { Dropdown } from "./Dropdown";
 
 /**
  * YearFilter component props
  */
 type YearFilterProps = {
-  /** Selected year intervals */
-  yearIntervals: YearInterval[];
-  /** Year intervals change handler */
-  onYearIntervalsChange: (intervals: YearInterval[]) => void;
+  /** Selected decade start year (null = any decade) */
+  decade: number | null;
+  /** Selected exact release year within the decade (null = any year) */
+  year: number | null;
+  /** Decade change handler */
+  onDecadeChange: (decade: number | null) => void;
+  /** Year change handler */
+  onYearChange: (year: number | null) => void;
 };
 
 /**
  * YearFilter component
- * Provides year-based filtering options
+ * Provides a single-select decade dropdown (1900s–2020s) plus a year dropdown
+ * that appears while a decade is selected and lists that decade's ten years.
  */
 export function YearFilter({
-  yearIntervals,
-  onYearIntervalsChange,
+  decade,
+  year,
+  onDecadeChange,
+  onYearChange,
 }: YearFilterProps) {
-  const [isOpen, setIsOpen] = useState(false);
+  const [decadeOpen, setDecadeOpen] = useState(false);
+  const [yearOpen, setYearOpen] = useState(false);
 
-  const handleToggle = (interval: YearInterval) => {
-    if (yearIntervals.includes(interval)) {
-      onYearIntervalsChange(yearIntervals.filter((i) => i !== interval));
-    } else {
-      onYearIntervalsChange([...yearIntervals, interval]);
-    }
+  const handleDecadeChange = (nextDecade: number | null) => {
+    // The year list belongs to the decade, so changing the decade clears the
+    // selected year along with it.
+    onDecadeChange(nextDecade);
+    onYearChange(null);
+    setDecadeOpen(false);
+    setYearOpen(false);
   };
-
-  const handleClear = () => {
-    onYearIntervalsChange([]);
-  };
-
-  const getDisplayText = () => {
-    if (yearIntervals.length === 0) {
-      return "All Years";
-    }
-    if (yearIntervals.length === 1) {
-      return getYearLabel(yearIntervals[0]);
-    }
-    return `${yearIntervals.length} selected`;
-  };
-
-  const yearOptions: YearInterval[] = [
-    "before_1940",
-    "1940s",
-    "1950s",
-    "1960s",
-    "1970s",
-    "1980s",
-    "1990s",
-    "2000s",
-    "2010s",
-    "2020s",
-  ];
 
   return (
-    <Dropdown
-      label="Year"
-      displayText={getDisplayText()}
-      isOpen={isOpen}
-      onToggle={() => setIsOpen(!isOpen)}
-      showClear={yearIntervals.length > 0}
-      onClear={handleClear}
-    >
-      {yearOptions.map((interval) => (
-        <label
-          key={interval}
-          className="filters__dropdown-option filters__dropdown-option--checkbox"
+    <>
+      <Dropdown
+        label="Decade"
+        displayText={decade === null ? "All Decades" : getDecadeLabel(decade)}
+        isOpen={decadeOpen}
+        onToggle={() => setDecadeOpen(!decadeOpen)}
+        showClear={decade !== null}
+        onClear={() => handleDecadeChange(null)}
+      >
+        {DECADE_OPTIONS.map((option) => (
+          <button
+            key={option}
+            type="button"
+            className={`filters__dropdown-option ${
+              decade === option ? "filters__dropdown-option--selected" : ""
+            }`}
+            onClick={() => handleDecadeChange(option)}
+          >
+            <span>{getDecadeLabel(option)}</span>
+          </button>
+        ))}
+      </Dropdown>
+
+      {decade !== null && (
+        <Dropdown
+          label="Year"
+          displayText={year === null ? "All Years" : String(year)}
+          isOpen={yearOpen}
+          onToggle={() => setYearOpen(!yearOpen)}
+          showClear={year !== null}
+          onClear={() => {
+            onYearChange(null);
+            setYearOpen(false);
+          }}
         >
-          <input
-            type="checkbox"
-            checked={yearIntervals.includes(interval)}
-            onChange={() => handleToggle(interval)}
-          />
-          <span>{getYearLabel(interval)}</span>
-        </label>
-      ))}
-    </Dropdown>
+          {getDecadeYears(decade).map((option) => (
+            <button
+              key={option}
+              type="button"
+              className={`filters__dropdown-option ${
+                year === option ? "filters__dropdown-option--selected" : ""
+              }`}
+              onClick={() => {
+                onYearChange(option);
+                setYearOpen(false);
+              }}
+            >
+              <span>{option}</span>
+            </button>
+          ))}
+        </Dropdown>
+      )}
+    </>
   );
 }
-

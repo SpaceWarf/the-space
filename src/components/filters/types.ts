@@ -26,21 +26,6 @@ export type LengthInterval =
   | "more_than_120";
 
 /**
- * Year filter interval
- */
-export type YearInterval =
-  | "before_1940"
-  | "1940s"
-  | "1950s"
-  | "1960s"
-  | "1970s"
-  | "1980s"
-  | "1990s"
-  | "2000s"
-  | "2010s"
-  | "2020s";
-
-/**
  * Download status filter
  */
 export type DownloadStatusFilter =

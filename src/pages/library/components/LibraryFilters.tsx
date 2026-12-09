@@ -5,7 +5,6 @@ import type {
   LengthInterval,
   MediaTypeFilter,
   RatingFilter,
-  YearInterval,
 } from "../../../components/filters";
 type Genre = { id: number; name: string };
 
@@ -32,8 +31,10 @@ type LibraryFiltersProps = {
   availableGenres: Genre[];
   selectedGenres: number[];
   onGenresChange: (genres: number[]) => void;
-  yearIntervals: YearInterval[];
-  onYearIntervalsChange: (intervals: YearInterval[]) => void;
+  decade: number | null;
+  onDecadeChange: (decade: number | null) => void;
+  year: number | null;
+  onYearChange: (year: number | null) => void;
   hasActiveFilters: boolean;
   onResetFilters: () => void;
 };
@@ -65,8 +66,10 @@ export function LibraryFilters({
   availableGenres,
   selectedGenres,
   onGenresChange,
-  yearIntervals,
-  onYearIntervalsChange,
+  decade,
+  onDecadeChange,
+  year,
+  onYearChange,
   hasActiveFilters,
   onResetFilters,
 }: LibraryFiltersProps) {
@@ -180,8 +183,10 @@ export function LibraryFilters({
             availableGenres={availableGenres}
             selectedGenres={selectedGenres}
             onGenresChange={onGenresChange}
-            yearIntervals={yearIntervals}
-            onYearIntervalsChange={onYearIntervalsChange}
+            decade={decade}
+            onDecadeChange={onDecadeChange}
+            year={year}
+            onYearChange={onYearChange}
           />
         </div>
       )}
