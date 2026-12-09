@@ -28,7 +28,8 @@ type RankingItemProps = {
 /**
  * RankingItem component
  * A ranking-specific tile: composes the shared MediaTile shell with a rank
- * badge, a remove-from-ranking action, and an optional add-to-library action.
+ * badge, a remove-from-ranking action, hover-revealed move up/down controls
+ * on each side of the poster, and an optional add-to-library action.
  */
 const RankingItemComponent = function RankingItem({
   item,
@@ -77,7 +78,7 @@ const RankingItemComponent = function RankingItem({
     [onAddToLibrary, item.tmdbId, item.mediaType, item.seasonNumber, toast]
   );
 
-  const posterOverlay = onDelete ? (
+  const deleteOverlay = onDelete ? (
     <button
       type="button"
       className="media-tile__delete"
@@ -91,6 +92,8 @@ const RankingItemComponent = function RankingItem({
 
   const isReorderable = Boolean(onMoveUp || onMoveDown);
 
+  // The reorder controls are an on-hover overlay on the poster (one button on
+  // each side at mid height), mirroring the watch-status actions pattern.
   const reorderControls = isReorderable ? (
     <div className="ranking-item__reorder" onClick={(e) => e.stopPropagation()}>
       <button
@@ -141,13 +144,15 @@ const RankingItemComponent = function RankingItem({
       </div>
     ) : null;
 
-  const footer =
-    reorderControls || addToLibraryControl ? (
+  const posterOverlay =
+    deleteOverlay || reorderControls ? (
       <>
+        {deleteOverlay}
         {reorderControls}
-        {addToLibraryControl}
       </>
     ) : undefined;
+
+  const footer = addToLibraryControl ? addToLibraryControl : undefined;
 
   return (
     <MediaTile
