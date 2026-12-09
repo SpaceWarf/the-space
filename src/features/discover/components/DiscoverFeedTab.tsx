@@ -4,7 +4,10 @@ import { Skeleton } from "../../../components/skeleton";
 import { SortMenu } from "../../../components/sort-menu";
 import { Spinner } from "../../../components/spinner/spinner";
 import { DataContext } from "../../../contexts/DataContext";
-import type { DiscoverFilters as DiscoverFiltersState } from "../../../state/discover";
+import type {
+  DiscoverFilters as DiscoverFiltersState,
+  DiscoverFiltersUpdate,
+} from "../../../state/discover";
 import type { TmdbDiscoverMovieResult } from "../../../state/tmdb";
 import type { SortOption } from "../constants";
 import { useAddToLibrary } from "../hooks/useAddToLibrary";
@@ -23,8 +26,8 @@ interface DiscoverFeedTabProps {
   mediaType: "movie" | "tv";
   /** The current filter state */
   filters: DiscoverFiltersState;
-  /** Called with the next filter state when a control changes */
-  onFiltersChange: (filters: DiscoverFiltersState) => void;
+  /** Applies the next filter state (value or functional update) on change */
+  onFiltersChange: (update: DiscoverFiltersUpdate) => void;
   /** Sort options for the filter panel */
   sortOptions: ReadonlyArray<SortOption>;
   /** Whether to show the Length filter */

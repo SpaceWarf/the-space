@@ -42,3 +42,15 @@ export interface DiscoverFilters {
   /** Sort order for results */
   sortBy: DiscoverSortBy;
 }
+
+/**
+ * Update accepted by Discover filter change handlers: either the next complete
+ * filter state, or a functional update over the previous state (the shape React
+ * setState accepts). Handlers that can be notified more than once per user
+ * action — e.g. YearFilter clearing the year alongside a decade change — must
+ * use the functional form so React batching cannot drop an update computed
+ * from stale props.
+ */
+export type DiscoverFiltersUpdate =
+  | DiscoverFilters
+  | ((previous: DiscoverFilters) => DiscoverFilters);
