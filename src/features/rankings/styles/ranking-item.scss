@@ -4,7 +4,9 @@
 // RANKING ITEM - reorder controls
 // ----------------------------------------------------------------------------
 // The ranking tile shell is provided by the shared MediaTile. This file only
-// styles the accessible move up/down controls rendered in the tile footer.
+// styles the accessible move up/down controls, rendered as an on-hover overlay
+// on the poster (one button per side at mid height), following the same
+// reveal pattern as the watch-status actions (.poster__actions-secondary).
 // ============================================================================
 
 // Ranking tiles are never shaded for watched status (unlike library tiles):
@@ -14,33 +16,77 @@
   opacity: 1;
 }
 
+// The overlay spans the poster's middle band; the two buttons sit on opposite
+// edges (left = move up, right = move down). Hidden until the tile is hovered;
+// always visible on touch devices; revealed for keyboard users via focus.
 .ranking-item__reorder {
+  position: absolute;
+  top: 50%;
+  left: $spacing-xs;
+  right: $spacing-xs;
+  transform: translateY(-50%);
+  z-index: 10;
   display: flex;
-  gap: $spacing-xs;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity $transition-base;
+
+  .media-tile:hover & {
+    opacity: 1;
+
+    .ranking-item__reorder-btn {
+      pointer-events: auto;
+    }
+  }
+
+  &:focus-within {
+    opacity: 1;
+
+    .ranking-item__reorder-btn {
+      pointer-events: auto;
+    }
+  }
+
+  // Always visible on touch devices (no hover).
+  @media (hover: none) {
+    opacity: 1;
+
+    .ranking-item__reorder-btn {
+      pointer-events: auto;
+    }
+  }
 }
 
+// Circular icon buttons matching the watch-status action buttons
+// (.poster__actions__button).
 .ranking-item__reorder-btn {
-  flex: 1;
-  display: inline-flex;
+  width: 32px;
+  height: 32px;
+  border-radius: $radius-full;
+  background-color: rgba(0, 0, 0, 0.8);
+  border: 1px solid $border-primary;
+  color: $text-primary;
+  font-size: $font-size-sm;
+  cursor: pointer;
+  display: flex;
   align-items: center;
   justify-content: center;
-  padding: $spacing-xs;
-  background-color: $bg-tertiary;
-  border: 1px solid $border-secondary;
-  border-radius: $radius-md;
-  color: $text-secondary;
-  cursor: pointer;
-  transition: color $transition-base, background-color $transition-base,
+  pointer-events: none;
+  transition:
+    background-color $transition-base,
+    transform $transition-base,
     border-color $transition-base;
 
   &:hover:not(:disabled) {
-    color: $text-primary;
-    background-color: $bg-hover;
-    border-color: rgba($brand-red, 0.5);
+    background-color: rgba(0, 0, 0, 0.95);
+    border-color: $border-focus;
+    transform: scale(1.1);
   }
 
   &:active:not(:disabled) {
-    transform: scale(0.96);
+    transform: scale(0.95);
   }
 
   &:focus-visible {
@@ -54,6 +100,7 @@
   }
 
   i {
-    font-size: $font-size-xs;
+    color: $text-primary;
+    font-size: $font-size-sm;
   }
 }
