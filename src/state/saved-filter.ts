@@ -5,7 +5,6 @@ import type {
   MediaTypeFilter,
   RatingFilter,
   SortOption,
-  YearInterval,
 } from "../components/filters/types";
 import type { GroupByMode } from "../components/view-controls";
 
@@ -35,8 +34,10 @@ export interface SavedFilterSnapshot {
   ratingFilter: RatingFilter;
   /** Selected genre ids */
   genreIds: number[];
-  /** Selected release-year decade intervals */
-  yearIntervals: YearInterval[];
+  /** Selected decade start year (optional for backward compatibility) */
+  decade?: number | null;
+  /** Selected exact release year within the decade (optional for backward compatibility) */
+  year?: number | null;
   /** Toolbar sort selection (optional for backward compatibility) */
   sort?: SortOption;
   /** Toolbar grouping mode (optional for backward compatibility) */

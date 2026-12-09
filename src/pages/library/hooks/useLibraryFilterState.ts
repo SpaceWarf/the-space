@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 import { readPersisted, usePersistedState, writePersisted } from "../../../hooks";
+import {
+  parseDecadeParam,
+  parseYearParam,
+} from "../../../components/filters";
 import type {
   DownloadStatusFilter,
   LengthInterval,
   MediaTypeFilter,
   RatingFilter,
   SortOption,
-  YearInterval,
 } from "../../../components/filters";
 import type { GroupByMode } from "../../../components/view-controls";
 import type { Item, ItemStatus } from "../../../state/item";
@@ -94,28 +97,13 @@ export function useLibraryFilterState({ items }: UseLibraryFilterStateProps) {
     }
     return [];
   });
-  const [yearIntervals, setYearIntervals] = useState<YearInterval[]>(() => {
-    const yearParam = searchParams.get("years");
-    if (yearParam) {
-      return yearParam
-        .split(",")
-        .filter((v: string): v is YearInterval =>
-          [
-            "before_1940",
-            "1940s",
-            "1950s",
-            "1960s",
-            "1970s",
-            "1980s",
-            "1990s",
-            "2000s",
-            "2010s",
-            "2020s",
-          ].includes(v)
-        );
-    }
-    return [];
-  });
+  // Decade/year filter: the decade is a single-select start year (1900–2020);
+  // the year narrows to one of that decade's ten years.
+  const decadeParam = parseDecadeParam(searchParams.get("decade"));
+  const [decade, setDecade] = useState<number | null>(decadeParam);
+  const [year, setYear] = useState<number | null>(() =>
+    parseYearParam(searchParams.get("year"), decadeParam)
+  );
 
   /**
    * Gets status filter from URL
@@ -210,7 +198,7 @@ export function useLibraryFilterState({ items }: UseLibraryFilterStateProps) {
       selectedProductionCountry !== null ||
       ratingFilter !== "all" ||
       selectedGenres.length > 0 ||
-      yearIntervals.length > 0
+      decade !== null
     );
   }, [
     searchQuery,
@@ -222,7 +210,7 @@ export function useLibraryFilterState({ items }: UseLibraryFilterStateProps) {
     selectedProductionCountry,
     ratingFilter,
     selectedGenres,
-    yearIntervals,
+    decade,
   ]);
 
   /**
@@ -239,7 +227,8 @@ export function useLibraryFilterState({ items }: UseLibraryFilterStateProps) {
     setSelectedProductionCountry(null);
     setRatingFilter("all");
     setSelectedGenres([]);
-    setYearIntervals([]);
+    setDecade(null);
+    setYear(null);
   };
 
   /**
@@ -257,7 +246,8 @@ export function useLibraryFilterState({ items }: UseLibraryFilterStateProps) {
       productionCountry: selectedProductionCountry,
       ratingFilter,
       genreIds: selectedGenres,
-      yearIntervals,
+      decade,
+      year,
       sort: sortOption,
       groupBy,
     }),
@@ -271,7 +261,8 @@ export function useLibraryFilterState({ items }: UseLibraryFilterStateProps) {
       selectedProductionCountry,
       ratingFilter,
       selectedGenres,
-      yearIntervals,
+      decade,
+      year,
       sortOption,
       groupBy,
     ]
@@ -293,7 +284,10 @@ export function useLibraryFilterState({ items }: UseLibraryFilterStateProps) {
     setSelectedProductionCountry(snapshot.productionCountry);
     setRatingFilter(snapshot.ratingFilter);
     setSelectedGenres(snapshot.genreIds);
-    setYearIntervals(snapshot.yearIntervals);
+    // Legacy presets saved before the decade/year model carry neither field;
+    // treat missing values as "no year filter".
+    setDecade(snapshot.decade ?? null);
+    setYear(snapshot.year ?? null);
     if (snapshot.sort !== undefined) {
       setSortOption(snapshot.sort);
     }
@@ -326,7 +320,8 @@ export function useLibraryFilterState({ items }: UseLibraryFilterStateProps) {
     if (ratingFilter !== "all") params.set("rating", ratingFilter);
     if (selectedGenres.length > 0)
       params.set("genres", selectedGenres.join(","));
-    if (yearIntervals.length > 0) params.set("years", yearIntervals.join(","));
+    if (decade !== null) params.set("decade", String(decade));
+    if (year !== null) params.set("year", String(year));
 
     setSearchParams(params, { replace: true });
   }, [
@@ -341,7 +336,8 @@ export function useLibraryFilterState({ items }: UseLibraryFilterStateProps) {
     selectedProductionCountry,
     ratingFilter,
     selectedGenres,
-    yearIntervals,
+    decade,
+    year,
     setSearchParams,
   ]);
 
@@ -369,8 +365,10 @@ export function useLibraryFilterState({ items }: UseLibraryFilterStateProps) {
     setRatingFilter,
     selectedGenres,
     setSelectedGenres,
-    yearIntervals,
-    setYearIntervals,
+    decade,
+    setDecade,
+    year,
+    setYear,
     availableDirectors,
     availableProductionCompanies,
     availableGenres,

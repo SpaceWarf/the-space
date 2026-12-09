@@ -2,13 +2,16 @@ import { useContext, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 import { DataContext } from "../../../contexts/DataContext";
 import { readPersisted, writePersisted } from "../../../hooks";
+import {
+  parseDecadeParam,
+  parseYearParam,
+} from "../../../components/filters";
 import type {
   DownloadStatusFilter,
   LengthInterval,
   MediaTypeFilter,
   RatingFilter,
   SortOption,
-  YearInterval,
 } from "../../../components/filters";
 import type { Item } from "../../../state/item";
 import { getItemDownloadStatus } from "../../../utils/downloadStatus";
@@ -106,28 +109,13 @@ export function useListDetailFilters(listItems: Item[]) {
     }
     return [];
   });
-  const [yearIntervals, setYearIntervals] = useState<YearInterval[]>(() => {
-    const yearParam = searchParams.get("years");
-    if (yearParam) {
-      return yearParam
-        .split(",")
-        .filter((v): v is YearInterval =>
-          [
-            "before_1940",
-            "1940s",
-            "1950s",
-            "1960s",
-            "1970s",
-            "1980s",
-            "1990s",
-            "2000s",
-            "2010s",
-            "2020s",
-          ].includes(v)
-        );
-    }
-    return [];
-  });
+  // Decade/year filter: the decade is a single-select start year (1900–2020);
+  // the year narrows to one of that decade's ten years.
+  const decadeParam = parseDecadeParam(searchParams.get("decade"));
+  const [decade, setDecade] = useState<number | null>(decadeParam);
+  const [year, setYear] = useState<number | null>(() =>
+    parseYearParam(searchParams.get("year"), decadeParam)
+  );
 
   /**
    * Gets available directors from list items
@@ -265,39 +253,17 @@ export function useListDetailFilters(listItems: Item[]) {
       });
     }
 
-    // Year filter
-    if (yearIntervals.length > 0) {
+    // Decade/year filter: the year narrows within the selected decade.
+    if (decade !== null || year !== null) {
       filtered = filtered.filter((item) => {
         if (!item.releaseDate) {
           return false;
         }
-        const year = new Date(item.releaseDate).getFullYear();
-        return yearIntervals.some((interval) => {
-          switch (interval) {
-            case "before_1940":
-              return year < 1940;
-            case "1940s":
-              return year >= 1940 && year < 1950;
-            case "1950s":
-              return year >= 1950 && year < 1960;
-            case "1960s":
-              return year >= 1960 && year < 1970;
-            case "1970s":
-              return year >= 1970 && year < 1980;
-            case "1980s":
-              return year >= 1980 && year < 1990;
-            case "1990s":
-              return year >= 1990 && year < 2000;
-            case "2000s":
-              return year >= 2000 && year < 2010;
-            case "2010s":
-              return year >= 2010 && year < 2020;
-            case "2020s":
-              return year >= 2020;
-            default:
-              return false;
-          }
-        });
+        const releaseYear = new Date(item.releaseDate).getFullYear();
+        if (year !== null) {
+          return releaseYear === year;
+        }
+        return decade !== null && releaseYear >= decade && releaseYear <= decade + 9;
       });
     }
 
@@ -388,7 +354,8 @@ export function useListDetailFilters(listItems: Item[]) {
     selectedProductionCountry,
     ratingFilter,
     selectedGenres,
-    yearIntervals,
+    decade,
+    year,
     lengthIntervals,
     downloadStatusFilter,
     sortOption,
@@ -416,8 +383,8 @@ export function useListDetailFilters(listItems: Item[]) {
     if (ratingFilter !== "all") params.set("rating", ratingFilter);
     if (selectedGenres.length > 0)
       params.set("genres", selectedGenres.join(","));
-    if (yearIntervals.length > 0)
-      params.set("years", yearIntervals.join(","));
+    if (decade !== null) params.set("decade", String(decade));
+    if (year !== null) params.set("year", String(year));
 
     const newUrl = params.toString()
       ? `${window.location.pathname}?${params.toString()}`
@@ -434,7 +401,8 @@ export function useListDetailFilters(listItems: Item[]) {
     selectedProductionCountry,
     ratingFilter,
     selectedGenres,
-    yearIntervals,
+    decade,
+    year,
   ]);
 
   return {
@@ -460,8 +428,10 @@ export function useListDetailFilters(listItems: Item[]) {
     setRatingFilter,
     selectedGenres,
     setSelectedGenres,
-    yearIntervals,
-    setYearIntervals,
+    decade,
+    setDecade,
+    year,
+    setYear,
     // Computed
     availableDirectors,
     availableProductionCompanies,

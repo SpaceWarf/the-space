@@ -5,7 +5,8 @@ import type { DiscoverFilters, DiscoverSortBy } from "../../state/discover";
  */
 export const DEFAULT_DISCOVER_FILTERS: DiscoverFilters = {
   genreIds: [],
-  yearIntervals: [],
+  decade: null,
+  year: null,
   ratingFilter: "all",
   lengthIntervals: [],
   originalLanguage: null,

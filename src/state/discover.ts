@@ -1,7 +1,6 @@
 import type {
   LengthInterval,
   RatingFilter,
-  YearInterval,
 } from "../components/filters/types";
 
 /**
@@ -21,15 +20,17 @@ export interface DiscoverTag {
 }
 
 /**
- * User-controlled filters for the Discover feed. Year, rating, and length use
- * the same interval-based models as the Library filters; they are translated to
+ * User-controlled filters for the Discover feed. Decade/year, rating, and
+ * length use the same models as the Library filters; they are translated to
  * TMDB /discover/movie query parameters when the request is built.
  */
 export interface DiscoverFilters {
   /** Selected TMDB genre ids (AND-combined by TMDB) */
   genreIds: number[];
-  /** Selected release-year decade intervals */
-  yearIntervals: YearInterval[];
+  /** Selected decade start year (null for any decade) */
+  decade: number | null;
+  /** Selected exact release year within the decade (null for any year) */
+  year: number | null;
   /** Minimum rating filter ("all" for no minimum) */
   ratingFilter: RatingFilter;
   /** Selected runtime-length intervals */

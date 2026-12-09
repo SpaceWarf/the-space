@@ -2,3 +2,4 @@
 # _tasks
 
 - [Saved library filters](001-saved-filters/CONTEXT.md) - Users can save the current Library filter panel state to a named list (Firestore) and re-apply it with one click. (done)
+- [Decade/year year filter](002-decade-year-filter/CONTEXT.md) - Replace the Library multi-select decade filter with a single-select decade dropdown (1900s–2020s) plus a year dropdown revealed by decade selection, across Library, list detail, and Discover. (done)

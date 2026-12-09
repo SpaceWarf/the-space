@@ -4,7 +4,6 @@ import type {
   MediaTypeFilter,
   RatingFilter,
   SortOption,
-  YearInterval,
 } from "./types";
 
 /**
@@ -133,31 +132,62 @@ export function getRatingLabel(filter: RatingFilter): string {
 }
 
 /**
- * Gets the label for a year interval
+ * All decade options for the decade filter, in display order (1900–2020).
  */
-export function getYearLabel(interval: YearInterval): string {
-  switch (interval) {
-    case "before_1940":
-      return "Before 1940";
-    case "1940s":
-      return "1940s";
-    case "1950s":
-      return "1950s";
-    case "1960s":
-      return "1960s";
-    case "1970s":
-      return "1970s";
-    case "1980s":
-      return "1980s";
-    case "1990s":
-      return "1990s";
-    case "2000s":
-      return "2000s";
-    case "2010s":
-      return "2010s";
-    case "2020s":
-      return "2020s";
-    default:
-      return "";
+export const DECADE_OPTIONS: number[] = [
+  1900,
+  1910,
+  1920,
+  1930,
+  1940,
+  1950,
+  1960,
+  1970,
+  1980,
+  1990,
+  2000,
+  2010,
+  2020,
+];
+
+/**
+ * Gets the display label for a decade (its start year, e.g. "1990s").
+ */
+export function getDecadeLabel(decade: number): string {
+  return `${decade}s`;
+}
+
+/**
+ * Gets the ten years contained in a decade (e.g. 1990 -> 1990–1999).
+ */
+export function getDecadeYears(decade: number): number[] {
+  return Array.from({ length: 10 }, (_, offset) => decade + offset);
+}
+
+/**
+ * Parses a decade URL param value; returns null unless it names a known decade.
+ */
+export function parseDecadeParam(value: string | null): number | null {
+  if (value === null) {
+    return null;
   }
+  const decade = Number(value);
+  return DECADE_OPTIONS.includes(decade) ? decade : null;
+}
+
+/**
+ * Parses a year URL param value; returns null unless it falls within the given
+ * decade's ten-year span.
+ */
+export function parseYearParam(
+  value: string | null,
+  decade: number | null
+): number | null {
+  if (decade === null || value === null) {
+    return null;
+  }
+  const year = Number(value);
+  return Number.isInteger(year) && year >= decade && year <= decade + 9
+    ? year
+    : null;
 }

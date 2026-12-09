@@ -35,7 +35,8 @@ vi.mock("../src/services/firestore", (): object => {
         productionCountry: null,
         ratingFilter: "all",
         genreIds: [28],
-        yearIntervals: ["2010s"],
+        decade: 2010,
+        year: null,
         sort: "title_asc",
         groupBy: "none",
       },
@@ -107,7 +108,8 @@ function makeSavedFilter(
       productionCountry: null,
       ratingFilter: "all",
       genreIds: [28],
-      yearIntervals: ["2010s"],
+      decade: 2010,
+      year: null,
       sort: "title_asc",
       groupBy: "none",
     },
@@ -139,7 +141,7 @@ test("saved filters render as oldest-first chips and apply/delete on click", asy
   const chips = host.querySelectorAll<HTMLDivElement>(".saved-filters-bar__chip");
   // Hover tooltip lists the snapshot's saved fields (multi-line native title)
   expect(chips[0]?.getAttribute("title")).toBe(
-    ["Type: Movies", "Length: 1h - 1h30", "Genres: Action", "Years: 2010s", "Sort: Title (A-Z)", "Grouping: None"].join("\n")
+    ["Type: Movies", "Length: 1h - 1h30", "Genres: Action", "Decade: 2010s", "Sort: Title (A-Z)", "Grouping: None"].join("\n")
   );
   const applyButtons = host.querySelectorAll<HTMLButtonElement>(
     ".saved-filters-bar__chips .saved-filters-bar__chip-apply"

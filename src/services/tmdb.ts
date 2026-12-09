@@ -1,8 +1,5 @@
 import axios from "axios";
-import type {
-  LengthInterval,
-  YearInterval,
-} from "../components/filters/types";
+import type { LengthInterval } from "../components/filters/types";
 import type { DiscoverFilters } from "../state/discover";
 import type { DiscoverSortBy } from "../state/discover";
 import type {
@@ -117,41 +114,6 @@ export class TmdbService {
   }
 
   /**
-   * Maps a year decade interval to an inclusive [start, end] year range.
-   * A null bound means "open" (no lower/upper limit).
-   * @param interval - The year interval
-   * @returns The start and end years (null = unbounded)
-   */
-  private static yearIntervalRange(interval: YearInterval): {
-    start: number | null;
-    end: number | null;
-  } {
-    const currentYear = new Date().getFullYear();
-    switch (interval) {
-      case "before_1940":
-        return { start: null, end: 1939 };
-      case "1940s":
-        return { start: 1940, end: 1949 };
-      case "1950s":
-        return { start: 1950, end: 1959 };
-      case "1960s":
-        return { start: 1960, end: 1969 };
-      case "1970s":
-        return { start: 1970, end: 1979 };
-      case "1980s":
-        return { start: 1980, end: 1989 };
-      case "1990s":
-        return { start: 1990, end: 1999 };
-      case "2000s":
-        return { start: 2000, end: 2009 };
-      case "2010s":
-        return { start: 2010, end: 2019 };
-      case "2020s":
-        return { start: 2020, end: currentYear };
-    }
-  }
-
-  /**
    * Maps a runtime-length interval to an inclusive [start, end] minute range.
    * A null bound means "open" (no lower/upper limit).
    * @param interval - The length interval
@@ -239,24 +201,14 @@ export class TmdbService {
       params.with_genres = filters.genreIds.join(",");
     }
 
-    if (filters.yearIntervals.length > 0) {
-      const ranges = filters.yearIntervals.map((interval) =>
-        this.yearIntervalRange(interval)
-      );
-      const hasOpenStart = ranges.some((range) => range.start === null);
-      const starts = ranges
-        .map((range) => range.start)
-        .filter((start): start is number => start !== null);
-      const ends = ranges
-        .map((range) => range.end)
-        .filter((end): end is number => end !== null);
-
-      if (!hasOpenStart && starts.length > 0) {
-        params["primary_release_date.gte"] = `${Math.min(...starts)}-01-01`;
-      }
-      if (ends.length > 0) {
-        params["primary_release_date.lte"] = `${Math.max(...ends)}-12-31`;
-      }
+    // The year narrows within the decade, so an exact year collapses to a
+    // single-day bounds pair and a decade spans its ten years.
+    if (filters.year !== null) {
+      params["primary_release_date.gte"] = `${filters.year}-01-01`;
+      params["primary_release_date.lte"] = `${filters.year}-12-31`;
+    } else if (filters.decade !== null) {
+      params["primary_release_date.gte"] = `${filters.decade}-01-01`;
+      params["primary_release_date.lte"] = `${filters.decade + 9}-12-31`;
     }
 
     if (filters.ratingFilter !== "all") {
@@ -342,24 +294,14 @@ export class TmdbService {
       params.with_genres = filters.genreIds.join(",");
     }
 
-    if (filters.yearIntervals.length > 0) {
-      const ranges = filters.yearIntervals.map((interval) =>
-        this.yearIntervalRange(interval)
-      );
-      const hasOpenStart = ranges.some((range) => range.start === null);
-      const starts = ranges
-        .map((range) => range.start)
-        .filter((start): start is number => start !== null);
-      const ends = ranges
-        .map((range) => range.end)
-        .filter((end): end is number => end !== null);
-
-      if (!hasOpenStart && starts.length > 0) {
-        params["first_air_date.gte"] = `${Math.min(...starts)}-01-01`;
-      }
-      if (ends.length > 0) {
-        params["first_air_date.lte"] = `${Math.max(...ends)}-12-31`;
-      }
+    // The year narrows within the decade, so an exact year collapses to a
+    // single-year bounds pair and a decade spans its ten years.
+    if (filters.year !== null) {
+      params["first_air_date.gte"] = `${filters.year}-01-01`;
+      params["first_air_date.lte"] = `${filters.year}-12-31`;
+    } else if (filters.decade !== null) {
+      params["first_air_date.gte"] = `${filters.decade}-01-01`;
+      params["first_air_date.lte"] = `${filters.decade + 9}-12-31`;
     }
 
     if (filters.ratingFilter !== "all") {

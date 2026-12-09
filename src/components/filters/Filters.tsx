@@ -3,7 +3,6 @@ import type {
   LengthInterval,
   MediaTypeFilter,
   RatingFilter,
-  YearInterval,
 } from "./types";
 import { DirectorFilter } from "./DirectorFilter";
 import { DownloadStatusFilter as DownloadStatusFilterComponent } from "./DownloadStatusFilter";
@@ -66,10 +65,14 @@ type FiltersProps = {
   selectedGenres: number[];
   /** Genres change handler */
   onGenresChange: (genres: number[]) => void;
-  /** Selected year intervals */
-  yearIntervals: YearInterval[];
-  /** Year intervals change handler */
-  onYearIntervalsChange: (intervals: YearInterval[]) => void;
+  /** Selected decade start year (null = any decade) */
+  decade: number | null;
+  /** Decade change handler */
+  onDecadeChange: (decade: number | null) => void;
+  /** Selected exact release year within the decade (null = any year) */
+  year: number | null;
+  /** Year change handler */
+  onYearChange: (year: number | null) => void;
 };
 
 /**
@@ -99,8 +102,10 @@ export function Filters({
   availableGenres,
   selectedGenres,
   onGenresChange,
-  yearIntervals,
-  onYearIntervalsChange,
+  decade,
+  onDecadeChange,
+  year,
+  onYearChange,
 }: FiltersProps) {
   return (
     <div className="filters">
@@ -157,8 +162,10 @@ export function Filters({
       />
 
       <YearFilter
-        yearIntervals={yearIntervals}
-        onYearIntervalsChange={onYearIntervalsChange}
+        decade={decade}
+        onDecadeChange={onDecadeChange}
+        year={year}
+        onYearChange={onYearChange}
       />
     </div>
   );
@@ -171,7 +178,6 @@ export type {
   MediaTypeFilter,
   RatingFilter,
   SortOption,
-  YearInterval,
 } from "./types";
 
 /**

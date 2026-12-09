@@ -1,37 +1,6 @@
-import type { LengthInterval, YearInterval } from "../../../components/filters/types";
+import type { LengthInterval } from "../../../components/filters/types";
 import type { DiscoverFilters } from "../../../state/discover";
 import type { TmdbDiscoverMovieResult } from "../../../state/tmdb";
-
-/**
- * Whether a release year falls within a given decade interval.
- * @param year - The release year
- * @param interval - The year interval
- * @returns True if the year is within the interval
- */
-function yearInInterval(year: number, interval: YearInterval): boolean {
-  switch (interval) {
-    case "before_1940":
-      return year <= 1939;
-    case "1940s":
-      return year >= 1940 && year <= 1949;
-    case "1950s":
-      return year >= 1950 && year <= 1959;
-    case "1960s":
-      return year >= 1960 && year <= 1969;
-    case "1970s":
-      return year >= 1970 && year <= 1979;
-    case "1980s":
-      return year >= 1980 && year <= 1989;
-    case "1990s":
-      return year >= 1990 && year <= 1999;
-    case "2000s":
-      return year >= 2000 && year <= 2009;
-    case "2010s":
-      return year >= 2010 && year <= 2019;
-    case "2020s":
-      return year >= 2020;
-  }
-}
 
 /**
  * Whether a runtime (minutes) falls within a given length interval.
@@ -76,15 +45,23 @@ export function matchesDiscoverFilters(
     return false;
   }
 
-  // Release year decade intervals.
-  if (filters.yearIntervals.length > 0) {
+  // Release year: an exact year, or the selected decade's ten-year span.
+  if (filters.decade !== null || filters.year !== null) {
     if (!result.release_date) {
       return false;
     }
     const year = Number.parseInt(result.release_date.slice(0, 4), 10);
-    if (
-      !Number.isFinite(year) ||
-      !filters.yearIntervals.some((interval) => yearInInterval(year, interval))
+    if (!Number.isFinite(year)) {
+      return false;
+    }
+    if (filters.year !== null) {
+      if (year !== filters.year) {
+        return false;
+      }
+    } else if (
+      filters.decade === null ||
+      year < filters.decade ||
+      year > filters.decade + 9
     ) {
       return false;
     }
