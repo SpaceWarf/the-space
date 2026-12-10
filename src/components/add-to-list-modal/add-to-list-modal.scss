@@ -187,7 +187,7 @@
   cursor: pointer;
   transition: background-color $transition-base, border-color $transition-base;
 
-  &:hover:not(&--disabled):not(&--selected) {
+  &:hover:not(&--selected) {
     background-color: $bg-hover;
     border-color: rgba($brand-red, 0.4);
   }
@@ -202,18 +202,16 @@
     }
   }
 
-  &--disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-    background-color: $bg-tertiary;
+  &--deselected {
+    opacity: 0.55;
 
     &:hover {
       background-color: $bg-tertiary;
-      border-color: $border-primary;
+      border-color: rgba($brand-red, 0.4);
     }
   }
 
-  input[type="radio"] {
+  input[type="checkbox"] {
     cursor: pointer;
     margin: 0;
     accent-color: $brand-red;

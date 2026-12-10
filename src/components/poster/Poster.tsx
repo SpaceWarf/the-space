@@ -50,6 +50,8 @@ type PosterProps = {
   listsLoading?: boolean;
   /** Handler for adding item to a list */
   onAddToList?: (listId: string, itemId: string) => Promise<void>;
+  /** Handler for removing an item from a list (enables de-selecting current lists) */
+  onRemoveFromList?: (listId: string, itemId: string) => Promise<void>;
   /** Handler for adding item to library (for items not in library) */
   onAddToLibrary?: (tmdbId: number, mediaType: "movie" | "tv") => Promise<void>;
   /** Whether to show the admin lock action (defaults to true) */
@@ -72,6 +74,7 @@ const PosterComponent = function Poster({
   lists,
   listsLoading,
   onAddToList,
+  onRemoveFromList,
   onAddToLibrary,
   enableAdminLock = true,
   inLibrary = false,
@@ -555,6 +558,7 @@ const PosterComponent = function Poster({
           lists={lists}
           loading={listsLoading}
           onAddToList={onAddToList}
+          onRemoveFromList={onRemoveFromList}
         />
       )}
     </>

@@ -32,6 +32,8 @@ type LibrarySectionsProps = {
   listsLoading?: boolean;
   /** Handler for adding item to a list */
   onAddToList?: (listId: string, itemId: string) => Promise<void>;
+  /** Handler for removing an item from a list (enables de-selecting current lists) */
+  onRemoveFromList?: (listId: string, itemId: string) => Promise<void>;
   /** Handler for adding item to library (for items not in library) */
   onAddToLibrary?: (tmdbId: number, mediaType: "movie" | "tv", seasonNumber?: number) => Promise<void>;
   /** Map of (tmdbId or tmdbId-seasonNumber) to library item to check if item exists in library */
@@ -61,6 +63,7 @@ const LibrarySectionsComponent = function LibrarySections({
   lists,
   listsLoading,
   onAddToList,
+  onRemoveFromList,
   onAddToLibrary,
   libraryItemsMap,
   isOwned = false,
@@ -115,6 +118,7 @@ const LibrarySectionsComponent = function LibrarySections({
         lists={lists}
         listsLoading={listsLoading}
         onAddToList={onAddToList}
+        onRemoveFromList={onRemoveFromList}
         onAddToLibrary={
           !itemInLibrary && onAddToLibrary
             ? (tmdbId: number, mediaType: "movie" | "tv") =>

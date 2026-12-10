@@ -21,7 +21,10 @@ import { canDeleteSeerrMedia } from "../../utils/downloadStatus";
 import type { Item, ItemStatus } from "../../state/item";
 import type { List } from "../../state/list";
 import type { User } from "../../state/user";
-import { listItemMetadataToDisplayItem } from "../../state/list";
+import {
+  listItemMatchesItem,
+  listItemMetadataToDisplayItem,
+} from "../../state/list";
 import type { Ranking } from "../../state/ranking";
 import { ErrorHandler } from "../../utils/errorHandler";
 import { SegmentedControl } from "../../components/segmented-control";
@@ -471,52 +474,19 @@ export function ListDetail() {
       return;
     }
 
-    // Filter out the specific item (tmdbId + seasonNumber for TV shows)
-    const filteredItems = list.items.filter((listItem) => {
-      // Must match tmdbId first
-      if (listItem.tmdbId !== item.tmdbId) {
-        return true; // Keep items with different tmdbId
-      }
-
-      // For movies, tmdbId match is sufficient to remove
-      if (item.mediaType === "movie") {
-        return false; // Remove this item
-      }
-
-      // For TV shows, must also match seasonNumber
-      const listItemSeason = listItem.seasonNumber;
-      const itemSeason = item.seasonNumber;
-
-      // If both are undefined, they match (remove whole show)
-      if (listItemSeason === undefined && itemSeason === undefined) {
-        return false; // Remove this item
-      }
-
-      // If one is undefined and the other isn't, they don't match (keep both)
-      if (listItemSeason === undefined || itemSeason === undefined) {
-        return true; // Keep this item
-      }
-
-      // Both have seasonNumber, compare them
-      return listItemSeason !== itemSeason; // Keep if different season
-    });
+    // Filter out the matching item (tmdbId; seasonNumber for TV shows)
+    const filteredItems = list.items.filter(
+      (listItem) => !listItemMatchesItem(listItem, item)
+    );
 
     await FirestoreService.updateList(list.id, {
       items: filteredItems,
     });
 
     // Find the metadata for the item being removed to get seasonNumber
-    const removedItemMetadata = list.items.find((listItem) => {
-      if (listItem.tmdbId !== item.tmdbId) {
-        return false;
-      }
-      // For movies, tmdbId match is sufficient
-      if (item.mediaType === "movie") {
-        return true;
-      }
-      // For TV shows, must also match seasonNumber
-      return listItem.seasonNumber === item.seasonNumber;
-    });
+    const removedItemMetadata = list.items.find((listItem) =>
+      listItemMatchesItem(listItem, item)
+    );
 
     // Sync to linked rankings (only remove from unranked)
     // Pass the metadata so it can remove the specific season
@@ -685,6 +655,57 @@ export function ListDetail() {
     await FirestoreService.syncCollectionToRankings(targetListId, itemMetadata);
 
     // Refresh lists in DataContext so the target collection reflects the change
+    await refreshLists();
+  };
+
+  /**
+   * Handles removing a collection item from another collection (when it is
+   * de-selected in the multi-select AddToListModal). Resolves the item's
+   * identity from the current collection and removes the matching entry from
+   * the target collection.
+   */
+  const handleRemoveFromList = async (
+    targetListId: string,
+    itemId: string
+  ): Promise<void> => {
+    if (!userData) {
+      throw new Error("User not authenticated");
+    }
+
+    // Resolve the item's identity (tmdbId + seasonNumber) from the current collection
+    const item = listItems.find((i) => i.id === itemId);
+    if (!item) {
+      throw new Error("Item not found in collection");
+    }
+
+    // Fetch the latest target collection to ensure we have current state
+    const targetList = await FirestoreService.getList(targetListId);
+    if (!targetList) {
+      throw new Error("Collection not found");
+    }
+
+    // Filter out the matching item (tmdbId; seasonNumber for TV shows)
+    const remainingItems = targetList.items.filter(
+      (listItem) => !listItemMatchesItem(listItem, item)
+    );
+    const removedItemMetadata = targetList.items.find((listItem) =>
+      listItemMatchesItem(listItem, item)
+    );
+
+    await FirestoreService.updateList(targetListId, {
+      items: remainingItems,
+    });
+
+    // Keep any rankings linked to the target collection in sync
+    if (removedItemMetadata) {
+      await FirestoreService.syncCollectionToRankings(
+        targetListId,
+        undefined,
+        removedItemMetadata
+      );
+    }
+
+    // Refresh lists in DataContext so cached collections reflect the change
     await refreshLists();
   };
 
@@ -919,6 +940,7 @@ export function ListDetail() {
           onDelete={isOwned ? handleRemoveItemClick : undefined}
           lists={cachedLists}
           onAddToList={handleAddToList}
+          onRemoveFromList={handleRemoveFromList}
           onAddToLibrary={handleAddToLibrary}
           libraryItemsMap={libraryItemsMap}
           isOwned={isOwned}

@@ -52,6 +52,8 @@ type HomeSectionsProps = {
   lists?: List[];
   /** Handler for adding a library item to a collection */
   onAddToList?: (listId: string, itemId: string) => Promise<void>;
+  /** Handler for removing a library item from a collection (enables de-selecting current collections) */
+  onRemoveFromList?: (listId: string, itemId: string) => Promise<void>;
   /** Handler for editing a collection */
   onEditCollection?: (list: List) => void;
   /** Handler for deleting a collection */
@@ -94,6 +96,7 @@ export function HomeSections({
   onDelete,
   lists,
   onAddToList,
+  onRemoveFromList,
   onEditCollection,
   onDeleteCollection,
   onTogglePinCollection,
@@ -128,6 +131,7 @@ export function HomeSections({
                 onDelete={onDelete}
                 lists={lists}
                 onAddToList={onAddToList}
+                onRemoveFromList={onRemoveFromList}
               />
             ))}
           </div>
@@ -175,6 +179,7 @@ export function HomeSections({
                 onDelete={onDelete}
                 lists={lists}
                 onAddToList={onAddToList}
+                onRemoveFromList={onRemoveFromList}
               />
             ))}
           </div>

@@ -22,7 +22,7 @@ import { ITEM_STATUS } from "../../constants";
 import { FirestoreService } from "../../services/firestore";
 import type { Item, ItemStatus } from "../../state/item";
 import type { TmdbEnrichedItem } from "../../state/tmdb";
-import { extractListItemMetadata } from "../../state/list";
+import { extractListItemMetadata, listItemMatchesItem } from "../../state/list";
 import { ErrorHandler } from "../../utils/errorHandler";
 import { LibraryFilters } from "./components/LibraryFilters";
 import { useLibraryFilterState } from "./hooks/useLibraryFilterState";
@@ -292,6 +292,52 @@ export function Library() {
     await refreshLists();
   };
 
+  /**
+   * Handles removing an item from a list (when it is de-selected in the
+   * multi-select AddToListModal)
+   */
+  const handleRemoveFromList = async (listId: string, itemId: string) => {
+    if (!userData) {
+      throw new Error("User not authenticated");
+    }
+
+    // Find the item in library by ID to get its identity (tmdbId + seasonNumber)
+    const item = items.find((i) => i.id === itemId);
+    if (!item) {
+      throw new Error("Item not found in library");
+    }
+
+    // Fetch the latest list from Firestore to ensure we have current state
+    const currentList = await FirestoreService.getList(listId);
+    if (!currentList) {
+      throw new Error("List not found");
+    }
+
+    // Filter out the matching item (tmdbId; seasonNumber for TV shows)
+    const remainingItems = currentList.items.filter(
+      (listItem) => !listItemMatchesItem(listItem, item)
+    );
+    const removedItemMetadata = currentList.items.find((listItem) =>
+      listItemMatchesItem(listItem, item)
+    );
+
+    await FirestoreService.updateList(listId, {
+      items: remainingItems,
+    });
+
+    // Sync removal to linked rankings
+    if (removedItemMetadata) {
+      await FirestoreService.syncCollectionToRankings(
+        listId,
+        undefined,
+        removedItemMetadata
+      );
+    }
+
+    // Refresh lists
+    await refreshLists();
+  };
+
   return (
     <PageWrapper>
       <div className="library">
@@ -371,6 +417,7 @@ export function Library() {
             onDelete={handleDeleteClick}
             lists={lists}
             onAddToList={handleAddToList}
+            onRemoveFromList={handleRemoveFromList}
             expandedStatus={statusFilterFromUrl}
             groupBy={groupBy}
           />

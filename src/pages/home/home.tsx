@@ -17,7 +17,7 @@ import { FirestoreService } from "../../services/firestore";
 import { ITEM_STATUS } from "../../constants";
 import { ROUTES } from "../../constants";
 import type { ItemStatus } from "../../state/item";
-import { extractListItemMetadata, type List } from "../../state/list";
+import { extractListItemMetadata, listItemMatchesItem, type List } from "../../state/list";
 import type { Ranking } from "../../state/ranking";
 import { ErrorHandler } from "../../utils/errorHandler";
 import "./home.scss";
@@ -281,6 +281,50 @@ export function Home() {
   };
 
   /**
+   * Handles removing a library item from a collection (when it is de-selected
+   * in the multi-select AddToListModal). Mirrors handleAddToList.
+   */
+  const handleRemoveFromList = async (listId: string, itemId: string) => {
+    if (!userData) {
+      throw new Error("User not authenticated");
+    }
+
+    const item = items.find((i) => i.id === itemId);
+    if (!item) {
+      throw new Error("Item not found in library");
+    }
+
+    // Fetch the latest list to remove from current state.
+    const currentList = await FirestoreService.getList(listId);
+    if (!currentList) {
+      throw new Error("List not found");
+    }
+
+    // Filter out the matching item (tmdbId; seasonNumber for TV shows)
+    const remainingItems = currentList.items.filter(
+      (listItem) => !listItemMatchesItem(listItem, item)
+    );
+    const removedItemMetadata = currentList.items.find((listItem) =>
+      listItemMatchesItem(listItem, item)
+    );
+
+    await FirestoreService.updateList(listId, {
+      items: remainingItems,
+    });
+
+    // Keep any linked rankings in sync.
+    if (removedItemMetadata) {
+      await FirestoreService.syncCollectionToRankings(
+        listId,
+        undefined,
+        removedItemMetadata
+      );
+    }
+
+    await refreshLists();
+  };
+
+  /**
    * Handles editing a collection name
    */
   const handleEditCollection = async (name: string) => {
@@ -522,6 +566,7 @@ export function Home() {
               onDelete={handleDeleteClick}
               lists={lists}
               onAddToList={handleAddToList}
+              onRemoveFromList={handleRemoveFromList}
               onEditCollection={setEditingCollection}
               onDeleteCollection={setDeleteCollectionId}
               onTogglePinCollection={handleTogglePinCollection}
