@@ -79,6 +79,41 @@ export function extractListItemMetadata(
 }
 
 /**
+ * Whether a list's stored item metadata represents the same item as the given
+ * item identity. Movies match on tmdbId alone; TV series must also match the
+ * seasonNumber (an undefined season means the whole show, which only matches
+ * another whole-show entry).
+ */
+export function listItemMatchesItem(
+  listItem: ListItemMetadata,
+  item: { tmdbId: number; mediaType: "movie" | "tv"; seasonNumber?: number }
+): boolean {
+  if (listItem.tmdbId !== item.tmdbId) {
+    return false;
+  }
+  // For movies, tmdbId match is sufficient
+  if (item.mediaType === "movie") {
+    return true;
+  }
+  // For TV shows, must also match seasonNumber
+  const listItemSeason = listItem.seasonNumber;
+  const itemSeason = item.seasonNumber;
+
+  // If both are undefined, they match (whole show)
+  if (listItemSeason === undefined && itemSeason === undefined) {
+    return true;
+  }
+
+  // If one is undefined and the other isn't, they don't match
+  if (listItemSeason === undefined || itemSeason === undefined) {
+    return false;
+  }
+
+  // Both have seasonNumber, compare them
+  return listItemSeason === itemSeason;
+}
+
+/**
  * Converts ListItemMetadata to a minimal Item-like object for display
  * This allows reuse of existing Item-based components and filters
  */

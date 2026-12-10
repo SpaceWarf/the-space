@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { useBodyScrollLock } from "../../hooks";
 import { Spinner } from "../spinner/spinner";
 import type { Item } from "../../state/item";
-import type { List } from "../../state/list";
+import { listItemMatchesItem, type List } from "../../state/list";
 import "./add-to-list-modal.scss";
 
 type AddToListModalProps = {
@@ -13,6 +13,7 @@ type AddToListModalProps = {
   lists: List[];
   loading?: boolean;
   onAddToList: (listId: string, itemId: string) => Promise<void>;
+  onRemoveFromList?: (listId: string, itemId: string) => Promise<void>;
 };
 
 /**
@@ -26,8 +27,11 @@ export function AddToListModal({
   lists,
   loading = false,
   onAddToList,
+  onRemoveFromList,
 }: AddToListModalProps) {
-  const [selectedListId, setSelectedListId] = useState<string | null>(null);
+  const [membershipOverrides, setMembershipOverrides] = useState<
+    Map<string, boolean>
+  >(new Map());
   const [isAdding, setIsAdding] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>("");
@@ -37,11 +41,29 @@ export function AddToListModal({
   useBodyScrollLock(isOpen);
 
   /**
+   * Whether a list's stored metadata represents the item being edited.
+   * Movies match on tmdbId alone; TV series must also match the seasonNumber.
+   */
+  const isItemInList = (list: List): boolean =>
+    list.items.some((listItem) => listItemMatchesItem(listItem, item));
+
+  /**
+   * Desired membership for a list: the user's override if they have toggled
+   * it, otherwise the list's actual membership. Deriving the default from
+   * actual membership keeps already-in lists checked even if the lists finish
+   * loading after the modal opened.
+   */
+  const isListChecked = (list: List): boolean => {
+    const override = membershipOverrides.get(list.id);
+    return override !== undefined ? override : isItemInList(list);
+  };
+
+  /**
    * Resets the modal state when it closes
    */
   useEffect(() => {
     if (!isOpen) {
-      setSelectedListId(null);
+      setMembershipOverrides(new Map());
       setError(null);
       setIsAdding(false);
       setSearchQuery("");
@@ -62,10 +84,38 @@ export function AddToListModal({
   }, [isOpen, loading, lists.length]);
 
   /**
-   * Handles adding item to selected list
+   * Toggles a list between checked (desired member) and unchecked (desired
+   * non-member)
    */
-  const handleAdd = async () => {
-    if (!selectedListId) {
+  const handleToggleList = (list: List) => {
+    setMembershipOverrides((prev) => {
+      const next = new Map(prev);
+      const currentOverride = next.get(list.id);
+      const currentlyChecked =
+        currentOverride !== undefined ? currentOverride : isItemInList(list);
+      next.set(list.id, !currentlyChecked);
+      return next;
+    });
+  };
+
+  /**
+   * The diff between desired membership (checked) and actual membership:
+   * the lists to add the item to and the lists to remove it from on save.
+   */
+  const listsToAdd = lists.filter(
+    (list) => isListChecked(list) && !isItemInList(list)
+  );
+  const listsToRemove = onRemoveFromList
+    ? lists.filter((list) => !isListChecked(list) && isItemInList(list))
+    : [];
+  const hasPendingChanges = listsToAdd.length > 0 || listsToRemove.length > 0;
+
+  /**
+   * Saves the current selection: adds the item to checked lists it is not in
+   * yet, and removes it from unchecked lists it is already in.
+   */
+  const handleSave = async () => {
+    if (!hasPendingChanges) {
       return;
     }
 
@@ -73,86 +123,23 @@ export function AddToListModal({
       setIsAdding(true);
       setError(null);
 
-      const selectedList = lists.find((list) => list.id === selectedListId);
-      if (!selectedList) {
-        throw new Error("Selected list not found");
+      // Remove from unchecked lists first, then add to newly checked ones
+      for (const list of listsToRemove) {
+        await onRemoveFromList?.(list.id, item.id);
       }
-
-      // Check if this exact item (tmdbId + seasonNumber) is already in the list
-      const isAlreadyInList = selectedList.items.some((listItem) => {
-        if (listItem.tmdbId !== item.tmdbId) {
-          return false;
-        }
-        // For movies, tmdbId match is sufficient
-        if (item.mediaType === "movie") {
-          return true;
-        }
-        // For TV shows, must also match seasonNumber
-        const listItemSeason = listItem.seasonNumber;
-        const itemSeason = item.seasonNumber;
-        
-        // If both are undefined, they match (whole show)
-        if (listItemSeason === undefined && itemSeason === undefined) {
-          return true;
-        }
-        
-        // If one is undefined and the other isn't, they don't match
-        if (listItemSeason === undefined || itemSeason === undefined) {
-          return false;
-        }
-        
-        // Both have seasonNumber, compare them
-        return listItemSeason === itemSeason;
-      });
-
-      if (isAlreadyInList) {
-        setError("This item is already in the list");
-        setIsAdding(false);
-        return;
+      for (const list of listsToAdd) {
+        await onAddToList(list.id, item.id);
       }
-
-      // Add item to list
-      await onAddToList(selectedListId, item.id);
 
       onClose();
     } catch (err) {
       const errorMessage =
-        err instanceof Error ? err.message : "Failed to add item to list";
+        err instanceof Error ? err.message : "Failed to update collections";
       setError(errorMessage);
-      console.error("Failed to add item to list:", err);
+      console.error("Failed to update collections:", err);
     } finally {
       setIsAdding(false);
     }
-  };
-
-  // Separate lists into available and already containing the item
-  // Check by tmdbId and seasonNumber for TV shows
-  const isItemInList = (list: List): boolean => {
-    return list.items.some((listItem) => {
-      if (listItem.tmdbId !== item.tmdbId) {
-        return false;
-      }
-      // For movies, tmdbId match is sufficient
-      if (item.mediaType === "movie") {
-        return true;
-      }
-      // For TV shows, must also match seasonNumber
-      const listItemSeason = listItem.seasonNumber;
-      const itemSeason = item.seasonNumber;
-      
-      // If both are undefined, they match (whole show)
-      if (listItemSeason === undefined && itemSeason === undefined) {
-        return true;
-      }
-      
-      // If one is undefined and the other isn't, they don't match
-      if (listItemSeason === undefined || itemSeason === undefined) {
-        return false;
-      }
-      
-      // Both have seasonNumber, compare them
-      return listItemSeason === itemSeason;
-    });
   };
 
   /**
@@ -179,22 +166,13 @@ export function AddToListModal({
         list.name.toLowerCase().includes(query)
       ),
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lists, item.tmdbId, item.mediaType, item.seasonNumber, searchQuery]);
 
   /**
-   * Clears selection if selected list is filtered out by search
+   * Note: Multi-select preserves selection even when search filters hide some lists.
+   * Users can search, select lists, clear search, and their selection is preserved.
    */
-  useEffect(() => {
-    if (selectedListId) {
-      const allFilteredLists = [...availableLists, ...listsWithItem];
-      const isSelectedListVisible = allFilteredLists.some(
-        (list) => list.id === selectedListId
-      );
-      if (!isSelectedListVisible) {
-        setSelectedListId(null);
-      }
-    }
-  }, [searchQuery, availableLists, listsWithItem, selectedListId]);
 
   if (!isOpen) {
     return null;
@@ -284,37 +262,45 @@ export function AddToListModal({
             <div className="add-to-list-modal__lists">
               {listsWithItem.length > 0 && (
                 <>
-                  {listsWithItem.map((list) => (
-                    <label
-                      key={list.id}
-                      className="add-to-list-modal__list-option add-to-list-modal__list-option--disabled"
-                    >
-                      <input
-                        type="radio"
-                        name="list"
-                        value={list.id}
-                        disabled={true}
-                      />
-                      <div className="add-to-list-modal__list-info">
-                        <span className="add-to-list-modal__list-name">
-                          {list.name}
-                        </span>
-                        {list.pinned && (
-                          <i
-                            className="fas fa-thumbtack"
-                            title="Pinned"
-                            aria-label="Pinned"
-                          />
-                        )}
-                        <span className="add-to-list-modal__list-count">
-                          {list.items.length} item{list.items.length !== 1 ? "s" : ""}
-                        </span>
-                        <span className="add-to-list-modal__already-in">
-                          Already in collection
-                        </span>
-                      </div>
-                    </label>
-                  ))}
+                  {listsWithItem.map((list) => {
+                    const isChecked = isListChecked(list);
+                    const canDeselect = !!onRemoveFromList;
+                    return (
+                      <label
+                        key={list.id}
+                        className={`add-to-list-modal__list-option ${
+                          !isChecked && canDeselect
+                            ? "add-to-list-modal__list-option--deselected"
+                            : ""
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={isChecked}
+                          onChange={() => handleToggleList(list)}
+                          disabled={isAdding || !canDeselect}
+                        />
+                        <div className="add-to-list-modal__list-info">
+                          <span className="add-to-list-modal__list-name">
+                            {list.name}
+                          </span>
+                          {list.pinned && (
+                            <i
+                              className="fas fa-thumbtack"
+                              title="Pinned"
+                              aria-label="Pinned"
+                            />
+                          )}
+                          <span className="add-to-list-modal__list-count">
+                            {list.items.length} item{list.items.length !== 1 ? "s" : ""}
+                          </span>
+                          <span className="add-to-list-modal__already-in">
+                            {isChecked ? "In collection" : "Will be removed on save"}
+                          </span>
+                        </div>
+                      </label>
+                    );
+                  })}
                 </>
               )}
               {availableLists.length > 0 && listsWithItem.length > 0 && (
@@ -326,17 +312,15 @@ export function AddToListModal({
                     <label
                       key={list.id}
                       className={`add-to-list-modal__list-option ${
-                        selectedListId === list.id
+                        isListChecked(list)
                           ? "add-to-list-modal__list-option--selected"
                           : ""
                       }`}
                     >
                       <input
-                        type="radio"
-                        name="list"
-                        value={list.id}
-                        checked={selectedListId === list.id}
-                        onChange={() => setSelectedListId(list.id)}
+                        type="checkbox"
+                        checked={isListChecked(list)}
+                        onChange={() => handleToggleList(list)}
                         disabled={isAdding}
                       />
                       <div className="add-to-list-modal__list-info">
@@ -367,10 +351,10 @@ export function AddToListModal({
           <button
             type="button"
             className="add-to-list-modal__add"
-            onClick={handleAdd}
-            disabled={!selectedListId || isAdding || loading}
+            onClick={handleSave}
+            disabled={!hasPendingChanges || isAdding || loading}
           >
-            {isAdding ? "Adding..." : "Add to Collection"}
+            {isAdding ? "Saving..." : "Save Changes"}
           </button>
         </div>
       </div>
