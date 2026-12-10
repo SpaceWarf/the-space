@@ -23,6 +23,48 @@
 }
 
 // ============================================================================
+// FILTER CHIPS
+// ============================================================================
+
+.add-item-modal__filter-chips {
+  display: flex;
+  gap: $spacing-sm;
+  margin-bottom: $spacing-lg;
+}
+
+.add-item-modal__filter-chip {
+  padding: $spacing-xs $spacing-md;
+  background-color: $bg-tertiary;
+  border: 1px solid $border-primary;
+  border-radius: $radius-full;
+  color: $text-secondary;
+  font-size: $font-size-sm;
+  font-weight: $font-weight-medium;
+  cursor: pointer;
+  transition: background-color $transition-base, border-color $transition-base,
+    color $transition-base;
+
+  &:hover {
+    background-color: $bg-hover;
+    color: $text-primary;
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+
+  &--active {
+    background-color: $brand-red;
+    border-color: $brand-red;
+    color: $text-primary;
+
+    &:hover {
+      background-color: $brand-red-dark;
+    }
+  }
+}
+
+// ============================================================================
 // LOADING & ERROR
 // ============================================================================
 
@@ -36,6 +78,10 @@
 }
 
 .add-item-modal__error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $spacing-md;
   padding: $spacing-md;
   background-color: rgba(229, 9, 20, 0.1);
   border: 1px solid rgba(229, 9, 20, 0.3);
@@ -43,6 +89,28 @@
   color: $text-primary;
   font-size: $font-size-sm;
   margin-bottom: $spacing-lg;
+}
+
+.add-item-modal__error-retry {
+  flex-shrink: 0;
+  padding: $spacing-xs $spacing-md;
+  background-color: transparent;
+  border: 1px solid rgba(229, 9, 20, 0.5);
+  border-radius: $radius-full;
+  color: $text-primary;
+  font-size: $font-size-sm;
+  font-weight: $font-weight-medium;
+  cursor: pointer;
+  transition: background-color $transition-base, border-color $transition-base;
+
+  &:hover {
+    background-color: rgba(229, 9, 20, 0.15);
+    border-color: $brand-red;
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
 }
 
 .add-item-modal__success {
@@ -56,19 +124,43 @@
 }
 
 .add-item-modal__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: $spacing-sm;
   text-align: center;
-  padding: $spacing-xl;
+  padding: $spacing-2xl $spacing-xl;
   color: $text-secondary;
+
+  i {
+    font-size: $font-size-3xl;
+    color: $text-tertiary;
+    margin-bottom: $spacing-sm;
+  }
+
+  p {
+    margin: 0;
+    font-size: $font-size-base;
+  }
+}
+
+.add-item-modal__empty-hint {
+  font-size: $font-size-sm;
+  color: $text-tertiary;
 }
 
 // ============================================================================
-// SEARCH RESULTS
+// SEARCH RESULTS (grid layout for MediaTile cards)
 // ============================================================================
 
 .add-item-modal__results {
-  display: flex;
-  flex-direction: column;
-  gap: $spacing-sm;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: $spacing-md;
+  // Room for the MediaTile hover lift (translateY(-4px)) so the first row
+  // isn't clipped by the scroll container's overflow.
+  padding-top: $spacing-sm;
   max-height: 600px;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -77,60 +169,93 @@
 
   @include respond-to-max("md") {
     max-height: 500px;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
   }
 }
 
-.add-item-modal__result-item {
+// In-library indicator on search result tiles
+.add-item-modal__result-tile--in-library {
+  position: relative;
+
+  &::after {
+    content: "";
+    position: absolute;
+    top: $spacing-xs;
+    right: $spacing-xs;
+    width: 10px;
+    height: 10px;
+    background-color: $success;
+    border-radius: $radius-full;
+    z-index: 11;
+    box-shadow: 0 0 6px rgba($success, 0.6);
+  }
+}
+
+.add-item-modal__load-more {
   display: flex;
-  gap: $spacing-md;
+  align-items: center;
+  justify-content: center;
+  gap: $spacing-sm;
   padding: $spacing-md;
   background-color: $bg-primary;
-  border: 1px solid $border-primary;
+  border: 1px dashed $border-primary;
   border-radius: $radius-md;
+  color: $text-secondary;
+  font-size: $font-size-sm;
+  font-weight: $font-weight-medium;
   cursor: pointer;
-  text-align: left;
-  transition: background-color $transition-base, border-color $transition-base;
+  transition: background-color $transition-base, border-color $transition-base,
+    color $transition-base;
+  grid-column: 1 / -1;
 
-  &:hover {
+  &:hover:not(:disabled) {
     background-color: $bg-tertiary;
     border-color: $border-focus;
+    color: $text-primary;
   }
 
   &:focus-visible {
     @include focus-ring;
   }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
 }
 
-.add-item-modal__result-poster {
-  width: 60px;
-  height: 90px;
-  object-fit: cover;
-  border-radius: $radius-sm;
-  flex-shrink: 0;
-  background-color: $bg-tertiary;
+// ============================================================================
+// TRENDING (grid layout for MediaTile cards)
+// ============================================================================
+
+.add-item-modal__trending {
+  margin-top: $spacing-lg;
 }
 
-.add-item-modal__result-info {
-  display: flex;
-  flex-direction: column;
-  gap: $spacing-xs;
-  flex: 1;
-  min-width: 0;
-}
-
-.add-item-modal__result-title {
-  font-size: $font-size-base;
-  font-weight: $font-weight-medium;
+.add-item-modal__trending-title {
+  font-size: $font-size-lg;
+  font-weight: $font-weight-semibold;
   color: $text-primary;
-  @include truncate;
+  margin: 0 0 $spacing-md 0;
 }
 
-.add-item-modal__result-meta {
-  font-size: $font-size-sm;
-  color: $text-secondary;
-  display: flex;
-  gap: $spacing-xs;
-  align-items: center;
+.add-item-modal__trending-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: $spacing-md;
+  // Room for the MediaTile hover lift (translateY(-4px)) so the first row
+  // isn't clipped by the scroll container's overflow.
+  padding-top: $spacing-sm;
+  max-height: 400px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  @include custom-scrollbar;
+
+  @include respond-to-max("md") {
+    max-height: 300px;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  }
 }
 
 // ============================================================================
@@ -253,6 +378,132 @@
   margin: 0 0 $spacing-lg 0;
 }
 
+.add-item-modal__metadata-hero {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-md;
+  margin-bottom: $spacing-lg;
+  padding-bottom: $spacing-lg;
+  border-bottom: 1px solid $border-primary;
+}
+
+.add-item-modal__metadata-hero-rating {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+}
+
+.add-item-modal__metadata-hero-genres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacing-xs;
+}
+
+.add-item-modal__metadata-hero-cast {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-sm;
+}
+
+.add-item-modal__cast-row {
+  display: flex;
+  gap: $spacing-md;
+  overflow-x: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: $spacing-sm;
+  @include custom-scrollbar;
+}
+
+.add-item-modal__cast-member {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: $spacing-xs;
+  flex-shrink: 0;
+  width: 80px;
+  text-align: center;
+}
+
+.add-item-modal__cast-photo {
+  width: 64px;
+  height: 64px;
+  border-radius: $radius-full;
+  object-fit: cover;
+  background-color: $bg-tertiary;
+  border: 2px solid $border-primary;
+}
+
+.add-item-modal__cast-photo-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  border-radius: $radius-full;
+  background-color: $bg-tertiary;
+  border: 2px solid $border-primary;
+  color: $text-tertiary;
+  font-size: $font-size-lg;
+}
+
+.add-item-modal__cast-name {
+  font-size: $font-size-xs;
+  color: $text-secondary;
+  @include truncate;
+  width: 100%;
+}
+
+.add-item-modal__metadata-more {
+  margin-top: $spacing-lg;
+  padding-top: $spacing-lg;
+  border-top: 1px solid $border-primary;
+}
+
+.add-item-modal__metadata-more-summary {
+  font-size: $font-size-base;
+  font-weight: $font-weight-semibold;
+  color: $text-primary;
+  cursor: pointer;
+  padding: $spacing-sm 0;
+  user-select: none;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+
+  &::-webkit-details-marker {
+    display: none;
+  }
+
+  &:hover {
+    color: $brand-red;
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+}
+
+.add-item-modal__metadata-more-icon {
+  font-size: $font-size-sm;
+  transition: transform $transition-base;
+}
+
+// Rotate the chevron when details is open
+details.add-item-modal__metadata-more[open]
+  > .add-item-modal__metadata-more-summary
+  .add-item-modal__metadata-more-icon {
+  transform: rotate(180deg);
+}
+
+.add-item-modal__metadata-more-content {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-lg;
+  margin-top: $spacing-lg;
+}
+
 .add-item-modal__metadata-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
@@ -356,77 +607,6 @@
   font-size: $font-size-sm;
   color: $text-primary;
   padding: $spacing-xs 0;
-}
-
-// ============================================================================
-// SEASONS
-// ============================================================================
-
-.add-item-modal__seasons {
-  margin-bottom: $spacing-xl;
-}
-
-.add-item-modal__seasons-title {
-  font-size: $font-size-lg;
-  font-weight: $font-weight-semibold;
-  color: $text-primary;
-  margin: 0 0 $spacing-md 0;
-}
-
-.add-item-modal__seasons-list {
-  display: flex;
-  flex-direction: column;
-  gap: $spacing-sm;
-  max-height: 300px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
-  padding: $spacing-md;
-  background-color: $bg-primary;
-  border-radius: $radius-md;
-  border: 1px solid $border-primary;
-  @include custom-scrollbar;
-}
-
-.add-item-modal__season-option {
-  display: flex;
-  align-items: center;
-  gap: $spacing-sm;
-  padding: $spacing-sm;
-  cursor: pointer;
-  border-radius: $radius-sm;
-  transition: background-color $transition-base;
-  font-size: $font-size-sm;
-  color: $text-primary;
-
-  &:hover {
-    background-color: $bg-tertiary;
-  }
-
-  input[type="checkbox"] {
-    cursor: pointer;
-    accent-color: $brand-red;
-  }
-}
-
-// ============================================================================
-// ACTIONS
-// ============================================================================
-
-.add-item-modal__actions {
-  display: flex;
-  gap: $spacing-md;
-  justify-content: flex-end;
-  width: 100%;
-}
-
-.add-item-modal__cancel,
-.add-item-modal__add {
-  min-width: 120px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: $spacing-sm;
 }
 
 // ============================================================================
@@ -600,6 +780,51 @@
   font-size: $font-size-sm;
   color: $text-secondary;
   text-align: center;
+}
+
+// ============================================================================
+// ACTIONS
+// ============================================================================
+
+.add-item-modal__actions {
+  display: flex;
+  gap: $spacing-md;
+  justify-content: flex-end;
+  width: 100%;
+}
+
+.add-item-modal__cancel,
+.add-item-modal__add {
+  min-width: 120px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: $spacing-sm;
+}
+
+// ============================================================================
+// VIEW TRANSITION
+// ============================================================================
+
+@keyframes add-item-view-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.add-item-modal__body > * {
+  animation: add-item-view-in $transition-base;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .add-item-modal__body > * {
+    animation: none;
+  }
 }
 
 // ============================================================================
