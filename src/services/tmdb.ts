@@ -88,6 +88,29 @@ export class TmdbService {
   }
 
   /**
+   * Gets the list of trending movies and TV shows for the week
+   * @returns Array of trending items
+   */
+  static async getTrending(): Promise<TmdbMultiSearchResult[]> {
+    try {
+      const response = await axios.get<{
+        page: number;
+        results: TmdbMultiSearchResult[];
+        total_pages: number;
+        total_results: number;
+      }>(buildUrl("/trending/all/week", { language: "en" }), getAuthConfig());
+      // Filter out person results and return only movies and TV
+      return response.data.results.filter(
+        (result): result is TmdbMultiSearchResult =>
+          result.media_type === "movie" || result.media_type === "tv"
+      );
+    } catch (error) {
+      ErrorHandler.handle(error, "Fetch TMDB Trending");
+      throw error;
+    }
+  }
+
+  /**
    * Searches for movies and TV series
    */
   static async search(

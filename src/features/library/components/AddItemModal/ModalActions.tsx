@@ -17,6 +17,8 @@ type ModalActionsProps = {
   onBack: () => void;
   /** Add button click handler */
   onAdd: () => void;
+  /** Ref for the add button (for focus management) */
+  addButtonRef?: React.RefObject<HTMLButtonElement | null>;
 };
 
 /**
@@ -30,6 +32,7 @@ export function ModalActions({
   isAdding,
   onBack,
   onAdd,
+  addButtonRef,
 }: ModalActionsProps) {
   const isDisabled =
     isAdding ||
@@ -48,6 +51,7 @@ export function ModalActions({
         Back
       </button>
       <button
+        ref={addButtonRef}
         type="button"
         className="add-item-modal__add btn-primary"
         onClick={onAdd}
@@ -74,4 +78,3 @@ export function ModalActions({
     </div>
   );
 }
-

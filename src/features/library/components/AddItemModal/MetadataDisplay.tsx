@@ -1,6 +1,7 @@
+import { useEffect, useState } from "react";
 import { TmdbService } from "../../../../services/tmdb";
 import { formatLanguage } from "../../../../utils/language";
-import type { TmdbEnrichedItem } from "../../../../state/tmdb";
+import type { TmdbEnrichedItem, TmdbCastMember } from "../../../../state/tmdb";
 import type {
   TmdbMovieDetailsResponse,
   TmdbTvSeriesDetailsResponse,
@@ -25,13 +26,79 @@ export function MetadataDisplay({
   item,
   fullDetails,
 }: MetadataDisplayProps) {
+  const [credits, setCredits] = useState<TmdbCastMember[] | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    TmdbService.getCredits(item.tmdbId, item.mediaType)
+      .then((response) => {
+        if (!cancelled) {
+          setCredits(response.cast);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setCredits(null);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [item.tmdbId, item.mediaType]);
+
   if (!fullDetails) {
     return null;
   }
 
   return (
     <div className="add-item-modal__metadata">
-      <h4 className="add-item-modal__metadata-title">Details</h4>
+      {/* Hero section: genres, cast */}
+      <div className="add-item-modal__metadata-hero">
+        {/* Genres */}
+        {item.genres && item.genres.length > 0 && (
+          <div className="add-item-modal__metadata-hero-genres">
+            {item.genres.map((genre: { id: number; name: string }) => (
+              <span key={genre.id} className="add-item-modal__metadata-genre">
+                {genre.name}
+              </span>
+            ))}
+          </div>
+        )}
+
+        {/* Cast */}
+        {credits && credits.length > 0 && (
+          <div className="add-item-modal__metadata-hero-cast">
+            <h5 className="add-item-modal__metadata-section-title">
+              Top Billed Cast
+            </h5>
+            <div className="add-item-modal__cast-row">
+              {credits.slice(0, 8).map((member) => (
+                <div
+                  key={member.credit_id}
+                  className="add-item-modal__cast-member"
+                  title={`${member.name}${member.character ? ` as ${member.character}` : ""}`}
+                >
+                  {member.profile_path ? (
+                    <img
+                      src={TmdbService.getImageUrl(member.profile_path, "w185")}
+                      alt={member.name}
+                      className="add-item-modal__cast-photo"
+                      loading="lazy"
+                    />
+                  ) : (
+                    <div className="add-item-modal__cast-photo-placeholder">
+                      <i className="fas fa-user" aria-hidden="true" />
+                    </div>
+                  )}
+                  <span className="add-item-modal__cast-name">{member.name}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Primary details grid */}
       <div className="add-item-modal__metadata-grid">
         {/* Basic Info */}
         <div className="add-item-modal__metadata-section">
@@ -199,23 +266,6 @@ export function MetadataDisplay({
           )}
         </div>
 
-        {/* Genres */}
-        {item.genres && item.genres.length > 0 && (
-          <div className="add-item-modal__metadata-section">
-            <h5 className="add-item-modal__metadata-section-title">Genres</h5>
-            <div className="add-item-modal__metadata-genres">
-              {item.genres.map((genre: { id: number; name: string }) => (
-                <span
-                  key={genre.id}
-                  className="add-item-modal__metadata-genre"
-                >
-                  {genre.name}
-                </span>
-              ))}
-            </div>
-          </div>
-        )}
-
         {/* Production Companies */}
         {"production_companies" in fullDetails &&
           fullDetails.production_companies &&
@@ -231,110 +281,6 @@ export function MetadataDisplay({
               </div>
             </div>
           )}
-
-        {/* Production Countries */}
-        {"production_countries" in fullDetails &&
-          fullDetails.production_countries &&
-          fullDetails.production_countries.length > 0 && (
-            <div className="add-item-modal__metadata-section">
-              <h5 className="add-item-modal__metadata-section-title">
-                Production Countries
-              </h5>
-              <div className="add-item-modal__metadata-list">
-                {fullDetails.production_countries.map(
-                  (country: { iso_3166_1: string; name: string }) => (
-                    <span
-                      key={country.iso_3166_1}
-                      className="add-item-modal__metadata-list-item"
-                    >
-                      {country.name}
-                    </span>
-                  )
-                )}
-              </div>
-            </div>
-          )}
-
-        {/* Financials (Movies only) */}
-        {item.mediaType === "movie" &&
-          "budget" in fullDetails &&
-          "revenue" in fullDetails && (
-            <div className="add-item-modal__metadata-section">
-              <h5 className="add-item-modal__metadata-section-title">
-                Financials
-              </h5>
-              {fullDetails.budget > 0 && (
-                <div className="add-item-modal__metadata-item">
-                  <span className="add-item-modal__metadata-label">
-                    Budget:
-                  </span>
-                  <span className="add-item-modal__metadata-value">
-                    {formatCurrency(fullDetails.budget)}
-                  </span>
-                </div>
-              )}
-              {fullDetails.revenue > 0 && (
-                <div className="add-item-modal__metadata-item">
-                  <span className="add-item-modal__metadata-label">
-                    Revenue:
-                  </span>
-                  <span className="add-item-modal__metadata-value">
-                    {formatCurrency(fullDetails.revenue)}
-                  </span>
-                </div>
-              )}
-            </div>
-          )}
-
-        {/* External IDs */}
-        <div className="add-item-modal__metadata-section">
-          <h5 className="add-item-modal__metadata-section-title">
-            External IDs
-          </h5>
-          <div className="add-item-modal__external-ids">
-            <div className="add-item-modal__metadata-item">
-              <span className="add-item-modal__metadata-label">TMDB ID:</span>
-              <a
-                href={TmdbService.getTmdbUrl(item.tmdbId, item.mediaType)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="add-item-modal__metadata-link"
-              >
-                {item.tmdbId}
-              </a>
-            </div>
-            {item.mediaType === "movie" && item.imdbId && (
-              <div className="add-item-modal__metadata-item">
-                <span className="add-item-modal__metadata-label">IMDb ID:</span>
-                <a
-                  href={`https://www.imdb.com/title/${item.imdbId}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="add-item-modal__metadata-link"
-                >
-                  {item.imdbId}
-                </a>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Homepage */}
-        {item.homepage && (
-          <div className="add-item-modal__metadata-section">
-            <h5 className="add-item-modal__metadata-section-title">Links</h5>
-            <div className="add-item-modal__metadata-item">
-              <a
-                href={item.homepage}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="add-item-modal__metadata-link"
-              >
-                Official Homepage
-              </a>
-            </div>
-          </div>
-        )}
 
         {/* TV-specific fields */}
         {item.mediaType === "tv" &&
@@ -383,6 +329,122 @@ export function MetadataDisplay({
             </div>
           )}
       </div>
+
+      {/* Collapsible "More details" section */}
+      <details className="add-item-modal__metadata-more">
+        <summary className="add-item-modal__metadata-more-summary">
+          <i
+            className="fas fa-chevron-down add-item-modal__metadata-more-icon"
+            aria-hidden="true"
+          />
+          More details
+        </summary>
+        <div className="add-item-modal__metadata-more-content">
+          {/* Production Countries */}
+          {"production_countries" in fullDetails &&
+            fullDetails.production_countries &&
+            fullDetails.production_countries.length > 0 && (
+              <div className="add-item-modal__metadata-section">
+                <h5 className="add-item-modal__metadata-section-title">
+                  Production Countries
+                </h5>
+                <div className="add-item-modal__metadata-list">
+                  {fullDetails.production_countries.map(
+                    (country: { iso_3166_1: string; name: string }) => (
+                      <span
+                        key={country.iso_3166_1}
+                        className="add-item-modal__metadata-list-item"
+                      >
+                        {country.name}
+                      </span>
+                    )
+                  )}
+                </div>
+              </div>
+            )}
+
+          {/* Financials (Movies only) */}
+          {item.mediaType === "movie" &&
+            "budget" in fullDetails &&
+            "revenue" in fullDetails && (
+              <div className="add-item-modal__metadata-section">
+                <h5 className="add-item-modal__metadata-section-title">
+                  Financials
+                </h5>
+                {fullDetails.budget > 0 && (
+                  <div className="add-item-modal__metadata-item">
+                    <span className="add-item-modal__metadata-label">
+                      Budget:
+                    </span>
+                    <span className="add-item-modal__metadata-value">
+                      {formatCurrency(fullDetails.budget)}
+                    </span>
+                  </div>
+                )}
+                {fullDetails.revenue > 0 && (
+                  <div className="add-item-modal__metadata-item">
+                    <span className="add-item-modal__metadata-label">
+                      Revenue:
+                    </span>
+                    <span className="add-item-modal__metadata-value">
+                      {formatCurrency(fullDetails.revenue)}
+                    </span>
+                  </div>
+                )}
+              </div>
+            )}
+
+          {/* External IDs */}
+          <div className="add-item-modal__metadata-section">
+            <h5 className="add-item-modal__metadata-section-title">
+              External IDs
+            </h5>
+            <div className="add-item-modal__external-ids">
+              <div className="add-item-modal__metadata-item">
+                <span className="add-item-modal__metadata-label">TMDB ID:</span>
+                <a
+                  href={TmdbService.getTmdbUrl(item.tmdbId, item.mediaType)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="add-item-modal__metadata-link"
+                >
+                  {item.tmdbId}
+                </a>
+              </div>
+              {item.mediaType === "movie" && item.imdbId && (
+                <div className="add-item-modal__metadata-item">
+                  <span className="add-item-modal__metadata-label">IMDb ID:</span>
+                  <a
+                    href={`https://www.imdb.com/title/${item.imdbId}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="add-item-modal__metadata-link"
+                  >
+                    {item.imdbId}
+                  </a>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Homepage */}
+          {item.homepage && (
+            <div className="add-item-modal__metadata-section">
+              <h5 className="add-item-modal__metadata-section-title">Links</h5>
+              <div className="add-item-modal__metadata-item">
+                <a
+                  href={item.homepage}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="add-item-modal__metadata-link"
+                >
+                  Official Homepage
+                </a>
+              </div>
+            </div>
+          )}
+        </div>
+      </details>
     </div>
   );
 }
