@@ -5,3 +5,4 @@
 - [Decade/year year filter](002-decade-year-filter/CONTEXT.md) - Replace the Library multi-select decade filter with a single-select decade dropdown (1900s–2020s) plus a year dropdown revealed by decade selection, across Library, list detail, and Discover. (done)
 - [Ranking reorder hover overlay](003-reorder-hover-overlay/CONTEXT.md) - Move the rank up/down controls off the card footer into an on-hover overlay at mid height, matching the status-actions pattern. (done)
 - [Multi-select add to list modal](004-multi-select-add-to-list/CONTEXT.md) - Add to List modal supports multi-select checkboxes to add an item to multiple lists at once and de-select already-selected lists to remove the item from them. (done)
+- [Add to Ranking from posters](005-add-to-ranking/CONTEXT.md) - Mirror the multi-select Add to List flow for rankings — a poster overlay action opens a ranking picker that adds or removes the item from the user's rankings. (active)

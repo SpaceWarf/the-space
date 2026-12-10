@@ -54,6 +54,12 @@ type HomeSectionsProps = {
   onAddToList?: (listId: string, itemId: string) => Promise<void>;
   /** Handler for removing a library item from a collection (enables de-selecting current collections) */
   onRemoveFromList?: (listId: string, itemId: string) => Promise<void>;
+  /** Rankings available for the poster "Add to ranking" action */
+  rankings?: Ranking[];
+  /** Handler for adding a library item to a ranking */
+  onAddToRanking?: (rankingId: string, itemId: string) => Promise<void>;
+  /** Handler for removing a library item from a ranking (enables de-selecting current rankings) */
+  onRemoveFromRanking?: (rankingId: string, itemId: string) => Promise<void>;
   /** Handler for editing a collection */
   onEditCollection?: (list: List) => void;
   /** Handler for deleting a collection */
@@ -97,6 +103,9 @@ export function HomeSections({
   lists,
   onAddToList,
   onRemoveFromList,
+  rankings,
+  onAddToRanking,
+  onRemoveFromRanking,
   onEditCollection,
   onDeleteCollection,
   onTogglePinCollection,
@@ -132,6 +141,9 @@ export function HomeSections({
                 lists={lists}
                 onAddToList={onAddToList}
                 onRemoveFromList={onRemoveFromList}
+                rankings={rankings}
+                onAddToRanking={onAddToRanking}
+                onRemoveFromRanking={onRemoveFromRanking}
               />
             ))}
           </div>
@@ -180,6 +192,9 @@ export function HomeSections({
                 lists={lists}
                 onAddToList={onAddToList}
                 onRemoveFromList={onRemoveFromList}
+                rankings={rankings}
+                onAddToRanking={onAddToRanking}
+                onRemoveFromRanking={onRemoveFromRanking}
               />
             ))}
           </div>

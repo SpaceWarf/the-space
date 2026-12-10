@@ -253,6 +253,24 @@ export class FirestoreService {
     return RankingService.deleteRanking(rankingId);
   }
 
+  static addUnrankedItemToRanking(
+    rankingId: string,
+    itemMetadata: import("../state/list").ListItemMetadata
+  ): Promise<void> {
+    return RankingService.addUnrankedItemToRanking(rankingId, itemMetadata);
+  }
+
+  static removeItemFromRanking(
+    rankingId: string,
+    itemIdentity: {
+      tmdbId: number;
+      mediaType: "movie" | "tv";
+      seasonNumber?: number;
+    }
+  ): Promise<void> {
+    return RankingService.removeItemFromRanking(rankingId, itemIdentity);
+  }
+
   static async getRecipientRankings(
     parentRankingId: string
   ): Promise<import("../state/ranking").Ranking[]> {

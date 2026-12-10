@@ -17,6 +17,7 @@ import {
   useSavedFilters,
 } from "../../features/library";
 import { useLists } from "../../features/lists";
+import { useRankings } from "../../features/rankings";
 import { useDeleteItem, useToast } from "../../hooks";
 import { ITEM_STATUS } from "../../constants";
 import { FirestoreService } from "../../services/firestore";
@@ -42,6 +43,7 @@ export function Library() {
   } = useContext(DataContext);
   const { items, refreshItems } = useLibraryItems();
   const { lists, refreshLists } = useLists();
+  const { rankings, refreshRankings } = useRankings();
   const { savedFilters } = useSavedFilters();
   const toast = useToast();
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -338,6 +340,52 @@ export function Library() {
     await refreshLists();
   };
 
+  /**
+   * Handles adding a library item to a ranking. Mirrors handleAddToList: the
+   * item lands in the ranking's unranked items, ready to be ordered on the
+   * ranking detail page.
+   */
+  const handleAddToRanking = async (rankingId: string, itemId: string) => {
+    if (!userData) {
+      throw new Error("User not authenticated");
+    }
+
+    // Find the item in library by ID to get metadata (including seasonNumber)
+    const item = items.find((i) => i.id === itemId);
+    if (!item) {
+      throw new Error("Item not found in library");
+    }
+
+    await FirestoreService.addUnrankedItemToRanking(
+      rankingId,
+      extractListItemMetadata(item)
+    );
+    await refreshRankings();
+  };
+
+  /**
+   * Handles removing a library item from a ranking (when it is de-selected in
+   * the multi-select AddToRankingModal)
+   */
+  const handleRemoveFromRanking = async (rankingId: string, itemId: string) => {
+    if (!userData) {
+      throw new Error("User not authenticated");
+    }
+
+    // Find the item in library by ID to get its identity (tmdbId + seasonNumber)
+    const item = items.find((i) => i.id === itemId);
+    if (!item) {
+      throw new Error("Item not found in library");
+    }
+
+    await FirestoreService.removeItemFromRanking(rankingId, {
+      tmdbId: item.tmdbId,
+      mediaType: item.mediaType,
+      seasonNumber: item.seasonNumber,
+    });
+    await refreshRankings();
+  };
+
   return (
     <PageWrapper>
       <div className="library">
@@ -418,6 +466,9 @@ export function Library() {
             lists={lists}
             onAddToList={handleAddToList}
             onRemoveFromList={handleRemoveFromList}
+            rankings={rankings}
+            onAddToRanking={handleAddToRanking}
+            onRemoveFromRanking={handleRemoveFromRanking}
             expandedStatus={statusFilterFromUrl}
             groupBy={groupBy}
           />

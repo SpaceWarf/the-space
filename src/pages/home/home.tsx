@@ -325,6 +325,51 @@ export function Home() {
   };
 
   /**
+   * Handles adding a library item to a ranking. Mirrors handleAddToList: the
+   * item lands in the ranking's unranked items, ready to be ordered on the
+   * ranking detail page.
+   */
+  const handleAddToRanking = async (rankingId: string, itemId: string) => {
+    if (!userData) {
+      throw new Error("User not authenticated");
+    }
+
+    const item = items.find((i) => i.id === itemId);
+    if (!item) {
+      throw new Error("Item not found in library");
+    }
+
+    await FirestoreService.addUnrankedItemToRanking(
+      rankingId,
+      extractListItemMetadata(item)
+    );
+    await refreshRankings();
+  };
+
+  /**
+   * Handles removing a library item from a ranking (when it is de-selected in
+   * the multi-select AddToRankingModal). Mirrors handleRemoveFromRanking on
+   * the Library page.
+   */
+  const handleRemoveFromRanking = async (rankingId: string, itemId: string) => {
+    if (!userData) {
+      throw new Error("User not authenticated");
+    }
+
+    const item = items.find((i) => i.id === itemId);
+    if (!item) {
+      throw new Error("Item not found in library");
+    }
+
+    await FirestoreService.removeItemFromRanking(rankingId, {
+      tmdbId: item.tmdbId,
+      mediaType: item.mediaType,
+      seasonNumber: item.seasonNumber,
+    });
+    await refreshRankings();
+  };
+
+  /**
    * Handles editing a collection name
    */
   const handleEditCollection = async (name: string) => {
@@ -567,6 +612,9 @@ export function Home() {
               lists={lists}
               onAddToList={handleAddToList}
               onRemoveFromList={handleRemoveFromList}
+              rankings={rankings}
+              onAddToRanking={handleAddToRanking}
+              onRemoveFromRanking={handleRemoveFromRanking}
               onEditCollection={setEditingCollection}
               onDeleteCollection={setDeleteCollectionId}
               onTogglePinCollection={handleTogglePinCollection}

@@ -10,7 +10,7 @@ import {
 } from "firebase/firestore";
 import { db } from "../config/firebase";
 import { DbTable } from "../state/db";
-import type { ListItemMetadata } from "../state/list";
+import { listItemMatchesItem, type ListItemMetadata } from "../state/list";
 import type { Ranking } from "../state/ranking";
 import { ErrorHandler } from "../utils/errorHandler";
 import {
@@ -332,6 +332,86 @@ export class RankingService {
       });
     } catch (error) {
       ErrorHandler.handle(error, "Delete Ranking");
+      throw error;
+    }
+  }
+
+  /**
+   * Adds an item to a ranking's unranked items. Idempotent: does nothing when
+   * the item is already present in the ranking's ranked or unranked items
+   * (matched by tmdbId, plus seasonNumber for TV series).
+   */
+  static async addUnrankedItemToRanking(
+    rankingId: string,
+    itemMetadata: ListItemMetadata
+  ): Promise<void> {
+    try {
+      const currentRanking = await RankingService.getRanking(rankingId);
+      if (!currentRanking) {
+        throw new Error("Ranking not found");
+      }
+
+      const isInRanked = (currentRanking.items || []).some((item) =>
+        listItemMatchesItem(item, itemMetadata)
+      );
+      const isInUnranked = (currentRanking.unrankedItems || []).some((item) =>
+        listItemMatchesItem(item, itemMetadata)
+      );
+      if (isInRanked || isInUnranked) {
+        return;
+      }
+
+      await RankingService.updateRanking(rankingId, {
+        unrankedItems: [...(currentRanking.unrankedItems || []), itemMetadata],
+      });
+    } catch (error) {
+      ErrorHandler.handle(error, "Add Unranked Item to Ranking");
+      throw error;
+    }
+  }
+
+  /**
+   * Removes an item from a ranking entirely (both ranked and unranked entries).
+   * Idempotent: does nothing when the item is not present. The identity is
+   * matched with the same rules as lists: tmdbId, plus seasonNumber for TV
+   * series (an undefined season means the whole show).
+   */
+  static async removeItemFromRanking(
+    rankingId: string,
+    itemIdentity: {
+      tmdbId: number;
+      mediaType: "movie" | "tv";
+      seasonNumber?: number;
+    }
+  ): Promise<void> {
+    try {
+      const currentRanking = await RankingService.getRanking(rankingId);
+      if (!currentRanking) {
+        throw new Error("Ranking not found");
+      }
+
+      const remainingItems = (currentRanking.items || []).filter(
+        (item) => !listItemMatchesItem(item, itemIdentity)
+      );
+      const remainingUnrankedItems = (currentRanking.unrankedItems || []).filter(
+        (item) => !listItemMatchesItem(item, itemIdentity)
+      );
+
+      // Skip the write (and the recipient sync it triggers) when nothing matched
+      if (
+        remainingItems.length === (currentRanking.items || []).length &&
+        remainingUnrankedItems.length ===
+          (currentRanking.unrankedItems || []).length
+      ) {
+        return;
+      }
+
+      await RankingService.updateRanking(rankingId, {
+        items: remainingItems,
+        unrankedItems: remainingUnrankedItems,
+      });
+    } catch (error) {
+      ErrorHandler.handle(error, "Remove Item from Ranking");
       throw error;
     }
   }
