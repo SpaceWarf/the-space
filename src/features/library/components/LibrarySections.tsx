@@ -2,6 +2,7 @@ import React, { useCallback } from "react";
 import { ITEM_STATUS } from "../../../constants";
 import type { Item, ItemStatus } from "../../../state/item";
 import type { List } from "../../../state/list";
+import type { Ranking } from "../../../state/ranking";
 import { Poster } from "../../../components/poster";
 import { CollapsibleSection } from "../../../components/collapsible-section";
 import { EmptyState } from "../../../components/empty-state";
@@ -34,6 +35,14 @@ type LibrarySectionsProps = {
   onAddToList?: (listId: string, itemId: string) => Promise<void>;
   /** Handler for removing an item from a list (enables de-selecting current lists) */
   onRemoveFromList?: (listId: string, itemId: string) => Promise<void>;
+  /** Rankings for adding item to ranking modal */
+  rankings?: Ranking[];
+  /** Whether rankings are loading */
+  rankingsLoading?: boolean;
+  /** Handler for adding item to a ranking */
+  onAddToRanking?: (rankingId: string, itemId: string) => Promise<void>;
+  /** Handler for removing an item from a ranking (enables de-selecting current rankings) */
+  onRemoveFromRanking?: (rankingId: string, itemId: string) => Promise<void>;
   /** Handler for adding item to library (for items not in library) */
   onAddToLibrary?: (tmdbId: number, mediaType: "movie" | "tv", seasonNumber?: number) => Promise<void>;
   /** Map of (tmdbId or tmdbId-seasonNumber) to library item to check if item exists in library */
@@ -64,6 +73,10 @@ const LibrarySectionsComponent = function LibrarySections({
   listsLoading,
   onAddToList,
   onRemoveFromList,
+  rankings,
+  rankingsLoading,
+  onAddToRanking,
+  onRemoveFromRanking,
   onAddToLibrary,
   libraryItemsMap,
   isOwned = false,
@@ -119,6 +132,10 @@ const LibrarySectionsComponent = function LibrarySections({
         listsLoading={listsLoading}
         onAddToList={onAddToList}
         onRemoveFromList={onRemoveFromList}
+        rankings={rankings}
+        rankingsLoading={rankingsLoading}
+        onAddToRanking={onAddToRanking}
+        onRemoveFromRanking={onRemoveFromRanking}
         onAddToLibrary={
           !itemInLibrary && onAddToLibrary
             ? (tmdbId: number, mediaType: "movie" | "tv") =>

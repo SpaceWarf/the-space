@@ -16,6 +16,7 @@ import { SeerrService } from "../../services/seerr";
 import { TmdbService } from "../../services/tmdb";
 import type { Item, ItemStatus } from "../../state/item";
 import type { List } from "../../state/list";
+import type { Ranking } from "../../state/ranking";
 import {
   DOWNLOAD_STATUS_LABELS,
   getItemDownloadStatus,
@@ -28,6 +29,7 @@ import {
   pollForQueuedStatus,
 } from "../../utils/pollForQueuedStatus";
 import { AddToListModal } from "../add-to-list-modal";
+import { AddToRankingModal } from "../add-to-ranking-modal";
 import { MediaTile } from "../media-tile";
 import { TileMenu, type TileMenuItem } from "../tile-menu";
 import "./poster.scss";
@@ -52,6 +54,14 @@ type PosterProps = {
   onAddToList?: (listId: string, itemId: string) => Promise<void>;
   /** Handler for removing an item from a list (enables de-selecting current lists) */
   onRemoveFromList?: (listId: string, itemId: string) => Promise<void>;
+  /** Rankings for adding item to ranking modal */
+  rankings?: Ranking[];
+  /** Whether rankings are loading */
+  rankingsLoading?: boolean;
+  /** Handler for adding item to a ranking */
+  onAddToRanking?: (rankingId: string, itemId: string) => Promise<void>;
+  /** Handler for removing an item from a ranking (enables de-selecting current rankings) */
+  onRemoveFromRanking?: (rankingId: string, itemId: string) => Promise<void>;
   /** Handler for adding item to library (for items not in library) */
   onAddToLibrary?: (tmdbId: number, mediaType: "movie" | "tv") => Promise<void>;
   /** Whether to show the admin lock action (defaults to true) */
@@ -75,6 +85,10 @@ const PosterComponent = function Poster({
   listsLoading,
   onAddToList,
   onRemoveFromList,
+  rankings,
+  rankingsLoading,
+  onAddToRanking,
+  onRemoveFromRanking,
   onAddToLibrary,
   enableAdminLock = true,
   inLibrary = false,
@@ -88,6 +102,7 @@ const PosterComponent = function Poster({
   const [isDownloading, setIsDownloading] = useState(false);
   const requestInFlightRef = useRef<boolean>(false);
   const [isAddToListModalOpen, setIsAddToListModalOpen] = useState(false);
+  const [isAddToRankingModalOpen, setIsAddToRankingModalOpen] = useState(false);
   const [isAddingToLibrary, setIsAddingToLibrary] = useState(false);
   const [isAdminLocked, setIsAdminLocked] = useState(false);
   const [isTogglingAdminLock, setIsTogglingAdminLock] = useState(false);
@@ -202,6 +217,14 @@ const PosterComponent = function Poster({
   }, []);
 
   /**
+   * Handles add to ranking button click
+   */
+  const handleAddToRankingClick = useCallback((e: React.MouseEvent) => {
+    e.stopPropagation();
+    setIsAddToRankingModalOpen(true);
+  }, []);
+
+  /**
    * Handles refreshing the item's metadata from the TMDB API. Re-fetches the
    * enriched TMDB data and updates the stored item, preserving the user's watch
    * status (the enriched payload's `status` is the TMDB release status, not the
@@ -307,6 +330,15 @@ const PosterComponent = function Poster({
       icon: "fas fa-list",
       label: "Add to list",
       onClick: handleAddToListClick,
+    });
+  }
+  // Add to ranking mirrors add to list for rankings.
+  if (onAddToRanking && rankings) {
+    overlayMenuItems.push({
+      id: "add-to-ranking",
+      icon: "fas fa-ranking-star",
+      label: "Add to ranking",
+      onClick: handleAddToRankingClick,
     });
   }
   // Refresh from TMDB is only offered for genuine library items (those whose
@@ -559,6 +591,18 @@ const PosterComponent = function Poster({
           loading={listsLoading}
           onAddToList={onAddToList}
           onRemoveFromList={onRemoveFromList}
+        />
+      )}
+
+      {onAddToRanking && rankings && (
+        <AddToRankingModal
+          isOpen={isAddToRankingModalOpen}
+          onClose={() => setIsAddToRankingModalOpen(false)}
+          item={item}
+          rankings={rankings}
+          loading={rankingsLoading}
+          onAddToRanking={onAddToRanking}
+          onRemoveFromRanking={onRemoveFromRanking}
         />
       )}
     </>

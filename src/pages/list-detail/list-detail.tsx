@@ -53,6 +53,7 @@ export function ListDetail() {
     shareRequests,
     allUsers,
     refreshLists,
+    refreshRankings,
     seerrMedia,
     seerrError,
     refreshMedia,
@@ -710,6 +711,68 @@ export function ListDetail() {
   };
 
   /**
+   * Handles adding a collection item to one of the user's rankings. Mirrors
+   * handleAddToList: the item lands in the ranking's unranked items, ready to
+   * be ordered on the ranking detail page. Sources the item metadata from the
+   * current collection so metadata-only items can be copied into rankings.
+   */
+  const handleAddToRanking = async (
+    rankingId: string,
+    itemId: string
+  ): Promise<void> => {
+    if (!userData) {
+      throw new Error("User not authenticated");
+    }
+    if (!list) {
+      throw new Error("Collection not found");
+    }
+
+    // Resolve the display item so we can identify the source metadata
+    const item = listItems.find((i) => i.id === itemId);
+    if (!item) {
+      throw new Error("Item not found in collection");
+    }
+
+    // Use the metadata already stored in this collection
+    const itemMetadata = list.items.find((listItem) =>
+      listItemMatchesItem(listItem, item)
+    );
+    if (!itemMetadata) {
+      throw new Error("Item metadata not found in collection");
+    }
+
+    await FirestoreService.addUnrankedItemToRanking(rankingId, itemMetadata);
+    await refreshRankings();
+  };
+
+  /**
+   * Handles removing a collection item from one of the user's rankings (when it
+   * is de-selected in the multi-select AddToRankingModal). Resolves the item's
+   * identity from the current collection.
+   */
+  const handleRemoveFromRanking = async (
+    rankingId: string,
+    itemId: string
+  ): Promise<void> => {
+    if (!userData) {
+      throw new Error("User not authenticated");
+    }
+
+    // Resolve the item's identity (tmdbId + seasonNumber) from the current collection
+    const item = listItems.find((i) => i.id === itemId);
+    if (!item) {
+      throw new Error("Item not found in collection");
+    }
+
+    await FirestoreService.removeItemFromRanking(rankingId, {
+      tmdbId: item.tmdbId,
+      mediaType: item.mediaType,
+      seasonNumber: item.seasonNumber,
+    });
+    await refreshRankings();
+  };
+
+  /**
    * Handles editing the list name
    */
   const handleEditList = async (name: string) => {
@@ -941,6 +1004,9 @@ export function ListDetail() {
           lists={cachedLists}
           onAddToList={handleAddToList}
           onRemoveFromList={handleRemoveFromList}
+          rankings={cachedRankings}
+          onAddToRanking={handleAddToRanking}
+          onRemoveFromRanking={handleRemoveFromRanking}
           onAddToLibrary={handleAddToLibrary}
           libraryItemsMap={libraryItemsMap}
           isOwned={isOwned}
