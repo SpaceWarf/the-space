@@ -34,5 +34,9 @@ export const UI_CONSTANTS = {
   TOAST_ANIMATION_DELAY: 300,
   /** Success message display duration (ms) */
   SUCCESS_MESSAGE_DURATION: 2000,
+  /** Number of entries shown in profile stats ranked lists */
+  STATS_TOP_LIST_SIZE: 5,
+  /** Number of days covered by the profile stats activity heatmap */
+  STATS_HEATMAP_DAYS: 365,
 } as const;
 

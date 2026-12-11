@@ -1,0 +1,182 @@
+@use "../../../styles/theme" as *;
+
+// ============================================================================
+// MOST WATCHED LIST CARD (generic ranked list for the stats tab)
+// ============================================================================
+
+.most-watched-list-card {
+  width: 100%;
+  min-width: 0;
+
+  &__card {
+    background-color: $bg-secondary;
+    border: 1px solid $border-primary;
+    border-radius: $radius-xl;
+    padding: $spacing-xl;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+
+  &__title {
+    font-size: $font-size-xl;
+    font-weight: $font-weight-semibold;
+    color: $text-primary;
+    margin: 0 0 $spacing-lg 0;
+  }
+
+  &__list {
+    display: flex;
+    flex-direction: column;
+    gap: $spacing-sm;
+    flex: 1;
+  }
+
+  &__row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: $spacing-md;
+    padding: $spacing-md;
+    background-color: $bg-primary;
+    border: 1px solid $border-primary;
+    border-radius: $radius-lg;
+    text-align: left;
+    width: 100%;
+    box-sizing: border-box;
+    overflow: hidden;
+
+    &--clickable {
+      cursor: pointer;
+      transition: background-color $transition-base, border-color $transition-base,
+        transform $transition-base, box-shadow $transition-base;
+
+      &:hover {
+        background-color: $bg-tertiary;
+        transform: translateX(4px);
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+
+        .most-watched-list-card__rank {
+          background-color: $bg-secondary;
+        }
+      }
+
+      &:active {
+        background-color: $bg-secondary;
+        transform: translateX(2px);
+      }
+    }
+  }
+
+  &__rank {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: $radius-full;
+    background-color: $bg-tertiary;
+    color: $text-primary;
+    font-size: $font-size-sm;
+    font-weight: $font-weight-semibold;
+    flex-shrink: 0;
+    position: relative;
+    z-index: 1;
+    transition: background-color $transition-base;
+  }
+
+  &__content {
+    display: flex;
+    flex-direction: column;
+    gap: $spacing-xs;
+    flex: 1;
+    min-width: 0;
+    position: relative;
+    z-index: 1;
+  }
+
+  &__name {
+    font-size: $font-size-base;
+    font-weight: $font-weight-medium;
+    color: $text-primary;
+    @include truncate;
+  }
+
+  // Proportional share bar behind each row's content
+  &__share {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: stretch;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  &__share-fill {
+    height: 100%;
+    background-color: rgba($brand-red, 0.12);
+    border-radius: $radius-lg 0 0 $radius-lg;
+    transition: width $transition-base;
+  }
+
+  &__value {
+    font-size: $font-size-sm;
+    color: $text-secondary;
+    flex-shrink: 0;
+    position: relative;
+    z-index: 1;
+  }
+
+  &__empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: $spacing-sm;
+    padding: $spacing-xl $spacing-md;
+  }
+
+  &__empty-title {
+    font-size: $font-size-base;
+    font-weight: $font-weight-semibold;
+    color: $text-primary;
+    margin: 0;
+  }
+
+  &__empty-description {
+    font-size: $font-size-sm;
+    color: $text-secondary;
+    margin: 0;
+  }
+
+  &__empty-action {
+    margin-top: $spacing-sm;
+  }
+}
+
+// ============================================================================
+// RESPONSIVE
+// ============================================================================
+
+@include respond-to-max("md") {
+  .most-watched-list-card {
+    &__card {
+      padding: $spacing-lg;
+    }
+
+    &__title {
+      font-size: $font-size-lg;
+    }
+  }
+}
+
+@include respond-to-max("sm") {
+  .most-watched-list-card {
+    &__card {
+      padding: $spacing-md;
+    }
+  }
+}

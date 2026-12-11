@@ -1,0 +1,116 @@
+@use "../../../styles/theme" as *;
+
+// ============================================================================
+// HEATMAP CALENDAR (GitHub-style daily activity grid)
+// ============================================================================
+
+$heatmap-cell: 12px;
+$heatmap-gap: 3px;
+
+.heatmap-calendar {
+  display: flex;
+  gap: $spacing-sm;
+  width: 100%;
+  min-width: 0;
+
+  &__days {
+    display: flex;
+    flex-direction: column;
+    gap: $heatmap-gap;
+    flex-shrink: 0;
+    padding-top: 0;
+  }
+
+  &__month-slot {
+    height: 14px;
+  }
+
+  &__day-label {
+    height: $heatmap-cell;
+    font-size: 9px;
+    line-height: $heatmap-cell;
+    color: $text-secondary;
+    text-align: right;
+    width: 26px;
+  }
+
+  &__scroll {
+    flex: 1;
+    min-width: 0;
+    overflow-x: auto;
+    padding-bottom: $spacing-xs;
+  }
+
+  &__grid {
+    display: flex;
+    gap: $heatmap-gap;
+    width: max-content;
+  }
+
+  &__column {
+    display: flex;
+    flex-direction: column;
+    gap: $heatmap-gap;
+  }
+
+  &__month {
+    height: 14px;
+    font-size: 9px;
+    line-height: 14px;
+    color: $text-secondary;
+    white-space: nowrap;
+  }
+
+  &__cell {
+    width: $heatmap-cell;
+    height: $heatmap-cell;
+    border-radius: 2px;
+    background-color: $bg-tertiary;
+    transition: transform $transition-base, outline-color $transition-base;
+
+    &--l1 {
+      background-color: rgba($brand-red, 0.25);
+    }
+
+    &--l2 {
+      background-color: rgba($brand-red, 0.55);
+    }
+
+    &--l3 {
+      background-color: $brand-red;
+    }
+
+    &--today {
+      outline: 1px solid $text-primary;
+      outline-offset: 1px;
+    }
+
+    &--blank {
+      background-color: transparent;
+    }
+
+    &:not(&--blank):hover {
+      transform: scale(1.25);
+    }
+  }
+}
+
+// ============================================================================
+// RESPONSIVE
+// ============================================================================
+
+@include respond-to-max("sm") {
+  $heatmap-cell-sm: 10px;
+
+  .heatmap-calendar {
+    &__cell {
+      width: $heatmap-cell-sm;
+      height: $heatmap-cell-sm;
+    }
+
+    &__day-label {
+      height: $heatmap-cell-sm;
+      line-height: $heatmap-cell-sm;
+    }
+  }
+}

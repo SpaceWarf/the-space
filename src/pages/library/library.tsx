@@ -99,6 +99,8 @@ export function Library() {
     setDecade,
     year,
     setYear,
+    watchedFilter,
+    setWatchedFilter,
     availableDirectors,
     availableProductionCompanies,
     availableGenres,
@@ -126,8 +128,41 @@ export function Library() {
     year
   );
 
+  // Watched-date filter (seeded from the stats tab's chart click-through):
+  // narrows to items whose updatedAt falls inside the range. Applied after
+  // the main filter hook so sort order is preserved.
+  const watchedFilteredItems = useMemo(() => {
+    if (!watchedFilter) {
+      return filteredAndSortedItems;
+    }
+    const { start, end } = watchedFilter;
+    const startMs = start.getTime();
+    const endMs = end.getTime();
+    return filteredAndSortedItems.filter((item) => {
+      const updatedMs = item.updatedAt?.getTime();
+      return typeof updatedMs === "number" && updatedMs >= startMs && updatedMs <= endMs;
+    });
+  }, [filteredAndSortedItems, watchedFilter]);
+
+  /**
+   * Human label for the active watched-date filter banner
+   */
+  const watchedFilterLabel = useMemo(() => {
+    if (!watchedFilter) {
+      return "";
+    }
+    const { start, end } = watchedFilter;
+    const sameDay =
+      start.getFullYear() === end.getFullYear() &&
+      start.getMonth() === end.getMonth() &&
+      start.getDate() === end.getDate();
+    return sameDay
+      ? `on ${start.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`
+      : `in ${start.toLocaleDateString("en-US", { month: "long", year: "numeric" })}`;
+  }, [watchedFilter]);
+
   // Group items by status
-  const itemsByStatus = useLibraryGroups(filteredAndSortedItems);
+  const itemsByStatus = useLibraryGroups(watchedFilteredItems);
 
   // Genre id -> name lookup so saved-filter tooltips can show readable genres
   const genreNamesById = useMemo(
@@ -422,6 +457,22 @@ export function Library() {
           onResetFilters={handleResetFilters}
         />
 
+        {watchedFilter && (
+          <div className="library__watched-banner" role="status">
+            <i className="fas fa-calendar-check" aria-hidden="true" />
+            <span>
+              Filtered to items watched {watchedFilterLabel}
+            </span>
+            <button
+              type="button"
+              className="library__watched-banner-clear"
+              onClick={() => setWatchedFilter(null)}
+            >
+              Clear
+            </button>
+          </div>
+        )}
+
         <div className="library__view-controls">
           <div className="library__saved-filters-group">
             <SaveFiltersButton onSave={handleSaveSavedFilter} />
@@ -460,7 +511,7 @@ export function Library() {
           <LibrarySections
             key={`${groupBy}-${sortOption}`}
             itemsByStatus={itemsByStatus}
-            sortedItems={filteredAndSortedItems}
+            sortedItems={watchedFilteredItems}
             onStatusChange={handleStatusChange}
             onDelete={handleDeleteClick}
             lists={lists}

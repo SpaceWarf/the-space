@@ -1,6 +1,7 @@
 export { Filters } from "./Filters";
 export {
   DECADE_OPTIONS,
+  formatWatchedParam,
   getDecadeLabel,
   getDecadeYears,
   getDownloadStatusLabel,
@@ -9,6 +10,7 @@ export {
   getRatingLabel,
   getSortLabel,
   parseDecadeParam,
+  parseWatchedParam,
   parseYearParam,
   SORT_OPTIONS,
   SORT_MENU_OPTIONS,
@@ -19,4 +21,5 @@ export type {
   MediaTypeFilter,
   RatingFilter,
   SortOption,
+  WatchedDateFilter,
 } from "./types";

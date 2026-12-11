@@ -52,3 +52,13 @@ export type RatingFilter =
   | "9"
   | "10";
 
+/**
+ * Watched-date filter: an inclusive date range derived from the library's
+ * `watched` URL param (a single day "YYYY-MM-DD" or a whole month
+ * "YYYY-MM"). Used by the stats tab's chart click-through.
+ */
+export type WatchedDateFilter = {
+  start: Date;
+  end: Date;
+};
+
