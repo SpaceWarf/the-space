@@ -262,8 +262,6 @@ Playback matches Seerr records by media type and TMDB ID. Available/partially av
 
 Discover's Recently Added reuses the shared Seerr inventory: the latest 50 available/partially available movies with a playback ID and valid `mediaAddedAt`, newest first, enriched with TMDB. Inventory, playback IDs and dates reflect Seerr's latest Jellyfin scan. No direct Jellyfin queries are made, and media absent from Seerr is excluded.
 
-Orphan cleanup covers available/partially available **Seerr-known media**, not a guaranteed full disk inventory. Disk-size/reclaimed-space totals and “remove tracking, keep files” are unavailable. A TV physical deletion removes the whole regular-quality series, including every season. Media absent from Seerr remains removable from app libraries but has no playback or physical deletion action here.
-
 Tags and filters show green (Available) when Seerr reports available/partially available. Unknown/absent/deleted/blocklisted have no tag, pending is red, and processing is yellow. Processing with a future or missing app release date is blue (Unreleased); otherwise an explicitly empty download array is red (Missing). Missing download-progress data retains yellow Processing. Seerr errors preserve stale tags but disable playback, physical deletion and requests until refresh. Existing filter URL values remain compatible: `missing` includes Pending and Missing, `queued` means Processing, and `downloaded` means Available.
 
 ### Coordinated cutover (requires explicit authorization)

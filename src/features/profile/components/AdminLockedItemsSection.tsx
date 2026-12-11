@@ -1,4 +1,5 @@
-import { useContext, useEffect, useMemo, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
+import { MediaRow, MediaRowSkeleton } from "../../../components/media-row";
 import { Spinner } from "../../../components/spinner/spinner";
 import { DataContext } from "../../../contexts/DataContext";
 import { useToast } from "../../../hooks/useToast";
@@ -8,6 +9,11 @@ import type { ItemDeleteLock } from "../../../state/item-delete-lock";
 import type { TmdbEnrichedItem } from "../../../state/tmdb";
 import { ErrorHandler } from "../../../utils/errorHandler";
 import "../styles/admin-locked-items-section.scss";
+
+/**
+ * Number of TMDB detail fetches to run in parallel per batch.
+ */
+const DETAIL_BATCH_SIZE = 5;
 
 /**
  * Admin locked items section component
@@ -26,61 +32,74 @@ export function AdminLockedItemsSection() {
   const [error, setError] = useState<string | null>(null);
   const [unlockingTmdbId, setUnlockingTmdbId] = useState<number | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>("");
+  // TMDB ids whose details have already been resolved; avoids re-fetching
+  // the same metadata on every items change
+  const resolvedTmdbIds = useRef<Set<number>>(new Set());
 
   /**
-   * Loads all admin-locked items
+   * Loads all admin-locked items and their details.
+   * Library items are looked up freshly each run (cheap, in-memory); TMDB
+   * details are fetched in parallel batches of DETAIL_BATCH_SIZE, skipping
+   * ids resolved by an earlier run.
    */
   useEffect(() => {
-    const loadAdminLockedItems = async () => {
+    const loadAdminLockedItems = async (): Promise<void> => {
       try {
         setLoading(true);
         setError(null);
         const locks = await FirestoreService.getAdminLockedItems();
         setAdminLockedLocks(locks);
 
-        // Load item details for each locked item
+        // Library items win over cached TMDB details when present
         const detailsMap = new Map<number, TmdbEnrichedItem>();
         for (const lock of locks) {
-          try {
-            // First try to get from library items
-            const libraryItem = items.find(
-              (item) => item.tmdbId === lock.tmdbId
-            );
+          const libraryItem = items.find(
+            (item) => item.tmdbId === lock.tmdbId
+          );
+          if (libraryItem) {
+            detailsMap.set(lock.tmdbId, libraryItem);
+          }
+        }
 
-            if (libraryItem) {
-              // Use library item data (Item extends TmdbEnrichedItem, so we can use it directly)
-              detailsMap.set(lock.tmdbId, libraryItem);
-            } else {
-              // Fetch from TMDB - we need to determine media type
-              // Try movie first, then TV
+        // Only look up TMDB details for ids not in the library and not yet resolved
+        const pendingLocks = locks.filter(
+          (lock) =>
+            !detailsMap.has(lock.tmdbId) &&
+            !resolvedTmdbIds.current.has(lock.tmdbId)
+        );
+
+        for (
+          let offset = 0;
+          offset < pendingLocks.length;
+          offset += DETAIL_BATCH_SIZE
+        ) {
+          const batch = pendingLocks.slice(offset, offset + DETAIL_BATCH_SIZE);
+          const resolved = await Promise.all(
+            batch.map(async (lock): Promise<TmdbEnrichedItem | null> => {
               try {
-                const enriched = await TmdbService.enrichItemFromId(
-                  lock.tmdbId,
-                  "movie"
-                );
-                detailsMap.set(lock.tmdbId, enriched);
-              } catch {
-                // Try TV if movie fails
+                // Try movie first, then TV
                 try {
-                  const enriched = await TmdbService.enrichItemFromId(
+                  return await TmdbService.enrichItemFromId(
                     lock.tmdbId,
-                    "tv"
+                    "movie"
                   );
-                  detailsMap.set(lock.tmdbId, enriched);
                 } catch {
-                  // If both fail, skip this item
-                  ErrorHandler.handle(
-                    new Error(
-                      `Failed to load details for TMDB ID ${lock.tmdbId}`
-                    ),
-                    "Load Item Details"
-                  );
+                  return await TmdbService.enrichItemFromId(lock.tmdbId, "tv");
                 }
+              } catch (err) {
+                ErrorHandler.handle(
+                  err,
+                  `Load Item Details for ${lock.tmdbId}`
+                );
+                return null;
               }
+            })
+          );
+          for (const enriched of resolved) {
+            if (enriched) {
+              detailsMap.set(enriched.tmdbId, enriched);
+              resolvedTmdbIds.current.add(enriched.tmdbId);
             }
-          } catch (err) {
-            ErrorHandler.handle(err, `Load Item Details for ${lock.tmdbId}`);
-            // Continue with other items even if one fails
           }
         }
 
@@ -97,7 +116,7 @@ export function AdminLockedItemsSection() {
       }
     };
 
-    loadAdminLockedItems();
+    void loadAdminLockedItems();
   }, [items]);
 
   /**
@@ -121,7 +140,7 @@ export function AdminLockedItemsSection() {
   /**
    * Handles unlocking an item
    */
-  const handleUnlock = async (tmdbId: number) => {
+  const handleUnlock = async (tmdbId: number): Promise<void> => {
     if (unlockingTmdbId !== null) {
       return;
     }
@@ -146,7 +165,6 @@ export function AdminLockedItemsSection() {
     }
   };
 
-
   if (loading) {
     return (
       <div className="admin-locked-items-section">
@@ -154,7 +172,9 @@ export function AdminLockedItemsSection() {
           <h2 className="admin-locked-items-section__title">
             Admin Locked Items
           </h2>
-          <Spinner size="medium" text="Loading..." centered />
+          <div className="admin-locked-items-section__list" aria-busy="true">
+            <MediaRowSkeleton count={3} />
+          </div>
         </div>
       </div>
     );
@@ -165,11 +185,14 @@ export function AdminLockedItemsSection() {
       <div className="admin-locked-items-section__card">
         <h2 className="admin-locked-items-section__title">
           Admin Locked Items
+          {adminLockedLocks.length > 0 && (
+            <span className="count-pill">{adminLockedLocks.length}</span>
+          )}
         </h2>
 
         {error && (
-          <div className="admin-locked-items-section__error" role="alert">
-            <span className="admin-locked-items-section__error-icon">⚠</span>
+          <div className="admin-locked-items-section__error" role="alert" aria-live="polite">
+            <i className="fas fa-exclamation-triangle admin-locked-items-section__error-icon" aria-hidden="true" />
             <span className="admin-locked-items-section__error-text">
               {error}
             </span>
@@ -194,7 +217,7 @@ export function AdminLockedItemsSection() {
                 aria-label="Clear search"
                 title="Clear search"
               >
-                <i className="fas fa-times" />
+                <i className="fas fa-times" aria-hidden="true" />
               </button>
             )}
           </div>
@@ -202,7 +225,7 @@ export function AdminLockedItemsSection() {
 
         {adminLockedLocks.length === 0 ? (
           <div className="admin-locked-items-section__empty">
-            <i className="fas fa-lock admin-locked-items-section__empty-icon" />
+            <i className="fas fa-lock admin-locked-items-section__empty-icon" aria-hidden="true" />
             <p className="admin-locked-items-section__empty-text">
               No admin-locked items
             </p>
@@ -212,7 +235,7 @@ export function AdminLockedItemsSection() {
           </div>
         ) : filteredLocks.length === 0 ? (
           <div className="admin-locked-items-section__empty">
-            <i className="fas fa-search admin-locked-items-section__empty-icon" />
+            <i className="fas fa-search admin-locked-items-section__empty-icon" aria-hidden="true" />
             <p className="admin-locked-items-section__empty-text">
               No items found
             </p>
@@ -227,59 +250,33 @@ export function AdminLockedItemsSection() {
               const isUnlocking = unlockingTmdbId === lock.tmdbId;
 
               return (
-                <div key={lock.id} className="admin-locked-items-section__item">
-                  <div className="admin-locked-items-section__item-content">
-                    {itemDetail?.posterPath ? (
-                      <img
-                        src={TmdbService.getImageUrl(itemDetail.posterPath)}
-                        alt={itemDetail.title}
-                        className="admin-locked-items-section__item-poster"
-                      />
-                    ) : (
-                      <div className="admin-locked-items-section__item-poster admin-locked-items-section__item-poster--placeholder">
-                        <i className="fas fa-image" />
-                      </div>
-                    )}
-                    <div className="admin-locked-items-section__item-info">
-                      <p className="admin-locked-items-section__item-name">
-                        {itemDetail?.title || `TMDB ID: ${lock.tmdbId}`}
-                      </p>
-                      {itemDetail && (
-                        <p className="admin-locked-items-section__item-details">
-                          <span className="admin-locked-items-section__item-type">
-                            {itemDetail.mediaType === "movie"
-                              ? "Movie"
-                              : "TV Series"}
-                          </span>
-                          {itemDetail.releaseDate && (
-                            <>
-                              {" • "}
-                              <span className="admin-locked-items-section__item-year">
-                                {new Date(itemDetail.releaseDate).getFullYear()}
-                              </span>
-                            </>
-                          )}
-                        </p>
+                <MediaRow
+                  key={lock.id}
+                  title={itemDetail?.title || `TMDB ID: ${lock.tmdbId}`}
+                  posterPath={itemDetail?.posterPath ?? null}
+                  mediaType={itemDetail?.mediaType}
+                  releaseDate={itemDetail?.releaseDate ?? null}
+                  action={
+                    <button
+                      type="button"
+                      className="admin-locked-items-section__unlock btn-secondary"
+                      onClick={() => {
+                        void handleUnlock(lock.tmdbId);
+                      }}
+                      disabled={isUnlocking}
+                      title="Unlock item"
+                    >
+                      {isUnlocking ? (
+                        <Spinner size="small" variant="dots" />
+                      ) : (
+                        <>
+                          <i className="fas fa-unlock" aria-hidden="true" />
+                          <span>Unlock</span>
+                        </>
                       )}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    className="admin-locked-items-section__unlock btn-secondary"
-                    onClick={() => handleUnlock(lock.tmdbId)}
-                    disabled={isUnlocking}
-                    title="Unlock item"
-                  >
-                    {isUnlocking ? (
-                      <Spinner size="small" variant="dots" />
-                    ) : (
-                      <>
-                        <i className="fas fa-unlock" />
-                        <span>Unlock</span>
-                      </>
-                    )}
-                  </button>
-                </div>
+                    </button>
+                  }
+                />
               );
             })}
           </div>

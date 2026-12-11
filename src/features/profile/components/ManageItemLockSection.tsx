@@ -1,5 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { MediaRow } from "../../../components/media-row";
 import { Spinner } from "../../../components/spinner/spinner";
+import { UI_CONSTANTS } from "../../../constants/ui";
 import { useToast } from "../../../hooks/useToast";
 import { FirestoreService } from "../../../services/firestore";
 import { TmdbService } from "../../../services/tmdb";
@@ -31,21 +33,29 @@ export function ManageItemLockSection() {
   const [syncingLock, setSyncingLock] = useState<boolean>(false);
   const [resettingAdminLock, setResettingAdminLock] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+  const [activeResultIndex, setActiveResultIndex] = useState<number>(-1);
+  // Monotonic request id: a slow earlier search can never overwrite a newer one
+  const searchRequestId = useRef<number>(0);
 
   /**
-   * Searches for items when search query changes
+   * Searches for items when search query changes (debounced, race-guarded)
    */
   useEffect(() => {
-    const searchItems = async () => {
-      if (!searchQuery.trim()) {
+    const requestId = searchRequestId.current + 1;
+    searchRequestId.current = requestId;
+
+    const searchItems = async (): Promise<void> => {
+      const query = searchQuery.trim();
+      if (!query) {
         setSearchResults([]);
         setSelectedItem(null);
         setLockInfo(null);
+        setActiveResultIndex(-1);
         return;
       }
 
       // Check if query is a number (TMDB ID)
-      const tmdbIdMatch = searchQuery.trim().match(/^\d+$/);
+      const tmdbIdMatch = query.match(/^\d+$/);
       if (tmdbIdMatch) {
         const tmdbId = parseInt(tmdbIdMatch[0], 10);
         try {
@@ -57,28 +67,37 @@ export function ManageItemLockSection() {
               tmdbId,
               "movie"
             );
+            if (searchRequestId.current !== requestId) return;
             setSelectedItem(enriched);
             setSearchResults([]);
+            setActiveResultIndex(-1);
             await loadLockInfo(tmdbId);
           } catch {
+            if (searchRequestId.current !== requestId) return;
             try {
               const enriched = await TmdbService.enrichItemFromId(tmdbId, "tv");
+              if (searchRequestId.current !== requestId) return;
               setSelectedItem(enriched);
               setSearchResults([]);
+              setActiveResultIndex(-1);
               await loadLockInfo(tmdbId);
             } catch {
+              if (searchRequestId.current !== requestId) return;
               setError("Item not found with that TMDB ID");
               setSelectedItem(null);
               setLockInfo(null);
             }
           }
         } catch (err) {
+          if (searchRequestId.current !== requestId) return;
           const errorMessage =
             err instanceof Error ? err.message : "Failed to search for item";
           setError(errorMessage);
           ErrorHandler.handle(err, "Search Item by TMDB ID");
         } finally {
-          setIsSearching(false);
+          if (searchRequestId.current === requestId) {
+            setIsSearching(false);
+          }
         }
         return;
       }
@@ -87,7 +106,8 @@ export function ManageItemLockSection() {
       try {
         setIsSearching(true);
         setError(null);
-        const response = await TmdbService.search(searchQuery.trim(), 1);
+        const response = await TmdbService.search(query, 1);
+        if (searchRequestId.current !== requestId) return;
         // Filter to only movies and TV shows
         const filteredResults = response.results.filter(
           (result) =>
@@ -96,19 +116,23 @@ export function ManageItemLockSection() {
         setSearchResults(filteredResults);
         setSelectedItem(null);
         setLockInfo(null);
+        setActiveResultIndex(-1);
       } catch (err) {
+        if (searchRequestId.current !== requestId) return;
         const errorMessage =
           err instanceof Error ? err.message : "Failed to search";
         setError(errorMessage);
         ErrorHandler.handle(err, "Search Items");
       } finally {
-        setIsSearching(false);
+        if (searchRequestId.current === requestId) {
+          setIsSearching(false);
+        }
       }
     };
 
     const timeoutId = setTimeout(() => {
-      searchItems();
-    }, 300); // Debounce search
+      void searchItems();
+    }, UI_CONSTANTS.SEARCH_DEBOUNCE_DELAY);
 
     return () => clearTimeout(timeoutId);
   }, [searchQuery]);
@@ -116,7 +140,7 @@ export function ManageItemLockSection() {
   /**
    * Loads lock information for a TMDB ID
    */
-  const loadLockInfo = async (tmdbId: number) => {
+  const loadLockInfo = async (tmdbId: number): Promise<void> => {
     try {
       setLoadingLock(true);
       setError(null);
@@ -135,13 +159,14 @@ export function ManageItemLockSection() {
   /**
    * Handles selecting a search result
    */
-  const handleSelectResult = async (result: TmdbMultiSearchResult) => {
+  const handleSelectResult = async (result: TmdbMultiSearchResult): Promise<void> => {
     try {
       setIsSearching(true);
       setError(null);
       const enriched = await TmdbService.enrichItem(result);
       setSelectedItem(enriched);
       setSearchResults([]);
+      setActiveResultIndex(-1);
       await loadLockInfo(enriched.tmdbId);
     } catch (err) {
       const errorMessage =
@@ -154,9 +179,40 @@ export function ManageItemLockSection() {
   };
 
   /**
+   * Handles ArrowUp/ArrowDown navigation over search results by moving focus
+   * between the result buttons; Enter then activates the focused button
+   * natively, keeping every result tabbable.
+   */
+  const handleResultsKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
+    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") {
+      return;
+    }
+    const container = event.currentTarget;
+    const buttons = Array.from(
+      container.querySelectorAll<HTMLButtonElement>(".media-row--button")
+    );
+    if (buttons.length === 0) {
+      return;
+    }
+    event.preventDefault();
+    const current = buttons.findIndex((button) => button === document.activeElement);
+    const next =
+      event.key === "ArrowDown"
+        ? current < 0
+          ? 0
+          : (current + 1) % buttons.length
+        : current < 0
+          ? buttons.length - 1
+          : (current - 1 + buttons.length) % buttons.length;
+    setActiveResultIndex(next);
+    buttons[next]?.focus();
+    buttons[next]?.scrollIntoView({ block: "nearest" });
+  };
+
+  /**
    * Handles resetting lock count to 0
    */
-  const handleResetLock = async () => {
+  const handleResetLock = async (): Promise<void> => {
     if (!selectedItem || resettingLock) {
       return;
     }
@@ -181,7 +237,7 @@ export function ManageItemLockSection() {
   /**
    * Handles syncing lock count from database
    */
-  const handleSyncLock = async () => {
+  const handleSyncLock = async (): Promise<void> => {
     if (!selectedItem || syncingLock) {
       return;
     }
@@ -208,7 +264,7 @@ export function ManageItemLockSection() {
   /**
    * Handles resetting admin lock status
    */
-  const handleResetAdminLock = async () => {
+  const handleResetAdminLock = async (): Promise<void> => {
     if (!selectedItem || resettingAdminLock) {
       return;
     }
@@ -239,8 +295,8 @@ export function ManageItemLockSection() {
         <h2 className="manage-item-lock-section__title">Manage Item Lock</h2>
 
         {error && (
-          <div className="manage-item-lock-section__error" role="alert">
-            <span className="manage-item-lock-section__error-icon">⚠</span>
+          <div className="manage-item-lock-section__error" role="alert" aria-live="polite">
+            <i className="fas fa-exclamation-triangle manage-item-lock-section__error-icon" aria-hidden="true" />
             <span className="manage-item-lock-section__error-text">
               {error}
             </span>
@@ -266,54 +322,48 @@ export function ManageItemLockSection() {
                 setLockInfo(null);
                 setSearchResults([]);
                 setError(null);
+                setActiveResultIndex(-1);
               }}
               aria-label="Clear search"
               title="Clear search"
             >
-              <i className="fas fa-times" />
+              <i className="fas fa-times" aria-hidden="true" />
             </button>
           )}
         </div>
 
         {isSearching && (
-          <div className="manage-item-lock-section__loading">
+          <div className="manage-item-lock-section__loading" role="status">
             <Spinner size="small" variant="dots" />
             <span>Searching...</span>
           </div>
         )}
 
         {!isSearching && searchResults.length > 0 && (
-          <div className="manage-item-lock-section__results">
-            {searchResults.map((result) => (
-              <button
+          <div
+            className="manage-item-lock-section__results"
+            onKeyDown={handleResultsKeyDown}
+          >
+            {searchResults.map((result, index) => (
+              <MediaRow
                 key={`${result.media_type}-${result.id}`}
-                type="button"
-                className="manage-item-lock-section__result-item"
-                onClick={() => handleSelectResult(result)}
-              >
-                {result.poster_path ? (
-                  <img
-                    src={TmdbService.getImageUrl(result.poster_path)}
-                    alt={result.title || result.name}
-                    className="manage-item-lock-section__result-poster"
-                  />
-                ) : (
-                  <div className="manage-item-lock-section__result-poster manage-item-lock-section__result-poster--placeholder">
-                    <i className="fas fa-image" />
-                  </div>
-                )}
-                <div className="manage-item-lock-section__result-info">
-                  <p className="manage-item-lock-section__result-title">
-                    {result.title || result.name}
-                  </p>
-                  <p className="manage-item-lock-section__result-type">
-                    {result.media_type === "movie" ? "Movie" : "TV Series"}
-                    {result.release_date && (
-                      <> • {new Date(result.release_date).getFullYear()}</>
-                    )}
-                  </p>
-                </div>
-              </button>
+                title={result.title || result.name || `TMDB ID: ${result.id}`}
+                posterPath={result.poster_path}
+                mediaType={
+                  result.media_type === "movie" || result.media_type === "tv"
+                    ? result.media_type
+                    : undefined
+                }
+                releaseDate={result.release_date ?? result.first_air_date ?? null}
+                onClick={() => {
+                  void handleSelectResult(result);
+                }}
+                className={
+                  index === activeResultIndex
+                    ? "media-row--active"
+                    : undefined
+                }
+              />
             ))}
           </div>
         )}
@@ -329,7 +379,7 @@ export function ManageItemLockSection() {
                 />
               ) : (
                 <div className="manage-item-lock-section__selected-poster manage-item-lock-section__selected-poster--placeholder">
-                  <i className="fas fa-image" />
+                  <i className="fas fa-image" aria-hidden="true" />
                 </div>
               )}
               <div className="manage-item-lock-section__selected-info">
@@ -357,7 +407,7 @@ export function ManageItemLockSection() {
             </div>
 
             {loadingLock ? (
-              <div className="manage-item-lock-section__lock-loading">
+              <div className="manage-item-lock-section__lock-loading" role="status">
                 <Spinner size="small" variant="dots" />
                 <span>Loading lock information...</span>
               </div>
@@ -385,7 +435,9 @@ export function ManageItemLockSection() {
                   <button
                     type="button"
                     className="manage-item-lock-section__sync-btn btn-primary"
-                    onClick={handleSyncLock}
+                    onClick={() => {
+                      void handleSyncLock();
+                    }}
                     disabled={syncingLock}
                     title="Sync lock count from database"
                   >
@@ -396,7 +448,7 @@ export function ManageItemLockSection() {
                       </>
                     ) : (
                       <>
-                        <i className="fas fa-sync" />
+                        <i className="fas fa-sync" aria-hidden="true" />
                         <span>Sync Lock Count</span>
                       </>
                     )}
@@ -404,7 +456,9 @@ export function ManageItemLockSection() {
                   <button
                     type="button"
                     className="manage-item-lock-section__reset-btn btn-secondary"
-                    onClick={handleResetLock}
+                    onClick={() => {
+                      void handleResetLock();
+                    }}
                     disabled={resettingLock || (lockInfo?.count ?? 0) === 0}
                     title="Reset lock count to 0"
                   >
@@ -415,7 +469,7 @@ export function ManageItemLockSection() {
                       </>
                     ) : (
                       <>
-                        <i className="fas fa-redo" />
+                        <i className="fas fa-redo" aria-hidden="true" />
                         <span>Reset Lock Count</span>
                       </>
                     )}
@@ -423,7 +477,9 @@ export function ManageItemLockSection() {
                   <button
                     type="button"
                     className="manage-item-lock-section__reset-admin-btn btn-secondary"
-                    onClick={handleResetAdminLock}
+                    onClick={() => {
+                      void handleResetAdminLock();
+                    }}
                     disabled={resettingAdminLock || !lockInfo?.adminLocked}
                     title="Reset admin lock status"
                   >
@@ -434,7 +490,7 @@ export function ManageItemLockSection() {
                       </>
                     ) : (
                       <>
-                        <i className="fas fa-unlock" />
+                        <i className="fas fa-unlock" aria-hidden="true" />
                         <span>Reset Admin Lock</span>
                       </>
                     )}

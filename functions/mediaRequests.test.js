@@ -75,10 +75,10 @@ test('parses only supported authenticated event bodies', () => {
   assert.equal(parseAvailabilityEvent({ notificationType: 'TEST_NOTIFICATION' }), null);
   for (const tmdbId of ['1e3', ' 123 ', '0', '12x']) assert.throws(() => parseAvailabilityEvent({ notificationType: 'ItemAdded', mediaType: 'movie', tmdbId }));
 });
-test('physical deletion checks role and other active users before HTTP', async () => {
+test('physical deletion rejects the retired orphan purpose and other active users before HTTP', async () => {
   const db = makeDb({ items: { other: { ...identity, userId: 'bob', status: 'watching', deleted: false } } });
   const del = mock.method(seerr, 'deleteMediaFiles', async () => {});
-  await assert.rejects(deleteMedia(db, 'alice', { ...identity, purpose: 'orphan' }), e => e.code === 'permission-denied');
+  await assert.rejects(deleteMedia(db, 'alice', { ...identity, purpose: 'orphan' }), e => e.code === 'invalid-argument');
   await assert.rejects(deleteMedia(db, 'alice', { ...identity, purpose: 'collection' }), e => e.code === 'failed-precondition');
   assert.equal(del.mock.callCount(), 0);
 });
