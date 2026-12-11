@@ -4,6 +4,7 @@ import type {
   MediaTypeFilter,
   RatingFilter,
   SortOption,
+  WatchedDateFilter,
 } from "./types";
 
 /**
@@ -190,4 +191,62 @@ export function parseYearParam(
   return Number.isInteger(year) && year >= decade && year <= decade + 9
     ? year
     : null;
+}
+
+const WATCHED_DAY_PATTERN = /^(\d{4})-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+const WATCHED_MONTH_PATTERN = /^(\d{4})-(0[1-9]|1[0-2])$/;
+
+/**
+ * Parses a `watched` URL param value into an inclusive date range. Accepts
+ * "YYYY-MM-DD" (a single day) or "YYYY-MM" (a whole month); returns null for
+ * anything else. The range covers local-time day boundaries so that filtering
+ * by updatedAt catches every item touched that day/month.
+ */
+export function parseWatchedParam(
+  value: string | null
+): WatchedDateFilter | null {
+  if (value === null) {
+    return null;
+  }
+
+  const dayMatch = WATCHED_DAY_PATTERN.exec(value);
+  if (dayMatch) {
+    const year = Number(dayMatch[1]);
+    const month = Number(dayMatch[2]) - 1;
+    const day = Number(dayMatch[3]);
+    const start = new Date(year, month, day, 0, 0, 0, 0);
+    const end = new Date(year, month, day, 23, 59, 59, 999);
+    return { start, end };
+  }
+
+  const monthMatch = WATCHED_MONTH_PATTERN.exec(value);
+  if (monthMatch) {
+    const year = Number(monthMatch[1]);
+    const month = Number(monthMatch[2]) - 1;
+    const start = new Date(year, month, 1, 0, 0, 0, 0);
+    const end = new Date(year, month + 1, 0, 23, 59, 59, 999);
+    return { start, end };
+  }
+
+  return null;
+}
+
+/**
+ * Formats a watched date range back into its canonical URL param value:
+ * "YYYY-MM-DD" when the range is a single day, "YYYY-MM" when it spans a
+ * whole month.
+ */
+export function formatWatchedParam(filter: WatchedDateFilter): string {
+  const sameDay =
+    filter.start.getFullYear() === filter.end.getFullYear() &&
+    filter.start.getMonth() === filter.end.getMonth() &&
+    filter.start.getDate() === filter.end.getDate();
+
+  const year = filter.start.getFullYear();
+  const month = String(filter.start.getMonth() + 1).padStart(2, "0");
+  if (sameDay) {
+    const day = String(filter.start.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+  }
+  return `${year}-${month}`;
 }

@@ -2,7 +2,9 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 import { readPersisted, usePersistedState, writePersisted } from "../../../hooks";
 import {
+  formatWatchedParam,
   parseDecadeParam,
+  parseWatchedParam,
   parseYearParam,
 } from "../../../components/filters";
 import type {
@@ -11,6 +13,7 @@ import type {
   MediaTypeFilter,
   RatingFilter,
   SortOption,
+  WatchedDateFilter,
 } from "../../../components/filters";
 import type { GroupByMode } from "../../../components/view-controls";
 import type { Item, ItemStatus } from "../../../state/item";
@@ -103,6 +106,11 @@ export function useLibraryFilterState({ items }: UseLibraryFilterStateProps) {
   const [decade, setDecade] = useState<number | null>(decadeParam);
   const [year, setYear] = useState<number | null>(() =>
     parseYearParam(searchParams.get("year"), decadeParam)
+  );
+  // Watched-date filter: seeded from the URL (e.g. a stats-tab chart click);
+  // there is no filter-panel control for it, only the clearable banner.
+  const [watchedFilter, setWatchedFilter] = useState<WatchedDateFilter | null>(
+    () => parseWatchedParam(searchParams.get("watched"))
   );
 
   /**
@@ -198,7 +206,8 @@ export function useLibraryFilterState({ items }: UseLibraryFilterStateProps) {
       selectedProductionCountry !== null ||
       ratingFilter !== "all" ||
       selectedGenres.length > 0 ||
-      decade !== null
+      decade !== null ||
+      watchedFilter !== null
     );
   }, [
     searchQuery,
@@ -211,6 +220,7 @@ export function useLibraryFilterState({ items }: UseLibraryFilterStateProps) {
     ratingFilter,
     selectedGenres,
     decade,
+    watchedFilter,
   ]);
 
   /**
@@ -229,6 +239,7 @@ export function useLibraryFilterState({ items }: UseLibraryFilterStateProps) {
     setSelectedGenres([]);
     setDecade(null);
     setYear(null);
+    setWatchedFilter(null);
   };
 
   /**
@@ -322,6 +333,8 @@ export function useLibraryFilterState({ items }: UseLibraryFilterStateProps) {
       params.set("genres", selectedGenres.join(","));
     if (decade !== null) params.set("decade", String(decade));
     if (year !== null) params.set("year", String(year));
+    if (watchedFilter !== null)
+      params.set("watched", formatWatchedParam(watchedFilter));
 
     setSearchParams(params, { replace: true });
   }, [
@@ -338,6 +351,7 @@ export function useLibraryFilterState({ items }: UseLibraryFilterStateProps) {
     selectedGenres,
     decade,
     year,
+    watchedFilter,
     setSearchParams,
   ]);
 
@@ -369,6 +383,8 @@ export function useLibraryFilterState({ items }: UseLibraryFilterStateProps) {
     setDecade,
     year,
     setYear,
+    watchedFilter,
+    setWatchedFilter,
     availableDirectors,
     availableProductionCompanies,
     availableGenres,

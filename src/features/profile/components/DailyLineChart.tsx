@@ -1,44 +1,51 @@
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import * as d3 from "d3";
+import type { StatsMetric, TimeSeriesPoint } from "../hooks/useLibraryStats";
+import { formatHours } from "../hooks/useLibraryStats";
 import "../styles/daily-line-chart.scss";
-
-/**
- * Daily line chart data point
- */
-type DailyDataPoint = {
-  date: string;
-  label: string;
-  count: number;
-};
 
 /**
  * Daily line chart props
  */
 type DailyLineChartProps = {
-  /** Chart data */
-  data: DailyDataPoint[];
-  /** Maximum count for scaling */
-  maxCount: number;
-  /** Chart width */
-  width?: number;
-  /** Chart height */
-  height?: number;
+  /** Chart data (chronological daily points) */
+  data: TimeSeriesPoint[];
+  /** Maximum plotted value for scaling (count or hours, per `metric`) */
+  maxValue: number;
+  /** Which value to plot */
+  metric: StatsMetric;
+  /** Called when a day's point is clicked (e.g. to filter the library) */
+  onPointClick?: (point: TimeSeriesPoint) => void;
 };
 
 /**
- * Daily line chart component using D3
- * Displays a line chart with interactive tooltips
+ * Formats a plotted value for axis labels and tooltips
  */
-export function DailyLineChart({
+function formatMetricValue(value: number, metric: StatsMetric): string {
+  return metric === "hours" ? formatHours(value) : Math.round(value).toString();
+}
+
+/**
+ * Reads the plotted value off a point for the active metric
+ */
+function pointValue(point: TimeSeriesPoint, metric: StatsMetric): number {
+  return metric === "hours" ? point.hours : point.count;
+}
+
+/**
+ * Daily line chart component using D3
+ * Displays a line chart with interactive tooltips and optional click-through
+ */
+export const DailyLineChart = memo(function DailyLineChart({
   data,
-  maxCount,
-  width = 800,
-  height = 200,
+  maxValue,
+  metric,
+  onPointClick,
 }: DailyLineChartProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const tooltipRef = useRef<HTMLDivElement>(null);
-  const [dimensions, setDimensions] = useState({ width, height });
+  const [dimensions, setDimensions] = useState({ width: 800, height: 200 });
 
   /**
    * Updates dimensions based on container size
@@ -50,13 +57,17 @@ export function DailyLineChart({
 
     const updateDimensions = () => {
       const container = containerRef.current;
-      if (container && container.clientWidth > 0 && container.clientHeight > 0) {
+      if (
+        container &&
+        container.clientWidth > 0 &&
+        container.clientHeight > 0
+      ) {
         // Use full container dimensions - padding is handled by the graph-container
         const containerWidth = container.clientWidth;
         const containerHeight = container.clientHeight;
         const newWidth = Math.max(containerWidth, 400);
         const newHeight = Math.max(containerHeight, 150);
-        
+
         // Only update if dimensions changed to avoid unnecessary re-renders
         setDimensions((prev) => {
           if (prev.width !== newWidth || prev.height !== newHeight) {
@@ -72,7 +83,7 @@ export function DailyLineChart({
       updateDimensions();
     });
     window.addEventListener("resize", updateDimensions);
-    
+
     return () => {
       cancelAnimationFrame(rafId);
       window.removeEventListener("resize", updateDimensions);
@@ -80,17 +91,18 @@ export function DailyLineChart({
   }, []);
 
   useEffect(() => {
-    if (!svgRef.current) {
+    const svgNode = svgRef.current;
+    if (!svgNode) {
       return;
     }
 
     if (data.length === 0) {
-      d3.select(svgRef.current).selectAll("*").remove();
+      d3.select(svgNode).selectAll("*").remove();
       return;
     }
 
     // Clear previous content
-    d3.select(svgRef.current).selectAll("*").remove();
+    d3.select(svgNode).selectAll("*").remove();
 
     // Set up dimensions
     const margin = { top: 20, right: 20, bottom: 40, left: 60 };
@@ -99,7 +111,7 @@ export function DailyLineChart({
 
     // Create SVG group
     const svg = d3
-      .select(svgRef.current)
+      .select(svgNode)
       .attr("width", dimensions.width)
       .attr("height", dimensions.height);
 
@@ -110,22 +122,22 @@ export function DailyLineChart({
     // Create scales
     const xScale = d3
       .scaleLinear()
-      .domain([0, data.length - 1])
+      .domain([0, Math.max(data.length - 1, 1)])
       .range([0, innerWidth]);
 
     const yScale = d3
       .scaleLinear()
-      .domain([0, maxCount])
+      .domain([0, Math.max(maxValue, 1)])
       .range([innerHeight, 0])
       .nice();
 
     // Create line generator
     const line = d3
-      .line<DailyDataPoint>()
+      .line<TimeSeriesPoint>()
       .x((_, i) => xScale(i))
-      .y((d) => yScale(d.count))
+      .y((d) => yScale(pointValue(d, metric)))
       .curve(d3.curveMonotoneX)
-      .defined((d) => d.count != null && !isNaN(d.count));
+      .defined((d) => !isNaN(pointValue(d, metric)));
 
     // Add grid lines
     const yTicks = yScale.ticks(5);
@@ -170,11 +182,11 @@ export function DailyLineChart({
       .append("circle")
       .attr("class", "daily-line-chart__point")
       .attr("cx", (_, i) => xScale(i))
-      .attr("cy", (d) => yScale(d.count))
+      .attr("cy", (d) => yScale(pointValue(d, metric)))
       .attr("r", 3)
       .attr("fill", "currentColor")
       .attr("opacity", 0.8)
-      .attr("cursor", "pointer");
+      .attr("cursor", onPointClick ? "pointer" : "default");
 
     // Add invisible hover areas for better interaction
     const hoverAreas = g
@@ -184,18 +196,19 @@ export function DailyLineChart({
       .append("circle")
       .attr("class", "daily-line-chart__hover-area")
       .attr("cx", (_, i) => xScale(i))
-      .attr("cy", (d) => yScale(d.count))
+      .attr("cy", (d) => yScale(pointValue(d, metric)))
       .attr("r", 8)
       .attr("fill", "transparent")
-      .attr("cursor", "pointer");
+      .attr("cursor", onPointClick ? "pointer" : "default");
 
     // Add tooltip functionality
     const tooltip = d3.select(tooltipRef.current);
 
-    const showTooltip = (event: MouseEvent, d: DailyDataPoint) => {
+    const showTooltip = (event: MouseEvent, d: TimeSeriesPoint) => {
       // Use viewport coordinates for fixed positioning
       const x = event.clientX;
       const y = event.clientY;
+      const value = pointValue(d, metric);
       tooltip
         .style("opacity", 1)
         .style("left", `${x + 10}px`)
@@ -203,7 +216,10 @@ export function DailyLineChart({
         .html(`
           <div class="daily-line-chart__tooltip-content">
             <div class="daily-line-chart__tooltip-date">${d.label}</div>
-            <div class="daily-line-chart__tooltip-count">${d.count} ${d.count === 1 ? "item" : "items"}</div>
+            <div class="daily-line-chart__tooltip-count">${formatMetricValue(
+              value,
+              metric
+            )}${metric === "count" && value === 1 ? " item" : metric === "count" ? " items" : ""}</div>
           </div>
         `);
     };
@@ -229,12 +245,20 @@ export function DailyLineChart({
         g.selectAll(".daily-line-chart__point")
           .attr("r", 3)
           .attr("opacity", 0.8);
+      })
+      .on("click", function (_event, d) {
+        if (onPointClick) {
+          hideTooltip();
+          onPointClick(d);
+        }
       });
 
-    // Add x-axis labels (show every 7 days, plus first and last)
+    // Add x-axis labels (adaptive spacing: every 7 days for short ranges,
+    // every 30 days for long ones, plus first and last)
+    const labelStride = data.length > 120 ? 30 : 7;
     const labelIndices: number[] = [];
     for (let i = 0; i < data.length; i++) {
-      if (i === 0 || i === data.length - 1 || i % 7 === 0) {
+      if (i === 0 || i === data.length - 1 || i % labelStride === 0) {
         labelIndices.push(i);
       }
     }
@@ -264,13 +288,13 @@ export function DailyLineChart({
       .attr("font-size", "10")
       .attr("fill", "currentColor")
       .attr("opacity", 0.6)
-      .text((d) => Math.round(d).toString());
+      .text((d) => formatMetricValue(d, metric));
 
     // Cleanup function
     return () => {
-      d3.select(svgRef.current).selectAll("*").remove();
+      d3.select(svgNode).selectAll("*").remove();
     };
-  }, [data, maxCount, dimensions]);
+  }, [data, maxValue, metric, dimensions, onPointClick]);
 
   return (
     <div ref={containerRef} className="daily-line-chart">
@@ -278,5 +302,4 @@ export function DailyLineChart({
       <div ref={tooltipRef} className="daily-line-chart__tooltip" />
     </div>
   );
-}
-
+});

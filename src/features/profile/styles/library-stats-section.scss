@@ -256,6 +256,125 @@
     grid-column: 1 / -1; // Span all columns
     width: 100%;
   }
+
+  // Wide card variant (activity heatmap spans both columns)
+  &__card--wide {
+    grid-column: 1 / -1;
+  }
+
+  // Chart control cluster (chart type / range / metric segmented buttons)
+  &__chart-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $spacing-sm;
+  }
+
+  // Year-over-year delta badges beside overview tile labels
+  &__delta {
+    display: inline-block;
+    margin-left: $spacing-xs;
+    padding: 1px $spacing-sm;
+    font-size: $font-size-xs;
+    font-weight: $font-weight-semibold;
+    border-radius: $radius-full;
+    vertical-align: middle;
+    white-space: nowrap;
+
+    &--up {
+      color: $success;
+      background-color: rgba($success, 0.12);
+    }
+
+    &--down {
+      color: $error;
+      background-color: rgba($error, 0.12);
+    }
+
+    &--flat {
+      color: $text-secondary;
+      background-color: $bg-tertiary;
+    }
+
+    &--new {
+      color: $brand-red;
+      background-color: rgba($brand-red, 0.12);
+    }
+  }
+
+  // Day-of-week activity bars
+  &__day-of-week {
+    display: flex;
+    align-items: flex-end;
+    gap: $spacing-md;
+    flex: 1;
+    min-height: 120px;
+  }
+
+  &__day-column {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: $spacing-xs;
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+  }
+
+  &__day-bar-track {
+    display: flex;
+    align-items: flex-end;
+    width: 100%;
+    max-width: 40px;
+    flex: 1;
+    background-color: $bg-primary;
+    border: 1px solid $border-primary;
+    border-radius: $radius-sm;
+    overflow: hidden;
+  }
+
+  &__day-bar-fill {
+    width: 100%;
+    background-color: rgba($brand-red, 0.55);
+    border-radius: $radius-sm $radius-sm 0 0;
+    transition: height $transition-base;
+  }
+
+  &__day-label {
+    font-size: $font-size-xs;
+    color: $text-secondary;
+  }
+
+  // Runtime profile rows
+  &__runtime {
+    display: flex;
+    flex-direction: column;
+    gap: $spacing-sm;
+    flex: 1;
+  }
+
+  &__runtime-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: $spacing-md;
+    padding: $spacing-md;
+    background-color: $bg-primary;
+    border: 1px solid $border-primary;
+    border-radius: $radius-lg;
+  }
+
+  &__runtime-label {
+    font-size: $font-size-sm;
+    color: $text-secondary;
+  }
+
+  &__runtime-value {
+    font-size: $font-size-sm;
+    font-weight: $font-weight-semibold;
+    color: $text-primary;
+    text-align: right;
+    @include truncate;
+  }
 }
 
 // ============================================================================

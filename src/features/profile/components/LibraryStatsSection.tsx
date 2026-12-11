@@ -1,517 +1,234 @@
-import { useMemo, useState } from "react";
-import { useNavigate } from "react-router";
-import { ITEM_STATUS, ROUTES } from "../../../constants";
+import { useCallback, useMemo } from "react";
+import { useNavigate, useSearchParams } from "react-router";
+import { ROUTES } from "../../../constants";
 import { useLibraryItems } from "../../../features/library/hooks/useLibraryItems";
-import type { Item } from "../../../state/item";
+import type { YearOverYear } from "../hooks/useLibraryStats";
+import {
+  formatHours,
+  formatMinutes,
+  parseStatsChartParam,
+  parseStatsRangeParam,
+  useLibraryStats,
+  type StatsMetric,
+  type StatsRange,
+  type TimeSeriesPoint,
+} from "../hooks/useLibraryStats";
 import { DailyLineChart } from "./DailyLineChart";
+import { HeatmapCalendar } from "./HeatmapCalendar";
 import { MonthlyBarChart } from "./MonthlyBarChart";
-import "../styles/library-stats-section.scss";
+import { MostWatchedListCard } from "./MostWatchedListCard";
 import { RecentlyWatchedSection } from "./RecentlyWatchedSection";
+import "../styles/library-stats-section.scss";
+
+/**
+ * Daily chart range options (label + URL param value)
+ */
+const RANGE_OPTIONS: Array<{ label: string; value: StatsRange }> = [
+  { label: "30d", value: "30" },
+  { label: "90d", value: "90" },
+  { label: "1y", value: "365" },
+  { label: "All", value: "all" },
+];
+
+/**
+ * Metric options for the time charts
+ */
+const METRIC_OPTIONS: Array<{ label: string; value: StatsMetric }> = [
+  { label: "Count", value: "count" },
+  { label: "Hours", value: "hours" },
+];
+
+/**
+ * Day-of-week display order (Monday first) mapped onto getDay() indices
+ * (0 = Sunday … 6 = Saturday)
+ */
+const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
+const DAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+/**
+ * Formats a ranked-list value label as an item count
+ */
+function formatCount(value: number): string {
+  return `${value} ${value === 1 ? "item" : "items"}`;
+}
+
+/**
+ * Formats a rating value label
+ */
+function formatRating(value: number): string {
+  return value.toFixed(1);
+}
+
+/**
+ * Year-over-year delta badge shown beside overview tile values
+ */
+function DeltaBadge({ yoy }: { yoy: YearOverYear }) {
+  if (yoy.deltaPercent === null) {
+    if (yoy.previous === 0 && yoy.current > 0) {
+      return (
+        <span className="library-stats-section__delta library-stats-section__delta--new">
+          new
+        </span>
+      );
+    }
+    return null;
+  }
+  if (yoy.deltaPercent === 0) {
+    return (
+      <span className="library-stats-section__delta library-stats-section__delta--flat">
+        ±0% vs last year
+      </span>
+    );
+  }
+  const positive = yoy.deltaPercent > 0;
+  return (
+    <span
+      className={`library-stats-section__delta ${
+        positive
+          ? "library-stats-section__delta--up"
+          : "library-stats-section__delta--down"
+      }`}
+      title={`${yoy.current} this year vs ${yoy.previous} last year`}
+    >
+      {positive ? "▲" : "▼"} {Math.abs(yoy.deltaPercent)}% vs last year
+    </span>
+  );
+}
 
 /**
  * Library stats section component
- * Displays statistics about the user's library including directors, production companies, and a time graph
+ * Displays statistics about the user's library including overview tiles,
+ * watched-over-time charts, an activity heatmap, and ranked most-watched
+ * lists. All computation lives in `useLibraryStats`; this component is
+ * layout only.
  */
-type ChartType = "daily" | "monthly";
-
 export function LibraryStatsSection() {
   const { items } = useLibraryItems();
   const navigate = useNavigate();
-  const [chartType, setChartType] = useState<ChartType>("monthly");
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  // Chart type and daily range live in the URL so views are deep-linkable.
+  const chartType = parseStatsChartParam(searchParams.get("chart"));
+  const dailyRange = parseStatsRangeParam(searchParams.get("range"));
+
+  const stats = useLibraryStats(items, dailyRange);
+  const { overview } = stats;
 
   /**
-   * Gets genre ID from genre name
+   * Updates a URL param, preserving the others (functional form avoids
+   * stale closures when several params change in quick succession)
    */
-  const getGenreIdFromName = (genreName: string): number | null => {
-    for (const item of items) {
-      const genre = item.genres?.find((g) => g.name === genreName);
-      if (genre) {
-        return genre.id;
-      }
-    }
-    return null;
-  };
-
-  /**
-   * Navigates to library with director filter
-   */
-  const handleDirectorClick = (directorName: string) => {
-    const params = new URLSearchParams();
-    params.set("director", directorName);
-    navigate(`${ROUTES.LIBRARY}?${params.toString()}`);
-  };
-
-  /**
-   * Navigates to library with production company filter
-   */
-  const handleProductionCompanyClick = (companyName: string) => {
-    const params = new URLSearchParams();
-    params.set("productionCompany", companyName);
-    navigate(`${ROUTES.LIBRARY}?${params.toString()}`);
-  };
-
-  /**
-   * Navigates to library with genre filter
-   */
-  const handleGenreClick = (genreName: string) => {
-    const genreId = getGenreIdFromName(genreName);
-    if (genreId !== null) {
-      const params = new URLSearchParams();
-      params.set("genres", genreId.toString());
-      navigate(`${ROUTES.LIBRARY}?${params.toString()}`);
-    }
-  };
-
-  /**
-   * Navigates to library with decade/year filter
-   */
-  const handleDecadeClick = (decadeName: string) => {
-    // Decade names look like "1990s"; the URL param carries the start year.
-    const startYear = Number.parseInt(decadeName, 10);
-    if (Number.isFinite(startYear)) {
-      const params = new URLSearchParams();
-      params.set("decade", String(startYear));
-      navigate(`${ROUTES.LIBRARY}?${params.toString()}`);
-    }
-  };
-
-  /**
-   * Navigates to library with production country filter
-   */
-  const handleCountryClick = (countryName: string) => {
-    const params = new URLSearchParams();
-    params.set("productionCountry", countryName);
-    navigate(`${ROUTES.LIBRARY}?${params.toString()}`);
-  };
-
-  /**
-   * Calculates overview statistics (different from homepage stats)
-   */
-  const stats = useMemo(() => {
-    const total = items.length;
-    const watched = items.filter(
-      (item) => item.status === ITEM_STATUS.WATCHED
-    ).length;
-
-    // Total hours watched (movies + TV)
-    const watchedItems = items.filter(
-      (item) => item.status === ITEM_STATUS.WATCHED
-    );
-    const watchedMovies = watchedItems.filter(
-      (item) => item.mediaType === "movie" && item.runtime
-    );
-    const watchedMovieHours = watchedMovies.reduce(
-      (sum, item) => sum + (item.runtime || 0),
-      0
-    );
-    const watchedTvShows = watchedItems.filter(
-      (item) => item.mediaType === "tv"
-    );
-    // Estimate TV hours: average episode runtime * number of episodes
-    const watchedTvHours = watchedTvShows.reduce((sum, item) => {
-      const avgEpisodeRuntime =
-        item.episodeRunTime && item.episodeRunTime.length > 0
-          ? item.episodeRunTime.reduce((a, b) => a + b, 0) /
-            item.episodeRunTime.length
-          : 45; // Default to 45 minutes if not available
-      const episodes = item.numberOfEpisodes || 0;
-      return sum + avgEpisodeRuntime * episodes;
-    }, 0);
-    const totalHoursWatched = Math.round(
-      (watchedMovieHours + watchedTvHours) / 60
-    );
-
-    // Total hours to watch
-    const toWatchItems = items.filter(
-      (item) => item.status === ITEM_STATUS.TO_WATCH
-    );
-    const toWatchMovies = toWatchItems.filter(
-      (item) => item.mediaType === "movie" && item.runtime
-    );
-    const toWatchMovieHours = toWatchMovies.reduce(
-      (sum, item) => sum + (item.runtime || 0),
-      0
-    );
-    const toWatchTvShows = toWatchItems.filter(
-      (item) => item.mediaType === "tv"
-    );
-    const toWatchTvHours = toWatchTvShows.reduce((sum, item) => {
-      const avgEpisodeRuntime =
-        item.episodeRunTime && item.episodeRunTime.length > 0
-          ? item.episodeRunTime.reduce((a, b) => a + b, 0) /
-            item.episodeRunTime.length
-          : 45;
-      const episodes = item.numberOfEpisodes || 0;
-      return sum + avgEpisodeRuntime * episodes;
-    }, 0);
-    const totalHoursToWatch = Math.round(
-      (toWatchMovieHours + toWatchTvHours) / 60
-    );
-
-    // Average items per month
-    const watchedDates = watchedItems
-      .map((item) => item.updatedAt)
-      .filter((date) => date != null)
-      .sort((a, b) => a.getTime() - b.getTime());
-
-    let averageItemsPerMonth = 0;
-    if (watchedDates.length > 0) {
-      const firstDate = watchedDates[0];
-      const lastDate = watchedDates[watchedDates.length - 1];
-      const monthsDiff =
-        (lastDate.getFullYear() - firstDate.getFullYear()) * 12 +
-        (lastDate.getMonth() - firstDate.getMonth()) +
-        1; // +1 to include both months
-      averageItemsPerMonth =
-        monthsDiff > 0
-          ? Math.round((watchedDates.length / monthsDiff) * 10) / 10
-          : watchedDates.length;
-    }
-
-    // Longest watch streak (consecutive days)
-    let longestStreak = 0;
-    if (watchedDates.length > 0) {
-      const uniqueDays = new Set<string>();
-      watchedDates.forEach((date) => {
-        const dayKey = `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
-        uniqueDays.add(dayKey);
-      });
-
-      const sortedDays = Array.from(uniqueDays)
-        .map((dayKey) => {
-          const [year, month, day] = dayKey.split("-").map(Number);
-          return new Date(year, month, day);
-        })
-        .sort((a, b) => a.getTime() - b.getTime());
-
-      let currentStreak = 1;
-      let maxStreak = 1;
-
-      for (let i = 1; i < sortedDays.length; i++) {
-        const daysDiff =
-          (sortedDays[i].getTime() - sortedDays[i - 1].getTime()) /
-          (1000 * 60 * 60 * 24);
-        if (daysDiff === 1) {
-          currentStreak++;
-          maxStreak = Math.max(maxStreak, currentStreak);
-        } else {
-          currentStreak = 1;
-        }
-      }
-      longestStreak = maxStreak;
-    }
-
-    // Unique genres count
-    const allGenres = new Set<number>();
-    items.forEach((item) => {
-      item.genres.forEach((genre) => allGenres.add(genre.id));
-    });
-
-    // Unique directors count (for movies) and creators (for TV)
-    const uniqueDirectors = new Set<string>();
-    items.forEach((item) => {
-      const name = item.mediaType === "movie" ? item.director : item.creator;
-      if (name) {
-        uniqueDirectors.add(name);
-      }
-    });
-
-    // Unique production companies count
-    const uniqueProductionCompanies = new Set<string>();
-    items.forEach((item) => {
-      if (item.productionCompany) {
-        uniqueProductionCompanies.add(item.productionCompany);
-      }
-    });
-
-    // Completion percentage
-    const completionPercentage =
-      total > 0 ? Math.round((watched / total) * 100) : 0;
-
-    return {
-      total,
-      watched,
-      totalHoursWatched,
-      totalHoursToWatch,
-      averageItemsPerMonth,
-      longestStreak,
-      uniqueGenres: allGenres.size,
-      uniqueDirectors: uniqueDirectors.size,
-      uniqueProductionCompanies: uniqueProductionCompanies.size,
-      completionPercentage,
-    };
-  }, [items]);
-
-  /**
-   * Gets unique watched items, grouping TV shows by tmdbId
-   * For TV shows, only counts each show once (not per season)
-   */
-  const uniqueWatchedItems = useMemo(() => {
-    const watchedItems = items.filter(
-      (item) => item.status === ITEM_STATUS.WATCHED
-    );
-
-    // For TV shows, group by tmdbId to count each show only once
-    const tvShowMap = new Map<number, Item>();
-    const uniqueItems: Item[] = [];
-
-    watchedItems.forEach((item) => {
-      if (item.mediaType === "tv") {
-        // For TV shows, only keep one item per tmdbId (prefer item without seasonNumber or first one)
-        if (!tvShowMap.has(item.tmdbId)) {
-          tvShowMap.set(item.tmdbId, item);
-          uniqueItems.push(item);
-        }
-      } else {
-        // Movies are always unique
-        uniqueItems.push(item);
-      }
-    });
-
-    return uniqueItems;
-  }, [items]);
-
-  /**
-   * Gets most watched directors (for movies) and creators (for TV)
-   * Only counts watched items, with TV shows counted as a whole
-   */
-  const mostWatchedDirectors = useMemo(() => {
-    const directorCounts = new Map<string, number>();
-
-    uniqueWatchedItems.forEach((item) => {
-      const name = item.mediaType === "movie" ? item.director : item.creator;
-      if (name) {
-        directorCounts.set(name, (directorCounts.get(name) || 0) + 1);
-      }
-    });
-
-    return Array.from(directorCounts.entries())
-      .map(([name, count]) => ({ name, count }))
-      .sort((a, b) => b.count - a.count)
-      .slice(0, 5);
-  }, [uniqueWatchedItems]);
-
-  /**
-   * Gets most watched production companies
-   * Only counts watched items, with TV shows counted as a whole
-   */
-  const mostWatchedProductionCompanies = useMemo(() => {
-    const companyCounts = new Map<string, number>();
-
-    uniqueWatchedItems.forEach((item) => {
-      if (item.productionCompany) {
-        companyCounts.set(
-          item.productionCompany,
-          (companyCounts.get(item.productionCompany) || 0) + 1
-        );
-      }
-    });
-
-    return Array.from(companyCounts.entries())
-      .map(([name, count]) => ({ name, count }))
-      .sort((a, b) => b.count - a.count)
-      .slice(0, 5);
-  }, [uniqueWatchedItems]);
-
-  /**
-   * Gets most watched genres
-   * Only counts watched items, with TV shows counted as a whole
-   */
-  const mostWatchedGenres = useMemo(() => {
-    const genreCounts = new Map<string, number>();
-
-    uniqueWatchedItems.forEach((item) => {
-      item.genres.forEach((genre) => {
-        const genreName = genre.name;
-        genreCounts.set(genreName, (genreCounts.get(genreName) || 0) + 1);
-      });
-    });
-
-    return Array.from(genreCounts.entries())
-      .map(([name, count]) => ({ name, count }))
-      .sort((a, b) => b.count - a.count)
-      .slice(0, 5);
-  }, [uniqueWatchedItems]);
-
-  /**
-   * Gets most watched decades
-   * Only counts watched items, with TV shows counted as a whole
-   */
-  const mostWatchedDecades = useMemo(() => {
-    const decadeCounts = new Map<string, number>();
-
-    uniqueWatchedItems.forEach((item) => {
-      if (item.releaseDate) {
-        const year = new Date(item.releaseDate).getFullYear();
-        const decade = `${Math.floor(year / 10) * 10}s`;
-        decadeCounts.set(decade, (decadeCounts.get(decade) || 0) + 1);
-      }
-    });
-
-    return Array.from(decadeCounts.entries())
-      .map(([name, count]) => ({ name, count }))
-      .sort((a, b) => b.count - a.count)
-      .slice(0, 5);
-  }, [uniqueWatchedItems]);
-
-  /**
-   * Gets most watched countries
-   * Only counts watched items, with TV shows counted as a whole
-   */
-  const mostWatchedCountries = useMemo(() => {
-    const countryCounts = new Map<string, number>();
-
-    uniqueWatchedItems.forEach((item) => {
-      if (item.productionCountries && item.productionCountries.length > 0) {
-        item.productionCountries.forEach((country) => {
-          const countryName =
-            typeof country === "string" ? country : country.name;
-          if (countryName) {
-            countryCounts.set(
-              countryName,
-              (countryCounts.get(countryName) || 0) + 1
-            );
+  const updateParams = useCallback(
+    (updates: Record<string, string | null>) => {
+      setSearchParams((prev) => {
+        const next = new URLSearchParams(prev);
+        Object.entries(updates).forEach(([key, value]) => {
+          if (value === null) {
+            next.delete(key);
+          } else {
+            next.set(key, value);
           }
         });
+        return next;
+      }, { replace: true });
+    },
+    [setSearchParams]
+  );
+
+  /**
+   * Gets genre ID from genre name (for click-through to the library)
+   */
+  const genreIdByName = useMemo(() => {
+    const map = new Map<string, number>();
+    items.forEach((item) => {
+      item.genres?.forEach((genre) => {
+        if (!map.has(genre.name)) {
+          map.set(genre.name, genre.id);
+        }
+      });
+    });
+    return map;
+  }, [items]);
+
+  /**
+   * Navigates to the library with a single filter param
+   */
+  const navigateToLibrary = useCallback(
+    (param: string, value: string) => {
+      navigate(`${ROUTES.LIBRARY}?${param}=${encodeURIComponent(value)}`);
+    },
+    [navigate]
+  );
+
+  const handleDirectorClick = useCallback(
+    (name: string) => navigateToLibrary("director", name),
+    [navigateToLibrary]
+  );
+  const handleProductionCompanyClick = useCallback(
+    (name: string) => navigateToLibrary("productionCompany", name),
+    [navigateToLibrary]
+  );
+  const handleGenreClick = useCallback(
+    (name: string) => {
+      const genreId = genreIdByName.get(name);
+      if (genreId !== undefined) {
+        navigateToLibrary("genres", String(genreId));
       }
+    },
+    [genreIdByName, navigateToLibrary]
+  );
+  const handleDecadeClick = useCallback(
+    (decadeName: string) => {
+      // Decade names look like "1990s"; the URL param carries the start year.
+      const startYear = Number.parseInt(decadeName, 10);
+      if (Number.isFinite(startYear)) {
+        navigateToLibrary("decade", String(startYear));
+      }
+    },
+    [navigateToLibrary]
+  );
+  const handleCountryClick = useCallback(
+    (name: string) => navigateToLibrary("productionCountry", name),
+    [navigateToLibrary]
+  );
+
+  /**
+   * Chart click-through: daily points filter by day, monthly bars by month
+   */
+  const handlePointClick = useCallback(
+    (point: TimeSeriesPoint) => navigateToLibrary("watched", point.key),
+    [navigateToLibrary]
+  );
+
+  const metric: StatsMetric =
+    searchParams.get("metric") === "hours" ? "hours" : "count";
+
+  const activeSeries =
+    chartType === "daily" ? stats.dailySeries : stats.monthlySeries;
+
+  // Max of the plotted value (count or hours, per the metric param)
+  const plottedMaxValue = useMemo(() => {
+    let max = 1;
+    activeSeries.forEach((point) => {
+      const value = metric === "hours" ? point.hours : point.count;
+      max = Math.max(max, value);
     });
-
-    return Array.from(countryCounts.entries())
-      .map(([name, count]) => ({ name, count }))
-      .sort((a, b) => b.count - a.count)
-      .slice(0, 5);
-  }, [uniqueWatchedItems]);
+    return max;
+  }, [activeSeries, metric]);
 
   /**
-   * Gets watched items grouped by day for the daily line chart
+   * Day-of-week bars, Monday first
    */
-  const watchedOverTimeDaily = useMemo(() => {
-    const watchedItems = items.filter(
-      (item) => item.status === ITEM_STATUS.WATCHED
-    );
+  const dayOfWeekMax = useMemo(
+    () => Math.max(1, ...stats.dayOfWeekCounts),
+    [stats.dayOfWeekCounts]
+  );
 
-    // Group by day
-    const dayCounts = new Map<string, number>();
-
-    watchedItems.forEach((item) => {
-      const date = item.updatedAt;
-      // Use date string in YYYY-MM-DD format as key
-      const dayKey = `${date.getFullYear()}-${String(
-        date.getMonth() + 1
-      ).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-      dayCounts.set(dayKey, (dayCounts.get(dayKey) || 0) + 1);
-    });
-
-    // Get last 90 days
-    const allDays: Array<{ date: string; label: string; count: number }> = [];
-    const now = new Date();
-    now.setHours(0, 0, 0, 0); // Normalize to start of day
-
-    for (let i = 89; i >= 0; i--) {
-      const date = new Date(now);
-      date.setDate(date.getDate() - i);
-      const dayKey = `${date.getFullYear()}-${String(
-        date.getMonth() + 1
-      ).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-      
-      // Format label: always show month and day
-      const dayOfMonth = date.getDate();
-      const monthName = date.toLocaleDateString("en-US", { month: "short" });
-      const label = `${monthName} ${dayOfMonth}`;
-      
-      allDays.push({
-        date: dayKey,
-        label,
-        count: dayCounts.get(dayKey) || 0,
-      });
-    }
-
-    // Find first day with data (count > 0)
-    const firstDataIndex = allDays.findIndex((d) => d.count > 0);
-    
-    // If no data found, return empty array
-    if (firstDataIndex === -1) {
-      return [];
-    }
-
-    // Return only days from first data point onwards
-    return allDays.slice(firstDataIndex);
-  }, [items]);
-
-  /**
-   * Gets watched items grouped by month for the monthly bar chart
-   */
-  const watchedOverTimeMonthly = useMemo(() => {
-    const watchedItems = items.filter(
-      (item) => item.status === ITEM_STATUS.WATCHED
-    );
-
-    // Group by month-year
-    const monthCounts = new Map<string, number>();
-
-    watchedItems.forEach((item) => {
-      const date = item.updatedAt;
-      const monthKey = `${date.getFullYear()}-${String(
-        date.getMonth() + 1
-      ).padStart(2, "0")}`;
-      monthCounts.set(monthKey, (monthCounts.get(monthKey) || 0) + 1);
-    });
-
-    // Get last 12 months
-    const allMonths: Array<{ month: string; count: number }> = [];
-    const now = new Date();
-    for (let i = 11; i >= 0; i--) {
-      const date = new Date(now.getFullYear(), now.getMonth() - i, 1);
-      const monthKey = `${date.getFullYear()}-${String(
-        date.getMonth() + 1
-      ).padStart(2, "0")}`;
-      const monthName = date.toLocaleDateString("en-US", {
-        month: "short",
-        year: "numeric",
-      });
-      allMonths.push({
-        month: monthName,
-        count: monthCounts.get(monthKey) || 0,
-      });
-    }
-
-    // Find first month with data (count > 0)
-    const firstDataIndex = allMonths.findIndex((m) => m.count > 0);
-    
-    // If no data found, return empty array
-    if (firstDataIndex === -1) {
-      return [];
-    }
-
-    // Return only months from first data point onwards
-    return allMonths.slice(firstDataIndex);
-  }, [items]);
-
-  /**
-   * Gets the maximum count for the daily chart
-   */
-  const maxCountDaily = useMemo(() => {
-    if (watchedOverTimeDaily.length === 0) {
-      return 1;
-    }
-    const max = Math.max(...watchedOverTimeDaily.map((d) => d.count));
-    return max > 0 ? max : 1;
-  }, [watchedOverTimeDaily]);
-
-  /**
-   * Gets the maximum count for the monthly chart
-   */
-  const maxCountMonthly = useMemo(() => {
-    if (watchedOverTimeMonthly.length === 0) {
-      return 1;
-    }
-    const max = Math.max(...watchedOverTimeMonthly.map((m) => m.count));
-    return max > 0 ? max : 1;
-  }, [watchedOverTimeMonthly]);
+  const emptyListAction = { label: "Discover something to watch", href: ROUTES.DISCOVER };
 
   return (
     <div className="library-stats-section">
-      {/* Basic Stats Section */}
+      {/* Overview */}
       <div className="library-stats-section__card">
         <h2 className="library-stats-section__title">Overview</h2>
         <div className="library-stats-section__stats-grid">
@@ -521,7 +238,7 @@ export function LibraryStatsSection() {
             </div>
             <div className="library-stats-section__stat-content">
               <div className="library-stats-section__stat-value">
-                {stats.total}
+                {overview.total}
               </div>
               <div className="library-stats-section__stat-label">
                 Total Items
@@ -535,9 +252,11 @@ export function LibraryStatsSection() {
             </div>
             <div className="library-stats-section__stat-content">
               <div className="library-stats-section__stat-value">
-                {stats.watched}
+                {overview.watched}
               </div>
-              <div className="library-stats-section__stat-label">Watched</div>
+              <div className="library-stats-section__stat-label">
+                Watched <DeltaBadge yoy={overview.watchedYearOverYear} />
+              </div>
             </div>
           </div>
 
@@ -547,7 +266,7 @@ export function LibraryStatsSection() {
             </div>
             <div className="library-stats-section__stat-content">
               <div className="library-stats-section__stat-value">
-                {stats.totalHoursToWatch}
+                {formatHours(overview.hoursToWatch)}
               </div>
               <div className="library-stats-section__stat-label">
                 Hours To Watch
@@ -561,10 +280,10 @@ export function LibraryStatsSection() {
             </div>
             <div className="library-stats-section__stat-content">
               <div className="library-stats-section__stat-value">
-                {stats.totalHoursWatched}
+                {formatHours(overview.hoursWatched)}
               </div>
               <div className="library-stats-section__stat-label">
-                Hours Watched
+                Hours Watched <DeltaBadge yoy={overview.hoursYearOverYear} />
               </div>
             </div>
           </div>
@@ -575,7 +294,7 @@ export function LibraryStatsSection() {
             </div>
             <div className="library-stats-section__stat-content">
               <div className="library-stats-section__stat-value">
-                {stats.completionPercentage}%
+                {overview.completionPercentage}%
               </div>
               <div className="library-stats-section__stat-label">Complete</div>
             </div>
@@ -587,8 +306,8 @@ export function LibraryStatsSection() {
             </div>
             <div className="library-stats-section__stat-content">
               <div className="library-stats-section__stat-value">
-                {stats.averageItemsPerMonth > 0
-                  ? stats.averageItemsPerMonth.toFixed(1)
+                {overview.averageItemsPerMonth > 0
+                  ? overview.averageItemsPerMonth.toFixed(1)
                   : "0"}
               </div>
               <div className="library-stats-section__stat-label">
@@ -599,228 +318,315 @@ export function LibraryStatsSection() {
 
           <div className="library-stats-section__stat">
             <div className="library-stats-section__stat-icon">
+              <i className="fas fa-video" />
+            </div>
+            <div className="library-stats-section__stat-content">
+              <div className="library-stats-section__stat-value">
+                {overview.movieCount}
+              </div>
+              <div className="library-stats-section__stat-label">
+                Movies Watched
+              </div>
+            </div>
+          </div>
+
+          <div className="library-stats-section__stat">
+            <div className="library-stats-section__stat-icon">
+              <i className="fas fa-tv" />
+            </div>
+            <div className="library-stats-section__stat-content">
+              <div className="library-stats-section__stat-value">
+                {overview.tvCount}
+              </div>
+              <div className="library-stats-section__stat-label">
+                TV Shows Watched
+              </div>
+            </div>
+          </div>
+
+          <div className="library-stats-section__stat">
+            <div className="library-stats-section__stat-icon">
+              <i className="fas fa-star" />
+            </div>
+            <div className="library-stats-section__stat-content">
+              <div className="library-stats-section__stat-value">
+                {overview.averageRating !== null
+                  ? overview.averageRating.toFixed(1)
+                  : "—"}
+              </div>
+              <div className="library-stats-section__stat-label">
+                Avg Rating
+              </div>
+            </div>
+          </div>
+
+          <div className="library-stats-section__stat">
+            <div className="library-stats-section__stat-icon">
               <i className="fas fa-fire" />
             </div>
             <div className="library-stats-section__stat-content">
               <div className="library-stats-section__stat-value">
-                {stats.longestStreak} days
+                {overview.longestStreak} {overview.longestStreak === 1 ? "day" : "days"}
               </div>
               <div className="library-stats-section__stat-label">
                 Longest Streak
               </div>
             </div>
           </div>
+
+          <div className="library-stats-section__stat">
+            <div className="library-stats-section__stat-icon">
+              <i className="fas fa-bolt" />
+            </div>
+            <div className="library-stats-section__stat-content">
+              <div className="library-stats-section__stat-value">
+                {overview.currentStreak} {overview.currentStreak === 1 ? "day" : "days"}
+              </div>
+              <div className="library-stats-section__stat-label">
+                Current Streak
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
-      {/* Watched Over Time Graph Section */}
+      {/* Watched Over Time */}
       <div className="library-stats-section__card">
         <div className="library-stats-section__graph-header">
           <h2 className="library-stats-section__title">Watched Over Time</h2>
-          <div className="library-stats-section__chart-tabs">
-            <button
-              type="button"
-              className={`library-stats-section__chart-tab ${
-                chartType === "daily"
-                  ? "library-stats-section__chart-tab--active"
-                  : ""
-              }`}
-              onClick={() => setChartType("daily")}
-            >
-              Daily
-            </button>
-            <button
-              type="button"
-              className={`library-stats-section__chart-tab ${
-                chartType === "monthly"
-                  ? "library-stats-section__chart-tab--active"
-                  : ""
-              }`}
-              onClick={() => setChartType("monthly")}
-            >
-              Monthly
-            </button>
+          <div className="library-stats-section__chart-controls">
+            <div className="library-stats-section__chart-tabs">
+              <button
+                type="button"
+                className={`library-stats-section__chart-tab ${
+                  chartType === "daily"
+                    ? "library-stats-section__chart-tab--active"
+                    : ""
+                }`}
+                onClick={() =>
+                  updateParams({ chart: chartType === "daily" ? null : "daily" })
+                }
+              >
+                Daily
+              </button>
+              <button
+                type="button"
+                className={`library-stats-section__chart-tab ${
+                  chartType === "monthly"
+                    ? "library-stats-section__chart-tab--active"
+                    : ""
+                }`}
+                onClick={() =>
+                  updateParams({ chart: chartType === "monthly" ? null : "monthly", range: null })
+                }
+              >
+                Monthly
+              </button>
+            </div>
+            {chartType === "daily" && (
+              <div className="library-stats-section__chart-tabs">
+                {RANGE_OPTIONS.map((option) => (
+                  <button
+                    key={option.value}
+                    type="button"
+                    className={`library-stats-section__chart-tab ${
+                      dailyRange === option.value
+                        ? "library-stats-section__chart-tab--active"
+                        : ""
+                    }`}
+                    onClick={() =>
+                      updateParams({
+                        range: option.value === "90" ? null : option.value,
+                      })
+                    }
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+            )}
+            <div className="library-stats-section__chart-tabs">
+              {METRIC_OPTIONS.map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  className={`library-stats-section__chart-tab ${
+                    metric === option.value
+                      ? "library-stats-section__chart-tab--active"
+                      : ""
+                  }`}
+                  onClick={() =>
+                    updateParams({
+                      metric: option.value === "count" ? null : option.value,
+                    })
+                  }
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
         <div className="library-stats-section__graph-container">
           {chartType === "daily" ? (
             <DailyLineChart
-              data={watchedOverTimeDaily}
-              maxCount={maxCountDaily}
-              width={800}
-              height={200}
+              data={stats.dailySeries}
+              maxValue={plottedMaxValue}
+              metric={metric}
+              onPointClick={handlePointClick}
             />
           ) : (
             <MonthlyBarChart
-              data={watchedOverTimeMonthly}
-              maxCount={maxCountMonthly}
-              width={800}
-              height={200}
+              data={stats.monthlySeries}
+              maxValue={plottedMaxValue}
+              metric={metric}
+              onBarClick={handlePointClick}
             />
           )}
         </div>
       </div>
 
-      {/* Recently Watched Section */}
+      {/* Activity heatmap */}
+      {stats.heatmapCells.some((cell) => cell.count > 0) && (
+        <div className="library-stats-section__card library-stats-section__card--wide">
+          <h2 className="library-stats-section__title">Activity</h2>
+          <HeatmapCalendar cells={stats.heatmapCells} />
+        </div>
+      )}
+
+      {/* Recently Watched */}
       <div className="library-stats-section__recently-watched-wrapper">
         <RecentlyWatchedSection />
       </div>
 
-      {/* Most Watched Directors Section */}
-      {mostWatchedDirectors.length > 0 && (
-        <div className="library-stats-section__card">
-          <h2 className="library-stats-section__title">
-            Most Watched Directors & Creators
-          </h2>
-          <div className="library-stats-section__list">
-            {mostWatchedDirectors.map((director, index) => (
-              <button
-                key={director.name}
-                type="button"
-                className="library-stats-section__list-item library-stats-section__list-item--clickable"
-                onClick={() => handleDirectorClick(director.name)}
-                title={`View all items by ${director.name} in library`}
+      {/* Day of week */}
+      <div className="library-stats-section__card">
+        <h2 className="library-stats-section__title">Watching by Day of Week</h2>
+        <div className="library-stats-section__day-of-week">
+          {DAY_ORDER.map((dayIndex, position) => {
+            const count = stats.dayOfWeekCounts[dayIndex];
+            const heightPercent = (count / dayOfWeekMax) * 100;
+            return (
+              <div
+                className="library-stats-section__day-column"
+                key={DAY_LABELS[position]}
+                title={`${DAY_LABELS[position]}: ${count} ${
+                  count === 1 ? "item" : "items"
+                } watched`}
               >
-                <div className="library-stats-section__list-rank">
-                  {index + 1}
+                <div className="library-stats-section__day-bar-track">
+                  <div
+                    className="library-stats-section__day-bar-fill"
+                    style={{ height: `${count > 0 ? Math.max(heightPercent, 4) : 0}%` }}
+                  />
                 </div>
-                <div className="library-stats-section__list-content">
-                  <div className="library-stats-section__list-name">
-                    {director.name}
-                  </div>
+                <div className="library-stats-section__day-label">
+                  {DAY_LABELS[position]}
                 </div>
-                <div className="library-stats-section__list-count">
-                  {director.count} {director.count === 1 ? "item" : "items"}
-                </div>
-              </button>
-            ))}
-          </div>
+              </div>
+            );
+          })}
         </div>
-      )}
+      </div>
 
-      {/* Most Watched Genres Section */}
-      {mostWatchedGenres.length > 0 && (
-        <div className="library-stats-section__card">
-          <h2 className="library-stats-section__title">Most Watched Genres</h2>
-          <div className="library-stats-section__list">
-            {mostWatchedGenres.map((genre, index) => (
-              <button
-                key={genre.name}
-                type="button"
-                className="library-stats-section__list-item library-stats-section__list-item--clickable"
-                onClick={() => handleGenreClick(genre.name)}
-                title={`View all items in ${genre.name} genre in library`}
-              >
-                <div className="library-stats-section__list-rank">
-                  {index + 1}
-                </div>
-                <div className="library-stats-section__list-content">
-                  <div className="library-stats-section__list-name">
-                    {genre.name}
-                  </div>
-                </div>
-                <div className="library-stats-section__list-count">
-                  {genre.count} {genre.count === 1 ? "item" : "items"}
-                </div>
-              </button>
-            ))}
+      {/* Runtime profile */}
+      <div className="library-stats-section__card">
+        <h2 className="library-stats-section__title">Runtime Profile</h2>
+        <div className="library-stats-section__runtime">
+          <div className="library-stats-section__runtime-row">
+            <span className="library-stats-section__runtime-label">
+              Avg movie runtime
+            </span>
+            <span className="library-stats-section__runtime-value">
+              {stats.runtime.averageMovieRuntime !== null
+                ? formatMinutes(stats.runtime.averageMovieRuntime)
+                : "—"}
+            </span>
+          </div>
+          <div className="library-stats-section__runtime-row">
+            <span className="library-stats-section__runtime-label">
+              Avg episode runtime
+            </span>
+            <span className="library-stats-section__runtime-value">
+              {stats.runtime.averageEpisodeRuntime !== null
+                ? formatMinutes(stats.runtime.averageEpisodeRuntime)
+                : "—"}
+            </span>
+          </div>
+          <div className="library-stats-section__runtime-row">
+            <span className="library-stats-section__runtime-label">
+              Longest movie watched
+            </span>
+            <span className="library-stats-section__runtime-value">
+              {stats.runtime.longestMovie
+                ? `${stats.runtime.longestMovie.title} (${formatMinutes(
+                    stats.runtime.longestMovie.runtime
+                  )})`
+                : "—"}
+            </span>
           </div>
         </div>
-      )}
+      </div>
 
-      {/* Most Watched Production Companies Section */}
-      {mostWatchedProductionCompanies.length > 0 && (
-        <div className="library-stats-section__card">
-          <h2 className="library-stats-section__title">
-            Most Watched Production Companies
-          </h2>
-          <div className="library-stats-section__list">
-            {mostWatchedProductionCompanies.map((company, index) => (
-              <button
-                key={company.name}
-                type="button"
-                className="library-stats-section__list-item library-stats-section__list-item--clickable"
-                onClick={() => handleProductionCompanyClick(company.name)}
-                title={`View all items by ${company.name} in library`}
-              >
-                <div className="library-stats-section__list-rank">
-                  {index + 1}
-                </div>
-                <div className="library-stats-section__list-content">
-                  <div className="library-stats-section__list-name">
-                    {company.name}
-                  </div>
-                </div>
-                <div className="library-stats-section__list-count">
-                  {company.count} {company.count === 1 ? "item" : "items"}
-                </div>
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Most Watched Decades Section */}
-      {mostWatchedDecades.length > 0 && (
-        <div className="library-stats-section__card">
-          <h2 className="library-stats-section__title">Most Watched Decades</h2>
-          <div className="library-stats-section__list">
-            {mostWatchedDecades.map((decade, index) => (
-              <button
-                key={decade.name}
-                type="button"
-                className="library-stats-section__list-item library-stats-section__list-item--clickable"
-                onClick={() => handleDecadeClick(decade.name)}
-                title={`View all items from ${decade.name} in library`}
-              >
-                <div className="library-stats-section__list-rank">
-                  {index + 1}
-                </div>
-                <div className="library-stats-section__list-content">
-                  <div className="library-stats-section__list-name">
-                    {decade.name}
-                  </div>
-                </div>
-                <div className="library-stats-section__list-count">
-                  {decade.count} {decade.count === 1 ? "item" : "items"}
-                </div>
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Most Watched Countries Section */}
-      {mostWatchedCountries.length > 0 && (
-        <div className="library-stats-section__card">
-          <h2 className="library-stats-section__title">
-            Most Watched Countries
-          </h2>
-          <div className="library-stats-section__list">
-            {mostWatchedCountries.map((country, index) => (
-              <button
-                key={country.name}
-                type="button"
-                className="library-stats-section__list-item library-stats-section__list-item--clickable"
-                onClick={() => handleCountryClick(country.name)}
-                title={`View all items from ${country.name} in library`}
-              >
-                <div className="library-stats-section__list-rank">
-                  {index + 1}
-                </div>
-                <div className="library-stats-section__list-content">
-                  <div className="library-stats-section__list-name">
-                    {country.name}
-                  </div>
-                </div>
-                <div className="library-stats-section__list-count">
-                  {country.count} {country.count === 1 ? "item" : "items"}
-                </div>
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
+      {/* Ranked most-watched lists */}
+      <MostWatchedListCard
+        title="Most Watched Directors & Creators"
+        entries={stats.topDirectors}
+        formatValue={formatCount}
+        onSelect={handleDirectorClick}
+        rowTitle={(name) => `View all items by ${name} in library`}
+        emptyTitle="No directors yet"
+        emptyDescription="Directors and creators appear here once you watch items with credited directors."
+        emptyAction={emptyListAction}
+      />
+      <MostWatchedListCard
+        title="Most Watched Genres"
+        entries={stats.topGenres}
+        formatValue={formatCount}
+        onSelect={handleGenreClick}
+        rowTitle={(name) => `View all ${name} items in library`}
+        emptyTitle="No genres yet"
+        emptyDescription="Genres appear here once you start watching items."
+        emptyAction={emptyListAction}
+      />
+      <MostWatchedListCard
+        title="Most Watched Production Companies"
+        entries={stats.topCompanies}
+        formatValue={formatCount}
+        onSelect={handleProductionCompanyClick}
+        rowTitle={(name) => `View all items by ${name} in library`}
+        emptyTitle="No production companies yet"
+        emptyDescription="Production companies appear here once you watch items with credited companies."
+        emptyAction={emptyListAction}
+      />
+      <MostWatchedListCard
+        title="Most Watched Decades"
+        entries={stats.topDecades}
+        formatValue={formatCount}
+        onSelect={handleDecadeClick}
+        rowTitle={(name) => `View all items from ${name} in library`}
+        emptyTitle="No decades yet"
+        emptyDescription="Decades appear here once you watch items with release dates."
+        emptyAction={emptyListAction}
+      />
+      <MostWatchedListCard
+        title="Most Watched Countries"
+        entries={stats.topCountries}
+        formatValue={formatCount}
+        onSelect={handleCountryClick}
+        rowTitle={(name) => `View all items from ${name} in library`}
+        emptyTitle="No countries yet"
+        emptyDescription="Production countries appear here once you watch items with credited countries."
+        emptyAction={emptyListAction}
+      />
+      <MostWatchedListCard
+        title="Top Rated Watched"
+        entries={stats.topRated}
+        formatValue={formatRating}
+        emptyTitle="No rated items yet"
+        emptyDescription="Rate items in your library to see your top rated picks here."
+        emptyAction={emptyListAction}
+      />
     </div>
   );
 }
