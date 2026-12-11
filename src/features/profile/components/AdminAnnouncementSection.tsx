@@ -120,8 +120,8 @@ export function AdminAnnouncementSection() {
         </h2>
 
         {error && (
-          <div className="admin-announcement-section__error" role="alert">
-            <span className="admin-announcement-section__error-icon">⚠</span>
+          <div className="admin-announcement-section__error" role="alert" aria-live="polite">
+            <i className="fas fa-exclamation-triangle admin-announcement-section__error-icon" aria-hidden="true" />
             <span className="admin-announcement-section__error-text">
               {error}
             </span>
@@ -180,7 +180,7 @@ export function AdminAnnouncementSection() {
           {announcement && (
             <button
               type="button"
-              className="admin-announcement-section__clear-btn btn-secondary"
+              className="admin-announcement-section__clear-btn btn-danger"
               onClick={handleClearAnnouncement}
               disabled={clearing}
               title="Clear announcement"
@@ -192,7 +192,7 @@ export function AdminAnnouncementSection() {
                 </>
               ) : (
                 <>
-                  <i className="fas fa-times" />
+                  <i className="fas fa-times" aria-hidden="true" />
                   <span>Clear Announcement</span>
                 </>
               )}

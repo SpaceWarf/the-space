@@ -224,7 +224,7 @@ async function deleteMedia(db, uid, input) {
     tmdbId: input.tmdbId,
   });
   if (
-    !["library", "collection", "orphan"].includes(input.purpose) ||
+    !["library", "collection"].includes(input.purpose) ||
     (input.removeLibraryItem !== undefined &&
       typeof input.removeLibraryItem !== "boolean")
   )
@@ -256,11 +256,6 @@ async function deleteMedia(db, uid, input) {
         "This library item does not belong to you.",
       );
   }
-  if (
-    input.purpose === "orphan" &&
-    (await db.collection("users").doc(uid).get()).data()?.role !== "admin"
-  )
-    throw new HttpsError("permission-denied", "Administrator access required.");
   const locks = await db
     .collection("item_delete_locks")
     .where("tmdbId", "==", identity.tmdbId)
@@ -279,7 +274,7 @@ async function deleteMedia(db, uid, input) {
       return (
         item.mediaType === identity.mediaType &&
         ["to_watch", "watching"].includes(item.status) &&
-        (input.purpose === "orphan" || item.userId !== uid)
+        item.userId !== uid
       );
     })
   )
