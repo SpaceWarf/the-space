@@ -1,0 +1,170 @@
+@use "../../styles/theme" as *;
+
+// ============================================================================
+// USER ROW — shared row anatomy for user lists (Friends & Sharing tabs)
+// ============================================================================
+
+.user-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $spacing-md;
+  padding: $spacing-md;
+  background-color: $bg-primary;
+  border: 1px solid $border-primary;
+  border-radius: $radius-lg;
+  transition: border-color $transition-base;
+
+  &:hover {
+    border-color: $text-tertiary;
+  }
+
+  @include respond-to-max("md") {
+    flex-direction: column;
+    align-items: stretch;
+    gap: $spacing-sm;
+  }
+
+  &__avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: $radius-full;
+    background-color: $brand-red; // fallback when the user is unknown
+    color: $text-primary;
+    font-size: $font-size-sm;
+    font-weight: $font-weight-semibold;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    line-height: 1;
+
+    @include respond-to-max("sm") {
+      width: 36px;
+      height: 36px;
+      font-size: $font-size-xs;
+    }
+  }
+
+  &__info {
+    display: flex;
+    flex-direction: column;
+    gap: $spacing-xs;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+
+    @include respond-to-max("md") {
+      width: 100%;
+    }
+  }
+
+  &__name {
+    font-size: $font-size-base;
+    font-weight: $font-weight-medium;
+    color: $text-primary;
+    margin: 0;
+    @include truncate;
+
+    @include respond-to-max("sm") {
+      font-size: $font-size-sm;
+    }
+  }
+
+  &__secondary {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: $spacing-sm;
+    min-width: 0;
+    font-size: $font-size-sm;
+    color: $text-secondary;
+
+    @include respond-to-max("sm") {
+      font-size: $font-size-xs;
+    }
+  }
+
+  &__actions {
+    display: flex;
+    align-items: center;
+    gap: $spacing-sm;
+    flex-shrink: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .user-row {
+    transition: none;
+  }
+}
+
+// ============================================================================
+// USER ROW SKELETON — loading placeholder mimicking the row anatomy
+// ============================================================================
+
+.user-row-skeleton {
+  display: flex;
+  align-items: center;
+  gap: $spacing-md;
+  padding: $spacing-md;
+  background-color: $bg-primary;
+  border: 1px solid $border-primary;
+  border-radius: $radius-lg;
+
+  &__lines {
+    display: flex;
+    flex-direction: column;
+    gap: $spacing-xs;
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+// ============================================================================
+// CODE CHIP — click-to-copy friend code
+// ============================================================================
+
+.code-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: $spacing-xs;
+  padding: 2px $spacing-sm;
+  background-color: $bg-tertiary;
+  border: 1px solid $border-primary;
+  border-radius: $radius-full;
+  color: $text-secondary;
+  font-family: $font-mono;
+  font-size: $font-size-xs;
+  cursor: pointer;
+  transition: color $transition-base, border-color $transition-base;
+
+  &:hover {
+    color: $text-primary;
+    border-color: $text-tertiary;
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+
+  &--subtle {
+    background-color: transparent;
+    border-color: transparent;
+    color: $text-tertiary;
+
+    &:hover {
+      color: $text-secondary;
+      border-color: $border-primary;
+    }
+  }
+
+  &--copied {
+    color: $success;
+    border-color: rgba($success, 0.4);
+  }
+
+  &__icon {
+    font-size: 0.65rem;
+  }
+}

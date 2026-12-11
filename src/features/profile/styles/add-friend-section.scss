@@ -105,48 +105,11 @@
     background-color: $bg-tertiary;
     border: 1px solid $border-primary;
     border-radius: $radius-lg;
-  }
 
-  &__user-info {
-    display: flex;
-    align-items: center;
-    gap: $spacing-md;
-    margin-bottom: $spacing-md;
-  }
-
-  &__user-avatar {
-    width: 48px;
-    height: 48px;
-    border-radius: $radius-full;
-    background-color: $brand-red;
-    color: $text-primary;
-    font-size: $font-size-base;
-    font-weight: $font-weight-semibold;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-  }
-
-  &__user-details {
-    display: flex;
-    flex-direction: column;
-    gap: $spacing-xs;
-    flex: 1;
-    min-width: 0;
-  }
-
-  &__user-name {
-    font-size: $font-size-base;
-    font-weight: $font-weight-semibold;
-    color: $text-primary;
-    margin: 0;
-  }
-
-  &__user-code {
-    font-size: $font-size-sm;
-    color: $text-secondary;
-    margin: 0;
+    // The shared UserRow sits inside this surface; space it from the actions below.
+    .user-row {
+      margin-bottom: $spacing-md;
+    }
   }
 
   &__status {

@@ -36,6 +36,9 @@
   transition: color $transition-base, border-color $transition-base;
   white-space: nowrap;
   position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: $spacing-sm;
 
   @include respond-to-max("sm") {
     padding: $spacing-sm $spacing-md;

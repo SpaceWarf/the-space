@@ -1,11 +1,11 @@
 import { useContext, useMemo, useState } from "react";
 import { Spinner } from "../../../components/spinner/spinner";
+import { UserRow, UserRowSkeleton } from "../../../components/user-row";
 import { DataContext } from "../../../contexts/DataContext";
 import { FirestoreService } from "../../../services/firestore";
 import type { ShareRequest } from "../../../state/share-request";
 import type { User } from "../../../state/user";
 import { ErrorHandler } from "../../../utils/errorHandler";
-import { getUserInitials } from "../../../utils/userInitials";
 import "../styles/active-shares-section.scss";
 
 /**
@@ -114,7 +114,10 @@ export function ActiveSharesSection() {
       <div className="active-shares-section">
         <div className="active-shares-section__card">
           <h2 className="active-shares-section__title">Active Shares</h2>
-          <Spinner size="medium" text="Loading..." centered />
+          <div className="active-shares-section__list" aria-busy="true">
+            <UserRowSkeleton />
+            <UserRowSkeleton />
+          </div>
         </div>
       </div>
     );
@@ -123,11 +126,16 @@ export function ActiveSharesSection() {
   return (
     <div className="active-shares-section">
       <div className="active-shares-section__card">
-        <h2 className="active-shares-section__title">Active Shares</h2>
+        <h2 className="active-shares-section__title">
+          Active Shares
+          {activeShares.length > 0 && (
+            <span className="count-pill">{activeShares.length}</span>
+          )}
+        </h2>
 
         {error && (
           <div className="active-shares-section__error" role="alert">
-            <span className="active-shares-section__error-icon">⚠</span>
+            <i className="fas fa-exclamation-triangle active-shares-section__error-icon" aria-hidden="true" />
             <span className="active-shares-section__error-text">{error}</span>
           </div>
         )}
@@ -150,53 +158,47 @@ export function ActiveSharesSection() {
               const isRemoving = removingShareId === share.id;
 
               return (
-                <div key={share.id} className="active-shares-section__item">
-                  <div className="active-shares-section__item-content">
-                    <div className="active-shares-section__item-avatar">
-                      {getUserInitials(recipient)}
-                    </div>
-                    <div className="active-shares-section__item-info">
-                      <p className="active-shares-section__item-name">
-                        {recipient?.name || "Unknown User"}
-                      </p>
-                      <p className="active-shares-section__item-details">
-                        {itemInfo ? (
-                          <>
-                            <span className="active-shares-section__item-type">
-                              {itemInfo.type === "collection"
-                                ? "Collection"
-                                : "Ranking"}
-                              :
-                            </span>{" "}
-                            <span className="active-shares-section__item-name-value">
-                              {itemInfo.name}
-                            </span>
-                          </>
-                        ) : (
-                          <span className="active-shares-section__item-loading">
-                            Loading...
-                          </span>
-                        )}
-                      </p>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    className="active-shares-section__remove btn-secondary"
-                    onClick={() => handleRemoveShare(share)}
-                    disabled={isRemoving}
-                    title="Remove share"
-                  >
-                    {isRemoving ? (
-                      <Spinner size="small" variant="dots" />
+                <UserRow
+                  key={share.id}
+                  user={recipient}
+                  secondary={
+                    itemInfo ? (
+                      <span className="active-shares-section__item-details">
+                        <span className="active-shares-section__item-type">
+                          {itemInfo.type === "collection"
+                            ? "Collection"
+                            : "Ranking"}
+                          :
+                        </span>{" "}
+                        <span className="active-shares-section__item-name-value">
+                          {itemInfo.name}
+                        </span>
+                      </span>
                     ) : (
-                      <>
-                        <i className="fas fa-times" />
-                        <span>Remove</span>
-                      </>
-                    )}
-                  </button>
-                </div>
+                      <span className="active-shares-section__item-loading">
+                        Loading...
+                      </span>
+                    )
+                  }
+                  actions={
+                    <button
+                      type="button"
+                      className="active-shares-section__remove btn-danger"
+                      onClick={() => handleRemoveShare(share)}
+                      disabled={isRemoving}
+                      title="Remove share"
+                    >
+                      {isRemoving ? (
+                        <Spinner size="small" variant="dots" />
+                      ) : (
+                        <>
+                          <i className="fas fa-times" aria-hidden="true" />
+                          <span>Remove</span>
+                        </>
+                      )}
+                    </button>
+                  }
+                />
               );
             })}
           </div>

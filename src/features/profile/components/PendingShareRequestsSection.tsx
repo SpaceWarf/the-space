@@ -1,11 +1,11 @@
 import { useContext, useMemo, useState } from "react";
 import { Spinner } from "../../../components/spinner/spinner";
+import { UserRow, UserRowSkeleton } from "../../../components/user-row";
 import { DataContext } from "../../../contexts/DataContext";
 import { FirestoreService } from "../../../services/firestore";
 import type { ShareRequest } from "../../../state/share-request";
 import type { User } from "../../../state/user";
 import { ErrorHandler } from "../../../utils/errorHandler";
-import { getUserInitials } from "../../../utils/userInitials";
 import "../styles/pending-share-requests-section.scss";
 
 /**
@@ -105,7 +105,10 @@ export function PendingShareRequestsSection() {
       <div className="pending-share-requests-section">
         <div className="pending-share-requests-section__card">
           <h2 className="pending-share-requests-section__title">Pending Share Requests</h2>
-          <Spinner size="medium" text="Loading..." centered />
+          <div className="pending-share-requests-section__list" aria-busy="true">
+            <UserRowSkeleton />
+            <UserRowSkeleton />
+          </div>
         </div>
       </div>
     );
@@ -114,11 +117,16 @@ export function PendingShareRequestsSection() {
   return (
     <div className="pending-share-requests-section">
       <div className="pending-share-requests-section__card">
-        <h2 className="pending-share-requests-section__title">Pending Share Requests</h2>
+        <h2 className="pending-share-requests-section__title">
+          Pending Share Requests
+          {pendingShareRequests.length > 0 && (
+            <span className="count-pill">{pendingShareRequests.length}</span>
+          )}
+        </h2>
 
         {error && (
           <div className="pending-share-requests-section__error" role="alert">
-            <span className="pending-share-requests-section__error-icon">⚠</span>
+            <i className="fas fa-exclamation-triangle pending-share-requests-section__error-icon" aria-hidden="true" />
             <span className="pending-share-requests-section__error-text">{error}</span>
           </div>
         )}
@@ -139,53 +147,44 @@ export function PendingShareRequestsSection() {
               const isCanceling = cancelingRequestId === request.id;
 
               return (
-                <div
+                <UserRow
                   key={request.id}
-                  className="pending-share-requests-section__item"
-                >
-                  <div className="pending-share-requests-section__item-content">
-                    <div className="pending-share-requests-section__item-avatar">
-                      {getUserInitials(recipient)}
-                    </div>
-                    <div className="pending-share-requests-section__item-info">
-                      <p className="pending-share-requests-section__item-name">
-                        {recipient?.name || "Unknown User"}
-                      </p>
-                      <p className="pending-share-requests-section__item-details">
-                        {itemInfo ? (
-                          <>
-                            <span className="pending-share-requests-section__item-type">
-                              {itemInfo.type === "collection" ? "Collection" : "Ranking"}:
-                            </span>{" "}
-                            <span className="pending-share-requests-section__item-name-value">
-                              {itemInfo.name}
-                            </span>
-                          </>
-                        ) : (
-                          <span className="pending-share-requests-section__item-loading">
-                            Loading...
-                          </span>
-                        )}
-                      </p>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    className="pending-share-requests-section__cancel btn-secondary"
-                    onClick={() => handleCancelRequest(request)}
-                    disabled={isCanceling}
-                    title="Cancel share request"
-                  >
-                    {isCanceling ? (
-                      <Spinner size="small" variant="dots" />
+                  user={recipient}
+                  secondary={
+                    itemInfo ? (
+                      <span className="pending-share-requests-section__item-details">
+                        <span className="pending-share-requests-section__item-type">
+                          {itemInfo.type === "collection" ? "Collection" : "Ranking"}:
+                        </span>{" "}
+                        <span className="pending-share-requests-section__item-name-value">
+                          {itemInfo.name}
+                        </span>
+                      </span>
                     ) : (
-                      <>
-                        <i className="fas fa-times" />
-                        <span>Cancel</span>
-                      </>
-                    )}
-                  </button>
-                </div>
+                      <span className="pending-share-requests-section__item-loading">
+                        Loading...
+                      </span>
+                    )
+                  }
+                  actions={
+                    <button
+                      type="button"
+                      className="pending-share-requests-section__cancel btn-danger"
+                      onClick={() => handleCancelRequest(request)}
+                      disabled={isCanceling}
+                      title="Cancel share request"
+                    >
+                      {isCanceling ? (
+                        <Spinner size="small" variant="dots" />
+                      ) : (
+                        <>
+                          <i className="fas fa-times" aria-hidden="true" />
+                          <span>Cancel</span>
+                        </>
+                      )}
+                    </button>
+                  }
+                />
               );
             })}
           </div>

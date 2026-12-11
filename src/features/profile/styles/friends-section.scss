@@ -2,6 +2,7 @@
 
 // ============================================================================
 // FRIENDS SECTION
+// Row anatomy (rows, avatars, names) lives in the shared user-row component.
 // ============================================================================
 
 .friends-section {
@@ -24,16 +25,21 @@
     font-weight: $font-weight-semibold;
     color: $text-primary;
     margin: 0 0 $spacing-lg 0;
+    display: flex;
+    align-items: center;
+    gap: $spacing-md;
   }
 
   &__subtitle {
-    font-size: $font-size-base;
+    font-size: $font-size-sm;
     font-weight: $font-weight-semibold;
     color: $text-secondary;
     margin: $spacing-lg 0 $spacing-md 0;
     text-transform: uppercase;
     letter-spacing: 0.05em;
-    font-size: $font-size-sm;
+    display: flex;
+    align-items: center;
+    gap: $spacing-sm;
 
     &:first-of-type {
       margin-top: 0;
@@ -94,96 +100,43 @@
     margin: 0;
   }
 
+  &__empty-cta {
+    display: flex;
+    align-items: center;
+    gap: $spacing-xs;
+    margin-top: $spacing-md;
+    padding: $spacing-sm $spacing-lg;
+    font-size: $font-size-sm;
+  }
+
   &__list {
     display: flex;
     flex-direction: column;
     gap: $spacing-md;
-
-    &--with-spacing {
-      margin-top: $spacing-lg;
-    }
   }
 
-  &__item {
-    display: flex;
+  // Status pill for pending requests — replaces the red-tinted row modifier.
+  // Red means error in this app; pending is a neutral/attention state.
+  &__pill {
+    display: inline-flex;
     align-items: center;
-    justify-content: space-between;
-    gap: $spacing-md;
-    padding: $spacing-md;
-    background-color: $bg-primary;
-    border: 1px solid $border-primary;
-    border-radius: $radius-lg;
-
-    &--pending {
-      background-color: rgba($brand-red, 0.05);
-      border-color: rgba($brand-red, 0.2);
-    }
-
-    @include respond-to-max("md") {
-      flex-direction: column;
-      align-items: stretch;
-      gap: $spacing-sm;
-    }
-  }
-
-  &__item-content {
-    display: flex;
-    align-items: center;
-    gap: $spacing-md;
-    flex: 1;
-    min-width: 0;
-
-    @include respond-to-max("md") {
-      width: 100%;
-    }
-  }
-
-  &__item-avatar {
-    width: 40px;
-    height: 40px;
+    padding: 1px $spacing-sm;
     border-radius: $radius-full;
-    background-color: $brand-red;
-    color: #fff;
-    font-size: $font-size-sm;
-    font-weight: $font-weight-semibold;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    line-height: 1;
-  }
-
-  &__item-info {
-    display: flex;
-    flex-direction: column;
-    gap: $spacing-xs;
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-  }
-
-  &__item-name {
-    font-size: $font-size-base;
-    font-weight: $font-weight-medium;
-    color: $text-primary;
-    margin: 0;
-    @include truncate;
-  }
-
-  &__item-code {
-    font-size: $font-size-sm;
-    color: $text-secondary;
-    margin: 0;
-    @include truncate;
-    word-break: break-word;
-    overflow-wrap: break-word;
-  }
-
-  &__item-status {
     font-size: $font-size-xs;
-    color: $text-tertiary;
-    margin: $spacing-xs 0 0 0;
-    font-style: italic;
+    font-weight: $font-weight-medium;
+    line-height: 1.5;
+
+    &--sent {
+      background-color: $bg-tertiary;
+      border: 1px solid $border-primary;
+      color: $text-secondary;
+    }
+
+    &--received {
+      background-color: rgba($warning, 0.12);
+      border: 1px solid rgba($warning, 0.35);
+      color: $warning;
+    }
   }
 
   &__remove,
@@ -301,24 +254,5 @@
     &__card {
       padding: $spacing-md;
     }
-
-    &__item {
-      padding: $spacing-sm;
-    }
-
-    &__item-avatar {
-      width: 36px;
-      height: 36px;
-      font-size: $font-size-xs;
-    }
-
-    &__item-name {
-      font-size: $font-size-sm;
-    }
-
-    &__item-code {
-      font-size: $font-size-xs;
-    }
   }
 }
-
