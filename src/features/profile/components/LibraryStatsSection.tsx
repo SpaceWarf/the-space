@@ -229,7 +229,7 @@ export function LibraryStatsSection() {
   return (
     <div className="library-stats-section">
       {/* Overview */}
-      <div className="library-stats-section__card">
+      <div className="library-stats-section__card library-stats-section__card--wide">
         <h2 className="library-stats-section__title">Overview</h2>
         <div className="library-stats-section__stats-grid">
           <div className="library-stats-section__stat">
@@ -391,7 +391,7 @@ export function LibraryStatsSection() {
       </div>
 
       {/* Watched Over Time */}
-      <div className="library-stats-section__card">
+      <div className="library-stats-section__card library-stats-section__card--wide">
         <div className="library-stats-section__graph-header">
           <h2 className="library-stats-section__title">Watched Over Time</h2>
           <div className="library-stats-section__chart-controls">
