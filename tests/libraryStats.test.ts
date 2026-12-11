@@ -53,24 +53,27 @@ function makeItem(overrides: Partial<Item> & Pick<Item, "id">): Item {
 }
 
 describe("dedupeWatchedItems", () => {
-  test("counts each TV show once, keeping the earliest-updated season", () => {
+  test("counts each TV show once, keeping the earliest-watched season", () => {
     const early = makeItem({
       id: "s1",
       mediaType: "tv",
       tmdbId: 42,
-      updatedAt: new Date("2026-03-01T00:00:00"),
+      watchedAt: new Date("2026-03-01T00:00:00"),
+      updatedAt: new Date("2026-05-01T00:00:00"),
     });
     const late = makeItem({
       id: "s2",
       mediaType: "tv",
       tmdbId: 42,
-      updatedAt: new Date("2026-05-01T00:00:00"),
+      watchedAt: new Date("2026-05-01T00:00:00"),
+      updatedAt: new Date("2026-03-01T00:00:00"),
     });
     const movie = makeItem({ id: "m1", mediaType: "movie", tmdbId: 7 });
 
     const result = dedupeWatchedItems([late, early, movie]);
     expect(result).toHaveLength(2);
     const show = result.find((item) => item.mediaType === "tv");
+    // Should keep the season with the earliest watchedAt, not updatedAt
     expect(show?.id).toBe("s1");
   });
 
@@ -84,10 +87,10 @@ describe("dedupeWatchedItems", () => {
 describe("computeStreaks", () => {
   test("computes the longest streak across gaps", () => {
     const items = [
-      makeItem({ id: "a", updatedAt: new Date("2026-01-01T00:00:00") }),
-      makeItem({ id: "b", updatedAt: new Date("2026-01-02T00:00:00") }),
-      makeItem({ id: "c", updatedAt: new Date("2026-01-03T00:00:00") }),
-      makeItem({ id: "d", updatedAt: new Date("2026-02-01T00:00:00") }),
+      makeItem({ id: "a", watchedAt: new Date("2026-01-01T00:00:00") }),
+      makeItem({ id: "b", watchedAt: new Date("2026-01-02T00:00:00") }),
+      makeItem({ id: "c", watchedAt: new Date("2026-01-03T00:00:00") }),
+      makeItem({ id: "d", watchedAt: new Date("2026-02-01T00:00:00") }),
     ];
     expect(computeStreaks(items)).toEqual({ longest: 3, current: 0 });
   });
@@ -101,21 +104,29 @@ describe("computeStreaks", () => {
     twoDaysAgo.setDate(twoDaysAgo.getDate() - 2);
 
     const alive = [
-      makeItem({ id: "a", updatedAt: twoDaysAgo }),
-      makeItem({ id: "b", updatedAt: yesterday }),
-      makeItem({ id: "c", updatedAt: today }),
+      makeItem({ id: "a", watchedAt: twoDaysAgo }),
+      makeItem({ id: "b", watchedAt: yesterday }),
+      makeItem({ id: "c", watchedAt: today }),
     ];
     expect(computeStreaks(alive).current).toBe(3);
 
     const stale = [
-      makeItem({ id: "a", updatedAt: twoDaysAgo }),
-      makeItem({ id: "b", updatedAt: new Date(today.getTime() - 5 * 86400000) }),
+      makeItem({ id: "a", watchedAt: twoDaysAgo }),
+      makeItem({ id: "b", watchedAt: new Date(today.getTime() - 5 * 86400000) }),
     ];
     expect(computeStreaks(stale).current).toBe(0);
   });
 
   test("empty library yields zero streaks", () => {
     expect(computeStreaks([])).toEqual({ longest: 0, current: 0 });
+  });
+
+  test("falls back to updatedAt when watchedAt is missing", () => {
+    const items = [
+      makeItem({ id: "a", updatedAt: new Date("2026-01-01T00:00:00"), watchedAt: undefined }),
+      makeItem({ id: "b", updatedAt: new Date("2026-01-02T00:00:00"), watchedAt: undefined }),
+    ];
+    expect(computeStreaks(items)).toEqual({ longest: 2, current: 0 });
   });
 });
 
@@ -213,9 +224,9 @@ describe("computeOverviewStats", () => {
   test("year-over-year compares against last year", () => {
     const thisYear = new Date().getFullYear();
     const items = [
-      makeItem({ id: "1", updatedAt: new Date(`${thisYear}-06-01T00:00:00`) }),
-      makeItem({ id: "2", updatedAt: new Date(`${thisYear}-07-01T00:00:00`) }),
-      makeItem({ id: "3", updatedAt: new Date(`${thisYear - 1}-06-01T00:00:00`) }),
+      makeItem({ id: "1", watchedAt: new Date(`${thisYear}-06-01T00:00:00`) }),
+      makeItem({ id: "2", watchedAt: new Date(`${thisYear}-07-01T00:00:00`) }),
+      makeItem({ id: "3", watchedAt: new Date(`${thisYear - 1}-06-01T00:00:00`) }),
     ];
     const stats = computeOverviewStats(items);
     expect(stats.watchedYearOverYear.current).toBe(2);
@@ -231,7 +242,7 @@ describe("time series", () => {
     const threeDaysAgo = new Date(today);
     threeDaysAgo.setDate(threeDaysAgo.getDate() - 3);
 
-    const items = [makeItem({ id: "1", updatedAt: threeDaysAgo })];
+    const items = [makeItem({ id: "1", watchedAt: threeDaysAgo })];
     const series = computeDailySeries(items, 30);
     expect(series).toHaveLength(4);
     expect(series[series.length - 1].count).toBe(0);
@@ -242,8 +253,8 @@ describe("time series", () => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const items = [
-      makeItem({ id: "s1", mediaType: "tv", tmdbId: 9, updatedAt: today }),
-      makeItem({ id: "s2", mediaType: "tv", tmdbId: 9, updatedAt: today }),
+      makeItem({ id: "s1", mediaType: "tv", tmdbId: 9, watchedAt: today }),
+      makeItem({ id: "s2", mediaType: "tv", tmdbId: 9, watchedAt: today }),
     ];
     const series = computeDailySeries(items, 7);
     const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
@@ -255,8 +266,8 @@ describe("time series", () => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const items = [
-      makeItem({ id: "1", runtime: 120, updatedAt: today }),
-      makeItem({ id: "2", runtime: 60, updatedAt: today }),
+      makeItem({ id: "1", runtime: 120, watchedAt: today }),
+      makeItem({ id: "2", runtime: 60, watchedAt: today }),
     ];
     const series = computeDailySeries(items, 7);
     const point = series[series.length - 1];
@@ -266,7 +277,7 @@ describe("time series", () => {
 
   test("monthly series trims leading empty months", () => {
     const items = [
-      makeItem({ id: "1", updatedAt: new Date("2026-06-15T00:00:00") }),
+      makeItem({ id: "1", watchedAt: new Date("2026-06-15T00:00:00") }),
     ];
     // Window depends on the current date; just assert shape invariants.
     const series = computeMonthlySeries(items, 12);
@@ -285,9 +296,9 @@ describe("time series", () => {
 describe("day of week", () => {
   test("counts watched items per weekday (Sunday-first)", () => {
     const items = [
-      makeItem({ id: "1", updatedAt: new Date("2026-06-07T00:00:00") }), // Sunday
-      makeItem({ id: "2", updatedAt: new Date("2026-06-08T00:00:00") }), // Monday
-      makeItem({ id: "3", updatedAt: new Date("2026-06-08T00:00:00") }), // Monday
+      makeItem({ id: "1", watchedAt: new Date("2026-06-07T00:00:00") }), // Sunday
+      makeItem({ id: "2", watchedAt: new Date("2026-06-08T00:00:00") }), // Monday
+      makeItem({ id: "3", watchedAt: new Date("2026-06-08T00:00:00") }), // Monday
     ];
     const counts = computeDayOfWeekCounts(items);
     expect(counts[0]).toBe(1); // Sunday
@@ -369,5 +380,35 @@ describe("URL param parsing", () => {
     expect(formatWatchedParam(day as never)).toBe("2026-06-15");
     const month = parseWatchedParam("2026-06");
     expect(formatWatchedParam(month as never)).toBe("2026-06");
+  });
+});
+
+describe("watchedAt migration fallback", () => {
+  test("stats prefer watchedAt over updatedAt when both are present", () => {
+    const thisYear = new Date().getFullYear();
+    const items = [
+      makeItem({
+        id: "1",
+        watchedAt: new Date(`${thisYear}-01-15T00:00:00`),
+        updatedAt: new Date(`${thisYear - 1}-06-15T00:00:00`),
+      }),
+    ];
+    const stats = computeOverviewStats(items);
+    // watchedAt is this year, updatedAt is last year — stats should use watchedAt
+    expect(stats.watchedYearOverYear.current).toBe(1);
+    expect(stats.watchedYearOverYear.previous).toBe(0);
+  });
+
+  test("stats fall back to updatedAt when watchedAt is undefined", () => {
+    const thisYear = new Date().getFullYear();
+    const items = [
+      makeItem({
+        id: "1",
+        watchedAt: undefined,
+        updatedAt: new Date(`${thisYear}-01-15T00:00:00`),
+      }),
+    ];
+    const stats = computeOverviewStats(items);
+    expect(stats.watchedYearOverYear.current).toBe(1);
   });
 });

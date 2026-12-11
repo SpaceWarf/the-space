@@ -9,6 +9,7 @@ import { getMediaData, type GetMediaDataResponse } from "../src/services/functio
 vi.mock("../src/services/functions", (): object => ({ getMediaData: vi.fn() }));
 vi.mock("../src/services/firestore", (): object => ({ FirestoreService: {
   getUsers: async (): Promise<unknown[]> => [],
+  backfillWatchedAt: async (): Promise<number> => 0,
   ...Object.fromEntries(["Items", "Lists", "Rankings", "FriendRequests", "Notifications", "ShareRequests", "SavedFilters"].map((name: string): [string, (id: string, callback: (items: unknown[]) => void) => () => void] =>
     [`subscribeTo${name}`, (_id: string, callback: (items: unknown[]) => void): (() => void) => { callback([]); return (): void => {}; }],
   )),

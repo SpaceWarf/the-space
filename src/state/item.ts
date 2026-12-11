@@ -17,6 +17,8 @@ export interface Item extends DbItem, TmdbEnrichedItem {
   userId: string;
   /** Current status of the item */
   status: ItemStatus;
+  /** When the item was marked watched (set on transition to "watched", cleared on transition out; backfilled from updatedAt by migration) */
+  watchedAt?: Date | null;
   /** Season number (only for TV shows, undefined for movies) */
   seasonNumber?: number;
 }

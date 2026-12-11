@@ -6,18 +6,23 @@ import "../styles/recently-watched-section.scss";
 
 /**
  * Recently watched section component
- * Displays recently watched items sorted by most recently updated
+ * Displays recently watched items sorted by most recent watch date
+ * (watchedAt, falling back to updatedAt for unmigrated items)
  */
 export function RecentlyWatchedSection() {
   const { items } = useLibraryItems();
 
   /**
-   * Gets recently watched items, sorted by most recently updated
+   * Gets recently watched items, sorted by most recent watch date
    */
   const recentlyWatched = useMemo(() => {
     return [...items]
       .filter((item) => item.status === ITEM_STATUS.WATCHED)
-      .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())
+      .sort((a, b) => {
+        const aDate = (a.watchedAt ?? a.updatedAt)?.getTime() ?? 0;
+        const bDate = (b.watchedAt ?? b.updatedAt)?.getTime() ?? 0;
+        return bDate - aDate;
+      })
       .slice(0, 7); // Limit to 7 most recent
   }, [items]);
 

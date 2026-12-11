@@ -10,6 +10,7 @@ import {
   Timestamp,
   updateDoc,
   where,
+  writeBatch,
   type DocumentData,
   type QueryConstraint,
   type Unsubscribe,
@@ -248,6 +249,9 @@ export class ItemService {
           ...item,
           createdAt: timestampToDate(item.createdAt),
           updatedAt: timestampToDate(item.updatedAt),
+          watchedAt: item.watchedAt
+            ? timestampToDate(item.watchedAt)
+            : undefined,
         };
       });
     } catch (error) {
@@ -283,6 +287,9 @@ export class ItemService {
               ...item,
               createdAt: timestampToDate(item.createdAt),
               updatedAt: timestampToDate(item.updatedAt),
+              watchedAt: item.watchedAt
+                ? timestampToDate(item.watchedAt)
+                : undefined,
             };
           });
 
@@ -314,6 +321,9 @@ export class ItemService {
           ...itemData,
           createdAt: timestampToDate(itemData.createdAt),
           updatedAt: timestampToDate(itemData.updatedAt),
+          watchedAt: itemData.watchedAt
+            ? timestampToDate(itemData.watchedAt)
+            : undefined,
         };
       }
       return null;
@@ -342,6 +352,10 @@ export class ItemService {
         updatedAt: now,
         deleted: false,
       };
+      // Items created directly as watched get their watchedAt stamped now
+      if (itemData.status === "watched") {
+        fullItemData.watchedAt = now;
+      }
 
       const cleanedData = removeUndefinedValues(
         fullItemData as Record<string, unknown>
@@ -382,6 +396,15 @@ export class ItemService {
         ...itemData,
         updatedAt: new Date(),
       };
+
+      // Stamp watchedAt when an item transitions into the watched state;
+      // re-marking an already-watched item keeps the original timestamp.
+      // Clear watchedAt when an item transitions out of the watched state.
+      if (itemData.status === "watched" && currentItem.status !== "watched") {
+        updateData.watchedAt = new Date();
+      } else if (currentItem.status === "watched" && itemData.status !== "watched") {
+        updateData.watchedAt = null;
+      }
 
       const cleanedData = removeUndefinedValues(updateData);
 
@@ -441,6 +464,47 @@ export class ItemService {
       });
     } catch (error) {
       ErrorHandler.handle(error, "Delete Item");
+      throw error;
+    }
+  }
+
+  /**
+   * One-time data migration: backfills watchedAt on items whose status is
+   * already "watched" but that predate the watchedAt attribute, using the
+   * item's updatedAt (its last write — when it was marked watched) so
+   * historical watch data is preserved.
+   * Idempotent: items that already carry watchedAt are skipped, so repeat
+   * runs are no-ops and the migration self-heals across sessions.
+   * @returns The number of items backfilled
+   */
+  static async backfillWatchedAt(): Promise<number> {
+    try {
+      const itemsQuery = query(
+        collection(db, DbTable.ITEMS),
+        where("status", "==", "watched")
+      );
+      const querySnapshot = await getDocs(itemsQuery);
+
+      const pending = querySnapshot.docs.filter(
+        (docSnap) => docSnap.data().watchedAt === undefined
+      );
+      if (pending.length === 0) {
+        return 0;
+      }
+
+      // Firestore caps write batches at 500 operations; chunk to stay safe.
+      for (let i = 0; i < pending.length; i += 500) {
+        const batch = writeBatch(db);
+        for (const docSnap of pending.slice(i, i + 500)) {
+          batch.update(docSnap.ref, {
+            watchedAt: docSnap.data().updatedAt,
+          });
+        }
+        await batch.commit();
+      }
+      return pending.length;
+    } catch (error) {
+      ErrorHandler.handle(error, "Backfill Watched-At");
       throw error;
     }
   }
@@ -622,6 +686,9 @@ export class DeleteLockService {
           ...item,
           createdAt: timestampToDate(item.createdAt),
           updatedAt: timestampToDate(item.updatedAt),
+          watchedAt: item.watchedAt
+            ? timestampToDate(item.watchedAt)
+            : undefined,
         };
       });
     } catch (error) {
@@ -651,6 +718,9 @@ export class DeleteLockService {
           ...item,
           createdAt: timestampToDate(item.createdAt),
           updatedAt: timestampToDate(item.updatedAt),
+          watchedAt: item.watchedAt
+            ? timestampToDate(item.watchedAt)
+            : undefined,
         };
       });
     } catch (error) {

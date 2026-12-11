@@ -44,6 +44,7 @@ vi.mock("../src/services/firestore", (): object => {
   ];
   return { FirestoreService: {
     getUsers: vi.fn(async (): Promise<unknown[]> => []),
+    backfillWatchedAt: vi.fn(async (): Promise<number> => 0),
     ...Object.fromEntries(["Items", "Lists", "Rankings", "FriendRequests", "Notifications", "ShareRequests", "SavedFilters"].map((name: string): [string, (id: string, callback: (items: unknown[]) => void) => () => void] =>
       [`subscribeTo${name}`, (_id: string, callback: (items: unknown[]) => void): (() => void) => {
         callback(name === "SavedFilters" ? savedFixtures : []);
