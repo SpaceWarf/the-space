@@ -630,6 +630,13 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
         // Load ALL data before allowing app to render
         // This ensures all data is available when pages load
 
+        // Step 0: One-time migration — backfill watchedAt on items that were
+        // already watched before the attribute existed. Fire-and-forget: it
+        // never blocks app load, and re-runs are no-ops once complete.
+        FirestoreService.backfillWatchedAt().catch((err: unknown) => {
+          ErrorHandler.handle(err, "Watched-At Migration");
+        });
+
         // Step 1: Load all users (needed for userData)
         if (!allUsersLoaded) {
           await fetchAllUsers();

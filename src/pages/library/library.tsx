@@ -129,7 +129,7 @@ export function Library() {
   );
 
   // Watched-date filter (seeded from the stats tab's chart click-through):
-  // narrows to items whose updatedAt falls inside the range. Applied after
+  // narrows to items whose watchedAt falls inside the range. Applied after
   // the main filter hook so sort order is preserved.
   const watchedFilteredItems = useMemo(() => {
     if (!watchedFilter) {
@@ -139,8 +139,11 @@ export function Library() {
     const startMs = start.getTime();
     const endMs = end.getTime();
     return filteredAndSortedItems.filter((item) => {
-      const updatedMs = item.updatedAt?.getTime();
-      return typeof updatedMs === "number" && updatedMs >= startMs && updatedMs <= endMs;
+      if (!item.watchedAt) {
+        return false;
+      }
+      const watchedMs = item.watchedAt.getTime();
+      return watchedMs >= startMs && watchedMs <= endMs;
     });
   }, [filteredAndSortedItems, watchedFilter]);
 

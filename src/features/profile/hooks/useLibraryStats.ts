@@ -93,8 +93,9 @@ export function computeItemHours(item: Item): number {
 
 /**
  * Returns watched items with TV shows deduplicated by tmdbId: each show is
- * counted once, attributed to its earliest-updated season entry. Movies pass
- * through unchanged. Keeps the input order of first appearance.
+ * counted once, attributed to its earliest-watched season entry (watchedAt,
+ * falling back to updatedAt). Movies pass through unchanged. Keeps the input
+ * order of first appearance.
  */
 export function dedupeWatchedItems(items: Item[]): Item[] {
   const earliestByTmdbId = new Map<number, Item>();
@@ -108,11 +109,19 @@ export function dedupeWatchedItems(items: Item[]): Item[] {
       if (!existing) {
         earliestByTmdbId.set(item.tmdbId, item);
         result.push(item);
-      } else if (item.updatedAt.getTime() < existing.updatedAt.getTime()) {
-        // Replace in place so the earliest-updated season represents the show.
-        const index = result.indexOf(existing);
-        result[index] = item;
-        earliestByTmdbId.set(item.tmdbId, item);
+      } else {
+        const candidateDate = item.watchedAt ?? item.updatedAt;
+        const existingDate = existing.watchedAt ?? existing.updatedAt;
+        if (
+          candidateDate &&
+          existingDate &&
+          candidateDate.getTime() < existingDate.getTime()
+        ) {
+          // Replace in place so the earliest-watched season represents the show.
+          const index = result.indexOf(existing);
+          result[index] = item;
+          earliestByTmdbId.set(item.tmdbId, item);
+        }
       }
     } else {
       result.push(item);
@@ -143,7 +152,8 @@ function monthKey(date: Date): string {
 
 /**
  * Computes the longest and current watch streaks (consecutive calendar days)
- * from watched items' updatedAt dates. The current streak counts only while it
+ * from watched items' watchedAt dates (falling back to updatedAt for items
+ * that haven't been migrated yet). The current streak counts only while it
  * is still alive: the most recent watched day must be today or yesterday.
  */
 export function computeStreaks(items: Item[]): {
@@ -152,8 +162,11 @@ export function computeStreaks(items: Item[]): {
 } {
   const uniqueDays = new Set<string>();
   items.forEach((item) => {
-    if (item.status === ITEM_STATUS.WATCHED && item.updatedAt) {
-      uniqueDays.add(dayKey(item.updatedAt));
+    if (item.status === ITEM_STATUS.WATCHED) {
+      const date = item.watchedAt ?? item.updatedAt;
+      if (date) {
+        uniqueDays.add(dayKey(date));
+      }
     }
   });
   if (uniqueDays.size === 0) {
@@ -194,7 +207,8 @@ export function computeStreaks(items: Item[]): {
 
 /**
  * Computes the year-over-year comparison for a value extractor over watched
- * items, keyed by updatedAt year.
+ * items, keyed by watchedAt year (falling back to updatedAt for items that
+ * haven't been migrated yet).
  */
 function computeYearOverYear(
   items: Item[],
@@ -204,10 +218,14 @@ function computeYearOverYear(
   let current = 0;
   let previous = 0;
   items.forEach((item) => {
-    if (item.status !== ITEM_STATUS.WATCHED || !item.updatedAt) {
+    if (item.status !== ITEM_STATUS.WATCHED) {
       return;
     }
-    const year = item.updatedAt.getFullYear();
+    const date = item.watchedAt ?? item.updatedAt;
+    if (!date) {
+      return;
+    }
+    const year = date.getFullYear();
     if (year === thisYear) {
       current += valueOf(item);
     } else if (year === thisYear - 1) {
@@ -246,7 +264,7 @@ export function computeOverviewStats(items: Item[]): OverviewStats {
   // Average items per month, measured across the watched date span. Note:
   // TV shows are deduplicated, so this counts each show once.
   const watchedDates = watchedItems
-    .map((item) => item.updatedAt)
+    .map((item) => item.watchedAt ?? item.updatedAt)
     .filter((date): date is Date => date != null)
     .sort((a, b) => a.getTime() - b.getTime());
 
@@ -396,13 +414,15 @@ export function computeTopRated(items: Item[], limit: number): RankedEntry[] {
 
 /**
  * Counts watched items by day of week (0 = Sunday … 6 = Saturday), keyed by
- * updatedAt. Returns a fixed 7-slot array (Sunday-first).
+ * watchedAt (falling back to updatedAt). Returns a fixed 7-slot array
+ * (Sunday-first).
  */
 export function computeDayOfWeekCounts(items: Item[]): number[] {
   const counts = new Array<number>(7).fill(0);
   dedupeWatchedItems(items).forEach((item) => {
-    if (item.updatedAt) {
-      counts[item.updatedAt.getDay()]++;
+    const date = item.watchedAt ?? item.updatedAt;
+    if (date) {
+      counts[date.getDay()]++;
     }
   });
   return counts;
@@ -453,7 +473,7 @@ export function computeRuntimeStats(items: Item[]): RuntimeStats {
  * Builds a daily time series of watched activity over the last `days` days
  * (or since the first watched item when `days` is null). Days with no activity
  * are filled with zeros; leading empty days are trimmed. TV shows are counted
- * once, on their earliest-updated season's day.
+ * once, on their earliest-watched season's day.
  */
 export function computeDailySeries(
   items: Item[],
@@ -461,10 +481,11 @@ export function computeDailySeries(
 ): TimeSeriesPoint[] {
   const counts = new Map<string, { count: number; hours: number }>();
   dedupeWatchedItems(items).forEach((item) => {
-    if (!item.updatedAt) {
+    const date = item.watchedAt ?? item.updatedAt;
+    if (!date) {
       return;
     }
-    const key = dayKey(item.updatedAt);
+    const key = dayKey(date);
     const entry = counts.get(key) || { count: 0, hours: 0 };
     entry.count++;
     entry.hours += computeItemHours(item);
@@ -529,7 +550,7 @@ export function computeDailySeries(
 /**
  * Builds a monthly time series of watched activity over the last `months`
  * months. Empty months are filled with zeros; leading empty months are
- * trimmed. TV shows are counted once, on their earliest-updated season's
+ * trimmed. TV shows are counted once, on their earliest-watched season's
  * month.
  */
 export function computeMonthlySeries(
@@ -538,10 +559,11 @@ export function computeMonthlySeries(
 ): TimeSeriesPoint[] {
   const counts = new Map<string, { count: number; hours: number }>();
   dedupeWatchedItems(items).forEach((item) => {
-    if (!item.updatedAt) {
+    const date = item.watchedAt ?? item.updatedAt;
+    if (!date) {
       return;
     }
-    const key = monthKey(item.updatedAt);
+    const key = monthKey(date);
     const entry = counts.get(key) || { count: 0, hours: 0 };
     entry.count++;
     entry.hours += computeItemHours(item);
@@ -575,16 +597,17 @@ export function computeMonthlySeries(
 /**
  * Builds a fixed-window daily activity series for the heatmap: exactly `days`
  * days ending today, zeros included (no trimming — the heatmap always shows
- * the full window). TV shows are counted once, on their earliest-updated
+ * the full window). TV shows are counted once, on their earliest-watched
  * season's day.
  */
 export function computeHeatmapCells(items: Item[], days: number): TimeSeriesPoint[] {
   const counts = new Map<string, number>();
   dedupeWatchedItems(items).forEach((item) => {
-    if (!item.updatedAt) {
+    const date = item.watchedAt ?? item.updatedAt;
+    if (!date) {
       return;
     }
-    const key = dayKey(item.updatedAt);
+    const key = dayKey(date);
     counts.set(key, (counts.get(key) || 0) + 1);
   });
 

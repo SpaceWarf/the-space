@@ -115,6 +115,14 @@ export class FirestoreService {
     return ItemService.deleteItem(itemId);
   }
 
+  /**
+   * One-time migration: backfills watchedAt on items already marked watched
+   * that predate the attribute (sets watchedAt = updatedAt). Idempotent.
+   */
+  static async backfillWatchedAt(): Promise<number> {
+    return ItemService.backfillWatchedAt();
+  }
+
   // =========================================================================
   // DELETE LOCK METHODS
   // =========================================================================
