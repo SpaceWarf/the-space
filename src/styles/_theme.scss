@@ -561,6 +561,65 @@ $z-index-tooltip: 1070;
 }
 
 /**
+ * Danger button utility class — destructive actions (remove, deny, clear)
+ */
+.btn-danger {
+  background-color: transparent;
+  color: $text-primary;
+  border: 1px solid $border-primary;
+  border-radius: $radius-full;
+  padding: $spacing-sm $spacing-lg;
+  font-weight: $font-weight-semibold;
+  font-size: $font-size-base;
+  cursor: pointer;
+  transition: background-color $transition-base, border-color $transition-base,
+    color $transition-base, transform $transition-fast;
+
+  &:hover {
+    background-color: rgba($brand-red, 0.1);
+    border-color: rgba($brand-red, 0.6);
+    color: $brand-red-light;
+    transform: translateY(-1px);
+  }
+
+  &:active {
+    transform: translateY(0);
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+
+  &:disabled {
+    background-color: $bg-primary;
+    color: $text-disabled;
+    border-color: $border-secondary;
+    cursor: not-allowed;
+    transform: none;
+  }
+}
+
+/**
+ * Small numeric badge utility (section headers, tab labels)
+ */
+.count-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 $spacing-sm;
+  background-color: $bg-tertiary;
+  border: 1px solid $border-primary;
+  border-radius: $radius-full;
+  color: $text-secondary;
+  font-size: $font-size-xs;
+  font-weight: $font-weight-semibold;
+  line-height: 1;
+  box-sizing: border-box;
+}
+
+/**
  * Primary input utility class
  */
 .input-primary {

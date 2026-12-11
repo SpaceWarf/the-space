@@ -1,5 +1,6 @@
 import { useContext, useMemo, useState } from "react";
 import { Spinner } from "../../../components/spinner/spinner";
+import { CodeChip, UserRow, UserRowSkeleton } from "../../../components/user-row";
 import { DataContext } from "../../../contexts/DataContext";
 import { FRIEND_REQUEST_STATUS } from "../../../constants";
 import { FirestoreService } from "../../../services/firestore";
@@ -198,6 +199,17 @@ export function FriendsSection() {
   };
 
   /**
+   * Focuses the friend code input in the Add Friend section
+   */
+  const handleFocusFriendCodeInput = () => {
+    const input = document.getElementById("friend-code");
+    if (input instanceof HTMLInputElement) {
+      input.focus();
+      input.scrollIntoView({ block: "center", behavior: "smooth" });
+    }
+  };
+
+  /**
    * Gets friendships (accepted friend requests) from cached friend requests
    * Only includes requests where the current user is involved
    */
@@ -234,7 +246,11 @@ export function FriendsSection() {
       <div className="friends-section">
         <div className="friends-section__card">
           <h2 className="friends-section__title">Friends</h2>
-          <Spinner size="medium" text="Loading friends..." centered />
+          <div className="friends-section__list" aria-busy="true">
+            <UserRowSkeleton />
+            <UserRowSkeleton />
+            <UserRowSkeleton />
+          </div>
         </div>
       </div>
     );
@@ -243,58 +259,56 @@ export function FriendsSection() {
   return (
     <div className="friends-section">
       <div className="friends-section__card">
-        <h2 className="friends-section__title">Friends</h2>
+        <h2 className="friends-section__title">
+          Friends
+          {friendships.length > 0 && (
+            <span className="count-pill">{friendships.length}</span>
+          )}
+        </h2>
 
         {error && (
           <div className="friends-section__error" role="alert">
-            <span className="friends-section__error-icon">⚠</span>
+            <i className="fas fa-exclamation-triangle friends-section__error-icon" aria-hidden="true" />
             <span className="friends-section__error-text">{error}</span>
           </div>
         )}
 
         {friendships.length === 0 && pendingRequests.length === 0 ? (
           <div className="friends-section__empty">
-            <i className="fas fa-user-friends friends-section__empty-icon" />
+            <i className="fas fa-user-friends friends-section__empty-icon" aria-hidden="true" />
             <p className="friends-section__empty-text">No friends yet</p>
             <p className="friends-section__empty-description">
-              Add friends using their friend code below
+              Add friends using their friend code
             </p>
+            <button
+              type="button"
+              className="friends-section__empty-cta btn-secondary"
+              onClick={handleFocusFriendCodeInput}
+            >
+              <i className="fas fa-plus" aria-hidden="true" />
+              <span>Add a friend</span>
+            </button>
           </div>
         ) : (
           <div className="friends-section__content">
             {/* Friends Section */}
             {friendships.length > 0 && (
               <div className="friends-section__list">
-                  {friendships.map((friendship) => {
-                    const friend = getFriendUser(friendship);
-                    if (!friend) {
-                      return null;
-                    }
+                {friendships.map((friendship) => {
+                  const friend = getFriendUser(friendship);
+                  if (!friend) {
+                    return null;
+                  }
 
-
-                    return (
-                      <div key={friendship.id} className="friends-section__item">
-                        <div className="friends-section__item-content">
-                          <div className="friends-section__item-avatar">
-                            {friend.name
-                              .split(" ")
-                              .map((n) => n[0])
-                              .join("")
-                              .toUpperCase()
-                              .slice(0, 2)}
-                          </div>
-                          <div className="friends-section__item-info">
-                            <p className="friends-section__item-name">
-                              {friend.name}
-                            </p>
-                            <p className="friends-section__item-code">
-                              Code: {friend.code}
-                            </p>
-                          </div>
-                        </div>
+                  return (
+                    <UserRow
+                      key={friendship.id}
+                      user={friend}
+                      secondary={<CodeChip code={friend.code} subtle />}
+                      actions={
                         <button
                           type="button"
-                          className="friends-section__remove btn-secondary"
+                          className="friends-section__remove btn-danger"
                           onClick={() => handleRemoveFriend(friendship)}
                           disabled={removingFriendId !== null}
                           title="Remove friend"
@@ -303,20 +317,26 @@ export function FriendsSection() {
                             <Spinner size="small" variant="dots" />
                           ) : (
                             <>
-                              <i className="fas fa-user-minus" />
+                              <i className="fas fa-user-minus" aria-hidden="true" />
                               <span>Remove</span>
                             </>
                           )}
                         </button>
-                      </div>
-                    );
-                  })}
-                </div>
+                      }
+                    />
+                  );
+                })}
+              </div>
             )}
 
             {/* Pending Requests Section */}
             {pendingRequests.length > 0 && (
-              <div className={`friends-section__list ${friendships.length > 0 ? "friends-section__list--with-spacing" : ""}`}>
+              <>
+                <h3 className="friends-section__subtitle">
+                  Pending requests
+                  <span className="count-pill">{pendingRequests.length}</span>
+                </h3>
+                <div className="friends-section__list">
                   {pendingRequests.map((request) => {
                     const user = getUserForRequest(request);
                     if (!user) {
@@ -328,88 +348,81 @@ export function FriendsSection() {
                     const isProcessing = processingRequestId === request.id;
 
                     return (
-                      <div
+                      <UserRow
                         key={request.id}
-                        className="friends-section__item friends-section__item--pending"
-                      >
-                        <div className="friends-section__item-content">
-                          <div className="friends-section__item-avatar">
-                            {user.name
-                              .split(" ")
-                              .map((n) => n[0])
-                              .join("")
-                              .toUpperCase()
-                              .slice(0, 2)}
-                          </div>
-                          <div className="friends-section__item-info">
-                            <p className="friends-section__item-name">
-                              {user.name}
-                            </p>
-                            <p className="friends-section__item-code">
-                              Code: {user.code}
-                            </p>
-                            <p className="friends-section__item-status">
-                              {isSent ? "Request sent" : "Request received"}
-                            </p>
-                          </div>
-                        </div>
-                        {isSent ? (
-                          <button
-                            type="button"
-                            className="friends-section__cancel btn-secondary"
-                            onClick={() => handleCancelRequest(request)}
-                            disabled={isCanceling || isProcessing}
-                            title="Cancel request"
-                          >
-                            {isCanceling ? (
-                              <Spinner size="small" variant="dots" />
-                            ) : (
-                              <>
-                                <i className="fas fa-times" />
-                                <span>Cancel</span>
-                              </>
-                            )}
-                          </button>
-                        ) : (
-                          <div className="friends-section__request-actions">
+                        user={user}
+                        secondary={
+                          <>
+                            <span
+                              className={`friends-section__pill friends-section__pill--${
+                                isSent ? "sent" : "received"
+                              }`}
+                            >
+                              {isSent ? "Sent" : "Received"}
+                            </span>
+                            <CodeChip code={user.code} subtle />
+                          </>
+                        }
+                        actions={
+                          isSent ? (
                             <button
                               type="button"
-                              className="friends-section__accept btn-primary"
-                              onClick={() => handleAcceptRequest(request)}
-                              disabled={isProcessing}
-                              title="Accept request"
+                              className="friends-section__cancel btn-secondary"
+                              onClick={() => handleCancelRequest(request)}
+                              disabled={isCanceling || isProcessing}
+                              title="Cancel request"
                             >
-                              {isProcessing ? (
+                              {isCanceling ? (
                                 <Spinner size="small" variant="dots" />
                               ) : (
                                 <>
-                                  <i className="fas fa-check" />
-                                  <span>Accept</span>
+                                  <i className="fas fa-times" aria-hidden="true" />
+                                  <span>Cancel</span>
                                 </>
                               )}
                             </button>
-                            <button
-                              type="button"
-                              className="friends-section__deny btn-secondary"
-                              onClick={() => handleDenyRequest(request)}
-                              disabled={isProcessing}
-                              title="Deny request"
-                            >
-                              {isProcessing ? (
-                                <Spinner size="small" variant="dots" />
-                              ) : (
-                                <>
-                                  <i className="fas fa-times" />
-                                  <span>Deny</span>
-                                </>
-                              )}
-                            </button>
-                          </div>
-                        )}
-                      </div>
+                          ) : (
+                            <span className="friends-section__request-actions">
+                              <button
+                                type="button"
+                                className="friends-section__accept btn-primary"
+                                onClick={() => handleAcceptRequest(request)}
+                                disabled={isProcessing}
+                                title="Accept request"
+                              >
+                                {isProcessing ? (
+                                  <Spinner size="small" variant="dots" />
+                                ) : (
+                                  <>
+                                    <i className="fas fa-check" aria-hidden="true" />
+                                    <span>Accept</span>
+                                  </>
+                                )}
+                              </button>
+                              <button
+                                type="button"
+                                className="friends-section__deny btn-danger"
+                                onClick={() => handleDenyRequest(request)}
+                                disabled={isProcessing}
+                                title="Deny request"
+                              >
+                                {isProcessing ? (
+                                  <Spinner size="small" variant="dots" />
+                                ) : (
+                                  <>
+                                    <i className="fas fa-times" aria-hidden="true" />
+                                    <span>Deny</span>
+                                  </>
+                                )}
+                              </button>
+                            </span>
+                          )
+                        }
+                      />
                     );
                   })}
                 </div>
+              </>
             )}
           </div>
         )}
@@ -428,4 +441,3 @@ export function FriendsSection() {
     </div>
   );
 }
-

@@ -1,5 +1,6 @@
 import { useContext, useMemo, useState } from "react";
 import { Spinner } from "../../../components/spinner/spinner";
+import { CodeChip, UserRow } from "../../../components/user-row";
 import { FRIEND_REQUEST_STATUS } from "../../../constants";
 import { UI_CONSTANTS } from "../../../constants/ui";
 import { DataContext } from "../../../contexts/DataContext";
@@ -163,15 +164,15 @@ export function AddFriendSection() {
         </p>
 
         {error && (
-          <div className="add-friend-section__error" role="alert">
-            <span className="add-friend-section__error-icon">⚠</span>
+          <div className="add-friend-section__error" role="alert" aria-live="polite">
+            <i className="fas fa-exclamation-triangle add-friend-section__error-icon" aria-hidden="true" />
             <span className="add-friend-section__error-text">{error}</span>
           </div>
         )}
 
         {success && (
-          <div className="add-friend-section__success" role="alert">
-            <span className="add-friend-section__success-icon">✓</span>
+          <div className="add-friend-section__success" role="alert" aria-live="polite">
+            <i className="fas fa-check-circle add-friend-section__success-icon" aria-hidden="true" />
             <span className="add-friend-section__success-text">{success}</span>
           </div>
         )}
@@ -218,24 +219,10 @@ export function AddFriendSection() {
 
         {searchedUser && (
           <div className="add-friend-section__result">
-            <div className="add-friend-section__user-info">
-              <div className="add-friend-section__user-avatar">
-                {searchedUser.name
-                  .split(" ")
-                  .map((n) => n[0])
-                  .join("")
-                  .toUpperCase()
-                  .slice(0, 2)}
-              </div>
-              <div className="add-friend-section__user-details">
-                <p className="add-friend-section__user-name">
-                  {searchedUser.name}
-                </p>
-                <p className="add-friend-section__user-code">
-                  Code: {searchedUser.code}
-                </p>
-              </div>
-            </div>
+            <UserRow
+              user={searchedUser}
+              secondary={<CodeChip code={searchedUser.code} />}
+            />
 
             {getFriendship ? (
               <div className="add-friend-section__status">
