@@ -1,7 +1,7 @@
 ---
 title: Library filter correctness pass
 description: Fix five correctness bugs in the Library page's filter state, URL sync, and duplicate-check logic
-status: backlog
+status: done
 ---
 
 # 011_library-filters-correctness - five filter bugs, one pass

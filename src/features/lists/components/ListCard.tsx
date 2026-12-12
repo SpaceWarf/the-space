@@ -9,7 +9,7 @@ import { ITEM_STATUS } from "../../../constants";
 import { UI_CONSTANTS } from "../../../constants/ui";
 import { DataContext } from "../../../contexts/DataContext";
 import { TmdbService } from "../../../services/tmdb";
-import type { List } from "../../../state/list";
+import { listItemMatchesItem, type List } from "../../../state/list";
 import type { User } from "../../../state/user";
 import { getUserInitials } from "../../../utils/userInitials";
 import { useLibraryItems } from "../../library";
@@ -55,11 +55,25 @@ const ListCardComponent = function ListCard({
   );
 
   /**
-   * Library items that belong to this collection (matched by TMDB id).
+   * Library items that belong to this collection, matched by full identity
+   * (tmdbId, plus seasonNumber for TV) so a collection containing season 1 of a
+   * show doesn't pull in every season of that show.
    */
   const listItems = useMemo(() => {
-    const listTmdbIds = new Set(list.items.map((item) => item.tmdbId));
-    return items.filter((item) => listTmdbIds.has(item.tmdbId));
+    return items.filter((item) =>
+      list.items.some((entry) => listItemMatchesItem(entry, item))
+    );
+  }, [items, list.items]);
+
+  /**
+   * How many collection entries have at least one matching library item. Counted
+   * per entry (not per library item) so the not-in-library subtraction below
+   * stays correct when one entry matches multiple library items.
+   */
+  const matchedEntryCount = useMemo(() => {
+    return list.items.filter((entry) =>
+      items.some((item) => listItemMatchesItem(entry, item))
+    ).length;
   }, [items, list.items]);
 
   /**
@@ -80,10 +94,10 @@ const ListCardComponent = function ListCard({
       total: list.items.length,
       watched,
       watching,
-      notInLibrary: list.items.length - listItems.length,
+      notInLibrary: list.items.length - matchedEntryCount,
       completionPercentage,
     };
-  }, [listItems, list.items.length]);
+  }, [listItems, list.items.length, matchedEntryCount]);
 
   /**
    * Preview posters (poster-bearing items, alphabetical) with watch-status badges.

@@ -25,7 +25,12 @@ export interface DiscoverTag {
  * TMDB /discover/movie query parameters when the request is built.
  */
 export interface DiscoverFilters {
-  /** Selected TMDB genre ids (AND-combined by TMDB) */
+  /**
+   * Selected TMDB genre ids. The Movies/TV feed tabs combine them AND-style
+   * server-side (TMDB /discover API behavior); the client-side filter
+   * (clientFilter.ts) combines them OR-style, matching the Library's genre
+   * filter.
+   */
   genreIds: number[];
   /** Selected decade start year (null for any decade) */
   decade: number | null;

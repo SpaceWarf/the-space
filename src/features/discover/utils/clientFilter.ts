@@ -37,10 +37,13 @@ export function matchesDiscoverFilters(
   result: TmdbDiscoverMovieResult & { runtime?: number },
   filters: DiscoverFilters
 ): boolean {
-  // Genre: TMDB AND-combines genres, so require every selected genre.
+  // Genre: OR-combined, matching the Library's client-side genre filter
+  // (useLibraryFilters). The Movies/TV feed tabs still AND-combine genres
+  // server-side, because that is TMDB's /discover API behavior and cannot be
+  // changed without issuing one request per genre.
   if (
     filters.genreIds.length > 0 &&
-    !filters.genreIds.every((genreId) => result.genre_ids.includes(genreId))
+    !filters.genreIds.some((genreId) => result.genre_ids.includes(genreId))
   ) {
     return false;
   }

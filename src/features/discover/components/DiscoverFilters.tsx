@@ -1,13 +1,15 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Dropdown } from "../../../components/filters/Dropdown";
 import { GenreFilter } from "../../../components/filters/GenreFilter";
 import { LengthFilter } from "../../../components/filters/LengthFilter";
 import { RatingFilter as RatingFilterComponent } from "../../../components/filters/RatingFilter";
 import { YearFilter } from "../../../components/filters/YearFilter";
+import { hasAnyActiveFilter } from "../../../components/filters/activeFilters";
 import { TmdbService } from "../../../services/tmdb";
 import type {
   DiscoverFilters as DiscoverFiltersState,
   DiscoverFiltersUpdate,
+  DiscoverTag,
 } from "../../../state/discover";
 import type { TmdbGenre } from "../../../state/tmdb";
 import { TagSearchFilter } from "./TagSearchFilter";
@@ -45,19 +47,22 @@ interface DiscoverFiltersProps {
 }
 
 /**
- * Whether the current filters differ from the defaults.
+ * Whether the current filters differ from the defaults, using the shared
+ * definition of filter activity (see hasAnyActiveFilter). Sort is a separate
+ * toolbar control and is not part of the filter panel, so it is excluded.
  * @param filters - The current filter state
  * @returns True if any filter is active
  */
 function hasActiveFilters(filters: DiscoverFiltersState): boolean {
-  return (
-    filters.genreIds.length > 0 ||
-    filters.decade !== null ||
-    filters.ratingFilter !== "all" ||
-    filters.lengthIntervals.length > 0 ||
-    filters.originalLanguage !== null ||
-    filters.cast.length > 0
-  );
+  return hasAnyActiveFilter([
+    filters.genreIds,
+    filters.decade,
+    filters.year,
+    filters.ratingFilter,
+    filters.lengthIntervals,
+    filters.originalLanguage,
+    filters.cast,
+  ]);
 }
 
 /**
@@ -84,6 +89,17 @@ export function DiscoverFilters({
     getInitialExpandedState
   );
   const [openDropdown, setOpenDropdown] = useState<OpenDropdown>(null);
+
+  // A stable search function for the Actor filter: an inline arrow would get a
+  // new identity every render, re-running TagSearchFilter's debounced-fetch
+  // effect (and cancelling the pending request) on every unrelated re-render.
+  const searchActors = useCallback(async (query: string): Promise<DiscoverTag[]> => {
+    const found = await TmdbService.searchPeople(query);
+    return found.map((person) => ({
+      id: person.id,
+      name: person.name,
+    }));
+  }, []);
 
   useEffect(() => {
     const handleResize = (): void => {
@@ -246,13 +262,7 @@ export function DiscoverFilters({
                 placeholder="Search actors..."
                 selected={filters.cast}
                 onChange={(cast) => onChange({ ...filters, cast })}
-                search={async (query) => {
-                  const found = await TmdbService.searchPeople(query);
-                  return found.map((person) => ({
-                    id: person.id,
-                    name: person.name,
-                  }));
-                }}
+                search={searchActors}
               />
             )}
           </div>

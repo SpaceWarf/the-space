@@ -1,6 +1,7 @@
 import { useContext, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { DeleteConfirmModal } from "../../components/delete-confirm-modal";
+import { EmptyState } from "../../components/empty-state";
 import { Skeleton } from "../../components/skeleton";
 import { DataContext } from "../../contexts/DataContext";
 import { HomeSections, HomeStats } from "../../features/home";
@@ -40,6 +41,7 @@ export function Home() {
     shareRequests,
     allUsers,
     refreshMedia,
+    itemsLoaded,
   } = useContext(DataContext);
   const {
     deleteItemId,
@@ -584,7 +586,7 @@ export function Home() {
     <PageWrapper>
       <div className="home">
         <h1 className="home__title">Welcome Back</h1>
-        {items.length === 0 ? (
+        {!itemsLoaded ? (
           <div className="home__skeleton-rows">
             <div className="home__skeleton-row">
               {[...Array(3)].map((_, i) => (
@@ -597,6 +599,22 @@ export function Home() {
               ))}
             </div>
           </div>
+        ) : items.length === 0 ? (
+          <EmptyState
+            icon="fa-film"
+            title="Your library is empty"
+            description="Discover movies and TV shows to add to your collection."
+            action={
+              <a href="/discover" className="btn-primary">
+                <i className="fas fa-compass" /> Discover
+              </a>
+            }
+            secondaryAction={
+              <button type="button" onClick={() => navigate(ROUTES.LIBRARY)}>
+                <i className="fas fa-plus" /> Add manually
+              </button>
+            }
+          />
         ) : (
           <>
             <HomeStats items={items} />

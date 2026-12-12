@@ -31,6 +31,7 @@ import { SegmentedControl } from "../../components/segmented-control";
 import { SortMenu } from "../../components/sort-menu";
 import { Spinner } from "../../components/spinner/spinner";
 import { SORT_MENU_OPTIONS } from "../../components/filters";
+import { hasAnyActiveFilter } from "../../components/filters/activeFilters";
 import { ViewControls, type GroupByMode } from "../../components/view-controls";
 import { ListDetailFilters } from "./components/ListDetailFilters";
 import { ListDetailHeader } from "./components/ListDetailHeader";
@@ -297,19 +298,22 @@ export function ListDetail() {
 
 
   /**
-   * Checks if any filter is active (not at default state)
+   * Checks if any filter is active (not at default state), using the shared
+   * definition of filter activity (see hasAnyActiveFilter).
    */
-  const hasActiveFilters =
-    searchQuery.trim() !== "" ||
-    mediaTypeFilter !== "all" ||
-    lengthIntervals.length > 0 ||
-    downloadStatusFilter !== "all" ||
-    selectedDirector !== null ||
-    selectedProductionCompany !== null ||
-    selectedProductionCountry !== null ||
-    ratingFilter !== "all" ||
-    selectedGenres.length > 0 ||
-    decade !== null;
+  const hasActiveFilters = hasAnyActiveFilter([
+    searchQuery,
+    mediaTypeFilter,
+    lengthIntervals,
+    downloadStatusFilter,
+    selectedDirector,
+    selectedProductionCompany,
+    selectedProductionCountry,
+    ratingFilter,
+    selectedGenres,
+    decade,
+    year,
+  ]);
 
   /**
    * Resets all filters to default state. Sort is intentionally excluded since

@@ -1,7 +1,7 @@
 ---
 title: Discover correctness pass
 description: Fix seven correctness bugs on the Discover page: URL sync, genre semantics, dead infinite scroll, misleading empty states, and more
-status: backlog
+status: active
 ---
 
 # 019_discover-correctness - seven discover bugs, one pass
