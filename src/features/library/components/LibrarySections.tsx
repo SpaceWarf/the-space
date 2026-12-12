@@ -62,7 +62,7 @@ type LibrarySectionsProps = {
 /**
  * Library sections component
  * Displays items grouped by status (collapsible sections) or as a single flat
- * grid, at a comfortable or compact density.
+ * grid.
  */
 const LibrarySectionsComponent = function LibrarySections({
   itemsByStatus,

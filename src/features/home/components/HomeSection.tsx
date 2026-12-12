@@ -125,6 +125,28 @@ export function HomeSection({
     forceUpdate((n) => n + 1);
   };
 
+  // Re-read the scroll metrics when the window resizes: the row's overflow can
+  // change with the viewport (fewer/more cards fit, wrap mode reflows), and
+  // without this the arrow enabled-state goes stale after a resize. The listener
+  // reads through rowRef, so it always sees the current row (or none, while
+  // collapsed).
+  useEffect(() => {
+    const handleResize = () => {
+      const row = rowRef.current;
+      if (!row) return;
+      scrollMetrics.current = {
+        left: row.scrollLeft,
+        width: row.clientWidth,
+        scrollWidth: row.scrollWidth,
+      };
+      forceUpdate((n) => n + 1);
+    };
+    window.addEventListener("resize", handleResize);
+    return () => {
+      window.removeEventListener("resize", handleResize);
+    };
+  }, []);
+
   const handleScrollLeft = () => {
     const row = rowRef.current;
     if (!row) return;

@@ -5,6 +5,13 @@ import type { TmdbDiscoverMovieResult } from "../../../state/tmdb";
 import { ErrorHandler } from "../../../utils/errorHandler";
 
 /**
+ * TMDB caps discover pagination at 500 pages (10,000 results per query).
+ * Pagination is clamped to this cap so `hasMore` never drives a request TMDB
+ * would reject.
+ */
+const TMDB_MAX_PAGES = 500;
+
+/**
  * Return shape for the useDiscover hook.
  */
 interface UseDiscoverResult {
@@ -96,10 +103,13 @@ export function useDiscover(
     };
   }, [filters, mediaType, reloadKey]);
 
-  const hasMore = page < totalPages;
+  // Clamp to TMDB's 500-page cap: a query whose total_pages exceeds the cap
+  // stops offering more pages at 500 rather than requesting pages TMDB rejects.
+  const clampedTotalPages = Math.min(totalPages, TMDB_MAX_PAGES);
+  const hasMore = page < clampedTotalPages;
 
   const loadMore = useCallback((): void => {
-    if (loading || loadingMore || page >= totalPages) {
+    if (loading || loadingMore || page >= Math.min(totalPages, TMDB_MAX_PAGES)) {
       return;
     }
 

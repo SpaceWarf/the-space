@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { ITEM_STATUS } from "../../../constants";
 import type { Item } from "../../../state/item";
-import type { List } from "../../../state/list";
+import { listItemMatchesItem, type List } from "../../../state/list";
 import type { User } from "../../../state/user";
 import { ListCard } from "../../lists/components/ListCard";
 import { HomeSection } from "./HomeSection";
@@ -59,24 +59,40 @@ export function AlmostCompletedCollections({
   const almostCompletedCollections = useMemo(() => {
     return collections
       .map((collection) => {
-        // Get items from library that match the collection's items
-        const collectionTmdbIds = new Set(collection.items.map((item) => item.tmdbId));
-        const collectionItems = items.filter((item) =>
-          collectionTmdbIds.has(item.tmdbId)
-        );
+        // Count each collection entry against the library by full identity
+        // (tmdbId, plus seasonNumber for TV) so a collection containing season 1
+        // of a show doesn't pull in every season of that show.
+        let watched = 0;
+        let unwatchedInLibrary = 0;
+        let matchedEntries = 0;
+        collection.items.forEach((entry) => {
+          const matches = items.filter((item) =>
+            listItemMatchesItem(entry, item)
+          );
+          if (matches.length === 0) {
+            return;
+          }
+          matchedEntries += 1;
+          const isWatched = matches.some(
+            (item) => item.status === ITEM_STATUS.WATCHED
+          );
+          if (isWatched) {
+            watched += 1;
+          } else if (
+            matches.some(
+              (item) =>
+                item.status === ITEM_STATUS.TO_WATCH ||
+                item.status === ITEM_STATUS.WATCHING
+            )
+          ) {
+            unwatchedInLibrary += 1;
+          }
+        });
 
-        // Count watched items
-        const watched = collectionItems.filter(
-          (item) => item.status === ITEM_STATUS.WATCHED
-        ).length;
-
-        // Count unwatched items:
-        // - Items in library with status "to_watch" or "watching"
-        // - Items not in library at all
-        const unwatchedInLibrary = collectionItems.filter(
-          (item) => item.status === ITEM_STATUS.TO_WATCH || item.status === ITEM_STATUS.WATCHING
-        ).length;
-        const notInLibrary = collection.items.length - collectionItems.length;
+        // Items in the collection that aren't in the library at all: counted per
+        // collection entry, so one entry matching multiple library items (e.g.
+        // several seasons stored separately) can't undercount.
+        const notInLibrary = collection.items.length - matchedEntries;
         const unwatched = unwatchedInLibrary + notInLibrary;
 
         // Calculate completion percentage

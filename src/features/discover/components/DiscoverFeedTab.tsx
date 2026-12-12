@@ -117,11 +117,19 @@ export function DiscoverFeedTab({
             description={error}
           />
         ) : results.length === 0 ? (
-          <EmptyState
-            icon="fa-film"
-            title="No results found"
-            description="Try adjusting your filters to widen the search."
-          />
+          discoverResults.length === 0 ? (
+            <EmptyState
+              icon="fa-film"
+              title="No results found"
+              description="Try adjusting your filters to widen the search."
+            />
+          ) : (
+            <EmptyState
+              icon="fa-check-circle"
+              title="You already own everything matching these filters"
+              description="Every title TMDB returned for these filters is already in your library. Widen the filters to discover more."
+            />
+          )
         ) : (
           <DiscoverResults
             key={filters.sortBy}
@@ -133,7 +141,10 @@ export function DiscoverFeedTab({
           />
         )}
 
-        {!loading && !error && results.length > 0 && (
+        {/* Pagination footer: driven by the unfiltered feed state (hasMore),
+            not the post-filter view, so a page whose every title is already in
+            the library still offers to load more instead of dead-ending. */}
+        {!loading && !error && (hasMore || loadingMore) && (
           <>
             {hasMore && (
               <div

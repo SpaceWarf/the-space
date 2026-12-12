@@ -1,4 +1,5 @@
 export { Filters } from "./Filters";
+export { hasAnyActiveFilter } from "./activeFilters";
 export {
   DECADE_OPTIONS,
   formatWatchedParam,

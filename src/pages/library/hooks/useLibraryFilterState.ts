@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import { readPersisted, usePersistedState, writePersisted } from "../../../hooks";
 import {
   formatWatchedParam,
+  hasAnyActiveFilter,
   parseDecadeParam,
   parseWatchedParam,
   parseYearParam,
@@ -22,6 +23,30 @@ import type { SavedFilterSnapshot } from "../../../state/saved-filter";
 type UseLibraryFilterStateProps = {
   items: Item[];
 };
+
+/** The valid runtime-interval values accepted in the `length` URL param. */
+const LENGTH_INTERVAL_VALUES: readonly string[] = [
+  "less_than_60",
+  "60_90",
+  "90_120",
+  "more_than_120",
+];
+
+/**
+ * Parses a comma-separated `length` URL param into validated length intervals.
+ * Shared by the initial state and the URL-sync effect so both read it the
+ * same way.
+ */
+function parseIntervalsParam(param: string | null): LengthInterval[] {
+  if (!param) {
+    return [];
+  }
+  return param
+    .split(",")
+    .filter((value: string): value is LengthInterval =>
+      LENGTH_INTERVAL_VALUES.includes(value)
+    );
+}
 
 /**
  * Hook for managing filter, sort, and grouping state for the Library page
@@ -56,17 +81,7 @@ export function useLibraryFilterState({ items }: UseLibraryFilterStateProps) {
     (searchParams.get("mediaType") as MediaTypeFilter) || "all"
   );
   const [lengthIntervals, setLengthIntervals] = useState<LengthInterval[]>(
-    () => {
-      const lengthParam = searchParams.get("length");
-      if (lengthParam) {
-        return lengthParam
-          .split(",")
-          .filter((v: string): v is LengthInterval =>
-            ["less_than_60", "60_90", "90_120", "more_than_120"].includes(v)
-          );
-      }
-      return [];
-    }
+    () => parseIntervalsParam(searchParams.get("length"))
   );
   const [downloadStatusFilter, setDownloadStatusFilter] =
     useState<DownloadStatusFilter>(
@@ -112,6 +127,95 @@ export function useLibraryFilterState({ items }: UseLibraryFilterStateProps) {
   const [watchedFilter, setWatchedFilter] = useState<WatchedDateFilter | null>(
     () => parseWatchedParam(searchParams.get("watched"))
   );
+
+  // Keep filter state in sync with URL changes that did not originate from this
+  // hook — Back/Forward navigation (e.g. a stats-chart click-through landing on
+  // /library) changes the URL without remounting the page. The first run is
+  // skipped: the useState initializers above already read the mount-time URL,
+  // and the persisted sort preference must survive a URL that carries no sort
+  // param. Every setter is equality-guarded so values that already match the
+  // URL bail out instead of ping-ponging with the URL-writing effect below.
+  const lastSerializedParamsRef = useRef<string>(searchParams.toString());
+  useEffect(() => {
+    const serialized = searchParams.toString();
+    if (lastSerializedParamsRef.current === serialized) {
+      return;
+    }
+    lastSerializedParamsRef.current = serialized;
+
+    const urlSearch = searchParams.get("search") || "";
+    setSearchQuery((prev) => (prev === urlSearch ? prev : urlSearch));
+
+    // Sort is only applied when the URL carries one: an absent sort param means
+    // "fall back to the persisted preference", not "reset to default".
+    const urlSort = searchParams.get("sort");
+    if (urlSort !== null) {
+      const nextSort = urlSort as SortOption;
+      setSortOption((prev) => (prev === nextSort ? prev : nextSort));
+    }
+
+    const urlMediaType =
+      (searchParams.get("mediaType") as MediaTypeFilter) || "all";
+    setMediaTypeFilter((prev) => (prev === urlMediaType ? prev : urlMediaType));
+
+    const nextLength = parseIntervalsParam(searchParams.get("length"));
+    setLengthIntervals((prev) =>
+      prev.join(",") === nextLength.join(",") ? prev : nextLength
+    );
+
+    const urlDownloadStatus =
+      (searchParams.get("downloadStatus") as DownloadStatusFilter) || "all";
+    setDownloadStatusFilter((prev) =>
+      prev === urlDownloadStatus ? prev : urlDownloadStatus
+    );
+
+    const urlDirector = searchParams.get("director") || null;
+    setSelectedDirector((prev) => (prev === urlDirector ? prev : urlDirector));
+
+    const urlCompany = searchParams.get("productionCompany") || null;
+    setSelectedProductionCompany((prev) =>
+      prev === urlCompany ? prev : urlCompany
+    );
+
+    const urlCountry = searchParams.get("productionCountry") || null;
+    setSelectedProductionCountry((prev) =>
+      prev === urlCountry ? prev : urlCountry
+    );
+
+    const urlRating = (searchParams.get("rating") as RatingFilter) || "all";
+    setRatingFilter((prev) => (prev === urlRating ? prev : urlRating));
+
+    const genresParam = searchParams.get("genres");
+    const nextGenres = genresParam ? genresParam.split(",").map(Number) : [];
+    setSelectedGenres((prev) =>
+      prev.join(",") === nextGenres.join(",") ? prev : nextGenres
+    );
+
+    const urlDecade = parseDecadeParam(searchParams.get("decade"));
+    setDecade((prev) => (prev === urlDecade ? prev : urlDecade));
+    setYear((prev) => {
+      const urlYear = parseYearParam(searchParams.get("year"), urlDecade);
+      return prev === urlYear ? prev : urlYear;
+    });
+
+    const urlWatched = parseWatchedParam(searchParams.get("watched"));
+    setWatchedFilter((prev) => (prev === urlWatched ? prev : urlWatched));
+  }, [
+    searchParams,
+    setSearchQuery,
+    setSortOption,
+    setMediaTypeFilter,
+    setLengthIntervals,
+    setDownloadStatusFilter,
+    setSelectedDirector,
+    setSelectedProductionCompany,
+    setSelectedProductionCountry,
+    setRatingFilter,
+    setSelectedGenres,
+    setDecade,
+    setYear,
+    setWatchedFilter,
+  ]);
 
   /**
    * Gets status filter from URL
@@ -193,22 +297,24 @@ export function useLibraryFilterState({ items }: UseLibraryFilterStateProps) {
   }, [items]);
 
   /**
-   * Checks if any filter is active (not at default state)
+   * Checks if any filter is active (not at default state), using the shared
+   * definition of filter activity (see hasAnyActiveFilter).
    */
   const hasActiveFilters = useMemo(() => {
-    return (
-      searchQuery.trim() !== "" ||
-      mediaTypeFilter !== "all" ||
-      lengthIntervals.length > 0 ||
-      downloadStatusFilter !== "all" ||
-      selectedDirector !== null ||
-      selectedProductionCompany !== null ||
-      selectedProductionCountry !== null ||
-      ratingFilter !== "all" ||
-      selectedGenres.length > 0 ||
-      decade !== null ||
-      watchedFilter !== null
-    );
+    return hasAnyActiveFilter([
+      searchQuery,
+      mediaTypeFilter,
+      lengthIntervals,
+      downloadStatusFilter,
+      selectedDirector,
+      selectedProductionCompany,
+      selectedProductionCountry,
+      ratingFilter,
+      selectedGenres,
+      decade,
+      year,
+      watchedFilter,
+    ]);
   }, [
     searchQuery,
     mediaTypeFilter,
@@ -220,6 +326,7 @@ export function useLibraryFilterState({ items }: UseLibraryFilterStateProps) {
     ratingFilter,
     selectedGenres,
     decade,
+    year,
     watchedFilter,
   ]);
 
@@ -311,32 +418,49 @@ export function useLibraryFilterState({ items }: UseLibraryFilterStateProps) {
   }, [setGroupBy]);
 
   /**
-   * Updates URL params when filters change
+   * Updates URL params when filters change. Merges into the existing params
+   * instead of rebuilding from scratch, so foreign/future params in the URL
+   * survive filter changes.
    */
   useEffect(() => {
-    const params = new URLSearchParams();
-    if (searchQuery) params.set("search", searchQuery);
-    if (sortOption !== "added_date_desc") params.set("sort", sortOption);
-    if (mediaTypeFilter !== "all") params.set("mediaType", mediaTypeFilter);
-    if (statusFilterFromUrl) params.set("status", statusFilterFromUrl);
-    if (lengthIntervals.length > 0)
-      params.set("length", lengthIntervals.join(","));
-    if (downloadStatusFilter !== "all")
-      params.set("downloadStatus", downloadStatusFilter);
-    if (selectedDirector) params.set("director", selectedDirector);
-    if (selectedProductionCompany)
-      params.set("productionCompany", selectedProductionCompany);
-    if (selectedProductionCountry)
-      params.set("productionCountry", selectedProductionCountry);
-    if (ratingFilter !== "all") params.set("rating", ratingFilter);
-    if (selectedGenres.length > 0)
-      params.set("genres", selectedGenres.join(","));
-    if (decade !== null) params.set("decade", String(decade));
-    if (year !== null) params.set("year", String(year));
-    if (watchedFilter !== null)
-      params.set("watched", formatWatchedParam(watchedFilter));
-
-    setSearchParams(params, { replace: true });
+    setSearchParams((prev) => {
+      const params = new URLSearchParams(prev);
+      // Sets the param when the filter is active, deletes it when not.
+      const sync = (key: string, value: string | null) => {
+        if (value !== null && value !== "") {
+          params.set(key, value);
+        } else {
+          params.delete(key);
+        }
+      };
+      sync("search", searchQuery);
+      sync("sort", sortOption !== "added_date_desc" ? sortOption : null);
+      sync("mediaType", mediaTypeFilter !== "all" ? mediaTypeFilter : null);
+      sync("status", statusFilterFromUrl);
+      sync(
+        "length",
+        lengthIntervals.length > 0 ? lengthIntervals.join(",") : null
+      );
+      sync(
+        "downloadStatus",
+        downloadStatusFilter !== "all" ? downloadStatusFilter : null
+      );
+      sync("director", selectedDirector);
+      sync("productionCompany", selectedProductionCompany);
+      sync("productionCountry", selectedProductionCountry);
+      sync("rating", ratingFilter !== "all" ? ratingFilter : null);
+      sync(
+        "genres",
+        selectedGenres.length > 0 ? selectedGenres.join(",") : null
+      );
+      sync("decade", decade !== null ? String(decade) : null);
+      sync("year", year !== null ? String(year) : null);
+      sync(
+        "watched",
+        watchedFilter !== null ? formatWatchedParam(watchedFilter) : null
+      );
+      return params;
+    }, { replace: true });
   }, [
     searchQuery,
     sortOption,

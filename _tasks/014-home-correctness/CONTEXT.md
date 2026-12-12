@@ -1,7 +1,7 @@
 ---
 title: Homepage correctness pass
 description: Fix four correctness bugs on the Home page: skeleton-on-empty, season miscounting, stat click-throughs, stale scroll arrows
-status: backlog
+status: active
 ---
 
 # 014_home-correctness - four home bugs, one pass
