@@ -2,6 +2,7 @@ import { useContext, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { DeleteConfirmModal } from "../../components/delete-confirm-modal";
 import { EmptyState } from "../../components/empty-state";
+import { Button } from "../../components/button";
 import { Skeleton } from "../../components/skeleton";
 import { DataContext } from "../../contexts/DataContext";
 import { HomeSections, HomeStats } from "../../features/home";
@@ -343,14 +344,15 @@ export function Home() {
             title="Your library is empty"
             description="Discover movies and TV shows to add to your collection."
             action={
-              <a href="/discover" className="btn-primary">
-                <i className="fas fa-compass" /> Discover
-              </a>
+              <Button variant="primary" to="/discover">
+                <i className="fas fa-compass" aria-hidden="true" /> Discover
+              </Button>
             }
             secondaryAction={
-              <button type="button" onClick={() => navigate(ROUTES.LIBRARY)}>
-                <i className="fas fa-plus" /> Add manually
-              </button>
+              <Button variant="secondary" onClick={() => navigate(ROUTES.LIBRARY)}>
+                <i className="fas fa-plus" aria-hidden="true" />
+                <span>Add manually</span>
+              </Button>
             }
           />
         ) : (
@@ -363,7 +365,6 @@ export function Home() {
               )}
               currentlyWatchingTotal={currentlyWatchingAll.length}
               recentlyAdded={recentlyAddedAll.slice(0, RECENTLY_ADDED_LIMIT)}
-              recentlyAddedTotal={recentlyAddedAll.length}
               collections={listsWithShareInfo}
               items={items}
               pinnedCollections={pinnedCollections}

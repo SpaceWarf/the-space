@@ -72,10 +72,11 @@
   }
 
   &__secondary-action {
-    // Secondary action inherits button styles from child components
+    // Secondary action inherits button styles from child components.
+    // The :not(.button) guards keep the shared Button component's own styles intact.
 
-    & > button,
-    & > a {
+    & > button:not(.button),
+    & > a:not(.button) {
       background: none;
       border: none;
       color: $text-tertiary;
