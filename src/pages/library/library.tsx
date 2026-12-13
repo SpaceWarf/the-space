@@ -1,6 +1,7 @@
 import { useContext, useMemo, useState } from "react";
 import { DeleteConfirmModal } from "../../components/delete-confirm-modal";
 import { EmptyState } from "../../components/empty-state";
+import { Button } from "../../components/button";
 import { SortMenu } from "../../components/sort-menu";
 import { SORT_MENU_OPTIONS } from "../../components/filters";
 import { ViewControls } from "../../components/view-controls";
@@ -257,14 +258,15 @@ export function Library() {
             title="Your library is empty"
             description="Discover movies and TV shows to add to your collection."
             action={
-              <a href="/discover" className="btn-primary">
-                <i className="fas fa-compass" /> Discover
-              </a>
+              <Button variant="primary" to="/discover">
+                <i className="fas fa-compass" aria-hidden="true" /> Discover
+              </Button>
             }
             secondaryAction={
-              <button onClick={() => setIsAddModalOpen(true)}>
-                <i className="fas fa-plus" /> Add manually
-              </button>
+              <Button variant="secondary" onClick={() => setIsAddModalOpen(true)}>
+                <i className="fas fa-plus" aria-hidden="true" />
+                <span>Add manually</span>
+              </Button>
             }
           />
         ) : filteredAndSortedItems.length === 0 && hasActiveFilters ? (
