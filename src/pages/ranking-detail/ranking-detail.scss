@@ -292,33 +292,6 @@
   color: $text-secondary;
 }
 
-// Orientation notice shown when the side-by-side view is active (022): states
-// the true share semantics (membership follows the owner, order does not).
-// Mirrors the Discover notice's tone.
-.ranking-detail__notice {
-  display: flex;
-  align-items: center;
-  gap: $spacing-sm;
-  flex-wrap: wrap;
-  margin-bottom: $spacing-lg;
-  padding: $spacing-sm $spacing-md;
-  border-radius: $radius-lg;
-  background-color: $bg-tertiary;
-  border: 1px solid $border-primary;
-  color: $text-secondary;
-  font-size: $font-size-sm;
-
-  i {
-    color: $text-tertiary;
-    flex-shrink: 0;
-  }
-}
-
-.ranking-detail__notice-text {
-  flex: 1 1 240px;
-  line-height: $line-height-normal;
-}
-
 .ranking-detail__ranked-section {
   padding: $spacing-lg;
   border-radius: $radius-xl;
