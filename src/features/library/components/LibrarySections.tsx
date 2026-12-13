@@ -6,10 +6,9 @@ import type { Ranking } from "../../../state/ranking";
 import { Poster } from "../../../components/poster";
 import { CollapsibleSection } from "../../../components/collapsible-section";
 import { EmptyState } from "../../../components/empty-state";
+import { groupItemsBy } from "../hooks/useLibraryGroups";
+import type { GroupByMode } from "../../../components/view-controls";
 import "../styles/library-sections.scss";
-
-/** How items are grouped in the library sections. */
-export type LibraryGroupBy = "status" | "none";
 
 /**
  * Library sections props
@@ -56,13 +55,14 @@ type LibrarySectionsProps = {
   /** Whether to show the Watching section (only show if collection has TV shows) */
   showWatchingSection?: boolean;
   /** How to group items (default: "status") */
-  groupBy?: LibraryGroupBy;
+  groupBy?: GroupByMode;
 };
 
 /**
  * Library sections component
- * Displays items grouped by status (collapsible sections) or as a single flat
- * grid.
+ * Displays items grouped by the active group-by mode (status, genre, decade,
+ * or media type — one collapsible section per group) or as a single flat grid
+ * ("none" mode).
  */
 const LibrarySectionsComponent = function LibrarySections({
   itemsByStatus,
@@ -165,23 +165,65 @@ const LibrarySectionsComponent = function LibrarySections({
       />
     );
 
+  /**
+   * The flat, display-ordered item list: the sortedItems prop when provided,
+   * otherwise the status buckets concatenated in their fixed order. The
+   * ungrouped and genre/decade/media-type views both derive from it.
+   */
+  const flatItems =
+    sortedItems ??
+    [
+      ...itemsByStatus.to_watch,
+      ...(showWatchingSection ? itemsByStatus.watching : []),
+      ...itemsByStatus.watched,
+    ];
+
   // Flat, ungrouped view: a single grid of all items in the active sort order.
   if (groupBy === "none") {
-    const allItems =
-      sortedItems ??
-      [
-        ...itemsByStatus.to_watch,
-        ...(showWatchingSection ? itemsByStatus.watching : []),
-        ...itemsByStatus.watched,
-      ];
     return (
       <div className="library-sections">
         {renderGrid(
-          allItems,
+          flatItems,
           "fa-film",
           "No items",
           "Adjust your filters or add items to your library"
         )}
+      </div>
+    );
+  }
+
+  // Genre/decade/media-type views: one collapsible section per group, in the
+  // groups' own order (alphabetical or numeric; see groupItemsBy).
+  if (groupBy !== "status") {
+    const groups = groupItemsBy(flatItems, groupBy);
+    if (groups.length === 0) {
+      return (
+        <div className="library-sections">
+          <EmptyState
+            icon="fa-film"
+            title="No items"
+            description="Adjust your filters or add items to your library"
+          />
+        </div>
+      );
+    }
+    return (
+      <div className="library-sections">
+        {groups.map((group) => (
+          <CollapsibleSection
+            key={group.key}
+            title={group.label}
+            count={group.items.length}
+            defaultExpanded
+          >
+            {renderGrid(
+              group.items,
+              "fa-film",
+              "No items",
+              "Adjust your filters or add items to your library"
+            )}
+          </CollapsibleSection>
+        ))}
       </div>
     );
   }

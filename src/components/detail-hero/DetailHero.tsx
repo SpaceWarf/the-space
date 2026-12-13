@@ -6,6 +6,8 @@ type DetailHeroProps = {
   eyebrow: string;
   /** Entity title */
   title: string;
+  /** Optional one-line description rendered under the title (task 018) */
+  subtitle?: string;
   /** Blurred backdrop image URL (typically the first item's poster) */
   backdropUrl: string;
   /** Whether to show a pinned indicator in the eyebrow */
@@ -37,6 +39,7 @@ type DetailHeroProps = {
 export function DetailHero({
   eyebrow,
   title,
+  subtitle,
   backdropUrl,
   pinned = false,
   backLabel,
@@ -95,6 +98,9 @@ export function DetailHero({
               </button>
             )}
           </h1>
+          {subtitle && subtitle.trim() !== "" && (
+            <p className="detail-hero__subtitle">{subtitle}</p>
+          )}
         </div>
 
         {(meta || actions) && (

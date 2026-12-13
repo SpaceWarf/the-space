@@ -92,9 +92,16 @@ export function EntityIndex<T>({
         </div>
       </div>
 
-      {tabs && <div className="entity-index__tabs">{tabs}</div>}
+      {tabs && (
+        <div className="entity-index__tabs-row">
+          <div className="entity-index__tabs">{tabs}</div>
+          {toolbar && <div className="entity-index__toolbar">{toolbar}</div>}
+        </div>
+      )}
 
-      {toolbar && <div className="entity-index__toolbar">{toolbar}</div>}
+      {!tabs && toolbar && (
+        <div className="entity-index__toolbar">{toolbar}</div>
+      )}
 
       {items.length > 0 ? (
         <div className="entity-index__grid">{items.map(renderCard)}</div>

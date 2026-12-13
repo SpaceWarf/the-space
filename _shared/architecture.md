@@ -17,6 +17,7 @@
 3. **Strict TypeScript**: no `any` types, no non-null assertions.
 4. **Functions use the v2 SDK**: `firebase-functions/v2/https` with `onCall` / `onRequest`; plain JS in `functions/`.
 5. **One home per fact**: document types in `src/state/`, API clients in `src/services/`, shared UI in `src/components/`, route paths in `src/constants/routes.ts`.
+6. **Firestore rules stay as deployed** (`firestore.rules`: open read, auth-gated write) — an accepted decision for a trusted-circle app; access control is client-side. Tasks must not tighten, loosen, or rely on the rules for security without an explicit user decision.
 
 ## Source map
 

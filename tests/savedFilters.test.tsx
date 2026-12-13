@@ -8,7 +8,7 @@ import { SavedFiltersBar } from "../src/features/library/components/SavedFilters
 import { SaveFiltersButton } from "../src/features/library/components/SaveFiltersButton";
 import { DataProvider } from "../src/contexts/DataProvider";
 import { DataContext, type DataContextProps } from "../src/contexts/DataContext";
-import { useLibraryFilterState } from "../src/pages/library/hooks/useLibraryFilterState";
+import { useLibraryFilterState } from "../src/hooks/useLibraryFilterState";
 import type { SavedFilter } from "../src/state/saved-filter";
 
 vi.mock("../src/services/functions", (): object => ({
@@ -414,7 +414,13 @@ test("saved filters stream from the subscription into the data context", async (
 test("filter state hook captures sort and grouping, restores them on apply, and leaves them untouched for legacy presets", async (): Promise<void> => {
   let hookState: ReturnType<typeof useLibraryFilterState>;
   function FilterProbe(): null {
-    hookState = useLibraryFilterState({ items: [] });
+    hookState = useLibraryFilterState({
+      items: [],
+      defaultSort: "added_date_desc",
+      sortStorageKey: "space.library.sort",
+      groupByStorageKey: "space.library.groupBy",
+      defaultGroupBy: "status",
+    });
     return null;
   }
   const host: HTMLDivElement = document.createElement("div");
@@ -427,8 +433,7 @@ test("filter state hook captures sort and grouping, restores them on apply, and 
     );
   });
   await act(async (): Promise<void> => {
-    hookState.setSortOption("title_asc");
-    hookState.setGroupBy("none");
+    hookState.patch({ sort: "title_asc", groupBy: "none" });
   });
   expect(hookState.currentFilterSnapshot.sort).toBe("title_asc");
   expect(hookState.currentFilterSnapshot.groupBy).toBe("none");
@@ -441,8 +446,8 @@ test("filter state hook captures sort and grouping, restores them on apply, and 
       groupBy: "status",
     });
   });
-  expect(hookState.sortOption).toBe("rating_desc");
-  expect(hookState.groupBy).toBe("status");
+  expect(hookState.filters.sort).toBe("rating_desc");
+  expect(hookState.filters.groupBy).toBe("status");
 
   // A legacy preset without sort/groupBy leaves the toolbar state untouched
   const legacy = { ...hookState.currentFilterSnapshot };
@@ -451,6 +456,6 @@ test("filter state hook captures sort and grouping, restores them on apply, and 
   await act(async (): Promise<void> => {
     hookState.applyFilterSnapshot(legacy);
   });
-  expect(hookState.sortOption).toBe("rating_desc");
-  expect(hookState.groupBy).toBe("status");
+  expect(hookState.filters.sort).toBe("rating_desc");
+  expect(hookState.filters.groupBy).toBe("status");
 });

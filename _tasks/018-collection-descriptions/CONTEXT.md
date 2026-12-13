@@ -1,7 +1,7 @@
 ---
 title: Collection descriptions
 description: Add an optional one-line description to collections, from data model through UI
-status: backlog
+status: active
 ---
 
 # 018_collection-descriptions - say what a collection is for
@@ -35,3 +35,13 @@ Depends on: 015-home-dedup (shared CRUD hooks mean the create/edit flow changes 
 ## Check
 
 `npm run lint && npm test` passes, and a person clicks through in `npm run dev`: create a collection with a description, see it on the card and the detail header, edit it, and confirm collections without descriptions render as before. First line of check.md: `pass` or `fail: <why>`. A fail stops the task here.
+
+## Notes (implementation record)
+
+- Status: implemented; automated checks green (32 files / 186 tests, lint clean, tsc clean). Awaiting the person click-through in `npm run dev` before check.md is written.
+- **Data model**: `description?: string` added to `List` (`src/state/list.ts`); `_shared/data-model.md` gained a `List` shape section (including the `ListItemMetadata` summary and the note that `firestore.rules` does not schema-validate, so no rules change is needed — confirmed: the rules are `allow write: if request.auth != null`, field-agnostic).
+- **Capture**: `CreateListModal` gained an optional single-line description field via the shared `NameFormModal`'s existing `renderExtra` slot (caller-owned state, reset via `onOpenReset`). `onCreate` is now `(name, description?)`. All three collection edit/create flows pass it through: the collections hub (`crud.create`/`crud.rename`), the list-detail page, and the home page. Rankings are unaffected (their seed fields are `listId`/`unrankedItems`).
+- **Storage**: `useEntityCrud`'s seed type renamed `CreateRankingSeed` → `CreateEntitySeed` (only used inside the hook; not barrel-exported) with `description?: string`. `create` passes the description into `FirestoreService.createList`; `rename(entityId, name, description?)` passes it into `updateList`. Empty descriptions are stored as the empty string (not undefined) so an edit can clear a previously set description — `removeUndefinedValues` only strips `undefined`, so `""` is what survives an update.
+- **Display**: `EntityCard` gained an optional `description` prop (truncated one-liner with a hover tooltip, rendered between the title group and the stats row); `ListCard` passes `list.description`. `DetailHero` gained an optional `subtitle` prop rendered under the title; `ListDetailHeader` passes `list.description`. Empty/whitespace descriptions render nothing — no placeholder clutter.
+- **Search**: the collections hub search (017's URL-synced search) now also matches `list.description` — 018 coordinated with 017's implementation as the spec anticipated.
+- **Tests**: `tests/hubBrowseUx.test.tsx` gained 3 (create-modal description reaches `createList`; empty-description edit stores `""` so it can clear; description renders on the card and is searchable). 10 tests in the file, 186 total.

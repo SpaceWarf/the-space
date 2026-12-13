@@ -58,8 +58,13 @@ export function DiscoverResults({
       {results.map((result) => {
         const info = recommendationInfo?.get(result.id);
         const inLibrary = libraryTmdbIds?.has(result.id) ?? false;
+        // The key includes the media type: TMDB ids are not unique across
+        // movie and TV, and the Recently Added tab mixes both in one grid.
         return (
-          <div key={result.id} className="discover-results__card">
+          <div
+            key={`${result.mediaType ?? "movie"}-${result.id}`}
+            className="discover-results__card"
+          >
             <Poster
               item={discoverResultToItem(result, genresById, userId)}
               onAddToLibrary={onAddToLibrary}

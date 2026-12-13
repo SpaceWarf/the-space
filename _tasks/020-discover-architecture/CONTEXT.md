@@ -1,7 +1,7 @@
 ---
 title: Discover filter architecture
 description: Unify Discover's filter state, persistence, filter-panel chrome, and sort models behind one architecture
-status: backlog
+status: active
 ---
 
 # 020_discover-architecture - one filter architecture behind four tabs
@@ -30,6 +30,17 @@ Depends on: 019-discover-correctness (URL sync and the genre-semantics decision 
 
 - App changes land in `src/`, `tests/` (the product lives in the app tree, not here)
 - `check.md` beside this file, written by the Check below if it is not a person
+
+## Notes (implementation log)
+
+- Step 1: the filter-panel chrome is now one component — `src/components/filters/FilterPanel.tsx` + `filter-panel.scss` — consumed by LibraryFilters, ListDetailFilters, and DiscoverFilters. The three hand-rolled chrome blocks were deleted from `library.scss`, `list-detail.scss`, and `discover-filters.scss` (the last now holds only Discover's first-child grid override, keyed off FilterPanel's `contentClassName`).
+- Step 2: all five Discover persistence keys are defined in one place (`DISCOVER_PERSISTENCE_KEYS` in `src/features/discover/constants.ts`). Key strings unchanged; the page owns Movies/TV sort, the client tabs own theirs — the policy (sort persists per tab under namespaced keys; filters are URL-derived) is now uniform and documented.
+- Step 3: `src/components/filters/predicates.ts` holds the shared filter semantics (decade span, rating minimum, length intervals, OR-combined genres). `clientFilter.ts`, the TMDB discover query builders, and the Library derive all consume it; the TMDB query construction stays in the service.
+- Step 4: `ClientSortKey = DiscoverSortBy | "default"`, defined in `constants.ts` where the boundary is documented; `clientSort.ts` re-exports it for the tab components.
+- Behavior deltas (all deliberate unifications, none user-visible in normal use):
+  - The List Detail filter panel now starts expanded on desktop and auto-expands on resize (it was always collapsed); its content padding is `$spacing-md` like the other two panels (was `$spacing-lg`).
+  - TMDB `more_than_120` now excludes 120-minute titles (`with_runtime.gte` 120 → 121), matching the client-side "> 120" semantics. Pinned by `tests/filterPredicates.test.ts`.
+- Tests: `tests/filterPredicates.test.ts` (predicate semantics + bounds equivalence sweep) and `tests/filterPanel.test.tsx` (chrome: expand/collapse, resize auto-expand, reset visibility).
 
 ## Check
 

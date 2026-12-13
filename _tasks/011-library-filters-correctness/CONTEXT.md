@@ -12,7 +12,7 @@ One job: make the Library page's filter state, URL sync, and list duplicate-chec
 
 - Reference (every run): `../../_shared/architecture.md`
 - Reference (every run): `../../_shared/data-model.md` (only if the task touches Firestore shapes)
-- Working (this task): `src/pages/library/hooks/useLibraryFilterState.ts`, `src/pages/library/library.tsx`, `src/pages/list-detail/list-detail.tsx`, `src/features/library/components/LibrarySections.tsx`, tests under `tests/` for the filter-state hook and `src/state/list.ts` helpers
+- Working (this task): `src/hooks/useLibraryFilterState.ts`, `src/pages/library/library.tsx`, `src/pages/list-detail/list-detail.tsx`, `src/features/library/components/LibrarySections.tsx`, tests under `tests/` for the filter-state hook and `src/state/list.ts` helpers
 
 Do NOT load: other tasks' folders, `_archive/`, the whole `_shared/` folder.
 

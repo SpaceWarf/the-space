@@ -10,20 +10,32 @@ import {
 } from "../../features/lists";
 import {
   LibrarySections,
+  useLibraryFilters,
   useLibraryGroups,
   useLibraryItems,
 } from "../../features/library";
 import { DeleteConfirmModal } from "../../components/delete-confirm-modal";
-import { usePersistedState, useToast } from "../../hooks";
+import { EmptyState } from "../../components/empty-state";
+import { Button } from "../../components/button";
+import {
+  useEntityCrud,
+  useItemMembership,
+  useLibraryFilterState,
+  useSharedEntities,
+  useToast,
+} from "../../hooks";
 import { FirestoreService } from "../../services/firestore";
 import { SeerrService } from "../../services/seerr";
 import { canDeleteSeerrMedia } from "../../utils/downloadStatus";
-import type { Item, ItemStatus } from "../../state/item";
+import type { Item } from "../../state/item";
 import type { List } from "../../state/list";
 import type { User } from "../../state/user";
 import {
-  listItemMatchesItem,
+  filterOutListItemMetadata,
+  findListItemMetadata,
+  itemIdentityKey,
   listItemMetadataToDisplayItem,
+  type ItemIdentity,
 } from "../../state/list";
 import type { Ranking } from "../../state/ranking";
 import { ErrorHandler } from "../../utils/errorHandler";
@@ -31,11 +43,9 @@ import { SegmentedControl } from "../../components/segmented-control";
 import { SortMenu } from "../../components/sort-menu";
 import { Spinner } from "../../components/spinner/spinner";
 import { SORT_MENU_OPTIONS } from "../../components/filters";
-import { hasAnyActiveFilter } from "../../components/filters/activeFilters";
-import { ViewControls, type GroupByMode } from "../../components/view-controls";
+import { ViewControls } from "../../components/view-controls";
 import { ListDetailFilters } from "./components/ListDetailFilters";
 import { ListDetailHeader } from "./components/ListDetailHeader";
-import { useListDetailFilters } from "./hooks/useListDetailFilters";
 import { PageWrapper } from "../page-wrapper";
 import "./list-detail.scss";
 
@@ -51,7 +61,6 @@ export function ListDetail() {
     lists: cachedLists,
     listsLoaded,
     rankings: cachedRankings,
-    shareRequests,
     allUsers,
     refreshLists,
     refreshRankings,
@@ -61,6 +70,34 @@ export function ListDetail() {
   } = useContext(DataContext);
   const { items, refreshItems } = useLibraryItems();
   const toast = useToast();
+
+  /**
+   * Shared item-membership handlers: identity matching (tmdbId + seasonNumber),
+   * Firestore writes, refreshes, and error toasts. The message overrides keep
+   * this page's user-visible wording exactly.
+   */
+  const membership = useItemMembership({
+    items,
+    userData,
+    refreshItems,
+    refreshLists,
+    refreshRankings,
+    messages: {
+      listNotFound: "Collection not found",
+      itemNotFound: "Item not found in collection",
+    },
+  });
+
+  /**
+   * Shared collection CRUD handlers (rename/remove/remove-shared) with the
+   * standardized ErrorHandler + toast error handling.
+   */
+  const crud = useEntityCrud({
+    kind: "list",
+    userData,
+    allUsers,
+    refreshEntities: refreshLists,
+  });
   /**
    * Find the cached list using useMemo to prevent unnecessary re-computations
    * Also checks for shared lists (where user is recipient)
@@ -85,11 +122,6 @@ export function ListDetail() {
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
-  const [isFiltersExpanded, setIsFiltersExpanded] = useState(false);
-  const [groupBy, setGroupBy] = usePersistedState<GroupByMode>(
-    "space.collection.groupBy",
-    "status"
-  );
   const [removeItemId, setRemoveItemId] = useState<string | null>(null);
   const [isRemoving, setIsRemoving] = useState(false);
   const [removeItemLockCount, setRemoveItemLockCount] = useState<number>(0);
@@ -99,40 +131,34 @@ export function ListDetail() {
   const [sharedUsers, setSharedUsers] = useState<User[]>([]);
 
   /**
+   * Share metadata from the shared hook: accepted incoming shares (sharedMap)
+   * and outgoing share counts (shareCountMap).
+   */
+  const { sharedMap, shareCountMap } = useSharedEntities("list");
+
+  /**
    * Determines if the list is shared (user is recipient)
    */
   const isShared = useMemo(() => {
     if (!listId || !userData) {
       return false;
     }
-    return shareRequests.some(
-      (req) =>
-        req.status === "accepted" &&
-        req.listId === listId &&
-        req.toUserId === userData.id &&
-        !req.deleted
-    );
-  }, [listId, userData, shareRequests]);
+    return sharedMap.has(listId);
+  }, [listId, userData, sharedMap]);
 
   /**
    * Gets the user who shared the list
    */
   const sharedBy = useMemo(() => {
-    if (!listId || !userData || !isShared) {
+    if (!listId || !isShared) {
       return null;
     }
-    const shareRequest = shareRequests.find(
-      (req) =>
-        req.status === "accepted" &&
-        req.listId === listId &&
-        req.toUserId === userData.id &&
-        !req.deleted
-    );
-    if (!shareRequest) {
+    const info = sharedMap.get(listId);
+    if (!info) {
       return null;
     }
-    return allUsers.find((u) => u.id === shareRequest.fromUserId) || null;
-  }, [listId, userData, isShared, shareRequests, allUsers]);
+    return allUsers.find((u) => u.id === info.sharedBy) || null;
+  }, [listId, isShared, sharedMap, allUsers]);
 
   /**
    * Gets share count for owned lists
@@ -142,14 +168,8 @@ export function ListDetail() {
     if (!listId || !userData || isShared) {
       return 0;
     }
-    return shareRequests.filter(
-      (req) =>
-        (req.status === "accepted" || req.status === "pending") &&
-        req.listId === listId &&
-        req.fromUserId === userData.id &&
-        !req.deleted
-    ).length;
-  }, [listId, userData, isShared, shareRequests]);
+    return shareCountMap.get(listId) ?? 0;
+  }, [listId, userData, isShared, shareCountMap]);
 
   /**
    * Determines if the list is owned by the current user
@@ -201,20 +221,14 @@ export function ListDetail() {
   }, [listId, userData, cachedRankings]);
 
   /**
-   * Creates a map of (tmdbId, seasonNumber) to library item for quick lookup
-   * Used to merge library items with list metadata
-   * For TV shows, uses composite key of tmdbId and seasonNumber
-   * For movies, uses just tmdbId
+   * Creates a map of item identity (tmdbId; tmdbId + seasonNumber for TV
+   * shows) to library item for quick lookup, used to merge library items with
+   * list metadata. The key format comes from the shared itemIdentityKey helper.
    */
   const libraryItemsMap = useMemo(() => {
     const map = new Map<string, Item>();
     items.forEach((item) => {
-      // Create a composite key: for TV shows include seasonNumber, for movies just tmdbId
-      const key =
-        item.mediaType === "tv" && item.seasonNumber !== undefined
-          ? `${item.tmdbId}-${item.seasonNumber}`
-          : `${item.tmdbId}`;
-      map.set(key, item);
+      map.set(itemIdentityKey(item), item);
     });
     return map;
   }, [items]);
@@ -228,14 +242,8 @@ export function ListDetail() {
       return [];
     }
     return list.items.map((metadata) => {
-      // Create lookup key matching the map key format
-      const lookupKey =
-        metadata.mediaType === "tv" && metadata.seasonNumber !== undefined
-          ? `${metadata.tmdbId}-${metadata.seasonNumber}`
-          : `${metadata.tmdbId}`;
-      
-      // Check if item exists in library
-      const libraryItem = libraryItemsMap.get(lookupKey);
+      // Check if item exists in library (shared identity key)
+      const libraryItem = libraryItemsMap.get(itemIdentityKey(metadata));
       if (libraryItem) {
         // Use library item data (full Item object)
         return libraryItem;
@@ -257,81 +265,31 @@ export function ListDetail() {
   }, [list]);
 
   /**
-   * Use filter hook for all filter state and logic
+   * One typed filter model — the same model the Library page uses: URL-synced,
+   * localStorage-persisted, and shaped exactly like the saved-filter snapshots.
    */
   const {
-    searchQuery,
-    setSearchQuery,
-    sortOption,
-    setSortOption,
-    mediaTypeFilter,
-    setMediaTypeFilter,
-    lengthIntervals,
-    setLengthIntervals,
-    downloadStatusFilter,
-    setDownloadStatusFilter,
-    selectedDirector,
-    setSelectedDirector,
-    selectedProductionCompany,
-    setSelectedProductionCompany,
-    selectedProductionCountry,
-    setSelectedProductionCountry,
-    availableProductionCountries,
-    ratingFilter,
-    setRatingFilter,
-    selectedGenres,
-    setSelectedGenres,
-    decade,
-    setDecade,
-    year,
-    setYear,
+    filters,
+    patch,
+    resetFilters,
     availableDirectors,
     availableProductionCompanies,
+    availableProductionCountries,
     availableGenres,
-    filteredAndSortedItems,
-  } = useListDetailFilters(listItems as Item[]);
+    hasActiveFilters,
+  } = useLibraryFilterState({
+    items: listItems as Item[],
+    defaultSort: "title_asc",
+    sortStorageKey: "space.collection.sort",
+    groupByStorageKey: "space.collection.groupBy",
+    defaultGroupBy: "status",
+  });
 
   /**
    * Groups filtered and sorted items by status
    */
+  const filteredAndSortedItems = useLibraryFilters(listItems as Item[], filters);
   const itemsByStatus = useLibraryGroups(filteredAndSortedItems);
-
-
-  /**
-   * Checks if any filter is active (not at default state), using the shared
-   * definition of filter activity (see hasAnyActiveFilter).
-   */
-  const hasActiveFilters = hasAnyActiveFilter([
-    searchQuery,
-    mediaTypeFilter,
-    lengthIntervals,
-    downloadStatusFilter,
-    selectedDirector,
-    selectedProductionCompany,
-    selectedProductionCountry,
-    ratingFilter,
-    selectedGenres,
-    decade,
-    year,
-  ]);
-
-  /**
-   * Resets all filters to default state. Sort is intentionally excluded since
-   * it is a standalone toolbar control rather than part of the filter panel.
-   */
-  const handleResetFilters = () => {
-    setSearchQuery("");
-    setMediaTypeFilter("all");
-    setLengthIntervals([]);
-    setDownloadStatusFilter("all");
-    setSelectedDirector(null);
-    setSelectedProductionCompany(null);
-    setSelectedProductionCountry(null);
-    setRatingFilter("all");
-    setSelectedGenres([]);
-    setDecade(null);
-    setYear(null);
-  };
 
 
   /**
@@ -473,25 +431,26 @@ export function ListDetail() {
       return;
     }
 
-    // Find the item to get its TMDB ID and seasonNumber
+    // Find the item to get its identity (tmdbId + seasonNumber for TV shows)
     const item = listItems.find((i) => i.id === removeItemId);
     if (!item) {
       return;
     }
+    const identity: ItemIdentity = {
+      tmdbId: item.tmdbId,
+      mediaType: item.mediaType,
+      seasonNumber: item.seasonNumber,
+    };
 
-    // Filter out the matching item (tmdbId; seasonNumber for TV shows)
-    const filteredItems = list.items.filter(
-      (listItem) => !listItemMatchesItem(listItem, item)
-    );
+    // Filter out the matching item via the shared identity helpers
+    const filteredItems = filterOutListItemMetadata(list.items, identity);
 
     await FirestoreService.updateList(list.id, {
       items: filteredItems,
     });
 
-    // Find the metadata for the item being removed to get seasonNumber
-    const removedItemMetadata = list.items.find((listItem) =>
-      listItemMatchesItem(listItem, item)
-    );
+    // Find the metadata for the item being removed to sync rankings
+    const removedItemMetadata = findListItemMetadata(list.items, identity);
 
     // Sync to linked rankings (only remove from unranked)
     // Pass the metadata so it can remove the specific season
@@ -540,58 +499,10 @@ export function ListDetail() {
   };
 
   /**
-   * Handles status change for an item
-   */
-  const handleStatusChange = async (itemId: string, newStatus: ItemStatus) => {
-    try {
-      await FirestoreService.updateItem(itemId, { status: newStatus });
-      // Refresh items would be handled by useLibraryItems hook
-    } catch (error) {
-      const errorMessage = ErrorHandler.handle(error, "Item Status Update");
-      toast(errorMessage, "error");
-    }
-  };
-
-  /**
-   * Handles adding an item to the library from list metadata
-   */
-  const handleAddToLibrary = async (tmdbId: number, mediaType: "movie" | "tv", seasonNumber?: number) => {
-    if (!userData) {
-      throw new Error("User not authenticated");
-    }
-
-    // Find the item metadata in the list
-    const itemMetadata = list?.items.find(
-      (item) =>
-        item.tmdbId === tmdbId &&
-        (mediaType === "movie" || item.seasonNumber === seasonNumber)
-    );
-    if (!itemMetadata) {
-      throw new Error("Item not found in collection");
-    }
-
-    // Enrich the item from TMDB to get full details
-    const { TmdbService } = await import("../../services/tmdb");
-    const enrichedItem = await TmdbService.enrichItemFromId(tmdbId, mediaType);
-
-    // Create the item in the library
-    const itemData: Omit<
-      Item,
-      "id" | "userId" | "createdAt" | "updatedAt" | "deleted"
-    > = {
-      ...enrichedItem,
-      status: "to_watch",
-      ...(seasonNumber !== undefined && { seasonNumber }),
-    };
-
-    await FirestoreService.createItem(userData.id, itemData);
-    await refreshItems();
-  };
-
-  /**
    * Handles adding a collection item to another collection.
    * Sources the item metadata from the current collection rather than the
    * library so that metadata-only items can be copied across collections.
+   * Identity matching and the Firestore write live in the shared hook.
    */
   const handleAddToList = async (
     targetListId: string,
@@ -610,64 +521,20 @@ export function ListDetail() {
       throw new Error("Item not found in collection");
     }
 
-    // Use the metadata already stored in this collection
-    const itemMetadata = list.items.find((listItem) => {
-      if (listItem.tmdbId !== item.tmdbId) {
-        return false;
-      }
-      if (item.mediaType === "movie") {
-        return true;
-      }
-      return listItem.seasonNumber === item.seasonNumber;
-    });
+    // Use the metadata already stored in this collection (shared identity match)
+    const itemMetadata = findListItemMetadata(list.items, item);
     if (!itemMetadata) {
       throw new Error("Item metadata not found in collection");
     }
 
-    // Fetch the latest target collection to ensure we have current state
-    const targetList = await FirestoreService.getList(targetListId);
-    if (!targetList) {
-      throw new Error("Collection not found");
-    }
-
-    // Guard against adding a duplicate (tmdbId + seasonNumber for TV shows)
-    const isAlreadyInList = targetList.items.some((listItem) => {
-      if (listItem.tmdbId !== itemMetadata.tmdbId) {
-        return false;
-      }
-      if (itemMetadata.mediaType === "movie") {
-        return true;
-      }
-      const targetSeason = listItem.seasonNumber;
-      const sourceSeason = itemMetadata.seasonNumber;
-      if (targetSeason === undefined && sourceSeason === undefined) {
-        return true;
-      }
-      if (targetSeason === undefined || sourceSeason === undefined) {
-        return false;
-      }
-      return targetSeason === sourceSeason;
-    });
-    if (isAlreadyInList) {
-      throw new Error("This item is already in the collection");
-    }
-
-    await FirestoreService.updateList(targetListId, {
-      items: [...targetList.items, itemMetadata],
-    });
-
-    // Sync to any rankings linked to the target collection
-    await FirestoreService.syncCollectionToRankings(targetListId, itemMetadata);
-
-    // Refresh lists in DataContext so the target collection reflects the change
-    await refreshLists();
+    await membership.addIdentityToList(targetListId, itemMetadata);
   };
 
   /**
    * Handles removing a collection item from another collection (when it is
    * de-selected in the multi-select AddToListModal). Resolves the item's
    * identity from the current collection and removes the matching entry from
-   * the target collection.
+   * the target collection via the shared hook.
    */
   const handleRemoveFromList = async (
     targetListId: string,
@@ -683,35 +550,11 @@ export function ListDetail() {
       throw new Error("Item not found in collection");
     }
 
-    // Fetch the latest target collection to ensure we have current state
-    const targetList = await FirestoreService.getList(targetListId);
-    if (!targetList) {
-      throw new Error("Collection not found");
-    }
-
-    // Filter out the matching item (tmdbId; seasonNumber for TV shows)
-    const remainingItems = targetList.items.filter(
-      (listItem) => !listItemMatchesItem(listItem, item)
-    );
-    const removedItemMetadata = targetList.items.find((listItem) =>
-      listItemMatchesItem(listItem, item)
-    );
-
-    await FirestoreService.updateList(targetListId, {
-      items: remainingItems,
+    await membership.removeIdentityFromList(targetListId, {
+      tmdbId: item.tmdbId,
+      mediaType: item.mediaType,
+      seasonNumber: item.seasonNumber,
     });
-
-    // Keep any rankings linked to the target collection in sync
-    if (removedItemMetadata) {
-      await FirestoreService.syncCollectionToRankings(
-        targetListId,
-        undefined,
-        removedItemMetadata
-      );
-    }
-
-    // Refresh lists in DataContext so cached collections reflect the change
-    await refreshLists();
   };
 
   /**
@@ -737,16 +580,13 @@ export function ListDetail() {
       throw new Error("Item not found in collection");
     }
 
-    // Use the metadata already stored in this collection
-    const itemMetadata = list.items.find((listItem) =>
-      listItemMatchesItem(listItem, item)
-    );
+    // Use the metadata already stored in this collection (shared identity match)
+    const itemMetadata = findListItemMetadata(list.items, item);
     if (!itemMetadata) {
       throw new Error("Item metadata not found in collection");
     }
 
-    await FirestoreService.addUnrankedItemToRanking(rankingId, itemMetadata);
-    await refreshRankings();
+    await membership.addIdentityToRanking(rankingId, itemMetadata);
   };
 
   /**
@@ -768,78 +608,69 @@ export function ListDetail() {
       throw new Error("Item not found in collection");
     }
 
-    await FirestoreService.removeItemFromRanking(rankingId, {
+    await membership.removeIdentityFromRanking(rankingId, {
       tmdbId: item.tmdbId,
       mediaType: item.mediaType,
       seasonNumber: item.seasonNumber,
     });
-    await refreshRankings();
   };
 
   /**
-   * Handles editing the list name
+   * Handles adding an item to the library from a collection item. Identity
+   * resolution + TMDB enrichment + library write live in the shared hook.
    */
-  const handleEditList = async (name: string) => {
+  const handleAddToLibrary = async (
+    tmdbId: number,
+    mediaType: "movie" | "tv",
+    seasonNumber?: number
+  ): Promise<void> => {
+    const identity: ItemIdentity = { tmdbId, mediaType, seasonNumber };
+    await membership.addIdentityToLibrary(
+      identity,
+      findListItemMetadata(list?.items ?? [], identity)
+    );
+  };
+
+  /**
+   * Handles editing the list name and optional description (rename lives in
+   * the shared CRUD hook, which rethrows so the modal stays open on failure)
+   */
+  const handleEditList = async (
+    name: string,
+    description?: string
+  ): Promise<void> => {
     if (!list) {
       return;
     }
-    try {
-      await FirestoreService.updateList(list.id, { name });
-      // Refresh lists in DataContext - the cached list will be updated automatically
-      await refreshLists();
-      setIsEditModalOpen(false);
-    } catch (error) {
-      const errorMessage = ErrorHandler.handle(error, "Edit List");
-      toast(errorMessage, "error");
-      throw error;
-    }
+    await crud.rename(list.id, name, description);
+    setIsEditModalOpen(false);
   };
 
   /**
    * Handles opening delete modal - fetches share information
    */
-  const handleDeleteClick = async () => {
+  const handleDeleteClick = async (): Promise<void> => {
     if (!list || !userData) {
       return;
     }
-    try {
-      // Fetch share requests for this list
-      const shareRequests = await FirestoreService.getShareRequestsByListId(list.id);
-      // Filter to only accepted/pending requests where current user is the sender
-      const relevantRequests = shareRequests.filter(
-        (req) => req.fromUserId === userData.id && (req.status === "accepted" || req.status === "pending")
-      );
-      // Get unique recipient user IDs
-      const recipientIds = new Set(relevantRequests.map((req) => req.toUserId));
-      // Get user objects
-      const recipients = allUsers.filter((user) => recipientIds.has(user.id));
-      setSharedUsers(recipients);
-      setIsDeleteModalOpen(true);
-    } catch (error) {
-      ErrorHandler.handle(error, "Get Share Requests");
-      // Still open modal even if fetching shares fails
-      setSharedUsers([]);
-      setIsDeleteModalOpen(true);
-    }
+    // getSharedWith resolves recipients (falling back to [] on failure so
+    // the modal can still open)
+    const recipients = await crud.getSharedWith(list.id);
+    setSharedUsers(recipients);
+    setIsDeleteModalOpen(true);
   };
 
   /**
    * Handles deleting the list
    */
-  const handleDeleteList = async () => {
+  const handleDeleteList = async (): Promise<void> => {
     if (!list) {
       return;
     }
     try {
       setIsDeleting(true);
-      await FirestoreService.deleteList(list.id);
-      // Refresh lists in DataContext so ListCard components on other pages update
-      await refreshLists();
+      await crud.remove(list.id);
       navigate(ROUTES.COLLECTIONS);
-    } catch (error) {
-      const errorMessage = ErrorHandler.handle(error, "Delete List");
-      toast(errorMessage, "error");
-      throw error;
     } finally {
       setIsDeleting(false);
     }
@@ -853,36 +684,16 @@ export function ListDetail() {
   };
 
   /**
-   * Handles removing a shared list
+   * Handles removing a shared list. The shared CRUD hook removes the accepted
+   * share request and toasts; this page navigates only on success.
    */
-  const handleRemoveShared = async () => {
+  const handleRemoveShared = async (): Promise<void> => {
     if (!list || !userData) {
       return;
     }
-
-    try {
-      const shareRequest = shareRequests.find(
-        (req) =>
-          req.status === "accepted" &&
-          req.listId === list.id &&
-          req.toUserId === userData.id &&
-          !req.deleted
-      );
-
-      if (shareRequest) {
-        await FirestoreService.unshareCollection(
-          list.id,
-          undefined,
-          shareRequest.fromUserId,
-          userData.id
-        );
-        await refreshLists();
-        toast("Collection removed from your collections", "success");
-        navigate(ROUTES.COLLECTIONS);
-      }
-    } catch (error) {
-      const errorMessage = ErrorHandler.handle(error, "Remove Shared List");
-      toast(errorMessage, "error");
+    const removed = await crud.removeShared(list.id);
+    if (removed) {
+      navigate(ROUTES.COLLECTIONS);
     }
   };
 
@@ -913,6 +724,10 @@ export function ListDetail() {
           <div className="list-detail__not-found">
             <h2>List not found</h2>
             <p>The list you're looking for doesn't exist or you don't have access to it.</p>
+            <Button to={ROUTES.COLLECTIONS} variant="secondary">
+              <i className="fas fa-arrow-left" aria-hidden="true" />
+              <span>Back to Collections</span>
+            </Button>
           </div>
         </div>
       </PageWrapper>
@@ -958,66 +773,60 @@ export function ListDetail() {
         )}
 
         <ListDetailFilters
-          isExpanded={isFiltersExpanded}
-          onToggle={() => setIsFiltersExpanded(!isFiltersExpanded)}
           hasActiveFilters={hasActiveFilters}
-          onReset={handleResetFilters}
-          searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
-          mediaTypeFilter={mediaTypeFilter}
-          onMediaTypeChange={setMediaTypeFilter}
-          lengthIntervals={lengthIntervals}
-          onLengthIntervalsChange={setLengthIntervals}
-          downloadStatusFilter={downloadStatusFilter}
-          onDownloadStatusChange={setDownloadStatusFilter}
+          onReset={resetFilters}
+          filters={filters}
+          onPatch={patch}
           availableDirectors={availableDirectors}
-          selectedDirector={selectedDirector}
-          onDirectorChange={setSelectedDirector}
           availableProductionCompanies={availableProductionCompanies}
-          selectedProductionCompany={selectedProductionCompany}
-          onProductionCompanyChange={setSelectedProductionCompany}
           availableProductionCountries={availableProductionCountries}
-          selectedProductionCountry={selectedProductionCountry}
-          onProductionCountryChange={setSelectedProductionCountry}
-          ratingFilter={ratingFilter}
-          onRatingChange={setRatingFilter}
           availableGenres={availableGenres}
-          selectedGenres={selectedGenres}
-          onGenresChange={setSelectedGenres}
-          decade={decade}
-          onDecadeChange={setDecade}
-          year={year}
-          onYearChange={setYear}
         />
 
         <div className="list-detail__view-controls">
           <SortMenu
             options={SORT_MENU_OPTIONS}
-            value={sortOption}
-            onChange={setSortOption}
+            value={filters.sort}
+            onChange={(sort) => patch({ sort })}
           />
-          <ViewControls groupBy={groupBy} onGroupByChange={setGroupBy} />
+          <ViewControls
+            groupBy={filters.groupBy}
+            onGroupByChange={(groupBy) => patch({ groupBy })}
+          />
         </div>
 
-        <LibrarySections
-          key={`${groupBy}-${sortOption}`}
-          itemsByStatus={itemsByStatus}
-          sortedItems={filteredAndSortedItems}
-          onStatusChange={handleStatusChange}
-          onDelete={isOwned ? handleRemoveItemClick : undefined}
-          lists={cachedLists}
-          onAddToList={handleAddToList}
-          onRemoveFromList={handleRemoveFromList}
-          rankings={cachedRankings}
-          onAddToRanking={handleAddToRanking}
-          onRemoveFromRanking={handleRemoveFromRanking}
-          onAddToLibrary={handleAddToLibrary}
-          libraryItemsMap={libraryItemsMap}
-          isOwned={isOwned}
-          isShared={isShared}
-          showWatchingSection={hasTVShows}
-          groupBy={groupBy}
-        />
+        {filteredAndSortedItems.length === 0 && hasActiveFilters ? (
+          <EmptyState
+            icon="fa-filter"
+            title="No items match your filters"
+            description="None of the items in this collection match the current filters."
+            action={
+              <button onClick={resetFilters}>
+                <i className="fas fa-times" /> Clear all filters
+              </button>
+            }
+          />
+        ) : (
+          <LibrarySections
+            key={`${filters.groupBy}-${filters.sort}`}
+            itemsByStatus={itemsByStatus}
+            sortedItems={filteredAndSortedItems}
+            onStatusChange={membership.handleStatusChange}
+            onDelete={isOwned ? handleRemoveItemClick : undefined}
+            lists={cachedLists}
+            onAddToList={handleAddToList}
+            onRemoveFromList={handleRemoveFromList}
+            rankings={cachedRankings}
+            onAddToRanking={handleAddToRanking}
+            onRemoveFromRanking={handleRemoveFromRanking}
+            onAddToLibrary={handleAddToLibrary}
+            libraryItemsMap={libraryItemsMap}
+            isOwned={isOwned}
+            isShared={isShared}
+            showWatchingSection={hasTVShows}
+            groupBy={filters.groupBy}
+          />
+        )}
 
         {isOwned && (
           <AddItemToListModal
@@ -1051,6 +860,7 @@ export function ListDetail() {
           onClose={() => setIsEditModalOpen(false)}
           onCreate={handleEditList}
           initialName={list.name}
+          initialDescription={list.description ?? ""}
           isEditing={true}
         />
 

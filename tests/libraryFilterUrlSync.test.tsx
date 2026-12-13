@@ -3,7 +3,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, useLocation, useNavigate } from "react-router";
 import { expect, test, beforeEach } from "vitest";
-import { useLibraryFilterState } from "../src/pages/library/hooks/useLibraryFilterState";
+import { useLibraryFilterState } from "../src/hooks/useLibraryFilterState";
 import { listItemMatchesItem, type ListItemMetadata } from "../src/state/list";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -18,7 +18,13 @@ let currentSearch: string;
 let root: Root;
 
 function FilterProbe(): null {
-  hookState = useLibraryFilterState({ items: [] });
+  hookState = useLibraryFilterState({
+    items: [],
+    defaultSort: "added_date_desc",
+    sortStorageKey: "space.library.sort",
+    groupByStorageKey: "space.library.groupBy",
+    defaultGroupBy: "status",
+  });
   navigate = useNavigate();
   currentSearch = useLocation().search;
   return null;
@@ -47,24 +53,24 @@ beforeEach(() => {
 
 test("URL navigation drives the filter state (Back/Forward)", async (): Promise<void> => {
   await mount("/library?mediaType=movie");
-  expect(hookState.mediaTypeFilter).toBe("movie");
+  expect(hookState.filters.mediaTypeFilter).toBe("movie");
 
   // A click-through navigation (e.g. from a stats chart) changes the URL; the
   // filter state must follow instead of staying at its mount-time values.
   await act(async (): Promise<void> => {
     navigate("/library?search=inception&mediaType=tv&genres=18");
   });
-  expect(hookState.searchQuery).toBe("inception");
-  expect(hookState.mediaTypeFilter).toBe("tv");
-  expect(hookState.selectedGenres).toEqual([18]);
+  expect(hookState.filters.searchQuery).toBe("inception");
+  expect(hookState.filters.mediaTypeFilter).toBe("tv");
+  expect(hookState.filters.genreIds).toEqual([18]);
 
   // Navigating back to a bare /library clears the URL-driven filters.
   await act(async (): Promise<void> => {
     navigate("/library");
   });
-  expect(hookState.searchQuery).toBe("");
-  expect(hookState.mediaTypeFilter).toBe("all");
-  expect(hookState.selectedGenres).toEqual([]);
+  expect(hookState.filters.searchQuery).toBe("");
+  expect(hookState.filters.mediaTypeFilter).toBe("all");
+  expect(hookState.filters.genreIds).toEqual([]);
 });
 
 test("foreign URL params survive filter changes", async (): Promise<void> => {
@@ -74,14 +80,14 @@ test("foreign URL params survive filter changes", async (): Promise<void> => {
   // Changing a filter rebuilds the managed params but must merge into the
   // existing ones, not replace them.
   await act(async (): Promise<void> => {
-    hookState.setSearchQuery("dune");
+    hookState.patch({ searchQuery: "dune" });
   });
   expect(currentSearch).toContain("utm_source=newsletter");
   expect(currentSearch).toContain("search=dune");
 
   // Resetting removes the managed filter params but keeps the foreign one.
   await act(async (): Promise<void> => {
-    hookState.handleResetFilters();
+    hookState.resetFilters();
   });
   expect(currentSearch).toContain("utm_source=newsletter");
   expect(currentSearch).not.toContain("search=");
@@ -97,12 +103,12 @@ test("a year filter counts as active", async (): Promise<void> => {
   await act(async (): Promise<void> => {
     navigate("/library?decade=1990&year=1994");
   });
-  expect(hookState.decade).toBe(1990);
-  expect(hookState.year).toBe(1994);
+  expect(hookState.filters.decade).toBe(1990);
+  expect(hookState.filters.year).toBe(1994);
   expect(hookState.hasActiveFilters).toBe(true);
 
   await act(async (): Promise<void> => {
-    hookState.handleResetFilters();
+    hookState.resetFilters();
   });
   expect(hookState.hasActiveFilters).toBe(false);
 });

@@ -1,3 +1,9 @@
+// Intentionally permissive — an accepted decision (Dec 2026), not an oversight.
+// Reads are open to anonymous visitors; writes require only an authenticated
+// user (any signed-in user may write any document). This is a trusted-circle
+// personal app: access control is enforced client-side (ownership checks in
+// the UI), not here. Tightening to ownership-scoped rules is a deliberate
+// future decision — do not "fix" these rules silently.
 rules_version = '2';
 
 service cloud.firestore {

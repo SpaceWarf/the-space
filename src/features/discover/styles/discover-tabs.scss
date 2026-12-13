@@ -1,5 +1,19 @@
 @use "../../../styles/theme" as *;
 
+// Screen-reader-only text (the gated Letterboxd tab's explanation). Defined
+// locally so this route chunk does not depend on another feature's stylesheet.
+.discover-tabs__sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
+}
+
 .discover-tabs {
   display: flex;
   gap: $spacing-sm;

@@ -18,6 +18,13 @@ import { YearFilter } from "./YearFilter";
 import "./filters.scss";
 
 /**
+ * Placeholder documenting the fields the shared library search matches
+ * (title, genre names, director/creator, release year — 013).
+ */
+export const LIBRARY_SEARCH_PLACEHOLDER =
+  "Search title, genre, director, year...";
+
+/**
  * Filters component props
  */
 type FiltersProps = {
@@ -25,6 +32,8 @@ type FiltersProps = {
   searchQuery: string;
   /** Search query change handler */
   onSearchChange: (query: string) => void;
+  /** Search input placeholder (default: "Search by name...") */
+  searchPlaceholder?: string;
   /** Current media type filter */
   mediaTypeFilter: MediaTypeFilter;
   /** Media type filter change handler */
@@ -82,6 +91,7 @@ type FiltersProps = {
 export function Filters({
   searchQuery,
   onSearchChange,
+  searchPlaceholder,
   mediaTypeFilter,
   onMediaTypeChange,
   lengthIntervals,
@@ -112,7 +122,7 @@ export function Filters({
       <SearchInput
         value={searchQuery}
         onChange={onSearchChange}
-        placeholder="Search by name..."
+        placeholder={searchPlaceholder}
         id="search"
         label="Search"
       />

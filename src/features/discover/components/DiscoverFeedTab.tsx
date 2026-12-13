@@ -59,6 +59,7 @@ export function DiscoverFeedTab({
     loadingMore,
     error,
     hasMore,
+    total,
     loadMore,
   } = useDiscover(filters, mediaType);
   const libraryTmdbIds = useLibraryTmdbIds();
@@ -96,6 +97,14 @@ export function DiscoverFeedTab({
       />
 
       <div className="discover__toolbar">
+        {/* Result count for the current filters (TMDB's total_results). A live
+            region so screen readers announce filter changes; the empty span keeps
+            the region mounted so the announcement lands. */}
+        <span className="discover__count" role="status">
+          {!loading && !error && total > 0
+            ? `${total.toLocaleString()} titles`
+            : ""}
+        </span>
         <SortMenu
           options={sortMenuOptions}
           value={filters.sortBy}

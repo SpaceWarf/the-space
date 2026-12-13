@@ -3,9 +3,9 @@
 // ============================================================================
 // SORT MENU
 // ----------------------------------------------------------------------------
-// Chrome intentionally mirrors ViewControls (group-by): an outside micro-label
-// plus a pill-shaped control. The menu itself matches the app's shared dropdown
-// styling (glass surface, rounded options).
+// The app's browse-toolbar dropdown: an outside micro-label plus a
+// pill-shaped trigger, with a glass-surface option list. Used for both the
+// sort and group-by controls (ViewControls renders this component).
 // ============================================================================
 
 .sort-menu {
@@ -32,8 +32,6 @@
   display: inline-flex;
   align-items: center;
   gap: $spacing-sm;
-  // Vertical padding matches the group toggle's stacked padding (container
-  // $spacing-xs + segment $spacing-xs) so both controls are the same height.
   padding: $spacing-sm $spacing-sm $spacing-sm $spacing-md;
   background-color: $bg-secondary;
   border: 1px solid $border-primary;

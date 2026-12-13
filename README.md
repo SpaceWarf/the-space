@@ -299,6 +299,10 @@ The project is configured for deployment to Firebase Hosting and Cloud Functions
    firebase deploy --only hosting
    ```
 
+## Security posture
+
+Firestore security rules are intentionally permissive (see the comment in `firestore.rules`): reads are open to anyone, and writes require only a signed-in user — any authenticated user can read or modify any document. This is an accepted decision for a trusted-circle personal app; effective access control lives in the client UI (ownership checks), not in the rules. Consequences to keep in mind: anyone with the project's Firebase web config can read all users' data, and a malicious authenticated user could modify other users' documents. Tightening the rules to ownership-scoped access is a deliberate future decision, not a bug to fix silently.
+
 ## License
 
 This project is private and proprietary.

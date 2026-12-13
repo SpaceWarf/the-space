@@ -5,6 +5,7 @@ import type { SeerrMedia } from "../../../state/seerr";
 import type {
   TmdbDiscoverMovieResult,
   TmdbMovieDetailsResponse,
+  TmdbTvSeriesDetailsResponse,
 } from "../../../state/tmdb";
 import { ErrorHandler } from "../../../utils/errorHandler";
 import { recentDetailsCache as recentlyAddedCache } from "../../../utils/recentlyAddedCache";
@@ -13,7 +14,7 @@ import { recentDetailsCache as recentlyAddedCache } from "../../../utils/recentl
  * Return shape for the useRecentlyAdded hook.
  */
 interface UseRecentlyAddedResult {
-  /** TMDB-enriched results for the recently-added Seerr movies (newest first) */
+  /** TMDB-enriched results for the recently-added Seerr movies and TV shows (newest first) */
   results: TmdbDiscoverMovieResult[];
   /** Whether the TMDB data is currently loading */
   loading: boolean;
@@ -50,16 +51,50 @@ function detailsToDiscoverResult(
 }
 
 /**
- * Fetches TMDB data for the supplied recently-added Seerr movies so they can be
- * displayed with the standard poster, preserving input order and caching per
- * media-ID set for the session.
+ * Maps a TMDB TV series details response into the discover-result shape used by
+ * the shared results grid, flagged as TV (`mediaType: "tv"`).
  *
- * @param movies - The recently-added Seerr movies
+ * The series' `episode_run_time` is deliberately not collapsed into the
+ * result's `runtime`: a typical episode length is not a movie runtime, and the
+ * Length filter intentionally has no effect on entries without one (the same
+ * behavior the Recommendations tab already documents).
+ *
+ * @param details - The TMDB TV series details
+ * @returns The equivalent discover result, marked as TV
+ */
+function tvDetailsToDiscoverResult(
+  details: TmdbTvSeriesDetailsResponse
+): TmdbDiscoverMovieResult {
+  return {
+    id: details.id,
+    title: details.name,
+    original_title: details.original_name,
+    overview: details.overview,
+    poster_path: details.poster_path,
+    backdrop_path: details.backdrop_path,
+    release_date: details.first_air_date,
+    vote_average: details.vote_average,
+    vote_count: details.vote_count,
+    popularity: details.popularity,
+    genre_ids: details.genres.map((genre) => genre.id),
+    original_language: details.original_language,
+    adult: details.adult,
+    video: false,
+    mediaType: "tv",
+  };
+}
+
+/**
+ * Fetches TMDB data for the supplied recently-added Seerr movies and TV shows
+ * so they can be displayed with the standard poster, preserving input order
+ * and caching per media-ID set for the session.
+ *
+ * @param entries - The recently-added Seerr movies and TV shows
  * @param enabled - Whether the recently-added view is active
  * @returns The TMDB results and loading/error state
  */
 export function useRecentlyAdded(
-  movies: SeerrMedia[],
+  entries: SeerrMedia[],
   enabled: boolean
 ): UseRecentlyAddedResult {
   const { userData, mediaRefreshVersion } = useContext(DataContext);
@@ -68,14 +103,14 @@ export function useRecentlyAdded(
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!enabled || movies.length === 0) {
+    if (!enabled || entries.length === 0) {
       setResults([]);
       setError(null);
       setLoading(false);
       return;
     }
 
-    const cacheKey = `${userData?.id ?? "anonymous"}:${mediaRefreshVersion}:` + movies.map((movie) => movie.id).join(",");
+    const cacheKey = `${userData?.id ?? "anonymous"}:${mediaRefreshVersion}:` + entries.map((entry) => entry.id).join(",");
     const cached = recentlyAddedCache.get(cacheKey);
     if (cached) {
       setResults(cached);
@@ -91,10 +126,19 @@ export function useRecentlyAdded(
       setError(null);
       try {
         const settled = await Promise.all(
-          movies.map(async (movie) => {
+          entries.map(async (entry) => {
             try {
-              const details = await TmdbService.getMovieDetails(movie.tmdbId);
-              return detailsToDiscoverResult(details);
+              // TV entries use the TV details endpoint; the result is flagged
+              // mediaType: "tv" so the grid renders it as a series.
+              const details =
+                entry.mediaType === "tv"
+                  ? tvDetailsToDiscoverResult(
+                      await TmdbService.getTvDetails(entry.tmdbId)
+                    )
+                  : detailsToDiscoverResult(
+                      await TmdbService.getMovieDetails(entry.tmdbId)
+                    );
+              return details;
             } catch {
               return null;
             }
@@ -103,14 +147,19 @@ export function useRecentlyAdded(
         if (cancelled) {
           return;
         }
-        // Deduplicate (different media entries can share a TMDB id).
-        const seenIds = new Set<number>();
+        // Deduplicate (different media entries can share a TMDB id). The key
+        // includes the media type: TMDB ids are not unique across movie and TV.
+        const seenKeys = new Set<string>();
         const mapped = settled.filter(
           (result): result is TmdbDiscoverMovieResult => {
-            if (result === null || seenIds.has(result.id)) {
+            if (result === null) {
               return false;
             }
-            seenIds.add(result.id);
+            const key = `${result.mediaType ?? "movie"}:${result.id}`;
+            if (seenKeys.has(key)) {
+              return false;
+            }
+            seenKeys.add(key);
             return true;
           }
         );
@@ -133,7 +182,7 @@ export function useRecentlyAdded(
     return () => {
       cancelled = true;
     };
-  }, [movies, enabled, userData?.id, mediaRefreshVersion]);
+  }, [entries, enabled, userData?.id, mediaRefreshVersion]);
 
   return { results, loading, error };
 }

@@ -32,10 +32,14 @@ type RankingWithShareInfo = Ranking & {
  * Home sections props
  */
 type HomeSectionsProps = {
-  /** Currently watching items */
+  /** Currently watching items (capped for display) */
   currentlyWatching: Item[];
-  /** Recently added items */
+  /** Total currently-watching items before the display cap (016 truncation badge) */
+  currentlyWatchingTotal?: number;
+  /** Recently added items (capped for display) */
   recentlyAdded: Item[];
+  /** Total recently-added items before the display cap (016 truncation badge) */
+  recentlyAddedTotal?: number;
   /** All collections */
   collections?: ListWithShareInfo[];
   /** All library items (for calculating collection completion) */
@@ -93,7 +97,9 @@ type HomeSectionsProps = {
  */
 export function HomeSections({
   currentlyWatching,
+  currentlyWatchingTotal,
   recentlyAdded,
+  recentlyAddedTotal,
   collections,
   items,
   pinnedCollections = [],
@@ -126,6 +132,7 @@ export function HomeSections({
         <HomeSection
           title="Currently Watching"
           count={currentlyWatching.length}
+          totalCount={currentlyWatchingTotal}
           icon="fa-play-circle"
           onViewAll={onNavigateWatching}
           viewAllLabel="View All"
@@ -177,6 +184,7 @@ export function HomeSections({
         <HomeSection
           title="Recently Added"
           count={recentlyAdded.length}
+          totalCount={recentlyAddedTotal}
           icon="fa-plus-circle"
           onViewAll={onNavigateRecentlyAdded}
           viewAllLabel="View All"

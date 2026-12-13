@@ -17,6 +17,7 @@ import { useLetterboxdRecommendations, type DiscoverRecAlgorithm } from "../hook
 import { useLibraryTmdbIds } from "../hooks/useLibraryTmdbIds";
 import { useGenres } from "../hooks/useMovieGenres";
 import { matchesDiscoverFilters } from "../utils/clientFilter";
+import { DISCOVER_PERSISTENCE_KEYS } from "../constants";
 import {
   buildClientSortOptions,
   sortDiscoverResults,
@@ -60,11 +61,11 @@ export function RecommendationsTab({
 }: RecommendationsTabProps) {
   const { userData } = useContext(DataContext);
   const [sort, setSort] = usePersistedState<ClientSortKey>(
-    "space.discover.recommendations.sort",
+    DISCOVER_PERSISTENCE_KEYS.recommendationsSort,
     "default"
   );
   const [algorithm, setAlgorithm] = usePersistedState<DiscoverRecAlgorithm>(
-    "space.discover.rec.algorithm",
+    DISCOVER_PERSISTENCE_KEYS.recAlgorithm,
     "collaborative"
   );
   const username = userData?.letterboxdUsername ?? null;
@@ -136,6 +137,15 @@ export function RecommendationsTab({
 
       {!loading && !error && results.length > 0 && (
         <div className="discover__toolbar">
+          {/* Post-filter count against the loaded total: "24 of 50 titles" when
+              filters (or library ownership) hide some recommendations, "50
+              titles" when they hide none. A live region so screen readers
+              announce filter changes. */}
+          <span className="discover__count" role="status">
+            {results.length < recommendations.length
+              ? `${results.length.toLocaleString()} of ${recommendations.length.toLocaleString()} titles`
+              : `${recommendations.length.toLocaleString()} titles`}
+          </span>
           <SortMenu options={SORT_OPTIONS} value={sort} onChange={setSort} />
           <SortMenu options={ALGORITHM_OPTIONS} value={algorithm ?? "collaborative"} onChange={setAlgorithm} label="Algorithm" />
         </div>

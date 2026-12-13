@@ -254,6 +254,17 @@
   }
 }
 
+.detail-hero__subtitle {
+  color: $text-secondary;
+  font-size: $font-size-base;
+  margin: 0;
+  min-width: 0;
+
+  @include respond-to-max("sm") {
+    font-size: $font-size-sm;
+  }
+}
+
 .detail-hero__shared-badge {
   width: 32px;
   height: 32px;

@@ -1,7 +1,8 @@
-import { useContext, useMemo, useState } from "react";
+import { useContext, useMemo, useRef, useState } from "react";
 import { Button } from "../../components/button";
 import { EmptyState } from "../../components/empty-state";
 import { EntityIndex } from "../../components/entity-index";
+import { SortMenu } from "../../components/sort-menu";
 import {
   SegmentedControl,
   type SegmentedControlItem,
@@ -15,9 +16,15 @@ import {
   ShareRankingModal,
   useRankings,
 } from "../../features/rankings";
-import { useSharedEntities, useToast } from "../../hooks";
-import { FirestoreService } from "../../services/firestore";
+import {
+  useEntityCrud,
+  usePersistedState,
+  useSharedEntities,
+  useUrlSearchParam,
+} from "../../hooks";
+import type { ListItemMetadata } from "../../state/list";
 import type { Ranking } from "../../state/ranking";
+import type { User } from "../../state/user";
 import { PageWrapper } from "../page-wrapper";
 
 /**
@@ -29,6 +36,50 @@ const LISTS_HUB_SEGMENTS: SegmentedControlItem[] = [
 ];
 
 /**
+ * Hub sort modes: the default (pinned first, then alphabetical) and pure
+ * recency (updatedAt desc). Persisted per hub under its own localStorage key.
+ */
+type HubSortMode = "name" | "updated";
+
+/**
+ * Hub sort menu options (shared shape with the Library's SortMenu).
+ */
+const HUB_SORT_OPTIONS: { id: HubSortMode; label: string }[] = [
+  { id: "name", label: "Name" },
+  { id: "updated", label: "Recently updated" },
+];
+
+/**
+ * localStorage key persisting the rankings hub's sort choice.
+ */
+const SORT_STORAGE_KEY = "space.rankings.sort";
+
+/**
+ * Compares two hub entities for the active sort mode: pinned-first +
+ * alphabetical for "name", pure recency (updatedAt desc, name tiebreak) for
+ * "updated". Shared shape with the collections hub's comparator.
+ *
+ * @param a - The first entity (List or Ranking)
+ * @param b - The second entity (List or Ranking)
+ * @param sortMode - The active sort mode
+ * @returns The comparator result
+ */
+function compareHubEntities(
+  a: { pinned?: boolean; name: string; updatedAt: Date },
+  b: { pinned?: boolean; name: string; updatedAt: Date },
+  sortMode: HubSortMode
+): number {
+  if (sortMode === "updated") {
+    const recency = b.updatedAt.getTime() - a.updatedAt.getTime();
+    return recency !== 0 ? recency : a.name.localeCompare(b.name);
+  }
+  // Pinned first, then alphabetical by name
+  if (a.pinned && !b.pinned) return -1;
+  if (!a.pinned && b.pinned) return 1;
+  return a.name.localeCompare(b.name);
+}
+
+/**
  * Rankings page component
  * Displays user's rankings in a responsive card grid
  */
@@ -36,25 +87,43 @@ export function Rankings() {
   const { userData, allUsers } = useContext(DataContext);
   const { rankings, refreshRankings } = useRankings();
   const { lists: collections } = useLists();
-  const { acceptedShareRequests, sharedMap, shareCountMap } =
-    useSharedEntities("ranking");
-  const toast = useToast();
+  const { sharedMap, shareCountMap } = useSharedEntities("ranking");
+  const crud = useEntityCrud({
+    kind: "ranking",
+    userData,
+    allUsers,
+    refreshEntities: refreshRankings,
+  });
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [editingRanking, setEditingRanking] = useState<Ranking | null>(null);
   const [deleteRankingId, setDeleteRankingId] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
+  const [sharedUsers, setSharedUsers] = useState<User[]>([]);
+  const [sharedWithLoading, setSharedWithLoading] = useState(false);
+  // Guards against a stale share-recipient fetch resolving after the delete
+  // modal has moved on (017). A ref, not state: the promise callback must
+  // read the latest value, and state closures go stale.
+  const deleteRequestIdRef = useRef(0);
+  const [searchQuery, setSearchQuery] = useUrlSearchParam("search");
+  const [sortMode, setSortMode] = usePersistedState<HubSortMode>(
+    SORT_STORAGE_KEY,
+    "name"
+  );
   const [sharingRanking, setSharingRanking] = useState<Ranking | null>(null);
 
   /**
-   * Handles creating a new ranking
+   * Normalizes the persisted sort value: an unknown/legacy value falls back to
+   * the default instead of leaving the sort menu blank.
+   */
+  const effectiveSortMode: HubSortMode =
+    sortMode === "updated" ? "updated" : "name";
+
+  /**
+   * Handles creating a new ranking. When linked to a collection, the
+   * collection's items seed the ranking's unranked items.
    */
   const handleCreateRanking = async (name: string, listId?: string) => {
-    if (!userData) {
-      throw new Error("User not logged in");
-    }
-
-    let unrankedItems: Array<{ tmdbId: number; posterPath: string | null; title: string; mediaType: "movie" | "tv"; releaseDate: string | null; genres: Array<{ id: number; name: string }>; runtime?: number; episodeRunTime?: number[] }> = [];
+    let unrankedItems: ListItemMetadata[] = [];
     if (listId) {
       // Get collection from cache and populate unranked items with metadata
       const collection = collections.find((l) => l.id === listId);
@@ -62,14 +131,7 @@ export function Rankings() {
         unrankedItems = collection.items;
       }
     }
-
-    await FirestoreService.createRanking(userData.id, {
-      name,
-      items: [],
-      unrankedItems,
-      ...(listId && { listId }),
-    });
-    await refreshRankings();
+    await crud.create(name, listId ? { listId, unrankedItems } : undefined);
   };
 
   /**
@@ -79,21 +141,37 @@ export function Rankings() {
     if (!editingRanking) {
       return;
     }
-    await FirestoreService.updateRanking(editingRanking.id, { name });
-    await refreshRankings();
+    await crud.rename(editingRanking.id, name);
     setEditingRanking(null);
   };
 
   /**
-   * Handles toggling pin status of a ranking
+   * Handles opening the delete modal: opens immediately and resolves share
+   * recipients in the background, so the click never looks dead (017).
    */
-  const handleTogglePin = async (rankingId: string, pinned: boolean) => {
-    try {
-      await FirestoreService.updateRanking(rankingId, { pinned });
-      await refreshRankings();
-    } catch (error) {
-      console.error("Failed to toggle pin:", error);
-    }
+  const handleDeleteClick = (rankingId: string) => {
+    deleteRequestIdRef.current += 1;
+    const requestId = deleteRequestIdRef.current;
+    setDeleteRankingId(rankingId);
+    setSharedUsers([]);
+    setSharedWithLoading(true);
+    crud.getSharedWith(rankingId).then((recipients) => {
+      // Drop the result if the modal has moved on (closed or re-targeted).
+      if (deleteRequestIdRef.current === requestId) {
+        setSharedUsers(recipients);
+        setSharedWithLoading(false);
+      }
+    });
+  };
+
+  /**
+   * Closes the delete modal and invalidates any in-flight recipient fetch.
+   */
+  const handleCloseDeleteModal = () => {
+    deleteRequestIdRef.current += 1;
+    setDeleteRankingId(null);
+    setSharedUsers([]);
+    setSharedWithLoading(false);
   };
 
   /**
@@ -105,12 +183,8 @@ export function Rankings() {
     }
     try {
       setIsDeleting(true);
-      await FirestoreService.deleteRanking(deleteRankingId);
-      await refreshRankings();
-      setDeleteRankingId(null);
-    } catch (error) {
-      console.error("Failed to delete ranking:", error);
-      throw error;
+      await crud.remove(deleteRankingId);
+      handleCloseDeleteModal();
     } finally {
       setIsDeleting(false);
     }
@@ -126,42 +200,7 @@ export function Rankings() {
   /**
    * Handles removing a shared ranking
    */
-  const handleRemoveShared = async (rankingId: string) => {
-    if (!userData) {
-      return;
-    }
-
-    const sharedInfo = sharedMap.get(rankingId);
-    if (!sharedInfo) {
-      return;
-    }
-
-    try {
-      const ranking = rankings.find((r) => r.id === rankingId);
-      if (!ranking) {
-        return;
-      }
-
-      // Find the share request
-      const shareRequest = acceptedShareRequests.find(
-        (req) => req.rankingId === rankingId && req.toUserId === userData.id
-      );
-
-      if (shareRequest) {
-        await FirestoreService.unshareCollection(
-          undefined,
-          rankingId,
-          shareRequest.fromUserId,
-          userData.id
-        );
-        await refreshRankings();
-        toast("Ranking removed from your rankings", "success");
-      }
-    } catch (error) {
-      console.error("Failed to remove shared ranking:", error);
-      toast("Failed to remove shared ranking", "error");
-    }
-  };
+  const handleRemoveShared = crud.removeShared;
 
   /**
    * Handles share modal close
@@ -182,34 +221,26 @@ export function Rankings() {
   };
 
   /**
-   * Filters and sorts rankings
+   * Filters and sorts rankings. Search matches the ranking name. Recipient
+   * copies (rankings with a `parentRankingId`) are included: they surface as
+   * their own cards, distinguished by a "from <owner>" chip (022).
    */
   const filteredAndSortedRankings = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
     return rankings
       .filter((ranking) => {
         // Filter out deleted rankings
         if (ranking.deleted) {
           return false;
         }
-        // Filter out recipient rankings (rankings with a shared parent)
-        if (ranking.parentRankingId) {
-          return false;
-        }
         // Filter by search query
-        if (searchQuery.trim()) {
-          return ranking.name
-            .toLowerCase()
-            .includes(searchQuery.toLowerCase().trim());
+        if (query) {
+          return ranking.name.toLowerCase().includes(query);
         }
         return true;
       })
-      .sort((a, b) => {
-        // Pinned rankings first, then alphabetical by name
-        if (a.pinned && !b.pinned) return -1;
-        if (!a.pinned && b.pinned) return 1;
-        return a.name.localeCompare(b.name);
-      });
-  }, [rankings, searchQuery]);
+      .sort((a, b) => compareHubEntities(a, b, effectiveSortMode));
+  }, [rankings, searchQuery, effectiveSortMode]);
 
   return (
     <PageWrapper>
@@ -229,6 +260,13 @@ export function Rankings() {
             ariaLabel="Lists views"
           />
         }
+        toolbar={
+          <SortMenu
+            options={HUB_SORT_OPTIONS}
+            value={effectiveSortMode}
+            onChange={setSortMode}
+          />
+        }
         items={filteredAndSortedRankings}
         renderCard={(ranking) => {
           const sharedInfo = sharedMap.get(ranking.id);
@@ -237,20 +275,35 @@ export function Rankings() {
             ? allUsers.find((u) => u.id === sharedInfo.sharedBy) || null
             : null;
           const shareCount = shareCountMap.get(ranking.id) || 0;
-          const isOwned = ranking.userId === userData?.id && !isShared;
 
+          // Recipient copies (rankings with a parentRankingId) surface as their
+          // own cards with a "from <sender>" chip. The sender is resolved
+          // through the accepted share request for the PARENT ranking (022).
+          const originLabel = ranking.parentRankingId
+            ? (() => {
+                const parentShare = sharedMap.get(ranking.parentRankingId);
+                const sender = parentShare
+                  ? allUsers.find((u) => u.id === parentShare.sharedBy)
+                  : undefined;
+                return sender ? `from ${sender.name}` : "shared";
+              })()
+            : undefined;
+
+          // RankingCard gates the owned actions on its internal isOwned check,
+          // so the callbacks are passed unconditionally.
           return (
             <RankingCard
               key={ranking.id}
               ranking={ranking}
-              onEdit={isOwned ? setEditingRanking : undefined}
-              onDelete={isOwned ? setDeleteRankingId : undefined}
-              onTogglePin={isOwned ? handleTogglePin : undefined}
-              onShare={isOwned ? handleShare : undefined}
-              onRemoveShared={isShared ? handleRemoveShared : undefined}
+              onEdit={setEditingRanking}
+              onDelete={handleDeleteClick}
+              onTogglePin={crud.togglePin}
+              onShare={handleShare}
+              onRemoveShared={handleRemoveShared}
               isShared={isShared}
               sharedBy={sharedBy}
               shareCount={shareCount}
+              originLabel={originLabel}
             />
           );
         }}
@@ -298,9 +351,11 @@ export function Rankings() {
       <DeleteRankingModal
         isOpen={deleteRankingId !== null}
         rankingName={getDeleteRanking()?.name || "this ranking"}
-        onClose={() => setDeleteRankingId(null)}
+        onClose={handleCloseDeleteModal}
         onDelete={handleDeleteRanking}
         isDeleting={isDeleting}
+        sharedWith={sharedUsers}
+        sharedWithLoading={sharedWithLoading}
       />
 
       {sharingRanking && (

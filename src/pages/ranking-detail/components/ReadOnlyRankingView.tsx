@@ -1,6 +1,7 @@
 import { useMemo, useRef } from "react";
 import type { Item } from "../../../state/item";
 import type { Ranking } from "../../../state/ranking";
+import { itemIdentityKey, rankingItemId } from "../../../state/list";
 import "../styles/read-only-ranking-view.scss";
 import { RankedSection } from "./RankedSection";
 import { UnrankedSection } from "./UnrankedSection";
@@ -31,28 +32,18 @@ export function ReadOnlyRankingView({
    * Gets ranking items in order
    */
   const rankingItems = useMemo(() => {
-    // Create a map with composite keys for TV shows
+    // Create a map keyed by the shared identity key (tmdbId; + seasonNumber for TV)
     const itemMap = new Map<string, Item>();
     items.forEach((item) => {
-      const key =
-        item.mediaType === "tv" && item.seasonNumber !== undefined
-          ? `${item.tmdbId}-${item.seasonNumber}`
-          : `${item.tmdbId}`;
-      itemMap.set(key, item);
+      itemMap.set(itemIdentityKey(item), item);
     });
 
     return ranking.items.map((metadata) => {
-      // Create lookup key matching the map key format
-      const lookupKey =
-        metadata.mediaType === "tv" && metadata.seasonNumber !== undefined
-          ? `${metadata.tmdbId}-${metadata.seasonNumber}`
-          : `${metadata.tmdbId}`;
-      
-      const item = itemMap.get(lookupKey);
-      const itemId = item
-        ? item.id
-        : `ranking-item-${metadata.tmdbId}${metadata.seasonNumber !== undefined ? `-s${metadata.seasonNumber}` : ""}`;
-      
+      const item = itemMap.get(itemIdentityKey(metadata));
+      // Use the library item's id when available, otherwise the shared
+      // synthetic-id format
+      const itemId = item ? item.id : rankingItemId(metadata);
+
       return {
         id: itemId,
         tmdbId: metadata.tmdbId,
@@ -75,28 +66,18 @@ export function ReadOnlyRankingView({
    */
   const unrankedItems = useMemo((): Item[] => {
     const unrankedMetadata = ranking.unrankedItems || [];
-    
-    // Create a map with composite keys for TV shows
+
+    // Create a map keyed by the shared identity key (tmdbId; + seasonNumber for TV)
     const itemMap = new Map<string, Item>();
     items.forEach((item) => {
-      const key =
-        item.mediaType === "tv" && item.seasonNumber !== undefined
-          ? `${item.tmdbId}-${item.seasonNumber}`
-          : `${item.tmdbId}`;
-      itemMap.set(key, item);
+      itemMap.set(itemIdentityKey(item), item);
     });
 
     const unranked = unrankedMetadata.map((metadata) => {
-      // Create lookup key matching the map key format
-      const lookupKey =
-        metadata.mediaType === "tv" && metadata.seasonNumber !== undefined
-          ? `${metadata.tmdbId}-${metadata.seasonNumber}`
-          : `${metadata.tmdbId}`;
-      
-      const item = itemMap.get(lookupKey);
+      const item = itemMap.get(itemIdentityKey(metadata));
       return (
         item || {
-          id: `ranking-item-${metadata.tmdbId}${metadata.seasonNumber !== undefined ? `-s${metadata.seasonNumber}` : ""}`,
+          id: rankingItemId(metadata),
           tmdbId: metadata.tmdbId,
           title: metadata.title,
           posterPath: metadata.posterPath,

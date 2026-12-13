@@ -25,6 +25,8 @@ interface UseDiscoverResult {
   error: string | null;
   /** Whether more pages are available to load */
   hasMore: boolean;
+  /** Total results TMDB reports for the current filters (0 until the first page settles) */
+  total: number;
   /** Loads and appends the next page of results */
   loadMore: () => void;
   /** Re-runs the discover request from the first page */
@@ -50,6 +52,7 @@ export function useDiscover(
   const [results, setResults] = useState<TmdbDiscoverMovieResult[]>([]);
   const [page, setPage] = useState<number>(1);
   const [totalPages, setTotalPages] = useState<number>(1);
+  const [total, setTotal] = useState<number>(0);
   const [loading, setLoading] = useState<boolean>(true);
   const [loadingMore, setLoadingMore] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
@@ -81,6 +84,7 @@ export function useDiscover(
         setResults(response.results);
         setPage(response.page);
         setTotalPages(response.total_pages);
+        setTotal(response.total_results);
       } catch (err) {
         if (isStale()) {
           return;
@@ -89,6 +93,7 @@ export function useDiscover(
         setResults([]);
         setPage(1);
         setTotalPages(1);
+        setTotal(0);
       } finally {
         if (!isStale()) {
           setLoading(false);
@@ -162,6 +167,7 @@ export function useDiscover(
     loadingMore,
     error,
     hasMore,
+    total,
     loadMore,
     reload,
   };

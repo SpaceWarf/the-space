@@ -18,15 +18,13 @@ import {
 } from "../../features/library";
 import { useLists } from "../../features/lists";
 import { useRankings } from "../../features/rankings";
-import { useDeleteItem, useToast } from "../../hooks";
+import { useDeleteItem, useItemMembership, useLibraryFilterState, useToast } from "../../hooks";
 import { ITEM_STATUS } from "../../constants";
 import { FirestoreService } from "../../services/firestore";
-import type { Item, ItemStatus } from "../../state/item";
+import type { Item } from "../../state/item";
 import type { TmdbEnrichedItem } from "../../state/tmdb";
-import { extractListItemMetadata, listItemMatchesItem } from "../../state/list";
 import { ErrorHandler } from "../../utils/errorHandler";
 import { LibraryFilters } from "./components/LibraryFilters";
-import { useLibraryFilterState } from "./hooks/useLibraryFilterState";
 import "./library.scss";
 import { PageWrapper } from "../page-wrapper";
 
@@ -70,91 +68,39 @@ export function Library() {
     titleFallback: "this item",
   });
 
-  // Use filter state hook
+  // One typed filter model: URL-synced, localStorage-persisted, preset-ready.
   const {
-    searchQuery,
-    setSearchQuery,
-    sortOption,
-    setSortOption,
-    groupBy,
-    setGroupBy,
-    mediaTypeFilter,
-    setMediaTypeFilter,
-    lengthIntervals,
-    setLengthIntervals,
-    downloadStatusFilter,
-    setDownloadStatusFilter,
-    selectedDirector,
-    setSelectedDirector,
-    selectedProductionCompany,
-    setSelectedProductionCompany,
-    selectedProductionCountry,
-    setSelectedProductionCountry,
-    availableProductionCountries,
-    ratingFilter,
-    setRatingFilter,
-    selectedGenres,
-    setSelectedGenres,
-    decade,
-    setDecade,
-    year,
-    setYear,
-    watchedFilter,
-    setWatchedFilter,
+    filters,
+    patch,
+    resetFilters,
     availableDirectors,
     availableProductionCompanies,
+    availableProductionCountries,
     availableGenres,
     hasActiveFilters,
-    handleResetFilters,
     currentFilterSnapshot,
     applyFilterSnapshot,
     statusFilterFromUrl,
-  } = useLibraryFilterState({ items });
-
-  // Filter and sort items
-  const filteredAndSortedItems = useLibraryFilters(
+  } = useLibraryFilterState({
     items,
-    searchQuery,
-    sortOption,
-    mediaTypeFilter,
-    lengthIntervals,
-    downloadStatusFilter,
-    selectedDirector,
-    selectedProductionCompany,
-    selectedProductionCountry,
-    ratingFilter,
-    selectedGenres,
-    decade,
-    year
-  );
+    defaultSort: "added_date_desc",
+    sortStorageKey: "space.library.sort",
+    groupByStorageKey: "space.library.groupBy",
+    defaultGroupBy: "status",
+  });
 
-  // Watched-date filter (seeded from the stats tab's chart click-through):
-  // narrows to items whose watchedAt falls inside the range. Applied after
-  // the main filter hook so sort order is preserved.
-  const watchedFilteredItems = useMemo(() => {
-    if (!watchedFilter) {
-      return filteredAndSortedItems;
-    }
-    const { start, end } = watchedFilter;
-    const startMs = start.getTime();
-    const endMs = end.getTime();
-    return filteredAndSortedItems.filter((item) => {
-      if (!item.watchedAt) {
-        return false;
-      }
-      const watchedMs = item.watchedAt.getTime();
-      return watchedMs >= startMs && watchedMs <= endMs;
-    });
-  }, [filteredAndSortedItems, watchedFilter]);
+  // Filter and sort items (the pure derive step over the model; the watched-date
+  // filter is applied inside, after the sort, so sort order is preserved).
+  const filteredAndSortedItems = useLibraryFilters(items, filters);
 
   /**
    * Human label for the active watched-date filter banner
    */
   const watchedFilterLabel = useMemo(() => {
-    if (!watchedFilter) {
+    if (!filters.watchedFilter) {
       return "";
     }
-    const { start, end } = watchedFilter;
+    const { start, end } = filters.watchedFilter;
     const sameDay =
       start.getFullYear() === end.getFullYear() &&
       start.getMonth() === end.getMonth() &&
@@ -162,10 +108,10 @@ export function Library() {
     return sameDay
       ? `on ${start.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`
       : `in ${start.toLocaleDateString("en-US", { month: "long", year: "numeric" })}`;
-  }, [watchedFilter]);
+  }, [filters.watchedFilter]);
 
   // Group items by status
-  const itemsByStatus = useLibraryGroups(watchedFilteredItems);
+  const itemsByStatus = useLibraryGroups(filteredAndSortedItems);
 
   // Genre id -> name lookup so saved-filter tooltips can show readable genres
   const genreNamesById = useMemo(
@@ -199,18 +145,21 @@ export function Library() {
     await refreshItems();
   };
 
-  /**
-   * Handles status change for an item
-   */
-  const handleStatusChange = async (itemId: string, newStatus: ItemStatus) => {
-    try {
-      await FirestoreService.updateItem(itemId, { status: newStatus });
-      await refreshItems();
-    } catch (error) {
-      const errorMessage = ErrorHandler.handle(error, "Item Status Update");
-      toast(errorMessage, "error");
-    }
-  };
+  // Item membership handlers (status, add/remove from collections and
+  // rankings) live in the shared hook so every page behaves identically.
+  const {
+    handleStatusChange,
+    addLibraryItemToList: handleAddToList,
+    removeLibraryItemFromList: handleRemoveFromList,
+    addLibraryItemToRanking: handleAddToRanking,
+    removeLibraryItemFromRanking: handleRemoveFromRanking,
+  } = useItemMembership({
+    items,
+    userData,
+    refreshItems,
+    refreshLists,
+    refreshRankings,
+  });
 
   /**
    * Handles saving the current filter panel state as a named preset.
@@ -239,180 +188,23 @@ export function Library() {
     }
   };
 
-  /**
-   * Handles adding item to a list
-   */
-  const handleAddToList = async (listId: string, itemId: string) => {
-    if (!userData) {
-      throw new Error("User not authenticated");
-    }
-
-    // Find the item in library by ID to get metadata (including seasonNumber)
-    const item = items.find((i) => i.id === itemId);
-    if (!item) {
-      throw new Error("Item not found in library");
-    }
-
-    // Fetch the latest list from Firestore to ensure we have current state
-    const currentList = await FirestoreService.getList(listId);
-    if (!currentList) {
-      throw new Error("List not found");
-    }
-
-    // Check if this exact item (tmdbId + seasonNumber) is already in the list,
-    // using the shared identity helper (movies match on tmdbId; TV series must
-    // also match the seasonNumber).
-    const isAlreadyInList = currentList.items.some((listItem) =>
-      listItemMatchesItem(listItem, item)
-    );
-
-    if (isAlreadyInList) {
-      throw new Error("This item is already in the collection");
-    }
-
-    // Extract metadata and add item to list
-    const itemMetadata = extractListItemMetadata(item);
-
-    await FirestoreService.updateList(listId, {
-      items: [...currentList.items, itemMetadata],
-    });
-
-    // Sync to linked rankings
-    await FirestoreService.syncCollectionToRankings(listId, itemMetadata);
-
-    // Refresh lists
-    await refreshLists();
-  };
-
-  /**
-   * Handles removing an item from a list (when it is de-selected in the
-   * multi-select AddToListModal)
-   */
-  const handleRemoveFromList = async (listId: string, itemId: string) => {
-    if (!userData) {
-      throw new Error("User not authenticated");
-    }
-
-    // Find the item in library by ID to get its identity (tmdbId + seasonNumber)
-    const item = items.find((i) => i.id === itemId);
-    if (!item) {
-      throw new Error("Item not found in library");
-    }
-
-    // Fetch the latest list from Firestore to ensure we have current state
-    const currentList = await FirestoreService.getList(listId);
-    if (!currentList) {
-      throw new Error("List not found");
-    }
-
-    // Filter out the matching item (tmdbId; seasonNumber for TV shows)
-    const remainingItems = currentList.items.filter(
-      (listItem) => !listItemMatchesItem(listItem, item)
-    );
-    const removedItemMetadata = currentList.items.find((listItem) =>
-      listItemMatchesItem(listItem, item)
-    );
-
-    await FirestoreService.updateList(listId, {
-      items: remainingItems,
-    });
-
-    // Sync removal to linked rankings
-    if (removedItemMetadata) {
-      await FirestoreService.syncCollectionToRankings(
-        listId,
-        undefined,
-        removedItemMetadata
-      );
-    }
-
-    // Refresh lists
-    await refreshLists();
-  };
-
-  /**
-   * Handles adding a library item to a ranking. Mirrors handleAddToList: the
-   * item lands in the ranking's unranked items, ready to be ordered on the
-   * ranking detail page.
-   */
-  const handleAddToRanking = async (rankingId: string, itemId: string) => {
-    if (!userData) {
-      throw new Error("User not authenticated");
-    }
-
-    // Find the item in library by ID to get metadata (including seasonNumber)
-    const item = items.find((i) => i.id === itemId);
-    if (!item) {
-      throw new Error("Item not found in library");
-    }
-
-    await FirestoreService.addUnrankedItemToRanking(
-      rankingId,
-      extractListItemMetadata(item)
-    );
-    await refreshRankings();
-  };
-
-  /**
-   * Handles removing a library item from a ranking (when it is de-selected in
-   * the multi-select AddToRankingModal)
-   */
-  const handleRemoveFromRanking = async (rankingId: string, itemId: string) => {
-    if (!userData) {
-      throw new Error("User not authenticated");
-    }
-
-    // Find the item in library by ID to get its identity (tmdbId + seasonNumber)
-    const item = items.find((i) => i.id === itemId);
-    if (!item) {
-      throw new Error("Item not found in library");
-    }
-
-    await FirestoreService.removeItemFromRanking(rankingId, {
-      tmdbId: item.tmdbId,
-      mediaType: item.mediaType,
-      seasonNumber: item.seasonNumber,
-    });
-    await refreshRankings();
-  };
-
   return (
     <PageWrapper>
       <div className="library">
         <LibraryHeader onAddItem={() => setIsAddModalOpen(true)} />
 
         <LibraryFilters
-          searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
-          mediaTypeFilter={mediaTypeFilter}
-          onMediaTypeChange={setMediaTypeFilter}
-          lengthIntervals={lengthIntervals}
-          onLengthIntervalsChange={setLengthIntervals}
-          downloadStatusFilter={downloadStatusFilter}
-          onDownloadStatusChange={setDownloadStatusFilter}
+          filters={filters}
+          onPatch={patch}
           availableDirectors={availableDirectors}
-          selectedDirector={selectedDirector}
-          onDirectorChange={setSelectedDirector}
           availableProductionCompanies={availableProductionCompanies}
-          selectedProductionCompany={selectedProductionCompany}
-          onProductionCompanyChange={setSelectedProductionCompany}
           availableProductionCountries={availableProductionCountries}
-          selectedProductionCountry={selectedProductionCountry}
-          onProductionCountryChange={setSelectedProductionCountry}
-          ratingFilter={ratingFilter}
-          onRatingChange={setRatingFilter}
           availableGenres={availableGenres}
-          selectedGenres={selectedGenres}
-          onGenresChange={setSelectedGenres}
-          decade={decade}
-          onDecadeChange={setDecade}
-          year={year}
-          onYearChange={setYear}
           hasActiveFilters={hasActiveFilters}
-          onResetFilters={handleResetFilters}
+          onResetFilters={resetFilters}
         />
 
-        {watchedFilter && (
+        {filters.watchedFilter && (
           <div className="library__watched-banner" role="status">
             <i className="fas fa-calendar-check" aria-hidden="true" />
             <span>
@@ -421,7 +213,7 @@ export function Library() {
             <button
               type="button"
               className="library__watched-banner-clear"
-              onClick={() => setWatchedFilter(null)}
+              onClick={() => patch({ watchedFilter: null })}
             >
               Clear
             </button>
@@ -440,11 +232,24 @@ export function Library() {
           </div>
           <SortMenu
             options={SORT_MENU_OPTIONS}
-            value={sortOption}
-            onChange={setSortOption}
+            value={filters.sort}
+            onChange={(sort) => patch({ sort })}
           />
-          <ViewControls groupBy={groupBy} onGroupByChange={setGroupBy} />
+          <ViewControls
+            groupBy={filters.groupBy}
+            onGroupByChange={(groupBy) => patch({ groupBy })}
+          />
         </div>
+
+        {/* Result count: shown whenever any filter is active, so the user
+            sees how the library narrows and screen readers announce updates
+            (role="status"). Y is the unfiltered library size (013). */}
+        {hasActiveFilters && items.length > 0 && (
+          <p className="library__result-count" role="status">
+            Showing {filteredAndSortedItems.length} of {items.length}{" "}
+            {items.length === 1 ? "item" : "items"}
+          </p>
+        )}
 
         {items.length === 0 ? (
           <EmptyState
@@ -462,11 +267,22 @@ export function Library() {
               </button>
             }
           />
+        ) : filteredAndSortedItems.length === 0 && hasActiveFilters ? (
+          <EmptyState
+            icon="fa-filter"
+            title="No items match your filters"
+            description="None of the items in your library match the current filters."
+            action={
+              <button onClick={resetFilters}>
+                <i className="fas fa-times" /> Clear all filters
+              </button>
+            }
+          />
         ) : (
           <LibrarySections
-            key={`${groupBy}-${sortOption}`}
+            key={`${filters.groupBy}-${filters.sort}`}
             itemsByStatus={itemsByStatus}
-            sortedItems={watchedFilteredItems}
+            sortedItems={filteredAndSortedItems}
             onStatusChange={handleStatusChange}
             onDelete={handleDeleteClick}
             lists={lists}
@@ -476,7 +292,7 @@ export function Library() {
             onAddToRanking={handleAddToRanking}
             onRemoveFromRanking={handleRemoveFromRanking}
             expandedStatus={statusFilterFromUrl}
-            groupBy={groupBy}
+            groupBy={filters.groupBy}
           />
         )}
 

@@ -7,6 +7,6 @@ export { SaveFiltersButton } from "./components/SaveFiltersButton";
 
 // Hooks
 export { useLibraryFilters } from "./hooks/useLibraryFilters";
-export { useLibraryGroups } from "./hooks/useLibraryGroups";
+export { groupItemsBy, useLibraryGroups } from "./hooks/useLibraryGroups";
 export { useLibraryItems } from "./hooks/useLibraryItems";
 export { useSavedFilters } from "./hooks/useSavedFilters";

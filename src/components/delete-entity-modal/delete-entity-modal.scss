@@ -23,6 +23,15 @@
   -webkit-overflow-scrolling: touch;
 }
 
+.delete-entity-modal__shared-loading {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+  margin: $spacing-md 0;
+  color: $text-secondary;
+  font-size: $font-size-sm;
+}
+
 .delete-entity-modal__shared-item {
   display: flex;
   align-items: center;

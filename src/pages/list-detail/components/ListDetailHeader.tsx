@@ -7,6 +7,7 @@ import { UI_CONSTANTS } from "../../../constants/ui";
 import { useLibraryItems } from "../../../features/library";
 import { TmdbService } from "../../../services/tmdb";
 import type { List } from "../../../state/list";
+import { listItemMatchesItem } from "../../../state/list";
 import type { User } from "../../../state/user";
 import { getUserInitials } from "../../../utils/userInitials";
 
@@ -44,11 +45,14 @@ export function ListDetailHeader({
   const isOwned = !isShared;
 
   /**
-   * Library items that belong to this collection (matched by TMDB id).
+   * Library items that belong to this collection. Counted per collection entry
+   * by full identity (tmdbId, plus seasonNumber for TV) so a collection
+   * containing season 1 of a show doesn't pull in every season of that show.
    */
   const listItems = useMemo(() => {
-    const listTmdbIds = new Set(list.items.map((item) => item.tmdbId));
-    return items.filter((item) => listTmdbIds.has(item.tmdbId));
+    return items.filter((item) =>
+      list.items.some((entry) => listItemMatchesItem(entry, item))
+    );
   }, [items, list.items]);
 
   /**
@@ -180,6 +184,7 @@ export function ListDetailHeader({
     <DetailHero
       eyebrow="Collection"
       title={list.name}
+      subtitle={list.description}
       backdropUrl={backdropUrl}
       pinned={list.pinned}
       backLabel="Back to collections"

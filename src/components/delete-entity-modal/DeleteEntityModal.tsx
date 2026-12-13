@@ -16,6 +16,8 @@ type DeleteEntityModalProps = {
   isDeleting?: boolean;
   /** Users this entity is shared with (shown as a warning list) */
   sharedWith?: User[];
+  /** Whether the share recipients are still being resolved (017) */
+  sharedWithLoading?: boolean;
 };
 
 /**
@@ -32,6 +34,7 @@ export function DeleteEntityModal({
   onDelete,
   isDeleting = false,
   sharedWith = [],
+  sharedWithLoading = false,
 }: DeleteEntityModalProps) {
   const hasShares = sharedWith.length > 0;
 
@@ -53,6 +56,12 @@ export function DeleteEntityModal({
               </>
             )}
           </div>
+          {sharedWithLoading && sharedWith.length === 0 && (
+            <div className="delete-entity-modal__shared-loading">
+              <i className="fas fa-spinner fa-spin" aria-hidden="true" />
+              <span>Loading share recipients...</span>
+            </div>
+          )}
           {hasShares && (
             <div className="delete-entity-modal__shared-list">
               {sharedWith.map((user) => (

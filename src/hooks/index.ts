@@ -16,5 +16,20 @@ export type {
   SharedEntityKind,
   SharedInfo,
 } from "./useSharedEntities";
+export { useItemMembership } from "./useItemMembership";
+export type {
+  ItemMembershipHandlers,
+  ItemMembershipMessages,
+} from "./useItemMembership";
+export { useEntityCrud } from "./useEntityCrud";
+export type { EntityCrudKind } from "./useEntityCrud";
 export { useToast } from "./useToast";
 export { useUserRole } from "./useUserRole";
+export { useLibraryFilterState } from "./useLibraryFilterState";
+export type {
+  UseLibraryFilterStateOptions,
+  UseLibraryFilterStateResult,
+} from "./useLibraryFilterState";
+export { useLiveCollection } from "./useLiveCollection";
+export type { LiveCollection, SubscribeToCollection } from "./useLiveCollection";
+export { useUrlSearchParam } from "./useUrlSearchParam";

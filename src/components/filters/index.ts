@@ -1,5 +1,15 @@
-export { Filters } from "./Filters";
+export { Filters, LIBRARY_SEARCH_PLACEHOLDER } from "./Filters";
+export { FilterPanel } from "./FilterPanel";
 export { hasAnyActiveFilter } from "./activeFilters";
+export {
+  decadeYearRange,
+  lengthIntervalBounds,
+  matchesAnyGenre,
+  ratingMinimum,
+  releaseYearMatches,
+  runtimeInInterval,
+} from "./predicates";
+export type { IntervalBounds } from "./predicates";
 export {
   DECADE_OPTIONS,
   formatWatchedParam,

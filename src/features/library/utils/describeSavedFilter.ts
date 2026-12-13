@@ -14,6 +14,9 @@ import type { SavedFilterSnapshot } from "../../../state/saved-filter";
  */
 const GROUP_BY_LABELS: Record<GroupByMode, string> = {
   status: "By status",
+  genre: "By genre",
+  decade: "By decade",
+  mediaType: "By type",
   none: "None",
 };
 

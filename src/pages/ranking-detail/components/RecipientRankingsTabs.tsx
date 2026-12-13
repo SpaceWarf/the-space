@@ -7,7 +7,7 @@ import type { Item } from "../../../state/item";
 import "../styles/recipient-rankings-tabs.scss";
 
 type RecipientRankingsTabsProps = {
-  recipientRankings: Array<{ ranking: Ranking; user: User }>;
+  recipientRankings: Array<{ ranking: Ranking; user: User | null }>;
   items: Item[];
   libraryItemsMap?: Map<string, Item>;
   onAddToLibrary?: (tmdbId: number, mediaType: "movie" | "tv", seasonNumber?: number) => Promise<void>;
@@ -28,7 +28,7 @@ export function RecipientRankingsTabs({
 
   // Resolve the active recipient from the URL (falls back to the first).
   const foundIndex = recipientRankings.findIndex(
-    ({ user }) => user.id === recipientParam
+    ({ user }) => user?.id === recipientParam
   );
   const selectedTabIndex = foundIndex >= 0 ? foundIndex : 0;
   const selectedRecipient = recipientRankings[selectedTabIndex];
@@ -70,14 +70,14 @@ export function RecipientRankingsTabs({
             className={`recipient-rankings-tabs__tab ${
               selectedTabIndex === index ? "recipient-rankings-tabs__tab--active" : ""
             }`}
-            onClick={() => handleSelectRecipient(user.id)}
-            aria-label={`View ${user.name || "user"}'s ranking`}
+            onClick={() => user && handleSelectRecipient(user.id)}
+            aria-label={`View ${user?.name || "user"}'s ranking`}
           >
             <div className="recipient-rankings-tabs__tab-avatar">
               {getUserInitials(user)}
             </div>
             <span className="recipient-rankings-tabs__tab-name">
-              {user.name || "Unknown User"}
+              {user?.name || "Unknown User"}
             </span>
           </button>
         ))}

@@ -132,9 +132,23 @@
   }
 }
 
+// Tabs + toolbar share one row: the segmented control on the left, the sort
+// menu pushed to the right edge. Stacks on narrow viewports.
+.entity-index__tabs-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $spacing-md;
+  margin-bottom: $spacing-lg;
+
+  @include respond-to-max("sm") {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
 .entity-index__tabs {
   display: flex;
-  margin-bottom: $spacing-lg;
 
   @include respond-to-max("sm") {
     overflow-x: auto;
@@ -146,7 +160,11 @@
   align-items: center;
   gap: $spacing-md;
   flex-wrap: wrap;
-  margin-bottom: $spacing-lg;
+  margin-left: auto;
+
+  @include respond-to-max("sm") {
+    margin-left: 0;
+  }
 }
 
 .entity-index__grid {

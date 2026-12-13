@@ -69,8 +69,6 @@ export interface DataContextProps {
   refreshMedia: () => Promise<GetMediaDataResponse | null>;
   /** Function to refresh all users data */
   refreshAllUsers: () => Promise<void>;
-  /** Function to refresh share requests */
-  refreshShareRequests: () => Promise<void>;
 }
 
 export const DataContext = createContext<DataContextProps>({
@@ -98,7 +96,6 @@ export const DataContext = createContext<DataContextProps>({
   refreshRankings: () => Promise.resolve(undefined),
   refreshMedia: () => Promise.resolve(null),
   refreshAllUsers: () => Promise.resolve(undefined),
-  refreshShareRequests: () => Promise.resolve(undefined),
   notifications: [],
   notificationsLoaded: false,
   savedFilters: [],
