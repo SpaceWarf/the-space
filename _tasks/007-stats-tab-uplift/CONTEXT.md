@@ -1,7 +1,7 @@
 ---
 title: Stats tab uplift
 description: Profile Stats tab — new stat dimensions (movie/TV split, ratings, runtime, current streak, day-of-week, year-over-year), chart upgrades (range filter, count↔hours, click-to-filter, TV dedup, heatmap), unified Most-Watched cards with polish, and a perf pass (pure stats selectors, chart memoization).
-status: active
+status: done
 ---
 
 # 007_stats-tab-uplift - the stats tab earns its keep

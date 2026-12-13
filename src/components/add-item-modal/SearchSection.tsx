@@ -1,8 +1,7 @@
 import { useEffect, useRef } from "react";
-import { MediaTile } from "../../../../components/media-tile";
-import type { Item } from "../../../../state/item";
-import type { DisplayItem } from "../../../../state/mediaDisplay";
-import type { TmdbMultiSearchResult } from "../../../../state/tmdb";
+import { MediaTile } from "../media-tile";
+import type { DisplayItem } from "../../state/mediaDisplay";
+import type { TmdbMultiSearchResult } from "../../state/tmdb";
 
 /**
  * SearchSection component props
@@ -26,8 +25,8 @@ type SearchSectionProps = {
   trendingItems: TmdbMultiSearchResult[];
   /** Whether trending items are loading */
   isLoadingTrending: boolean;
-  /** Existing items in library for duplicate detection */
-  existingItems: Item[];
+  /** Whether a search result already exists at the destination (badges the tile) */
+  isExisting: (result: TmdbMultiSearchResult) => boolean;
   /** Ref for search input (for focus management) */
   searchInputRef: React.RefObject<HTMLInputElement | null>;
   /** Whether there are more results to load */
@@ -71,7 +70,7 @@ export function SearchSection({
   onMediaTypeFilterChange,
   trendingItems,
   isLoadingTrending,
-  existingItems,
+  isExisting,
   searchInputRef,
   hasMore,
   isLoadingMore,
@@ -90,14 +89,6 @@ export function SearchSection({
     if (mediaTypeFilter === "all") return true;
     return result.media_type === mediaTypeFilter;
   });
-
-  // Check if a result is in the library
-  const isInLibrary = (result: TmdbMultiSearchResult): boolean => {
-    return existingItems.some(
-      (item) =>
-        item.tmdbId === result.id && item.mediaType === result.media_type
-    );
-  };
 
   // Handle keyboard navigation in results
   const handleResultsKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -206,7 +197,7 @@ export function SearchSection({
         >
           {filteredResults.map((result) => {
             const displayItem = toDisplayItem(result);
-            const inLib = isInLibrary(result);
+            const inLib = isExisting(result);
             return (
               <MediaTile
                 key={`${result.media_type}-${result.id}`}

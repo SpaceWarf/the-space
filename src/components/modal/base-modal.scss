@@ -53,13 +53,7 @@
   }
 }
 
-// Modals that add items to library/list/ranking should be wider
-.base-modal.add-item-to-list-modal .base-modal__content,
-.base-modal.add-item-to-ranking-modal .base-modal__content {
-  max-width: 800px;
-}
-
-// The Add Item modal browses a poster grid, so it gets extra width
+// The add-item modals (library/collection/ranking) browse a poster grid, so they get extra width
 .base-modal.add-item-modal .base-modal__content {
   max-width: 960px;
 }

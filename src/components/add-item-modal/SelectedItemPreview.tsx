@@ -1,5 +1,5 @@
-import { TmdbService } from "../../../../services/tmdb";
-import type { TmdbEnrichedItem } from "../../../../state/tmdb";
+import { TmdbService } from "../../services/tmdb";
+import type { TmdbEnrichedItem } from "../../state/tmdb";
 
 /**
  * SelectedItemPreview component props

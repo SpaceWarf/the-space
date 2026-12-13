@@ -1,7 +1,7 @@
 ---
 title: Library filter model refactor
 description: Collapse the Library and List Detail pages' scattered filter state into one typed filter model
-status: active
+status: done
 ---
 
 # 012_library-filter-model - one filter model, fewer seams

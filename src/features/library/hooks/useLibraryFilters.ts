@@ -183,6 +183,35 @@ export function filterAndSortLibraryItems(
         return a.createdAt.getTime() - b.createdAt.getTime();
       case "added_date_desc":
         return b.createdAt.getTime() - a.createdAt.getTime();
+      case "watched_date_asc": {
+        // Items without a watched date sort last in both directions.
+        const aMs = a.watchedAt?.getTime();
+        const bMs = b.watchedAt?.getTime();
+        if (aMs === undefined && bMs === undefined) {
+          return 0;
+        }
+        if (aMs === undefined) {
+          return 1;
+        }
+        if (bMs === undefined) {
+          return -1;
+        }
+        return aMs - bMs;
+      }
+      case "watched_date_desc": {
+        const aMs = a.watchedAt?.getTime();
+        const bMs = b.watchedAt?.getTime();
+        if (aMs === undefined && bMs === undefined) {
+          return 0;
+        }
+        if (aMs === undefined) {
+          return 1;
+        }
+        if (bMs === undefined) {
+          return -1;
+        }
+        return bMs - aMs;
+      }
       default:
         return 0;
     }

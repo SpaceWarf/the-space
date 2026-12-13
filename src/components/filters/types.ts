@@ -9,7 +9,9 @@ export type SortOption =
   | "rating_asc"
   | "rating_desc"
   | "added_date_asc"
-  | "added_date_desc";
+  | "added_date_desc"
+  | "watched_date_asc"
+  | "watched_date_desc";
 
 /**
  * Media type filter

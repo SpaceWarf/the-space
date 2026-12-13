@@ -1,7 +1,7 @@
 ---
 title: Homepage, collections, and rankings dedup
 description: Extract the duplicated item-membership, CRUD, and share logic across Home, List Detail, Ranking Detail, Lists, Rankings, and Library pages into shared hooks
-status: active
+status: done
 ---
 
 # 015_home-dedup - one implementation behind every entity handler

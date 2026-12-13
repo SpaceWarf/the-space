@@ -1,92 +1,12 @@
-@use "../../../styles/theme" as *;
+@use "../../styles/theme" as *;
 
 // ============================================================================
 // ADD ITEM MODAL
 // ============================================================================
+// Note: This modal now uses BaseModal, so header/content/close styles
+// are handled by BaseModal. Only body and content-specific styles remain.
 
-.add-item-to-list-modal {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: $bg-overlay;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: $z-index-modal;
-  padding: $spacing-lg;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  touch-action: pan-y pinch-zoom;
-}
-
-.add-item-to-list-modal__content {
-  background-color: $bg-secondary;
-  border-radius: $radius-xl;
-  border: 1px solid $border-primary;
-  box-shadow: $shadow-xl;
-  width: 100%;
-  overscroll-behavior: contain;
-  touch-action: auto;
-  max-width: 800px;
-  max-height: 90vh;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-
-// ============================================================================
-// HEADER
-// ============================================================================
-
-.add-item-to-list-modal__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: $spacing-xl;
-  border-bottom: 1px solid $border-primary;
-}
-
-.add-item-to-list-modal__title {
-  font-size: $font-size-2xl;
-  font-weight: $font-weight-bold;
-  color: $text-primary;
-  margin: 0;
-}
-
-.add-item-to-list-modal__close {
-  width: 32px;
-  height: 32px;
-  border: none;
-  background-color: transparent;
-  color: $text-secondary;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: $font-size-2xl;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: $radius-md;
-  transition: background-color $transition-base, color $transition-base;
-
-  &:hover {
-    background-color: $bg-tertiary;
-    color: $text-primary;
-  }
-
-  &:focus-visible {
-    @include focus-ring;
-  }
-}
-
-// ============================================================================
-// BODY
-// ============================================================================
-
-.add-item-to-list-modal__body {
+.add-item-modal__body {
   // BaseModal already provides padding, but we can override if needed
 }
 
@@ -94,23 +14,61 @@
 // SEARCH
 // ============================================================================
 
-.add-item-to-list-modal__search {
+.add-item-modal__search {
   margin-bottom: $spacing-lg;
 }
 
-.add-item-to-list-modal__search-input {
+.add-item-modal__search-input {
   width: 100%;
 }
 
-.add-item-to-list-modal__search-input {
-  width: 100%;
+// ============================================================================
+// FILTER CHIPS
+// ============================================================================
+
+.add-item-modal__filter-chips {
+  display: flex;
+  gap: $spacing-sm;
+  margin-bottom: $spacing-lg;
+}
+
+.add-item-modal__filter-chip {
+  padding: $spacing-xs $spacing-md;
+  background-color: $bg-tertiary;
+  border: 1px solid $border-primary;
+  border-radius: $radius-full;
+  color: $text-secondary;
+  font-size: $font-size-sm;
+  font-weight: $font-weight-medium;
+  cursor: pointer;
+  transition: background-color $transition-base, border-color $transition-base,
+    color $transition-base;
+
+  &:hover {
+    background-color: $bg-hover;
+    color: $text-primary;
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+
+  &--active {
+    background-color: $brand-red;
+    border-color: $brand-red;
+    color: $text-primary;
+
+    &:hover {
+      background-color: $brand-red-dark;
+    }
+  }
 }
 
 // ============================================================================
 // LOADING & ERROR
 // ============================================================================
 
-.add-item-to-list-modal__loading {
+.add-item-modal__loading {
   display: flex;
   align-items: center;
   gap: $spacing-sm;
@@ -119,7 +77,11 @@
   color: $text-secondary;
 }
 
-.add-item-to-list-modal__error {
+.add-item-modal__error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $spacing-md;
   padding: $spacing-md;
   background-color: rgba(229, 9, 20, 0.1);
   border: 1px solid rgba(229, 9, 20, 0.3);
@@ -129,7 +91,29 @@
   margin-bottom: $spacing-lg;
 }
 
-.add-item-to-list-modal__success {
+.add-item-modal__error-retry {
+  flex-shrink: 0;
+  padding: $spacing-xs $spacing-md;
+  background-color: transparent;
+  border: 1px solid rgba(229, 9, 20, 0.5);
+  border-radius: $radius-full;
+  color: $text-primary;
+  font-size: $font-size-sm;
+  font-weight: $font-weight-medium;
+  cursor: pointer;
+  transition: background-color $transition-base, border-color $transition-base;
+
+  &:hover {
+    background-color: rgba(229, 9, 20, 0.15);
+    border-color: $brand-red;
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+}
+
+.add-item-modal__success {
   padding: $spacing-md;
   background-color: rgba(70, 211, 105, 0.1);
   border: 1px solid rgba(70, 211, 105, 0.3);
@@ -139,21 +123,44 @@
   margin-bottom: $spacing-lg;
 }
 
-.add-item-to-list-modal__empty {
+.add-item-modal__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: $spacing-sm;
   text-align: center;
-  padding: $spacing-xl;
+  padding: $spacing-2xl $spacing-xl;
   color: $text-secondary;
-  font-size: $font-size-base;
+
+  i {
+    font-size: $font-size-3xl;
+    color: $text-tertiary;
+    margin-bottom: $spacing-sm;
+  }
+
+  p {
+    margin: 0;
+    font-size: $font-size-base;
+  }
+}
+
+.add-item-modal__empty-hint {
+  font-size: $font-size-sm;
+  color: $text-tertiary;
 }
 
 // ============================================================================
-// SEARCH RESULTS
+// SEARCH RESULTS (grid layout for MediaTile cards)
 // ============================================================================
 
-.add-item-to-list-modal__results {
-  display: flex;
-  flex-direction: column;
-  gap: $spacing-sm;
+.add-item-modal__results {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: $spacing-md;
+  // Room for the MediaTile hover lift (translateY(-4px)) so the first row
+  // isn't clipped by the scroll container's overflow.
+  padding-top: $spacing-sm;
   max-height: 600px;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -162,67 +169,100 @@
 
   @include respond-to-max("md") {
     max-height: 500px;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
   }
 }
 
-.add-item-to-list-modal__result-item {
+// In-library indicator on search result tiles
+.add-item-modal__result-tile--in-library {
+  position: relative;
+
+  &::after {
+    content: "";
+    position: absolute;
+    top: $spacing-xs;
+    right: $spacing-xs;
+    width: 10px;
+    height: 10px;
+    background-color: $success;
+    border-radius: $radius-full;
+    z-index: 11;
+    box-shadow: 0 0 6px rgba($success, 0.6);
+  }
+}
+
+.add-item-modal__load-more {
   display: flex;
-  gap: $spacing-md;
+  align-items: center;
+  justify-content: center;
+  gap: $spacing-sm;
   padding: $spacing-md;
   background-color: $bg-primary;
-  border: 1px solid $border-primary;
+  border: 1px dashed $border-primary;
   border-radius: $radius-md;
+  color: $text-secondary;
+  font-size: $font-size-sm;
+  font-weight: $font-weight-medium;
   cursor: pointer;
-  text-align: left;
-  transition: background-color $transition-base, border-color $transition-base;
+  transition: background-color $transition-base, border-color $transition-base,
+    color $transition-base;
+  grid-column: 1 / -1;
 
-  &:hover {
+  &:hover:not(:disabled) {
     background-color: $bg-tertiary;
     border-color: $border-focus;
+    color: $text-primary;
   }
 
   &:focus-visible {
     @include focus-ring;
   }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
 }
 
-.add-item-to-list-modal__result-poster {
-  width: 60px;
-  height: 90px;
-  object-fit: cover;
-  border-radius: $radius-sm;
-  flex-shrink: 0;
-  background-color: $bg-tertiary;
+// ============================================================================
+// TRENDING (grid layout for MediaTile cards)
+// ============================================================================
+
+.add-item-modal__trending {
+  margin-top: $spacing-lg;
 }
 
-.add-item-to-list-modal__result-info {
-  display: flex;
-  flex-direction: column;
-  gap: $spacing-xs;
-  flex: 1;
-  min-width: 0;
-}
-
-.add-item-to-list-modal__result-title {
-  font-size: $font-size-base;
-  font-weight: $font-weight-medium;
+.add-item-modal__trending-title {
+  font-size: $font-size-lg;
+  font-weight: $font-weight-semibold;
   color: $text-primary;
-  @include truncate;
+  margin: 0 0 $spacing-md 0;
 }
 
-.add-item-to-list-modal__result-meta {
-  font-size: $font-size-sm;
-  color: $text-secondary;
-  display: flex;
-  gap: $spacing-xs;
-  align-items: center;
+.add-item-modal__trending-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: $spacing-md;
+  // Room for the MediaTile hover lift (translateY(-4px)) so the first row
+  // isn't clipped by the scroll container's overflow.
+  padding-top: $spacing-sm;
+  max-height: 400px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  @include custom-scrollbar;
+
+  @include respond-to-max("md") {
+    max-height: 300px;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  }
 }
 
 // ============================================================================
 // SELECTED ITEM
 // ============================================================================
 
-.add-item-to-list-modal__selected {
+.add-item-modal__selected {
   display: flex;
   gap: $spacing-lg;
   margin-bottom: $spacing-xl;
@@ -230,7 +270,7 @@
   border-bottom: 1px solid $border-primary;
 }
 
-.add-item-to-list-modal__selected-poster-link {
+.add-item-modal__selected-poster-link {
   display: block;
   width: 150px;
   height: 225px;
@@ -246,7 +286,7 @@
   }
 }
 
-.add-item-to-list-modal__selected-poster {
+.add-item-modal__selected-poster {
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -254,7 +294,7 @@
   background-color: $bg-tertiary;
 }
 
-.add-item-to-list-modal__selected-poster-icon {
+.add-item-modal__selected-poster-icon {
   position: absolute;
   top: $spacing-xs;
   right: $spacing-xs;
@@ -270,7 +310,7 @@
   transition: opacity $transition-base;
   z-index: 10;
 
-  .add-item-to-list-modal__selected-poster-link:hover & {
+  .add-item-modal__selected-poster-link:hover & {
     opacity: 1;
   }
 
@@ -280,39 +320,39 @@
   }
 }
 
-.add-item-to-list-modal__selected-info {
+.add-item-modal__selected-info {
   flex: 1;
   display: flex;
   flex-direction: column;
   gap: $spacing-md;
 }
 
-.add-item-to-list-modal__selected-title {
+.add-item-modal__selected-title {
   font-size: $font-size-xl;
   font-weight: $font-weight-semibold;
   color: $text-primary;
   margin: 0;
 }
 
-.add-item-to-list-modal__selected-director {
+.add-item-modal__selected-director {
   font-size: $font-size-sm;
   color: $text-secondary;
   margin: 0;
   font-style: italic;
 }
 
-.add-item-to-list-modal__selected-title + .add-item-to-list-modal__selected-director {
+.add-item-modal__selected-title + .add-item-modal__selected-director {
   margin-top: -$spacing-md;
 }
 
-.add-item-to-list-modal__selected-tagline {
+.add-item-modal__selected-tagline {
   font-size: $font-size-sm;
   font-style: italic;
   color: $text-secondary;
   margin: 0;
 }
 
-.add-item-to-list-modal__selected-overview {
+.add-item-modal__selected-overview {
   font-size: $font-size-sm;
   color: $text-secondary;
   line-height: $line-height-normal;
@@ -323,7 +363,7 @@
 // METADATA
 // ============================================================================
 
-.add-item-to-list-modal__metadata {
+.add-item-modal__metadata {
   margin-bottom: 0;
   padding: $spacing-lg;
   background-color: $bg-primary;
@@ -331,14 +371,140 @@
   border: 1px solid $border-primary;
 }
 
-.add-item-to-list-modal__metadata-title {
+.add-item-modal__metadata-title {
   font-size: $font-size-lg;
   font-weight: $font-weight-semibold;
   color: $text-primary;
   margin: 0 0 $spacing-lg 0;
 }
 
-.add-item-to-list-modal__metadata-grid {
+.add-item-modal__metadata-hero {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-md;
+  margin-bottom: $spacing-lg;
+  padding-bottom: $spacing-lg;
+  border-bottom: 1px solid $border-primary;
+}
+
+.add-item-modal__metadata-hero-rating {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+}
+
+.add-item-modal__metadata-hero-genres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacing-xs;
+}
+
+.add-item-modal__metadata-hero-cast {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-sm;
+}
+
+.add-item-modal__cast-row {
+  display: flex;
+  gap: $spacing-md;
+  overflow-x: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: $spacing-sm;
+  @include custom-scrollbar;
+}
+
+.add-item-modal__cast-member {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: $spacing-xs;
+  flex-shrink: 0;
+  width: 80px;
+  text-align: center;
+}
+
+.add-item-modal__cast-photo {
+  width: 64px;
+  height: 64px;
+  border-radius: $radius-full;
+  object-fit: cover;
+  background-color: $bg-tertiary;
+  border: 2px solid $border-primary;
+}
+
+.add-item-modal__cast-photo-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  border-radius: $radius-full;
+  background-color: $bg-tertiary;
+  border: 2px solid $border-primary;
+  color: $text-tertiary;
+  font-size: $font-size-lg;
+}
+
+.add-item-modal__cast-name {
+  font-size: $font-size-xs;
+  color: $text-secondary;
+  @include truncate;
+  width: 100%;
+}
+
+.add-item-modal__metadata-more {
+  margin-top: $spacing-lg;
+  padding-top: $spacing-lg;
+  border-top: 1px solid $border-primary;
+}
+
+.add-item-modal__metadata-more-summary {
+  font-size: $font-size-base;
+  font-weight: $font-weight-semibold;
+  color: $text-primary;
+  cursor: pointer;
+  padding: $spacing-sm 0;
+  user-select: none;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+
+  &::-webkit-details-marker {
+    display: none;
+  }
+
+  &:hover {
+    color: $brand-red;
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+}
+
+.add-item-modal__metadata-more-icon {
+  font-size: $font-size-sm;
+  transition: transform $transition-base;
+}
+
+// Rotate the chevron when details is open
+details.add-item-modal__metadata-more[open]
+  > .add-item-modal__metadata-more-summary
+  .add-item-modal__metadata-more-icon {
+  transform: rotate(180deg);
+}
+
+.add-item-modal__metadata-more-content {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-lg;
+  margin-top: $spacing-lg;
+}
+
+.add-item-modal__metadata-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
   gap: $spacing-lg;
@@ -348,13 +514,13 @@
   }
 }
 
-.add-item-to-list-modal__metadata-section {
+.add-item-modal__metadata-section {
   display: flex;
   flex-direction: column;
   gap: $spacing-sm;
 }
 
-.add-item-to-list-modal__metadata-section-title {
+.add-item-modal__metadata-section-title {
   font-size: $font-size-base;
   font-weight: $font-weight-semibold;
   color: $text-primary;
@@ -363,7 +529,7 @@
   border-bottom: 1px solid $border-primary;
 }
 
-.add-item-to-list-modal__external-ids {
+.add-item-modal__external-ids {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: $spacing-md;
@@ -373,39 +539,39 @@
   }
 }
 
-.add-item-to-list-modal__metadata-item {
+.add-item-modal__metadata-item {
   display: flex;
   flex-direction: column;
   gap: $spacing-xs;
   font-size: $font-size-sm;
 }
 
-.add-item-to-list-modal__metadata-label {
+.add-item-modal__metadata-label {
   font-weight: $font-weight-medium;
   color: $text-secondary;
 }
 
-.add-item-to-list-modal__metadata-value {
+.add-item-modal__metadata-value {
   color: $text-primary;
 }
 
-.add-item-to-list-modal__rating-display {
+.add-item-modal__rating-display {
   display: flex;
   align-items: center;
   gap: $spacing-xs;
 }
 
-.add-item-to-list-modal__rating-value {
+.add-item-modal__rating-value {
   color: $text-primary;
   font-weight: $font-weight-medium;
 }
 
-.add-item-to-list-modal__rating-display .fa-star {
+.add-item-modal__rating-display .fa-star {
   color: $brand-red;
   font-size: $font-size-base;
 }
 
-.add-item-to-list-modal__metadata-link {
+.add-item-modal__metadata-link {
   color: $brand-red;
   text-decoration: none;
   transition: color $transition-base;
@@ -416,50 +582,13 @@
   }
 }
 
-.add-item-to-list-modal__external-ids {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: $spacing-md;
-
-  @include respond-to-max("sm") {
-    grid-template-columns: 1fr;
-  }
-}
-
-.add-item-to-list-modal__rating-display {
-  display: flex;
-  align-items: center;
-  gap: $spacing-xs;
-}
-
-.add-item-to-list-modal__rating-value {
-  color: $text-primary;
-  font-weight: $font-weight-medium;
-}
-
-.add-item-to-list-modal__rating-display .fa-star {
-  color: $brand-red;
-  font-size: $font-size-base;
-}
-
-.add-item-to-list-modal__metadata-link {
-  color: $brand-red;
-  text-decoration: none;
-  transition: color $transition-base;
-
-  &:hover {
-    color: $brand-red-light;
-    text-decoration: underline;
-  }
-}
-
-.add-item-to-list-modal__metadata-genres {
+.add-item-modal__metadata-genres {
   display: flex;
   flex-wrap: wrap;
   gap: $spacing-xs;
 }
 
-.add-item-to-list-modal__metadata-genre {
+.add-item-modal__metadata-genre {
   padding: $spacing-xs $spacing-sm;
   background-color: $bg-tertiary;
   border: 1px solid $border-primary;
@@ -468,13 +597,13 @@
   color: $text-primary;
 }
 
-.add-item-to-list-modal__metadata-list {
+.add-item-modal__metadata-list {
   display: flex;
   flex-direction: column;
   gap: $spacing-xs;
 }
 
-.add-item-to-list-modal__metadata-list-item {
+.add-item-modal__metadata-list-item {
   font-size: $font-size-sm;
   color: $text-primary;
   padding: $spacing-xs 0;
@@ -484,7 +613,7 @@
 // SEASONS SELECTION
 // ============================================================================
 
-.add-item-to-list-modal__seasons {
+.add-item-modal__seasons {
   margin: $spacing-lg 0;
   padding: $spacing-lg;
   background-color: $bg-tertiary;
@@ -492,7 +621,7 @@
   border: 1px solid $border-primary;
 }
 
-.add-item-to-list-modal__seasons-header {
+.add-item-modal__seasons-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -501,19 +630,19 @@
   flex-wrap: wrap;
 }
 
-.add-item-to-list-modal__seasons-title {
+.add-item-modal__seasons-title {
   font-size: $font-size-lg;
   font-weight: $font-weight-semibold;
   color: $text-primary;
   margin: 0;
 }
 
-.add-item-to-list-modal__seasons-actions {
+.add-item-modal__seasons-actions {
   display: flex;
   gap: $spacing-sm;
 }
 
-.add-item-to-list-modal__seasons-action {
+.add-item-modal__seasons-action {
   padding: $spacing-xs $spacing-sm;
   background-color: $bg-secondary;
   border: 1px solid $border-primary;
@@ -552,14 +681,14 @@
   }
 }
 
-.add-item-to-list-modal__seasons-grid {
+.add-item-modal__seasons-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
   gap: $spacing-md;
   margin-bottom: $spacing-md;
 }
 
-.add-item-to-list-modal__season-item {
+.add-item-modal__season-item {
   display: flex;
   align-items: flex-start;
   gap: $spacing-sm;
@@ -571,13 +700,13 @@
   transition: border-color $transition-base, background-color $transition-base,
     transform $transition-fast;
 
-  &:hover:not(.add-item-to-list-modal__season-item--existing) {
+  &:hover:not(.add-item-modal__season-item--existing) {
     border-color: $border-focus;
     background-color: $bg-tertiary;
     transform: translateY(-1px);
   }
 
-  &:active:not(.add-item-to-list-modal__season-item--existing) {
+  &:active:not(.add-item-modal__season-item--existing) {
     transform: translateY(0);
   }
 
@@ -586,7 +715,7 @@
     background-color: $bg-tertiary;
     color: $brand-red;
 
-    .add-item-to-list-modal__season-name {
+    .add-item-modal__season-name {
       color: $brand-red;
       font-weight: $font-weight-semibold;
     }
@@ -617,12 +746,12 @@
   }
 }
 
-.add-item-to-list-modal__season-info {
+.add-item-modal__season-info {
   flex: 1;
   min-width: 0;
 }
 
-.add-item-to-list-modal__season-name {
+.add-item-modal__season-name {
   font-size: $font-size-base;
   font-weight: $font-weight-semibold;
   color: $text-primary;
@@ -630,7 +759,7 @@
   word-break: break-word;
 }
 
-.add-item-to-list-modal__season-meta {
+.add-item-modal__season-meta {
   display: flex;
   align-items: center;
   gap: $spacing-xs;
@@ -639,13 +768,13 @@
   margin-bottom: $spacing-xs;
 }
 
-.add-item-to-list-modal__season-existing {
+.add-item-modal__season-existing {
   font-size: $font-size-xs;
   color: $text-tertiary;
   font-style: italic;
 }
 
-.add-item-to-list-modal__seasons-selected {
+.add-item-modal__seasons-selected {
   padding-top: $spacing-md;
   border-top: 1px solid $border-primary;
   font-size: $font-size-sm;
@@ -657,15 +786,15 @@
 // ACTIONS
 // ============================================================================
 
-.add-item-to-list-modal__actions {
+.add-item-modal__actions {
   display: flex;
   gap: $spacing-md;
   justify-content: flex-end;
   width: 100%;
 }
 
-.add-item-to-list-modal__cancel,
-.add-item-to-list-modal__add {
+.add-item-modal__cancel,
+.add-item-modal__add {
   min-width: 120px;
   display: flex;
   align-items: center;
@@ -674,34 +803,44 @@
 }
 
 // ============================================================================
+// VIEW TRANSITION
+// ============================================================================
+
+@keyframes add-item-view-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.add-item-modal__body > * {
+  animation: add-item-view-in $transition-base;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .add-item-modal__body > * {
+    animation: none;
+  }
+}
+
+// ============================================================================
 // RESPONSIVE
 // ============================================================================
 
 @include respond-to-max("md") {
-  .add-item-to-list-modal {
-    padding: $spacing-md;
-  }
-
-  .add-item-to-list-modal__header,
-  .add-item-to-list-modal__body {
+  .add-item-modal__body {
     padding: $spacing-lg;
   }
 
-  .add-item-to-list-modal__body {
-    padding-bottom: calc(
-      $spacing-xs + 80px
-    ); // Extra padding for sticky actions
-  }
-
-  .add-item-to-list-modal__actions {
-    padding: $spacing-md $spacing-lg;
-  }
-
-  .add-item-to-list-modal__selected {
+  .add-item-modal__selected {
     flex-direction: column;
   }
 
-  .add-item-to-list-modal__selected-poster-link {
+  .add-item-modal__selected-poster {
     width: 100%;
     max-width: 200px;
     margin: 0 auto;

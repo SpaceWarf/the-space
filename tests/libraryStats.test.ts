@@ -121,12 +121,12 @@ describe("computeStreaks", () => {
     expect(computeStreaks([])).toEqual({ longest: 0, current: 0 });
   });
 
-  test("falls back to updatedAt when watchedAt is missing", () => {
+  test("items without watchedAt do not contribute to streaks", () => {
     const items = [
       makeItem({ id: "a", updatedAt: new Date("2026-01-01T00:00:00"), watchedAt: undefined }),
       makeItem({ id: "b", updatedAt: new Date("2026-01-02T00:00:00"), watchedAt: undefined }),
     ];
-    expect(computeStreaks(items)).toEqual({ longest: 2, current: 0 });
+    expect(computeStreaks(items)).toEqual({ longest: 0, current: 0 });
   });
 });
 
@@ -286,7 +286,9 @@ describe("time series", () => {
   });
 
   test("heatmap cells cover the full window with no trimming", () => {
-    const items = [makeItem({ id: "1" })];
+    const items = [
+      makeItem({ id: "1", watchedAt: new Date() }),
+    ];
     const cells = computeHeatmapCells(items, 365);
     expect(cells).toHaveLength(365);
     expect(cells.filter((cell) => cell.count > 0)).toHaveLength(1);
@@ -383,8 +385,8 @@ describe("URL param parsing", () => {
   });
 });
 
-describe("watchedAt migration fallback", () => {
-  test("stats prefer watchedAt over updatedAt when both are present", () => {
+describe("watchedAt is the only watched-date source", () => {
+  test("stats use watchedAt, not updatedAt", () => {
     const thisYear = new Date().getFullYear();
     const items = [
       makeItem({
@@ -394,12 +396,12 @@ describe("watchedAt migration fallback", () => {
       }),
     ];
     const stats = computeOverviewStats(items);
-    // watchedAt is this year, updatedAt is last year — stats should use watchedAt
+    // watchedAt is this year, updatedAt is last year — stats use watchedAt
     expect(stats.watchedYearOverYear.current).toBe(1);
     expect(stats.watchedYearOverYear.previous).toBe(0);
   });
 
-  test("stats fall back to updatedAt when watchedAt is undefined", () => {
+  test("an item without watchedAt is not counted as watched this year", () => {
     const thisYear = new Date().getFullYear();
     const items = [
       makeItem({
@@ -409,6 +411,6 @@ describe("watchedAt migration fallback", () => {
       }),
     ];
     const stats = computeOverviewStats(items);
-    expect(stats.watchedYearOverYear.current).toBe(1);
+    expect(stats.watchedYearOverYear.current).toBe(0);
   });
 });

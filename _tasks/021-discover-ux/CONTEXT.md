@@ -1,7 +1,7 @@
 ---
 title: Discover browsing UX
 description: Result counts, scroll reset, tabpanel semantics, and accessibility polish for the Discover page
-status: active
+status: done
 ---
 
 # 021_discover-ux - make Discover pleasant to browse

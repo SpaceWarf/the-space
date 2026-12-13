@@ -1,3 +1,35 @@
+import type { TmdbEnrichedItem } from "../../state/tmdb";
+
+/**
+ * Checks whether an item (or any of its selected seasons) is in the library
+ */
+export function isInLibrary(
+  item: TmdbEnrichedItem,
+  selectedSeasons: number[],
+  libraryItems: Array<{
+    tmdbId: number;
+    mediaType: string;
+    seasonNumber?: number;
+  }>
+): boolean {
+  if (item.mediaType === "movie") {
+    return libraryItems.some(
+      (entry) => entry.tmdbId === item.tmdbId && entry.mediaType === "movie"
+    );
+  }
+  if (selectedSeasons.length === 0) {
+    return false;
+  }
+  return selectedSeasons.some((seasonNumber) =>
+    libraryItems.some(
+      (entry) =>
+        entry.tmdbId === item.tmdbId &&
+        entry.mediaType === "tv" &&
+        entry.seasonNumber === seasonNumber
+    )
+  );
+}
+
 /**
  * Formats date for display
  */

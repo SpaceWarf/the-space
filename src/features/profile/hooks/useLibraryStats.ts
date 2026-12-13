@@ -93,9 +93,8 @@ export function computeItemHours(item: Item): number {
 
 /**
  * Returns watched items with TV shows deduplicated by tmdbId: each show is
- * counted once, attributed to its earliest-watched season entry (watchedAt,
- * falling back to updatedAt). Movies pass through unchanged. Keeps the input
- * order of first appearance.
+ * counted once, attributed to its earliest-watched season entry (watchedAt).
+ * Movies pass through unchanged. Keeps the input order of first appearance.
  */
 export function dedupeWatchedItems(items: Item[]): Item[] {
   const earliestByTmdbId = new Map<number, Item>();
@@ -110,8 +109,8 @@ export function dedupeWatchedItems(items: Item[]): Item[] {
         earliestByTmdbId.set(item.tmdbId, item);
         result.push(item);
       } else {
-        const candidateDate = item.watchedAt ?? item.updatedAt;
-        const existingDate = existing.watchedAt ?? existing.updatedAt;
+        const candidateDate = item.watchedAt;
+        const existingDate = existing.watchedAt;
         if (
           candidateDate &&
           existingDate &&
@@ -152,8 +151,7 @@ function monthKey(date: Date): string {
 
 /**
  * Computes the longest and current watch streaks (consecutive calendar days)
- * from watched items' watchedAt dates (falling back to updatedAt for items
- * that haven't been migrated yet). The current streak counts only while it
+ * from watched items' watchedAt dates. The current streak counts only while it
  * is still alive: the most recent watched day must be today or yesterday.
  */
 export function computeStreaks(items: Item[]): {
@@ -163,7 +161,7 @@ export function computeStreaks(items: Item[]): {
   const uniqueDays = new Set<string>();
   items.forEach((item) => {
     if (item.status === ITEM_STATUS.WATCHED) {
-      const date = item.watchedAt ?? item.updatedAt;
+      const date = item.watchedAt;
       if (date) {
         uniqueDays.add(dayKey(date));
       }
@@ -207,8 +205,7 @@ export function computeStreaks(items: Item[]): {
 
 /**
  * Computes the year-over-year comparison for a value extractor over watched
- * items, keyed by watchedAt year (falling back to updatedAt for items that
- * haven't been migrated yet).
+ * items, keyed by watchedAt year.
  */
 function computeYearOverYear(
   items: Item[],
@@ -221,7 +218,7 @@ function computeYearOverYear(
     if (item.status !== ITEM_STATUS.WATCHED) {
       return;
     }
-    const date = item.watchedAt ?? item.updatedAt;
+    const date = item.watchedAt;
     if (!date) {
       return;
     }
@@ -264,7 +261,7 @@ export function computeOverviewStats(items: Item[]): OverviewStats {
   // Average items per month, measured across the watched date span. Note:
   // TV shows are deduplicated, so this counts each show once.
   const watchedDates = watchedItems
-    .map((item) => item.watchedAt ?? item.updatedAt)
+    .map((item) => item.watchedAt)
     .filter((date): date is Date => date != null)
     .sort((a, b) => a.getTime() - b.getTime());
 
@@ -414,13 +411,12 @@ export function computeTopRated(items: Item[], limit: number): RankedEntry[] {
 
 /**
  * Counts watched items by day of week (0 = Sunday … 6 = Saturday), keyed by
- * watchedAt (falling back to updatedAt). Returns a fixed 7-slot array
- * (Sunday-first).
+ * watchedAt. Returns a fixed 7-slot array (Sunday-first).
  */
 export function computeDayOfWeekCounts(items: Item[]): number[] {
   const counts = new Array<number>(7).fill(0);
   dedupeWatchedItems(items).forEach((item) => {
-    const date = item.watchedAt ?? item.updatedAt;
+    const date = item.watchedAt;
     if (date) {
       counts[date.getDay()]++;
     }
@@ -481,7 +477,7 @@ export function computeDailySeries(
 ): TimeSeriesPoint[] {
   const counts = new Map<string, { count: number; hours: number }>();
   dedupeWatchedItems(items).forEach((item) => {
-    const date = item.watchedAt ?? item.updatedAt;
+    const date = item.watchedAt;
     if (!date) {
       return;
     }
@@ -559,7 +555,7 @@ export function computeMonthlySeries(
 ): TimeSeriesPoint[] {
   const counts = new Map<string, { count: number; hours: number }>();
   dedupeWatchedItems(items).forEach((item) => {
-    const date = item.watchedAt ?? item.updatedAt;
+    const date = item.watchedAt;
     if (!date) {
       return;
     }
@@ -603,7 +599,7 @@ export function computeMonthlySeries(
 export function computeHeatmapCells(items: Item[], days: number): TimeSeriesPoint[] {
   const counts = new Map<string, number>();
   dedupeWatchedItems(items).forEach((item) => {
-    const date = item.watchedAt ?? item.updatedAt;
+    const date = item.watchedAt;
     if (!date) {
       return;
     }

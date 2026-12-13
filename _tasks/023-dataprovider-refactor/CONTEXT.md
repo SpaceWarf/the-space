@@ -1,7 +1,7 @@
 ---
 title: DataProvider refactor
 description: Collapse nine hand-wired data-source triples into one factory hook, unify listener lifecycles, and settle the render-gate policy
-status: active
+status: done
 ---
 
 # 023_dataprovider-refactor - one pattern instead of nine

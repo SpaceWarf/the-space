@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
-import { TmdbService } from "../../../../services/tmdb";
-import { formatLanguage } from "../../../../utils/language";
-import type { TmdbEnrichedItem, TmdbCastMember } from "../../../../state/tmdb";
+import { TmdbService } from "../../services/tmdb";
+import { formatLanguage } from "../../utils/language";
+import type { TmdbEnrichedItem, TmdbCastMember } from "../../state/tmdb";
 import type {
   TmdbMovieDetailsResponse,
   TmdbTvSeriesDetailsResponse,
-} from "../../../../state/tmdb";
+} from "../../state/tmdb";
 import { formatDate, formatRuntime, formatCurrency } from "./utils";
 
 /**
