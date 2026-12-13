@@ -757,17 +757,6 @@ export function RankingDetail() {
           </div>
         )}
 
-        {((isOwned && shareCount > 0) || isShared) && (
-          <div className="ranking-detail__notice" role="note">
-            <i className="fas fa-circle-info" aria-hidden="true" />
-            <span className="ranking-detail__notice-text">
-              {isShared
-                ? "Titles added or removed on the sender's ranking appear in your copy, but each copy keeps its own order — reordering yours doesn't change the sender's."
-                : "Each recipient gets their own copy: titles you add or remove sync to it, but its order stays the recipient's own."}
-            </span>
-          </div>
-        )}
-
         <div className={`ranking-detail__content ${(isOwned && shareCount > 0) || isShared ? "ranking-detail__content--side-by-side" : ""}`}>
           <div className="ranking-detail__left-panel">
             {isShared || (isOwned && shareCount > 0) ? (
