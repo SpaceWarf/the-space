@@ -1,5 +1,9 @@
 import axios from "axios";
-import type { LengthInterval } from "../components/filters/types";
+import {
+  decadeYearRange,
+  lengthIntervalBounds,
+  ratingMinimum,
+} from "../components/filters/predicates";
 import type { DiscoverFilters } from "../state/discover";
 import type { DiscoverSortBy } from "../state/discover";
 import type {
@@ -137,28 +141,6 @@ export class TmdbService {
   }
 
   /**
-   * Maps a runtime-length interval to an inclusive [start, end] minute range.
-   * A null bound means "open" (no lower/upper limit).
-   * @param interval - The length interval
-   * @returns The start and end minutes (null = unbounded)
-   */
-  private static lengthIntervalRange(interval: LengthInterval): {
-    start: number | null;
-    end: number | null;
-  } {
-    switch (interval) {
-      case "less_than_60":
-        return { start: 0, end: 59 };
-      case "60_90":
-        return { start: 60, end: 90 };
-      case "90_120":
-        return { start: 90, end: 120 };
-      case "more_than_120":
-        return { start: 120, end: null };
-    }
-  }
-
-  /**
    * Maps a neutral sort key to the TMDB sort_by value for movie discovery.
    * @param sortBy - The neutral sort key
    * @returns The TMDB sort_by value
@@ -230,17 +212,19 @@ export class TmdbService {
       params["primary_release_date.gte"] = `${filters.year}-01-01`;
       params["primary_release_date.lte"] = `${filters.year}-12-31`;
     } else if (filters.decade !== null) {
-      params["primary_release_date.gte"] = `${filters.decade}-01-01`;
-      params["primary_release_date.lte"] = `${filters.decade + 9}-12-31`;
+      const { start, end } = decadeYearRange(filters.decade);
+      params["primary_release_date.gte"] = `${start}-01-01`;
+      params["primary_release_date.lte"] = `${end}-12-31`;
     }
 
-    if (filters.ratingFilter !== "all") {
-      params["vote_average.gte"] = Number.parseInt(filters.ratingFilter, 10);
+    const minRating = ratingMinimum(filters.ratingFilter);
+    if (minRating !== null) {
+      params["vote_average.gte"] = minRating;
     }
 
     if (filters.lengthIntervals.length > 0) {
       const ranges = filters.lengthIntervals.map((interval) =>
-        this.lengthIntervalRange(interval)
+        lengthIntervalBounds(interval)
       );
       const hasOpenEnd = ranges.some((range) => range.end === null);
       const starts = ranges
@@ -323,12 +307,14 @@ export class TmdbService {
       params["first_air_date.gte"] = `${filters.year}-01-01`;
       params["first_air_date.lte"] = `${filters.year}-12-31`;
     } else if (filters.decade !== null) {
-      params["first_air_date.gte"] = `${filters.decade}-01-01`;
-      params["first_air_date.lte"] = `${filters.decade + 9}-12-31`;
+      const { start, end } = decadeYearRange(filters.decade);
+      params["first_air_date.gte"] = `${start}-01-01`;
+      params["first_air_date.lte"] = `${end}-12-31`;
     }
 
-    if (filters.ratingFilter !== "all") {
-      params["vote_average.gte"] = Number.parseInt(filters.ratingFilter, 10);
+    const minRating = ratingMinimum(filters.ratingFilter);
+    if (minRating !== null) {
+      params["vote_average.gte"] = minRating;
     }
 
     return params;

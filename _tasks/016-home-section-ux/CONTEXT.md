@@ -1,7 +1,7 @@
 ---
 title: Homepage section UX decisions
 description: Make Home section truncation and zero-count behavior deliberate instead of accidental
-status: backlog
+status: active
 ---
 
 # 016_home-section-ux - truncation and empty sections, on purpose
@@ -33,3 +33,11 @@ Depends on: 015-home-dedup (that task reshapes `HomeSection`'s internals; this t
 ## Check
 
 `npm run lint && npm test` passes, and a person checks in `npm run dev` with a library over 25 items: capped rows communicate the true total, and section headers behave consistently at count 0 and above. First line of check.md: `pass` or `fail: <why>`. A fail stops the task here.
+
+## Notes (implementation record)
+
+- Status: implemented; automated checks green (31 files / 176 tests, lint clean, tsc clean). Awaiting the person check in `npm run dev` (needs a library over 25 items) before check.md is written.
+- **Truncation made visible**: `home.tsx` computes the uncapped lists (`currentlyWatchingAll`, `recentlyAddedAll`) and passes the cap constants (`CURRENTLY_WATCHING_LIMIT = 10`, `RECENTLY_ADDED_LIMIT = 25`) plus the uncapped totals into `HomeSections` → `HomeSection`. The badge reads "10 of 42" only when `totalCount > count`; uncapped sections show the plain count.
+- **Zero-count contract (deliberate)**: `HomeSection`'s doc comment now records the contract — the parent hides empty sections entirely; the component's header controls (badge, wrap toggle, collapse) render consistently regardless of count. The `count > 0` guard around the header controls was removed; hiding empty sections remains the parent's job.
+- **Wrap preference**: untouched key scheme (`home-section-${title}-wrap`); a test pins that the toggle still persists.
+- **Tests**: `tests/homeSectionTruncation.test.tsx` (5 — "10 of 42" badge, plain count, totalCount == count not truncated, zero-count header contract, wrap persistence).

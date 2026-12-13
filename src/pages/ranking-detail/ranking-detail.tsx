@@ -1,6 +1,7 @@
 import { useContext, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { ROUTES } from "../../constants";
+import { Button } from "../../components/button";
 import { DataContext } from "../../contexts/DataContext";
 import { useLibraryItems } from "../../features/library";
 import {
@@ -10,11 +11,23 @@ import {
   RemoveItemFromRankingModal,
   ShareRankingModal,
 } from "../../features/rankings";
-import { useToast } from "../../hooks";
+import {
+  useEntityCrud,
+  useItemMembership,
+  useSharedEntities,
+  useToast,
+} from "../../hooks";
 import { FirestoreService } from "../../services/firestore";
 import type { Item } from "../../state/item";
 import type { Ranking } from "../../state/ranking";
 import type { User } from "../../state/user";
+import {
+  filterOutListItemMetadata,
+  findListItemMetadata,
+  itemIdentityKey,
+  rankingItemId,
+  type ItemIdentity,
+} from "../../state/list";
 import { ErrorHandler } from "../../utils/errorHandler";
 import { RankedSection } from "./components/RankedSection";
 import { SegmentedControl } from "../../components/segmented-control";
@@ -38,7 +51,6 @@ export function RankingDetail() {
     userData,
     rankings: cachedRankings,
     rankingsLoaded,
-    shareRequests,
     allUsers,
     refreshRankings,
   } = useContext(DataContext);
@@ -46,20 +58,41 @@ export function RankingDetail() {
   const toast = useToast();
 
   /**
-   * Creates a map of (tmdbId, seasonNumber) to library item for quick lookup
-   * Used to determine if items in shared rankings exist in the user's library
-   * For TV shows, uses composite key of tmdbId and seasonNumber
-   * For movies, uses just tmdbId
+   * Shared item-membership handlers: identity matching (tmdbId + seasonNumber),
+   * Firestore writes, refreshes, and error toasts. The message override keeps
+   * this page's user-visible wording exactly.
+   */
+  const membership = useItemMembership({
+    items,
+    userData,
+    refreshItems,
+    refreshRankings,
+    messages: {
+      itemNotFound: "Item not found in ranking",
+    },
+  });
+
+  /**
+   * Shared ranking CRUD handlers (rename/remove/remove-shared) with the
+   * standardized ErrorHandler + toast error handling.
+   */
+  const crud = useEntityCrud({
+    kind: "ranking",
+    userData,
+    allUsers,
+    refreshEntities: refreshRankings,
+  });
+
+  /**
+   * Creates a map of item identity (tmdbId; tmdbId + seasonNumber for TV
+   * shows) to library item for quick lookup, used to determine if items in
+   * shared rankings exist in the user's library. The key format comes from
+   * the shared itemIdentityKey helper.
    */
   const libraryItemsMap = useMemo(() => {
     const map = new Map<string, Item>();
     items.forEach((item) => {
-      // Create a composite key: for TV shows include seasonNumber, for movies just tmdbId
-      const key =
-        item.mediaType === "tv" && item.seasonNumber !== undefined
-          ? `${item.tmdbId}-${item.seasonNumber}`
-          : `${item.tmdbId}`;
-      map.set(key, item);
+      map.set(itemIdentityKey(item), item);
     });
     return map;
   }, [items]);
@@ -84,9 +117,15 @@ export function RankingDetail() {
   const [isRemovingFromRanked, setIsRemovingFromRanked] = useState(true);
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [recipientRanking, setRecipientRanking] = useState<Ranking | null>(null);
-  const [recipientRankings, setRecipientRankings] = useState<Array<{ ranking: Ranking; user: User }>>([]);
+  const [recipientRankings, setRecipientRankings] = useState<Array<{ ranking: Ranking; user: User | null }>>([]);
   const [isLoadingRecipientRanking, setIsLoadingRecipientRanking] = useState(false);
   const [sharedUsers, setSharedUsers] = useState<User[]>([]);
+
+  /**
+   * Share metadata from the shared hook: accepted incoming shares (sharedMap)
+   * and outgoing share counts (shareCountMap).
+   */
+  const { sharedMap, shareCountMap } = useSharedEntities("ranking");
 
   /**
    * Determines if the ranking is shared (user is recipient)
@@ -95,34 +134,22 @@ export function RankingDetail() {
     if (!rankingId || !userData) {
       return false;
     }
-    return shareRequests.some(
-      (req) =>
-        req.status === "accepted" &&
-        req.rankingId === rankingId &&
-        req.toUserId === userData.id &&
-        !req.deleted
-    );
-  }, [rankingId, userData, shareRequests]);
+    return sharedMap.has(rankingId);
+  }, [rankingId, userData, sharedMap]);
 
   /**
    * Gets the user who shared the ranking
    */
   const sharedBy = useMemo(() => {
-    if (!rankingId || !userData || !isShared) {
+    if (!rankingId || !isShared) {
       return null;
     }
-    const shareRequest = shareRequests.find(
-      (req) =>
-        req.status === "accepted" &&
-        req.rankingId === rankingId &&
-        req.toUserId === userData.id &&
-        !req.deleted
-    );
-    if (!shareRequest) {
+    const info = sharedMap.get(rankingId);
+    if (!info) {
       return null;
     }
-    return allUsers.find((u) => u.id === shareRequest.fromUserId) || null;
-  }, [rankingId, userData, isShared, shareRequests, allUsers]);
+    return allUsers.find((u) => u.id === info.sharedBy) || null;
+  }, [rankingId, isShared, sharedMap, allUsers]);
 
   /**
    * Gets share count (for owned rankings)
@@ -131,14 +158,8 @@ export function RankingDetail() {
     if (!rankingId || !userData) {
       return 0;
     }
-    return shareRequests.filter(
-      (req) =>
-        (req.status === "accepted" || req.status === "pending") &&
-        req.fromUserId === userData.id &&
-        req.rankingId === rankingId &&
-        !req.deleted
-    ).length;
-  }, [rankingId, userData, shareRequests]);
+    return shareCountMap.get(rankingId) ?? 0;
+  }, [rankingId, userData, shareCountMap]);
 
   /**
    * Determines if the ranking is owned by the current user
@@ -183,10 +204,10 @@ export function RankingDetail() {
      */
     const updateRecipientRankingsWithUsers = (recipientRankingsData: Ranking[]) => {
       const recipientRankingsWithUsers = recipientRankingsData.map((recipientRanking) => {
-        const user = allUsers.find((u) => u.id === recipientRanking.userId);
+        const user = allUsers.find((u) => u.id === recipientRanking.userId) ?? null;
         return {
           ranking: recipientRanking,
-          user: user || { id: recipientRanking.userId, name: "Unknown User", code: "", createdAt: new Date(), updatedAt: new Date(), deleted: false } as User,
+          user,
         };
       });
       setRecipientRankings(recipientRankingsWithUsers);
@@ -287,28 +308,18 @@ export function RankingDetail() {
       return [];
     }
 
-    // Create a map with composite keys for TV shows
+    // Create a map keyed by the shared identity key (tmdbId; + seasonNumber for TV)
     const itemMap = new Map<string, Item>();
     items.forEach((item) => {
-      const key =
-        item.mediaType === "tv" && item.seasonNumber !== undefined
-          ? `${item.tmdbId}-${item.seasonNumber}`
-          : `${item.tmdbId}`;
-      itemMap.set(key, item);
+      itemMap.set(itemIdentityKey(item), item);
     });
 
     return displayRanking.items.map((metadata) => {
-      // Create lookup key matching the map key format
-      const lookupKey =
-        metadata.mediaType === "tv" && metadata.seasonNumber !== undefined
-          ? `${metadata.tmdbId}-${metadata.seasonNumber}`
-          : `${metadata.tmdbId}`;
-      
-      const item = itemMap.get(lookupKey);
-      const itemId = item
-        ? item.id
-        : `ranking-item-${metadata.tmdbId}${metadata.seasonNumber !== undefined ? `-s${metadata.seasonNumber}` : ""}`;
-      
+      const item = itemMap.get(itemIdentityKey(metadata));
+      // Use the library item's id when available, otherwise the shared
+      // synthetic-id format
+      const itemId = item ? item.id : rankingItemId(metadata);
+
       return {
         id: itemId,
         tmdbId: metadata.tmdbId,
@@ -336,28 +347,19 @@ export function RankingDetail() {
     }
 
     const unrankedMetadata = displayRanking.unrankedItems || [];
-    
-    // Create a map with composite keys for TV shows
+
+    // Create a map keyed by the shared identity key (tmdbId; + seasonNumber for TV)
     const itemMap = new Map<string, Item>();
     items.forEach((item) => {
-      const key =
-        item.mediaType === "tv" && item.seasonNumber !== undefined
-          ? `${item.tmdbId}-${item.seasonNumber}`
-          : `${item.tmdbId}`;
-      itemMap.set(key, item);
+      itemMap.set(itemIdentityKey(item), item);
     });
 
     const unranked = unrankedMetadata.map((metadata) => {
-      // Create lookup key matching the map key format
-      const lookupKey =
-        metadata.mediaType === "tv" && metadata.seasonNumber !== undefined
-          ? `${metadata.tmdbId}-${metadata.seasonNumber}`
-          : `${metadata.tmdbId}`;
-      
-      const item = itemMap.get(lookupKey);
-      // Use library item if available, otherwise create Item-like object from metadata
+      const item = itemMap.get(itemIdentityKey(metadata));
+      // Use library item if available, otherwise create Item-like object from
+      // metadata with the shared synthetic-id format
       return item || {
-        id: `ranking-item-${metadata.tmdbId}${metadata.seasonNumber !== undefined ? `-s${metadata.seasonNumber}` : ""}`,
+        id: rankingItemId(metadata),
         tmdbId: metadata.tmdbId,
         title: metadata.title,
         posterPath: metadata.posterPath,
@@ -480,31 +482,16 @@ export function RankingDetail() {
     try {
       setIsRemoving(true);
       
-      // Filter out the specific item (tmdbId + seasonNumber for TV shows)
-      const filteredItems = displayRanking.items.filter((metadata) => {
-        if (metadata.tmdbId !== item.tmdbId) {
-          return true; // Keep items with different tmdbId
-        }
-        // Must also match mediaType
-        if (metadata.mediaType !== item.mediaType) {
-          return true; // Keep items with different mediaType
-        }
-        // For movies, tmdbId + mediaType match is sufficient to remove
-        if (item.mediaType === "movie") {
-          return false; // Remove this item
-        }
-        // For TV shows, must also match seasonNumber
-        const metadataSeason = metadata.seasonNumber;
-        const itemSeason = item.seasonNumber;
-        
-        // If one is undefined and the other isn't, they don't match (keep both)
-        if (metadataSeason === undefined || itemSeason === undefined) {
-          return true; // Keep this item
-        }
-        
-        // Both have seasonNumber, compare them
-        return metadataSeason !== itemSeason; // Keep if different season
-      });
+      // Filter out the specific item via the shared identity helpers
+      const identity: ItemIdentity = {
+        tmdbId: item.tmdbId,
+        mediaType: item.mediaType,
+        seasonNumber: item.seasonNumber,
+      };
+      const filteredItems = filterOutListItemMetadata(
+        displayRanking.items,
+        identity
+      );
       
       await FirestoreService.updateRanking(displayRanking.id, {
         items: filteredItems,
@@ -554,31 +541,16 @@ export function RankingDetail() {
     try {
       setIsRemoving(true);
       
-      // Filter out the specific item (tmdbId + seasonNumber for TV shows)
-      const filteredUnrankedItems = (displayRanking.unrankedItems || []).filter((metadata) => {
-        if (metadata.tmdbId !== item.tmdbId) {
-          return true; // Keep items with different tmdbId
-        }
-        // Must also match mediaType
-        if (metadata.mediaType !== item.mediaType) {
-          return true; // Keep items with different mediaType
-        }
-        // For movies, tmdbId + mediaType match is sufficient to remove
-        if (item.mediaType === "movie") {
-          return false; // Remove this item
-        }
-        // For TV shows, must also match seasonNumber
-        const metadataSeason = metadata.seasonNumber;
-        const itemSeason = item.seasonNumber;
-        
-        // If one is undefined and the other isn't, they don't match (keep both)
-        if (metadataSeason === undefined || itemSeason === undefined) {
-          return true; // Keep this item
-        }
-        
-        // Both have seasonNumber, compare them
-        return metadataSeason !== itemSeason; // Keep if different season
-      });
+      // Filter out the specific item via the shared identity helpers
+      const identity: ItemIdentity = {
+        tmdbId: item.tmdbId,
+        mediaType: item.mediaType,
+        seasonNumber: item.seasonNumber,
+      };
+      const filteredUnrankedItems = filterOutListItemMetadata(
+        displayRanking.unrankedItems || [],
+        identity
+      );
       
       await FirestoreService.updateRanking(displayRanking.id, {
         unrankedItems: filteredUnrankedItems,
@@ -625,69 +597,42 @@ export function RankingDetail() {
   };
 
   /**
-   * Handles editing the ranking name
+   * Handles editing the ranking name (rename lives in the shared CRUD hook,
+   * which rethrows so the modal stays open on failure)
    */
-  const handleEditRanking = async (name: string) => {
+  const handleEditRanking = async (name: string): Promise<void> => {
     if (!ranking) {
       return;
     }
-    try {
-      await FirestoreService.updateRanking(ranking.id, { name });
-      // Refresh rankings in DataContext - the cached ranking will be updated automatically
-      await refreshRankings();
-      setIsEditModalOpen(false);
-    } catch (error) {
-      const errorMessage = ErrorHandler.handle(error, "Edit Ranking");
-      toast(errorMessage, "error");
-      throw error;
-    }
+    await crud.rename(ranking.id, name);
+    setIsEditModalOpen(false);
   };
 
   /**
    * Handles opening delete modal - fetches share information
    */
-  const handleDeleteClick = async () => {
+  const handleDeleteClick = async (): Promise<void> => {
     if (!ranking || !userData) {
       return;
     }
-    try {
-      // Fetch share requests for this ranking
-      const shareRequests = await FirestoreService.getShareRequestsByRankingId(ranking.id);
-      // Filter to only accepted/pending requests where current user is the sender
-      const relevantRequests = shareRequests.filter(
-        (req) => req.fromUserId === userData.id && (req.status === "accepted" || req.status === "pending")
-      );
-      // Get unique recipient user IDs
-      const recipientIds = new Set(relevantRequests.map((req) => req.toUserId));
-      // Get user objects
-      const recipients = allUsers.filter((user) => recipientIds.has(user.id));
-      setSharedUsers(recipients);
-      setIsDeleteModalOpen(true);
-    } catch (error) {
-      ErrorHandler.handle(error, "Get Share Requests");
-      // Still open modal even if fetching shares fails
-      setSharedUsers([]);
-      setIsDeleteModalOpen(true);
-    }
+    // getSharedWith resolves recipients (falling back to [] on failure so
+    // the modal can still open)
+    const recipients = await crud.getSharedWith(ranking.id);
+    setSharedUsers(recipients);
+    setIsDeleteModalOpen(true);
   };
 
   /**
    * Handles deleting the ranking
    */
-  const handleDeleteRanking = async () => {
+  const handleDeleteRanking = async (): Promise<void> => {
     if (!ranking) {
       return;
     }
     try {
       setIsDeleting(true);
-      await FirestoreService.deleteRanking(ranking.id);
-      // Refresh rankings in DataContext so RankingCard components on other pages update
-      await refreshRankings();
+      await crud.remove(ranking.id);
       navigate(ROUTES.RANKINGS);
-    } catch (error) {
-      const errorMessage = ErrorHandler.handle(error, "Delete Ranking");
-      toast(errorMessage, "error");
-      throw error;
     } finally {
       setIsDeleting(false);
     }
@@ -701,36 +646,16 @@ export function RankingDetail() {
   };
 
   /**
-   * Handles removing a shared ranking
+   * Handles removing a shared ranking. The shared CRUD hook removes the
+   * accepted share request and toasts; this page navigates only on success.
    */
-  const handleRemoveShared = async () => {
+  const handleRemoveShared = async (): Promise<void> => {
     if (!ranking || !userData) {
       return;
     }
-
-    try {
-      const shareRequest = shareRequests.find(
-        (req) =>
-          req.status === "accepted" &&
-          req.rankingId === ranking.id &&
-          req.toUserId === userData.id &&
-          !req.deleted
-      );
-
-      if (shareRequest) {
-        await FirestoreService.unshareCollection(
-          undefined,
-          ranking.id,
-          shareRequest.fromUserId,
-          userData.id
-        );
-        await refreshRankings();
-        toast("Ranking removed from your rankings", "success");
-        navigate(ROUTES.RANKINGS);
-      }
-    } catch (error) {
-      const errorMessage = ErrorHandler.handle(error, "Remove Shared Ranking");
-      toast(errorMessage, "error");
+    const removed = await crud.removeShared(ranking.id);
+    if (removed) {
+      navigate(ROUTES.RANKINGS);
     }
   };
 
@@ -743,54 +668,23 @@ export function RankingDetail() {
   };
 
   /**
-   * Handles adding an item to the library from ranking metadata
+   * Handles adding an item to the library from ranking metadata. Identity
+   * resolution + TMDB enrichment + library write live in the shared hook.
    */
-  const handleAddToLibrary = async (tmdbId: number, mediaType: "movie" | "tv", seasonNumber?: number) => {
-    if (!userData) {
-      throw new Error("User not authenticated");
-    }
-
-    // Find the item metadata in the ranking (check both ranked and unranked items)
-    // Use displayRanking (which could be recipient ranking) or fall back to original ranking
+  const handleAddToLibrary = async (
+    tmdbId: number,
+    mediaType: "movie" | "tv",
+    seasonNumber?: number
+  ): Promise<void> => {
+    const identity: ItemIdentity = { tmdbId, mediaType, seasonNumber };
+    // Check both ranked and unranked items (shared identity match); use
+    // displayRanking (which could be the recipient ranking) or fall back to
+    // the original ranking
     const rankingToCheck = displayRanking || ranking;
-    const itemMetadata = rankingToCheck?.items.find((item) => {
-      if (item.tmdbId !== tmdbId) {
-        return false;
-      }
-      if (mediaType === "movie") {
-        return true;
-      }
-      return item.seasonNumber === seasonNumber;
-    }) ||
-      rankingToCheck?.unrankedItems?.find((item) => {
-        if (item.tmdbId !== tmdbId) {
-          return false;
-        }
-        if (mediaType === "movie") {
-          return true;
-        }
-        return item.seasonNumber === seasonNumber;
-      });
-    if (!itemMetadata) {
-      throw new Error("Item not found in ranking");
-    }
-
-    // Enrich the item from TMDB to get full details
-    const { TmdbService } = await import("../../services/tmdb");
-    const enrichedItem = await TmdbService.enrichItemFromId(tmdbId, mediaType);
-
-    // Create the item in the library
-    const itemData: Omit<
-      Item,
-      "id" | "userId" | "createdAt" | "updatedAt" | "deleted"
-    > = {
-      ...enrichedItem,
-      status: "to_watch",
-      ...(seasonNumber !== undefined && { seasonNumber }),
-    };
-
-    await FirestoreService.createItem(userData.id, itemData);
-    await refreshItems();
+    const itemMetadata =
+      findListItemMetadata(rankingToCheck?.items ?? [], identity) ??
+      findListItemMetadata(rankingToCheck?.unrankedItems ?? [], identity);
+    await membership.addIdentityToLibrary(identity, itemMetadata);
   };
 
   if (!ranking) {
@@ -815,6 +709,10 @@ export function RankingDetail() {
               The ranking you're looking for doesn't exist or you don't have
               access to it.
             </p>
+            <Button to={ROUTES.RANKINGS} variant="secondary">
+              <i className="fas fa-arrow-left" aria-hidden="true" />
+              <span>Back to Rankings</span>
+            </Button>
           </div>
         </div>
       </PageWrapper>
@@ -856,6 +754,17 @@ export function RankingDetail() {
               activeId="ranking"
               ariaLabel="Collection and ranking views"
             />
+          </div>
+        )}
+
+        {((isOwned && shareCount > 0) || isShared) && (
+          <div className="ranking-detail__notice" role="note">
+            <i className="fas fa-circle-info" aria-hidden="true" />
+            <span className="ranking-detail__notice-text">
+              {isShared
+                ? "Titles added or removed on the sender's ranking appear in your copy, but each copy keeps its own order — reordering yours doesn't change the sender's."
+                : "Each recipient gets their own copy: titles you add or remove sync to it, but its order stays the recipient's own."}
+            </span>
           </div>
         )}
 

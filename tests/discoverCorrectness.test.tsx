@@ -11,6 +11,7 @@ import { matchesDiscoverFilters } from "../src/features/discover/utils/clientFil
 import { MOVIE_SORT_OPTIONS } from "../src/features/discover/constants";
 import { TmdbService } from "../src/services/tmdb";
 import type { Item } from "../src/state/item";
+import type { SeerrMedia } from "../src/state/seerr";
 import type {
   DiscoverFilters as DiscoverFiltersState,
 } from "../src/state/discover";
@@ -25,11 +26,12 @@ import type {
 // to the hoisted vi.mock factory.
 const mocks = vi.hoisted(() => ({
   items: [] as Item[],
+  seerrItems: [] as SeerrMedia[],
 }));
 
 vi.mock("../src/services/functions", (): object => ({
   getMediaData: vi.fn(async (): Promise<{ data: { seerr: { items: unknown[]; error: string | null } } }> => ({
-    data: { seerr: { items: [], error: null } },
+    data: { seerr: { items: mocks.seerrItems, error: null } },
   })),
 }));
 
@@ -68,6 +70,8 @@ vi.mock("../src/services/tmdb", (): object => ({
     getTvGenres: vi.fn(async (): Promise<TmdbGenre[]> => []),
     searchPeople: vi.fn(async (): Promise<unknown[]> => []),
     getImageUrl: vi.fn((posterPath: string | null): string => posterPath ?? ""),
+    getMovieDetails: vi.fn(),
+    getTvDetails: vi.fn(),
   },
 }));
 
@@ -107,11 +111,14 @@ const user: User = { uid: "user-1" } as User;
 
 /** The current location search string, captured during render. */
 let currentSearch: string;
+/** The current location pathname, captured during render. */
+let currentPath: string;
 /** The router navigate function captured from the probe. */
 let navigate: (to: string | number) => void;
 
 function NavProbe(): null {
   currentSearch = useLocation().search;
+  currentPath = useLocation().pathname;
   navigate = useNavigate();
   return null;
 }
@@ -119,7 +126,9 @@ function NavProbe(): null {
 beforeEach(() => {
   localStorage.clear();
   mocks.items = [];
+  mocks.seerrItems = [];
   currentSearch = "";
+  currentPath = "";
   navigate = () => {
     throw new Error("navigate was not captured");
   };
@@ -144,6 +153,7 @@ beforeEach(() => {
 afterEach(async (): Promise<void> => {
   if (root) await act(async (): Promise<void> => root.unmount());
   mocks.items = [];
+  mocks.seerrItems = [];
 });
 
 /**
@@ -419,4 +429,240 @@ test("a normal feed renders results and the sentinel", async (): Promise<void> =
   expect(host.querySelector(".empty-state__title")).toBeNull();
   expect(host.querySelectorAll(".discover-results__card").length).toBe(2);
   expect(host.querySelector(".discover__sentinel")).not.toBeNull();
+});
+
+// ---------------------------------------------------------------------------
+// 021: result counts, scroll resets, tab semantics, gated-tab hint, TV support
+// ---------------------------------------------------------------------------
+
+/** A recently-added Seerr movie fixture (playable, dated). */
+const seerrMovie: SeerrMedia = {
+  id: 101,
+  mediaType: "movie",
+  tmdbId: 901,
+  status: "available",
+  requests: [],
+  downloads: [],
+  seasons: [],
+  jellyfinMediaId: "a".repeat(32),
+  mediaAddedAt: "2026-10-08T00:00:00Z",
+};
+
+/** A recently-added Seerr TV fixture (show-level; seasons collapsed). */
+const seerrTv: SeerrMedia = { ...seerrMovie, id: 102, mediaType: "tv", tmdbId: 902 };
+
+test("the TMDB feed shows the result count and it tracks filter changes", async (): Promise<void> => {
+  vi.mocked(TmdbService.discoverMovies).mockImplementation(
+    async (): Promise<TmdbDiscoverResponse> => ({
+      page: 1,
+      results: [makeResult({ id: 301, title: "Counted One" })],
+      total_pages: 50,
+      total_results: 1234,
+    })
+  );
+
+  const host = await renderApp(<Discover />, ["/discover"]);
+  await act(async (): Promise<void> => {});
+
+  expect(host.querySelector(".discover__count")?.textContent).toBe(
+    `${(1234).toLocaleString()} titles`
+  );
+
+  // Changing a filter re-queries TMDB; the count follows the new total.
+  vi.mocked(TmdbService.discoverMovies).mockImplementation(
+    async (): Promise<TmdbDiscoverResponse> => ({
+      page: 1,
+      results: [],
+      total_pages: 1,
+      total_results: 7,
+    })
+  );
+  const decadeButton = host.querySelector<HTMLButtonElement>(
+    'button[aria-label="Decade filter"]'
+  );
+  act(() => {
+    decadeButton?.click();
+  });
+  const option = [...host.querySelectorAll("button")].find(
+    (candidate) => candidate.textContent?.trim() === "1990s"
+  );
+  act(() => {
+    option?.click();
+  });
+  await act(async (): Promise<void> => {});
+
+  expect(host.querySelector(".discover__count")?.textContent).toBe(
+    `${(7).toLocaleString()} titles`
+  );
+});
+
+test("the tablist wires tabs to the tabpanel with roving tabindex and arrow keys", async (): Promise<void> => {
+  const host = await renderApp(<Discover />, ["/discover"]);
+
+  expect(host.querySelector('[role="tablist"]')).not.toBeNull();
+  const tabs = [...host.querySelectorAll('[role="tab"]')];
+  expect(tabs).toHaveLength(4);
+  for (const tab of tabs) {
+    expect(tab.getAttribute("aria-controls")).toBe("discover-tabpanel");
+  }
+
+  // The active tab is the only one in the tab order.
+  const moviesTab = tabs.find((tab) => tab.id === "discover-tab-movies");
+  expect(moviesTab?.getAttribute("aria-selected")).toBe("true");
+  expect(moviesTab?.tabIndex).toBe(0);
+  const tvTab = tabs.find((tab) => tab.id === "discover-tab-tv");
+  expect(tvTab?.getAttribute("aria-selected")).toBe("false");
+  expect(tvTab?.tabIndex).toBe(-1);
+
+  // The panel is labelled by the active tab.
+  const panel = host.querySelector('[role="tabpanel"]');
+  expect(panel?.id).toBe("discover-tabpanel");
+  expect(panel?.getAttribute("aria-labelledby")).toBe("discover-tab-movies");
+
+  // Arrow-right moves focus and selection to the next tab.
+  act(() => {
+    moviesTab?.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true })
+    );
+  });
+  expect(tvTab?.getAttribute("aria-selected")).toBe("true");
+  expect(tvTab?.tabIndex).toBe(0);
+  expect(moviesTab?.getAttribute("aria-selected")).toBe("false");
+  expect(moviesTab?.tabIndex).toBe(-1);
+  expect(panel?.getAttribute("aria-labelledby")).toBe("discover-tab-tv");
+
+  // Arrow-left returns to the previous tab.
+  act(() => {
+    tvTab?.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true })
+    );
+  });
+  expect(moviesTab?.getAttribute("aria-selected")).toBe("true");
+
+  // The gated Letterboxd tab: arrows park focus on it without activating it.
+  const recommendationsTab = tabs.find(
+    (tab) => tab.id === "discover-tab-recommendations"
+  );
+  act(() => {
+    recommendationsTab?.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "End", bubbles: true })
+    );
+  });
+  expect(document.activeElement).toBe(recommendationsTab);
+  expect(recommendationsTab?.getAttribute("aria-selected")).toBe("false");
+  expect(recommendationsTab?.getAttribute("aria-disabled")).toBe("true");
+  expect(recommendationsTab?.getAttribute("aria-describedby")).toBe(
+    "discover-letterboxd-hint"
+  );
+  expect(host.querySelector("#discover-letterboxd-hint")?.textContent).toBe(
+    "Connect your Letterboxd account in Profile to enable this tab."
+  );
+});
+
+test("activating the gated Letterboxd tab navigates to Profile to connect", async (): Promise<void> => {
+  const host = await renderApp(<Discover />, ["/discover"]);
+
+  const recommendationsTab = [...host.querySelectorAll('[role="tab"]')].find(
+    (tab) => tab.id === "discover-tab-recommendations"
+  );
+  act(() => {
+    recommendationsTab?.click();
+  });
+
+  // The navigate-to-Profile behavior is preserved: the router location moved
+  // to the Profile page. (The search string is not asserted: the still-mounted
+  // Discover page normalizes unknown params out of the URL; in the real app
+  // navigating away unmounts Discover entirely.)
+  expect(currentPath).toBe("/profile");
+});
+
+test("the Recently Added tab includes TV shows and counts post-filter results", async (): Promise<void> => {
+  mocks.seerrItems = [seerrMovie, seerrTv];
+  vi.mocked(TmdbService.getMovieDetails).mockImplementation(
+    async (): Promise<Awaited<ReturnType<typeof TmdbService.getMovieDetails>>> =>
+      ({
+        id: 901,
+        title: "Recently Added Movie",
+        release_date: "1999-01-01",
+        genres: [],
+      }) as unknown as Awaited<ReturnType<typeof TmdbService.getMovieDetails>>
+  );
+  vi.mocked(TmdbService.getTvDetails).mockImplementation(
+    async (): Promise<Awaited<ReturnType<typeof TmdbService.getTvDetails>>> =>
+      ({
+        id: 902,
+        name: "Recently Added Series",
+        first_air_date: "2005-01-01",
+        genres: [],
+      }) as unknown as Awaited<ReturnType<typeof TmdbService.getTvDetails>>
+  );
+
+  const host = await renderApp(<Discover />, ["/discover?tab=recently-added"]);
+  await act(async (): Promise<void> => {});
+  await act(async (): Promise<void> => {});
+
+  // The TV show renders alongside the movie: a show-level entry (the Seerr
+  // catalog collapses seasons; there are no episode-level entries to hide).
+  expect(host.textContent).toContain("Recently Added Movie");
+  expect(host.textContent).toContain("Recently Added Series");
+
+  // Unfiltered: the count is the loaded total.
+  expect(host.querySelector(".discover__count")?.textContent).toBe("2 titles");
+
+  // The 1990s decade filter hides the TV show (first aired 2005) client-side.
+  const decadeButton = host.querySelector<HTMLButtonElement>(
+    'button[aria-label="Decade filter"]'
+  );
+  act(() => {
+    decadeButton?.click();
+  });
+  const option = [...host.querySelectorAll("button")].find(
+    (candidate) => candidate.textContent?.trim() === "1990s"
+  );
+  act(() => {
+    option?.click();
+  });
+  await act(async (): Promise<void> => {});
+
+  expect(host.querySelector(".discover__count")?.textContent).toBe(
+    "1 of 2 titles"
+  );
+  expect(host.textContent).toContain("Recently Added Movie");
+  expect(host.textContent).not.toContain("Recently Added Series");
+});
+
+test("tab switches and filter changes reset scroll", async (): Promise<void> => {
+  const host = await renderApp(<Discover />, ["/discover"]);
+  await act(async (): Promise<void> => {});
+
+  const scrollSpy = vi
+    .spyOn(window, "scrollTo")
+    .mockImplementation((): void => {});
+
+  // Switching tabs scrolls the window to the top.
+  const tvTab = [...host.querySelectorAll('[role="tab"]')].find(
+    (tab) => tab.id === "discover-tab-tv"
+  );
+  act(() => {
+    tvTab?.click();
+  });
+  expect(scrollSpy).toHaveBeenCalled();
+
+  // Changing a filter scrolls too (the feed reloads).
+  scrollSpy.mockClear();
+  const decadeButton = host.querySelector<HTMLButtonElement>(
+    'button[aria-label="Decade filter"]'
+  );
+  act(() => {
+    decadeButton?.click();
+  });
+  const option = [...host.querySelectorAll("button")].find(
+    (candidate) => candidate.textContent?.trim() === "1990s"
+  );
+  act(() => {
+    option?.click();
+  });
+  expect(scrollSpy).toHaveBeenCalled();
+
+  scrollSpy.mockRestore();
 });

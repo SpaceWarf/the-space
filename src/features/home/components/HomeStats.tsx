@@ -128,97 +128,74 @@ export function HomeStats({ items }: HomeStatsProps) {
     navigate(`${ROUTES.LIBRARY}?${params.toString()}`);
   };
 
+  /**
+   * Config-driven stat cards: one entry per card, mapped to identical markup,
+   * aria-labels, and click-throughs as the original six copy-pasted buttons.
+   */
+  const statCards = [
+    {
+      type: "total",
+      value: stats.total,
+      label: "Total Items",
+      icon: "fa-film",
+      ariaLabel: `View all ${stats.total} items in library`,
+    },
+    {
+      type: "movies",
+      value: stats.movies,
+      label: "Movies",
+      icon: "fa-video",
+      ariaLabel: `View ${stats.movies} movies in library`,
+    },
+    {
+      type: "tvSeries",
+      value: stats.tvSeries,
+      label: "TV Series",
+      icon: "fa-tv",
+      ariaLabel: `View ${stats.tvSeries} TV series in library`,
+    },
+    {
+      type: "toWatch",
+      value: stats.toWatch,
+      label: "To Watch",
+      icon: "fa-clock",
+      ariaLabel: `View ${stats.toWatch} items to watch in library`,
+    },
+    {
+      type: "watching",
+      value: stats.watching,
+      label: "Watching",
+      icon: "fa-play-circle",
+      ariaLabel: `View ${stats.watching} items currently watching in library`,
+    },
+    {
+      type: "watched",
+      value: stats.watched,
+      label: "Watched",
+      icon: "fa-check-circle",
+      ariaLabel: `View ${stats.watched} watched items in library`,
+    },
+  ];
+
   return (
     <div className="home-stats">
-      <button
-        type="button"
-        className="home-stats__card"
-        onClick={() => handleStatClick("total")}
-        aria-label={`View all ${stats.total} items in library`}
-      >
-        <div className="home-stats__icon">
-          <i className="fas fa-film" />
-        </div>
-        <div className="home-stats__content">
-          <div className="home-stats__value">{stats.total}</div>
-          <div className="home-stats__label">Total Items</div>
-        </div>
-      </button>
-
-      <button
-        type="button"
-        className="home-stats__card"
-        onClick={() => handleStatClick("movies")}
-        aria-label={`View ${stats.movies} movies in library`}
-      >
-        <div className="home-stats__icon">
-          <i className="fas fa-video" />
-        </div>
-        <div className="home-stats__content">
-          <div className="home-stats__value">{stats.movies}</div>
-          <div className="home-stats__label">Movies</div>
-        </div>
-      </button>
-
-      <button
-        type="button"
-        className="home-stats__card"
-        onClick={() => handleStatClick("tvSeries")}
-        aria-label={`View ${stats.tvSeries} TV series in library`}
-      >
-        <div className="home-stats__icon">
-          <i className="fas fa-tv" />
-        </div>
-        <div className="home-stats__content">
-          <div className="home-stats__value">{stats.tvSeries}</div>
-          <div className="home-stats__label">TV Series</div>
-        </div>
-      </button>
-
-      <button
-        type="button"
-        className="home-stats__card"
-        onClick={() => handleStatClick("toWatch")}
-        aria-label={`View ${stats.toWatch} items to watch in library`}
-      >
-        <div className="home-stats__icon">
-          <i className="fas fa-clock" />
-        </div>
-        <div className="home-stats__content">
-          <div className="home-stats__value">{stats.toWatch}</div>
-          <div className="home-stats__label">To Watch</div>
-        </div>
-      </button>
-
-      <button
-        type="button"
-        className="home-stats__card"
-        onClick={() => handleStatClick("watching")}
-        aria-label={`View ${stats.watching} items currently watching in library`}
-      >
-        <div className="home-stats__icon">
-          <i className="fas fa-play-circle" />
-        </div>
-        <div className="home-stats__content">
-          <div className="home-stats__value">{stats.watching}</div>
-          <div className="home-stats__label">Watching</div>
-        </div>
-      </button>
-
-      <button
-        type="button"
-        className="home-stats__card"
-        onClick={() => handleStatClick("watched")}
-        aria-label={`View ${stats.watched} watched items in library`}
-      >
-        <div className="home-stats__icon">
-          <i className="fas fa-check-circle" />
-        </div>
-        <div className="home-stats__content">
-          <div className="home-stats__value">{stats.watched}</div>
-          <div className="home-stats__label">Watched</div>
-        </div>
-      </button>
+      {statCards.map((card) => (
+        <button
+          key={card.type}
+          type="button"
+          className="home-stats__card"
+          onClick={() => handleStatClick(card.type)}
+          aria-label={card.ariaLabel}
+        >
+          <div className="home-stats__icon">
+            <i className={`fas ${card.icon}`} />
+          </div>
+          <div className="home-stats__content">
+            <div className="home-stats__value">{card.value}</div>
+            <div className="home-stats__label">{card.label}</div>
+          </div>
+        </button>
+      ))}
     </div>
   );
 }

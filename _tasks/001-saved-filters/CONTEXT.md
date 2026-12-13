@@ -12,7 +12,7 @@ One job: add a user-owned `saved_filters` collection so Library filter-panel sta
 
 - Reference (every run): `../../_shared/architecture.md`
 - Reference (every run): `../../_shared/data-model.md` (task touches Firestore shapes)
-- Working (this task): `src/state/db.ts`, `src/state/saved-filter.ts` (new), `src/services/savedFilterService.ts` (new), `src/services/firestore.ts`, `src/contexts/DataContext.ts`, `src/contexts/DataProvider.tsx`, `src/features/library/hooks/useSavedFilters.ts` (new), `src/features/library/components/SavedFiltersBar.tsx` (new), `src/features/library/styles/saved-filters-bar.scss` (new), `src/features/library/index.ts`, `src/pages/library/hooks/useLibraryFilterState.ts`, `src/pages/library/library.tsx`, `tests/seerrCatalog.test.tsx`, `tests/savedFilters.test.tsx` (new), `_shared/data-model.md`, `eslint.config.js`
+- Working (this task): `src/state/db.ts`, `src/state/saved-filter.ts` (new), `src/services/savedFilterService.ts` (new), `src/services/firestore.ts`, `src/contexts/DataContext.ts`, `src/contexts/DataProvider.tsx`, `src/features/library/hooks/useSavedFilters.ts` (new), `src/features/library/components/SavedFiltersBar.tsx` (new), `src/features/library/styles/saved-filters-bar.scss` (new), `src/features/library/index.ts`, `src/hooks/useLibraryFilterState.ts`, `src/pages/library/library.tsx`, `tests/seerrCatalog.test.tsx`, `tests/savedFilters.test.tsx` (new), `_shared/data-model.md`, `eslint.config.js`
 
 Do NOT load: other tasks' folders, `_archive/`, the whole `_shared/` folder.
 

@@ -32,6 +32,11 @@
   margin-top: $spacing-xs;
 }
 
+.name-form-modal__hint {
+  color: $text-secondary;
+  font-size: $font-size-sm;
+}
+
 .name-form-modal__button {
   padding: $spacing-sm $spacing-lg;
   border-radius: $radius-full;

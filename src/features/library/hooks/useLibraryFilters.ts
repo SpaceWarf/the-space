@@ -1,228 +1,228 @@
 import { useContext, useMemo } from "react";
-import type {
-  DownloadStatusFilter,
-  LengthInterval,
-  MediaTypeFilter,
-  RatingFilter,
-  SortOption,
-} from "../../../components/filters";
+import {
+  itemMatchesSearchQuery,
+  matchesAnyGenre,
+  ratingMinimum,
+  releaseYearMatches,
+  runtimeInInterval,
+} from "../../../components/filters/predicates";
 import { DataContext } from "../../../contexts/DataContext";
 import type { Item } from "../../../state/item";
+import type { LibraryFilterState } from "../../../state/library-filter";
+import type { SeerrMedia } from "../../../state/seerr";
 import { getItemDownloadStatus } from "../../../utils/downloadStatus";
 
 /**
- * Hook for filtering and sorting library items
+ * Pure derive function: filters and sorts library-shaped items according to
+ * the shared filter model. Used by both the Library page and the List Detail
+ * page, so the two pages can never drift in filter semantics.
+ *
+ * The previous Library and List Detail implementations differed microscopically
+ * (search trim, rating falsy-vs-null check); this unifies them. The only
+ * observable change is that the List Detail page now trims the search query
+ * and treats a 90-minute runtime as inside the "60–90" interval (the Library,
+ * TMDB query builder, and Discover client filter already did).
+ *
+ * @param items - The items to filter and sort
+ * @param filters - The filter model
+ * @param seerrMedia - The Seerr media list (for the download-status filter)
+ * @returns The filtered and sorted items
+ */
+export function filterAndSortLibraryItems(
+  items: Item[],
+  filters: LibraryFilterState,
+  seerrMedia: SeerrMedia[]
+): Item[] {
+  let filtered = [...items];
+
+  // Search filter: case-insensitive token match over title, genre names,
+  // director/creator, and release year (shared predicate, 013).
+  if (filters.searchQuery.trim()) {
+    filtered = filtered.filter((item) =>
+      itemMatchesSearchQuery(item, filters.searchQuery)
+    );
+  }
+
+  // Media type filter
+  if (filters.mediaTypeFilter !== "all") {
+    filtered = filtered.filter((item) => item.mediaType === filters.mediaTypeFilter);
+  }
+
+  // Length filter
+  if (filters.lengthIntervals.length > 0) {
+    filtered = filtered.filter((item) => {
+      const runtime =
+        item.mediaType === "movie" ? item.runtime : item.episodeRunTime?.[0];
+      if (!runtime) {
+        return false;
+      }
+
+      return filters.lengthIntervals.some((interval) =>
+        runtimeInInterval(runtime, interval)
+      );
+    });
+  }
+
+  // Download status filter
+  if (filters.downloadStatusFilter !== "all") {
+    filtered = filtered.filter((item) => {
+      const status = getItemDownloadStatus(
+        item,
+        seerrMedia,
+      );
+      // "none" matches items with no known acquisition availability.
+      if (filters.downloadStatusFilter === "none") {
+        return status === null;
+      }
+      return status === filters.downloadStatusFilter;
+    });
+  }
+
+  // Director/Creator filter
+  if (filters.director !== null) {
+    filtered = filtered.filter((item) => {
+      if (item.mediaType === "movie" && item.director) {
+        return item.director === filters.director;
+      } else if (item.mediaType === "tv" && item.creator) {
+        return item.creator === filters.director;
+      }
+      return false;
+    });
+  }
+
+  // Production company filter
+  if (filters.productionCompany !== null) {
+    filtered = filtered.filter((item) => {
+      if (item.productionCompany) {
+        return item.productionCompany === filters.productionCompany;
+      }
+      return false;
+    });
+  }
+
+  // Production country filter (checks all production countries)
+  if (filters.productionCountry) {
+    const selectedCountry = filters.productionCountry.trim();
+    if (selectedCountry) {
+      filtered = filtered.filter((item) => {
+        if (
+          !item.productionCountries ||
+          !Array.isArray(item.productionCountries) ||
+          item.productionCountries.length === 0
+        ) {
+          return false;
+        }
+        // Check all production countries
+        return item.productionCountries.some((country) => {
+          if (!country) {
+            return false;
+          }
+          if (country.name && typeof country.name === "string") {
+            return country.name.trim() === selectedCountry;
+          }
+          return false;
+        });
+      });
+    }
+  }
+
+  // Rating filter (shared predicate: minimum vote average)
+  const minRating = ratingMinimum(filters.ratingFilter);
+  if (minRating !== null) {
+    filtered = filtered.filter((item) => {
+      if (item.voteAverage !== null && item.voteAverage !== undefined) {
+        return item.voteAverage >= minRating;
+      }
+      return false;
+    });
+  }
+
+  // Genre filter (shared predicate: OR-combined client-side)
+  if (filters.genreIds.length > 0) {
+    filtered = filtered.filter((item) =>
+      matchesAnyGenre(
+        (item.genres ?? []).map((genre) => genre.id),
+        filters.genreIds
+      )
+    );
+  }
+
+  // Decade/year filter (shared predicate: the year narrows within the decade)
+  if (filters.decade !== null || filters.year !== null) {
+    filtered = filtered.filter((item) => {
+      if (!item.releaseDate) {
+        return false;
+      }
+      const releaseYear = new Date(item.releaseDate).getFullYear();
+      return releaseYearMatches(releaseYear, filters.decade, filters.year);
+    });
+  }
+
+  // Sort
+  filtered.sort((a, b) => {
+    switch (filters.sort) {
+      case "title_asc":
+        return a.title.localeCompare(b.title);
+      case "title_desc":
+        return b.title.localeCompare(a.title);
+      case "release_date_asc":
+        return (
+          new Date(a.releaseDate || 0).getTime() -
+          new Date(b.releaseDate || 0).getTime()
+        );
+      case "release_date_desc":
+        return (
+          new Date(b.releaseDate || 0).getTime() -
+          new Date(a.releaseDate || 0).getTime()
+        );
+      case "rating_asc":
+        return (a.voteAverage || 0) - (b.voteAverage || 0);
+      case "rating_desc":
+        return (b.voteAverage || 0) - (a.voteAverage || 0);
+      case "added_date_asc":
+        return a.createdAt.getTime() - b.createdAt.getTime();
+      case "added_date_desc":
+        return b.createdAt.getTime() - a.createdAt.getTime();
+      default:
+        return 0;
+    }
+  });
+
+  // Watched-date filter (seeded from the stats tab's chart click-through):
+  // narrows to items whose watchedAt falls inside the range. Applied after
+  // the sort so the sort order is preserved.
+  if (filters.watchedFilter) {
+    const { start, end } = filters.watchedFilter;
+    const startMs = start.getTime();
+    const endMs = end.getTime();
+    filtered = filtered.filter((item) => {
+      if (!item.watchedAt) {
+        return false;
+      }
+      const watchedMs = item.watchedAt.getTime();
+      return watchedMs >= startMs && watchedMs <= endMs;
+    });
+  }
+
+  return filtered;
+}
+
+/**
+ * Hook form of the derive function: reads seerrMedia from the data context and
+ * memoizes the result. The Library and List Detail pages both consume this.
+ *
+ * @param items - The items to filter and sort
+ * @param filters - The filter model
+ * @returns The filtered and sorted items
  */
 export function useLibraryFilters(
   items: Item[],
-  searchQuery: string,
-  sortOption: SortOption,
-  mediaTypeFilter: MediaTypeFilter,
-  lengthIntervals: LengthInterval[],
-  downloadStatusFilter: DownloadStatusFilter,
-  selectedDirector: string | null,
-  selectedProductionCompany: string | null,
-  selectedProductionCountry: string | null,
-  ratingFilter: RatingFilter,
-  selectedGenres: number[],
-  decade: number | null,
-  year: number | null
-) {
-  const { seerrMedia } =
-    useContext(DataContext);
-  /**
-   * Filters and sorts items
-   */
-  const filteredAndSortedItems = useMemo(() => {
-    let filtered = [...items];
+  filters: LibraryFilterState
+): Item[] {
+  const { seerrMedia } = useContext(DataContext);
 
-    // Search filter
-    if (searchQuery.trim()) {
-      const query = searchQuery.toLowerCase();
-      filtered = filtered.filter((item) =>
-        item.title.toLowerCase().includes(query)
-      );
-    }
-
-    // Media type filter
-    if (mediaTypeFilter !== "all") {
-      filtered = filtered.filter((item) => item.mediaType === mediaTypeFilter);
-    }
-
-    // Length filter
-    if (lengthIntervals.length > 0) {
-      filtered = filtered.filter((item) => {
-        const runtime =
-          item.mediaType === "movie" ? item.runtime : item.episodeRunTime?.[0];
-        if (!runtime) {
-          return false;
-        }
-
-        return lengthIntervals.some((interval) => {
-          switch (interval) {
-            case "less_than_60":
-              return runtime < 60;
-            case "60_90":
-              return runtime >= 60 && runtime < 90;
-            case "90_120":
-              return runtime >= 90 && runtime <= 120;
-            case "more_than_120":
-              return runtime > 120;
-            default:
-              return false;
-          }
-        });
-      });
-    }
-
-    // Download status filter
-    if (downloadStatusFilter !== "all") {
-      filtered = filtered.filter((item) => {
-        const status = getItemDownloadStatus(
-          item,
-          seerrMedia,
-        );
-        // "none" matches items with no known acquisition availability.
-        if (downloadStatusFilter === "none") {
-          return status === null;
-        }
-        return status === downloadStatusFilter;
-      });
-    }
-
-    // Director/Creator filter
-    if (selectedDirector !== null) {
-      filtered = filtered.filter((item) => {
-        if (item.mediaType === "movie" && item.director) {
-          return item.director === selectedDirector;
-        } else if (item.mediaType === "tv" && item.creator) {
-          return item.creator === selectedDirector;
-        }
-        return false;
-      });
-    }
-
-    // Production company filter
-    if (selectedProductionCompany !== null) {
-      filtered = filtered.filter((item) => {
-        if (item.productionCompany) {
-          return item.productionCompany === selectedProductionCompany;
-        }
-        return false;
-      });
-    }
-
-    // Production country filter (checks all production countries)
-    if (selectedProductionCountry) {
-      const selectedCountry = selectedProductionCountry.trim();
-      if (selectedCountry) {
-        filtered = filtered.filter((item) => {
-          if (
-            !item.productionCountries ||
-            !Array.isArray(item.productionCountries) ||
-            item.productionCountries.length === 0
-          ) {
-            return false;
-          }
-          // Check all production countries
-          return item.productionCountries.some((country) => {
-            if (!country) {
-              return false;
-            }
-            if (country.name && typeof country.name === "string") {
-              return country.name.trim() === selectedCountry;
-            }
-            return false;
-          });
-        });
-      }
-    }
-
-    // Rating filter
-    if (ratingFilter !== "all") {
-      const minRating = parseFloat(ratingFilter);
-      filtered = filtered.filter((item) => {
-        if (item.voteAverage !== null && item.voteAverage !== undefined) {
-          return item.voteAverage >= minRating;
-        }
-        return false;
-      });
-    }
-
-    // Genre filter
-    if (selectedGenres.length > 0) {
-      filtered = filtered.filter((item) => {
-        if (!item.genres || item.genres.length === 0) {
-          return false;
-        }
-        // Item must have at least one of the selected genres
-        return selectedGenres.some((genreId) =>
-          item.genres.some((genre) => genre.id === genreId)
-        );
-      });
-    }
-
-    // Decade/year filter: the year narrows within the selected decade.
-    if (decade !== null || year !== null) {
-      filtered = filtered.filter((item) => {
-        if (!item.releaseDate) {
-          return false;
-        }
-        const releaseYear = new Date(item.releaseDate).getFullYear();
-        if (year !== null) {
-          return releaseYear === year;
-        }
-        return decade !== null && releaseYear >= decade && releaseYear <= decade + 9;
-      });
-    }
-
-    // Sort
-    filtered.sort((a, b) => {
-      switch (sortOption) {
-        case "title_asc":
-          return a.title.localeCompare(b.title);
-        case "title_desc":
-          return b.title.localeCompare(a.title);
-        case "release_date_asc":
-          return (
-            new Date(a.releaseDate || 0).getTime() -
-            new Date(b.releaseDate || 0).getTime()
-          );
-        case "release_date_desc":
-          return (
-            new Date(b.releaseDate || 0).getTime() -
-            new Date(a.releaseDate || 0).getTime()
-          );
-        case "rating_asc":
-          return (a.voteAverage || 0) - (b.voteAverage || 0);
-        case "rating_desc":
-          return (b.voteAverage || 0) - (a.voteAverage || 0);
-        case "added_date_asc":
-          return a.createdAt.getTime() - b.createdAt.getTime();
-        case "added_date_desc":
-          return b.createdAt.getTime() - a.createdAt.getTime();
-        default:
-          return 0;
-      }
-    });
-
-    return filtered;
-  }, [
-    items,
-    searchQuery,
-    sortOption,
-    mediaTypeFilter,
-    lengthIntervals,
-    downloadStatusFilter,
-    selectedDirector,
-    selectedProductionCompany,
-    selectedProductionCountry,
-    ratingFilter,
-    selectedGenres,
-    decade,
-    year,
-    seerrMedia,
-  ]);
-
-  return filteredAndSortedItems;
+  return useMemo(
+    () => filterAndSortLibraryItems(items, filters, seerrMedia),
+    [items, filters, seerrMedia]
+  );
 }

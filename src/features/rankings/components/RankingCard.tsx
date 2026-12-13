@@ -27,6 +27,13 @@ type RankingCardProps = {
   isShared?: boolean;
   sharedBy?: User | null;
   shareCount?: number;
+  /**
+   * For recipient copies (rankings with a `parentRankingId`): a short visible
+   * label naming the origin (e.g. "from Alice"), rendered as a chip instead of
+   * the shared-by initials badge so a copy is distinguishable from the
+   * owner's original card in the hub (022).
+   */
+  originLabel?: string;
 };
 
 /**
@@ -45,6 +52,7 @@ const RankingCardComponent = function RankingCard({
   isShared = false,
   sharedBy = null,
   shareCount = 0,
+  originLabel,
 }: RankingCardProps) {
   const navigate = useNavigate();
   const { items } = useLibraryItems();
@@ -232,8 +240,11 @@ const RankingCardComponent = function RankingCard({
     <EntityCard
       title={ranking.name}
       pinned={ranking.pinned}
-      sharedByInitials={isShared && sharedBy ? getUserInitials(sharedBy) : null}
+      sharedByInitials={
+        isShared && sharedBy && !originLabel ? getUserInitials(sharedBy) : null
+      }
       sharedByLabel={sharedBy ? `Shared by ${sharedBy.name}` : undefined}
+      originLabel={originLabel}
       shareCount={shareCount}
       onShareClick={isOwned && onShare ? () => onShare(ranking) : undefined}
       menuItems={menuItems}

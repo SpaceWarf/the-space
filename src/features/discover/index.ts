@@ -20,4 +20,10 @@ export { useRecentlyAdded } from "./hooks/useRecentlyAdded";
 export { matchesDiscoverFilters } from "./utils/clientFilter";
 
 // Constants
-export { DEFAULT_DISCOVER_FILTERS } from "./constants";
+export {
+  DEFAULT_DISCOVER_FILTERS,
+  DISCOVER_PERSISTENCE_KEYS,
+  DISCOVER_PANEL_ID,
+  discoverTabId,
+} from "./constants";
+export type { ClientSortKey } from "./constants";

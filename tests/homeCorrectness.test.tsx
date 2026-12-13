@@ -9,7 +9,7 @@ import { ListCard } from "../src/features/lists/components/ListCard";
 import { AlmostCompletedCollections } from "../src/features/home/components/AlmostCompletedCollections";
 import { HomeStats } from "../src/features/home/components/HomeStats";
 import { Home } from "../src/pages/home/home";
-import { useLibraryFilterState } from "../src/pages/library/hooks/useLibraryFilterState";
+import { useLibraryFilterState } from "../src/hooks/useLibraryFilterState";
 import type { Item, ItemStatus } from "../src/state/item";
 import type { List, ListItemMetadata } from "../src/state/list";
 
@@ -215,7 +215,13 @@ test("AlmostCompletedCollections counts completion per collection entry", async 
 test("Home stat click-through lands on the Library with the matching filter", async (): Promise<void> => {
   let hookState: ReturnType<typeof useLibraryFilterState> | null = null;
   function FilterProbe(): null {
-    hookState = useLibraryFilterState({ items: [] });
+    hookState = useLibraryFilterState({
+      items: [],
+      defaultSort: "added_date_desc",
+      sortStorageKey: "space.library.sort",
+      groupByStorageKey: "space.library.groupBy",
+      defaultGroupBy: "status",
+    });
     return null;
   }
 
@@ -277,12 +283,12 @@ test("Home stat click-through lands on the Library with the matching filter", as
 
   // Movies stat → Library shows the movie filter.
   const moviesFilters = await clickStatAndReadFilters("Movies");
-  expect(moviesFilters.mediaTypeFilter).toBe("movie");
+  expect(moviesFilters.filters.mediaTypeFilter).toBe("movie");
 
   // Total stat → Library with no filters.
   const totalFilters = await clickStatAndReadFilters("Total Items");
   expect(totalFilters.statusFilterFromUrl).toBeNull();
-  expect(totalFilters.mediaTypeFilter).toBe("all");
+  expect(totalFilters.filters.mediaTypeFilter).toBe("all");
 });
 
 test("an empty library shows an empty state, not skeletons", async (): Promise<void> => {

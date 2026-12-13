@@ -1,11 +1,9 @@
+import type { ClientSortKey } from "../constants";
 import type { TmdbDiscoverMovieResult } from "../../../state/tmdb";
 
-/**
- * Sort keys for client-side sorting of already-loaded discover results.
- * "default" preserves the list's intrinsic order (e.g. recently-added or
- * recommendation strength).
- */
-export type ClientSortKey = "default" | "popularity" | "rating" | "newest";
+// ClientSortKey is defined in constants.ts (where the DiscoverSortBy boundary
+// is documented); re-exported here for the tab components' convenience.
+export type { ClientSortKey };
 
 /**
  * Builds the {@link import("../../../components/sort-menu").SortMenu} options for

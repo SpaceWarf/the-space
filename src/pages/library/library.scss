@@ -50,6 +50,14 @@
   }
 }
 
+// Result count ("Showing X of Y items"), shown while filters narrow the
+// library (013). A plain status line above the sections.
+.library__result-count {
+  margin: 0 0 $spacing-md;
+  font-size: $font-size-sm;
+  color: $text-tertiary;
+}
+
 // Clearable banner shown when a watched-date filter (from the stats tab's
 // chart click-through) is narrowing the library.
 .library__watched-banner {
@@ -107,133 +115,3 @@
     margin-right: auto;
   }
 }
-
-// ============================================================================
-// FILTERS WRAPPER
-// ============================================================================
-
-.library__filters-wrapper {
-  background-color: $bg-secondary;
-  border-radius: $radius-xl;
-  border: 1px solid $border-primary;
-  margin-bottom: $spacing-lg;
-  position: relative;
-  z-index: 10;
-  transition: border-color $transition-base;
-
-  &:focus-within {
-    border-color: rgba($brand-red, 0.4);
-  }
-}
-
-.library__filters-header {
-  border-radius: $radius-xl $radius-xl 0 0;
-  overflow: hidden;
-
-  &--expanded {
-    border-bottom: 1px solid $border-primary;
-  }
-}
-
-.library__filters-wrapper--collapsed .library__filters-header {
-  border-radius: $radius-xl;
-}
-
-.library__filters-header-content {
-  display: flex;
-  align-items: center;
-  gap: $spacing-sm;
-  padding: $spacing-md;
-  min-height: 56px;
-  cursor: pointer;
-  transition: background-color $transition-base;
-
-  &:hover {
-    background-color: $bg-tertiary;
-  }
-
-  &:focus-visible {
-    outline: none;
-    background-color: $bg-tertiary;
-  }
-}
-
-.library__filters-toggle {
-  flex: 1;
-  padding: 0;
-  display: flex;
-  align-items: center;
-  text-align: left;
-  pointer-events: none;
-}
-
-.library__filters-title-group {
-  display: flex;
-  align-items: center;
-  gap: $spacing-sm;
-}
-
-.library__filters-icon {
-  font-size: $font-size-lg;
-  color: $text-secondary;
-  flex-shrink: 0;
-}
-
-.library__filters-title {
-  font-size: $font-size-xl;
-  font-weight: $font-weight-semibold;
-  color: $text-primary;
-  margin: 0;
-}
-
-.library__filters-reset {
-  background: none;
-  border: none;
-  color: $text-secondary;
-  font-size: $font-size-base;
-  cursor: pointer;
-  padding: $spacing-xs;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: $radius-sm;
-  transition: color $transition-base, background-color $transition-base, opacity $transition-base;
-  width: 32px;
-  height: 32px;
-  flex-shrink: 0;
-
-  &:hover:not(:disabled) {
-    color: $text-primary;
-    background-color: $bg-tertiary;
-  }
-
-  &:focus-visible {
-    outline: 2px solid $border-focus;
-    outline-offset: 2px;
-  }
-
-  &:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
-
-  i {
-    font-size: $font-size-sm;
-  }
-}
-
-.library__filters-arrow {
-  font-size: $font-size-sm;
-  color: $text-secondary;
-  transition: transform $transition-base;
-  flex-shrink: 0;
-}
-
-.library__filters-arrow--expanded {
-  transform: rotate(180deg);
-}
-
-.library__filters-content {
-  padding: $spacing-md;
-}
-

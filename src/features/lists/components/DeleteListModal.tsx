@@ -9,6 +9,8 @@ type DeleteListModalProps = {
   isDeleting?: boolean;
   /** List of users this collection is shared with */
   sharedWith?: User[];
+  /** Whether the share recipients are still being resolved (017) */
+  sharedWithLoading?: boolean;
 };
 
 /**
@@ -22,6 +24,7 @@ export function DeleteListModal({
   onDelete,
   isDeleting = false,
   sharedWith = [],
+  sharedWithLoading = false,
 }: DeleteListModalProps) {
   return (
     <DeleteEntityModal
@@ -33,6 +36,7 @@ export function DeleteListModal({
       onDelete={onDelete}
       isDeleting={isDeleting}
       sharedWith={sharedWith}
+      sharedWithLoading={sharedWithLoading}
     />
   );
 }

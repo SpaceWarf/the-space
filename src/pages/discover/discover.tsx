@@ -4,6 +4,9 @@ import { DataContext } from "../../contexts/DataContext";
 import { readPersisted, writePersisted } from "../../hooks";
 import {
   DEFAULT_DISCOVER_FILTERS,
+  DISCOVER_PANEL_ID,
+  DISCOVER_PERSISTENCE_KEYS,
+  discoverTabId,
   type DiscoverTab,
   DiscoverTabs,
   MoviesTab,
@@ -45,6 +48,15 @@ const VALID_DISCOVER_TABS: readonly DiscoverTab[] = [
   "recommendations",
 ];
 
+/**
+ * Scrolls the window to the top. The page itself scrolls the window (no page
+ * scroll container), and there is no global smooth-scroll on the window, so
+ * this is instant — the right feel when content is being replaced.
+ */
+const scrollToTop = (): void => {
+  window.scrollTo(0, 0);
+};
+
 export function Discover() {
   const { userData } = useContext(DataContext);
   const hasUsername = Boolean(userData?.letterboxdUsername?.trim());
@@ -84,6 +96,7 @@ export function Discover() {
     const tabFromUrl = getTabFromUrl();
     if (tabFromUrl !== activeTab) {
       setActiveTab(tabFromUrl);
+      scrollToTop();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams, hasUsername]);
@@ -97,7 +110,7 @@ export function Discover() {
   const [movieFilters, setMovieFilters] = useState<DiscoverFiltersState>(() => ({
     ...DEFAULT_DISCOVER_FILTERS,
     sortBy: readPersisted(
-      "space.discover.movies.sort",
+      DISCOVER_PERSISTENCE_KEYS.moviesSort,
       DEFAULT_DISCOVER_FILTERS.sortBy
     ),
     ...(mountTab === "movies"
@@ -107,7 +120,7 @@ export function Discover() {
   const [tvFilters, setTvFilters] = useState<DiscoverFiltersState>(() => ({
     ...DEFAULT_DISCOVER_FILTERS,
     sortBy: readPersisted(
-      "space.discover.tv.sort",
+      DISCOVER_PERSISTENCE_KEYS.tvSort,
       DEFAULT_DISCOVER_FILTERS.sortBy
     ),
     ...(mountTab === "tv" ? parseDiscoverFiltersFromParams(searchParams) : {}),
@@ -149,6 +162,23 @@ export function Discover() {
     }
   };
 
+  /**
+   * Returns the filter-change handler for a tab, wrapped so that changing a
+   * filter also resets scroll: a user deep in infinite scroll would otherwise
+   * land mid-page in the reloaded feed.
+   * @param tab - The tab whose filters are changing
+   * @returns The wrapped filter-change handler
+   */
+  const filtersChangeFor = (
+    tab: DiscoverTab
+  ): ((update: DiscoverFiltersUpdate) => void) => {
+    const setter = setterForTab(tab);
+    return (update) => {
+      setter(update);
+      scrollToTop();
+    };
+  };
+
   // Keep filter state in sync with URL changes that did not originate from the
   // writer effect below — Back/Forward navigation and shared links. The first
   // run is skipped: the useState initializers above already read the mount-time
@@ -170,6 +200,9 @@ export function Discover() {
         ? previous
         : { ...previous, ...parsed }
     );
+    // URL-carried filter changes (Back/Forward, shared links) reload the feed
+    // too, so they reset scroll like in-page filter changes do.
+    scrollToTop();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams, hasUsername]);
 
@@ -203,11 +236,11 @@ export function Discover() {
 
   // Persist the Movies/TV sort choice whenever it changes.
   useEffect(() => {
-    writePersisted("space.discover.movies.sort", movieFilters.sortBy);
+    writePersisted(DISCOVER_PERSISTENCE_KEYS.moviesSort, movieFilters.sortBy);
   }, [movieFilters.sortBy]);
 
   useEffect(() => {
-    writePersisted("space.discover.tv.sort", tvFilters.sortBy);
+    writePersisted(DISCOVER_PERSISTENCE_KEYS.tvSort, tvFilters.sortBy);
   }, [tvFilters.sortBy]);
 
   /**
@@ -218,22 +251,27 @@ export function Discover() {
     switch (activeTab) {
       case "movies":
         return (
-          <MoviesTab filters={movieFilters} onFiltersChange={setMovieFilters} />
+          <MoviesTab
+            filters={movieFilters}
+            onFiltersChange={filtersChangeFor("movies")}
+          />
         );
       case "tv":
-        return <TvTab filters={tvFilters} onFiltersChange={setTvFilters} />;
+        return (
+          <TvTab filters={tvFilters} onFiltersChange={filtersChangeFor("tv")} />
+        );
       case "recently-added":
         return (
           <RecentlyAddedTab
             filters={recentlyAddedFilters}
-            onFiltersChange={setRecentlyAddedFilters}
+            onFiltersChange={filtersChangeFor("recently-added")}
           />
         );
       case "recommendations":
         return (
           <RecommendationsTab
             filters={recommendationFilters}
-            onFiltersChange={setRecommendationFilters}
+            onFiltersChange={filtersChangeFor("recommendations")}
           />
         );
     }
@@ -250,11 +288,22 @@ export function Discover() {
 
         <DiscoverTabs
           activeTab={activeTab}
-          onTabChange={setActiveTab}
+          onTabChange={(tab) => {
+            setActiveTab(tab);
+            scrollToTop();
+          }}
           hasUsername={hasUsername}
         />
 
-        {renderActiveTab()}
+        {/* The single tabpanel hosting the active tab's content; the tablist's
+            buttons reference it via aria-controls (see DiscoverTabs). */}
+        <div
+          role="tabpanel"
+          id={DISCOVER_PANEL_ID}
+          aria-labelledby={discoverTabId(activeTab)}
+        >
+          {renderActiveTab()}
+        </div>
       </div>
     </PageWrapper>
   );

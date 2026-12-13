@@ -18,6 +18,10 @@ Collection names are defined once, in `DbTable` (`src/state/db.ts`). Every persi
 | `announcements` (`ANNOUNCEMENTS`) | `Announcement` | `src/state/announcement.ts` | `notificationService.ts` |
 | `saved_filters` (`SAVED_FILTERS`) | `SavedFilter` | `src/state/saved-filter.ts` | `savedFilterService.ts` |
 
+### `List` shape
+
+`List` extends `DbItem` with: `userId`, `name`, optional `description?: string` (plain text, one line; empty renders as absent — task 018), `items: ListItemMetadata[]`, optional `pinned?: boolean`. `ListItemMetadata` (in `src/state/list.ts`) is the minimal per-entry shape: `tmdbId`, `posterPath`, `title`, `mediaType`, `releaseDate`, `genres`, plus optional `runtime`, `episodeRunTime`, `voteAverage`, `seasonNumber`. Optional fields are omitted (not written as `undefined`) when absent; `firestore.rules` does not schema-validate, so new optional fields need no rules change.
+
 ## Client-side types (no collection)
 
 `src/state/` also holds types for data that never lands in Firestore directly: `auth.ts` (auth context), `tmdb.ts` (TMDB API shapes), `seerr.ts` (Seerr status/result types), `discover.ts` (filters/sort), `mediaDisplay.ts`, `spinner.ts`.

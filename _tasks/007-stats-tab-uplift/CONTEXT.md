@@ -25,7 +25,7 @@ One job: make the profile Stats tab (`src/features/profile/components/LibrarySta
   - `src/features/profile/components/HeatmapCalendar.tsx` + `src/features/profile/styles/heatmap-calendar.scss` — **new**: GitHub-style year activity view (plain CSS grid, no new d3 surface)
   - `src/features/profile/components/MostWatchedListCard.tsx` — **new**: one generic ranked-list card replacing the five duplicated blocks
   - `src/features/profile/styles/library-stats-section.scss` — layout for new tiles/cards/heatmap
-  - `src/pages/library/hooks/useLibraryFilterState.ts`, `src/pages/library/library.tsx`, `src/pages/library/components/LibraryFilters.tsx` — accept a new `watched` URL param (click-to-filter target)
+  - `src/hooks/useLibraryFilterState.ts`, `src/pages/library/library.tsx`, `src/pages/library/components/LibraryFilters.tsx` — accept a new `watched` URL param (click-to-filter target)
   - `tests/libraryStats.test.tsx` — **new** Vitest test for the extracted pure functions (pattern: existing `tests/*.test.tsx`)
 
 Do NOT load: other tasks' folders, `_archive/`, the whole `_shared/` folder. Do NOT touch `src/features/lists/`, `src/features/rankings/`, or `src/contexts/DataProvider.tsx` — the data layer is out of scope.

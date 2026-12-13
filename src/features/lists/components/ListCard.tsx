@@ -276,6 +276,7 @@ const ListCardComponent = function ListCard({
   return (
     <EntityCard
       title={list.name}
+      description={list.description}
       pinned={list.pinned}
       sharedByInitials={isShared && sharedBy ? getUserInitials(sharedBy) : null}
       sharedByLabel={sharedBy ? `Shared by ${sharedBy.name}` : undefined}

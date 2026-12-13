@@ -108,6 +108,19 @@
   }
 }
 
+// Result count for the current filters, sitting at the leading edge of the
+// (trailing-aligned) toolbar. An empty count renders as a zero-size flex item,
+// so the row layout is unaffected while it is blank.
+.discover__count {
+  margin-right: auto;
+  color: $text-secondary;
+  font-size: $font-size-sm;
+
+  @include respond-to-max("sm") {
+    margin-right: 0;
+  }
+}
+
 .discover__sentinel {
   width: 100%;
   height: 1px;

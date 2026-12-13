@@ -20,12 +20,20 @@ export type EntityCardPreviewItem = {
 type EntityCardProps = {
   /** Card title (collection or ranking name) */
   title: string;
+  /** Optional one-line description rendered under the title (truncated, tooltip on hover) */
+  description?: string;
   /** Whether the entity is pinned (shows a pin icon) */
   pinned?: boolean;
   /** Initials of the user who shared this entity (renders a shared badge) */
   sharedByInitials?: string | null;
   /** Tooltip for the shared badge (e.g. "Shared by Alex") */
   sharedByLabel?: string;
+  /**
+   * Short visible label naming an entity's origin (e.g. "from Alice") for
+   * recipient copies. Rendered as a chip in the title group; callers that use
+   * it typically suppress the initials badge so the two never stack.
+   */
+  originLabel?: string;
   /** Number of users this entity is shared with (owner view) */
   shareCount?: number;
   /** Invoked when the inline share-count button is clicked (owner view) */
@@ -54,9 +62,11 @@ type EntityCardProps = {
  */
 const EntityCardComponent = function EntityCard({
   title,
+  description,
   pinned = false,
   sharedByInitials = null,
   sharedByLabel,
+  originLabel,
   shareCount = 0,
   onShareClick,
   menuItems,
@@ -137,7 +147,15 @@ const EntityCardComponent = function EntityCard({
                 {sharedByInitials}
               </div>
             )}
+            {originLabel && (
+              <span className="entity-card__origin-chip">{originLabel}</span>
+            )}
           </div>
+          {description && description.trim() !== "" && (
+            <p className="entity-card__description" title={description}>
+              {description}
+            </p>
+          )}
           <div className="entity-card__stats-inline">
             {stats}
           </div>

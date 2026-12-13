@@ -1,7 +1,7 @@
 ---
 title: Collections and rankings hub UX
 description: URL-synced search, sorting, progress, and dead-end fixes for the collections and rankings hubs and detail pages
-status: backlog
+status: active
 ---
 
 # 017_lists-hub-ux - make the hubs browsable, not just listable
@@ -35,3 +35,13 @@ Depends on: 012-library-filter-model (the filter model gives the detail pages UR
 ## Check
 
 `npm run lint && npm test` passes, and a person clicks through in `npm run dev`: both hubs' searches survive reload and Back/Forward (collections search also finds by item title), hub sorting switches to recently-updated and persists, the delete modals open instantly, the list-detail header shows progress, and both not-found states offer a way home. First line of check.md: `pass` or `fail: <why>`. A fail stops the task here.
+
+## Notes (implementation record)
+
+- Status: implemented; automated checks green (32 files / 183 tests, lint clean, tsc clean). Awaiting the person click-through in `npm run dev` before check.md is written.
+- **URL-synced hub searches**: new shared hook `src/hooks/useUrlSearchParam.ts` (reads/writes one search param as a controlled string; writes use `replace: true` so typing doesn't flood history). Both hubs' `searchQuery` moved from `useState` to it. Collections search matches the collection name AND the titles of contained items (`ListItemMetadata.title`); rankings search matches the ranking name. Item-title hits surface the collection (no per-card "matched title" hint — the spec said "ideally"; kept the card chrome untouched instead).
+- **Hub sorting**: `SortMenu` (the Library's component) added to both hubs with "Name" (default: pinned first, then alphabetical — the previous fixed behavior) and "Recently updated" (`updatedAt` desc, name tiebreak). Persisted per hub under `space.collections.sort` / `space.rankings.sort` via `usePersistedState`; unknown persisted values fall back to "name".
+- **Instant delete modals**: the delete modal now opens on click; the share-recipient fetch resolves in the background. A `useRef` request-id guards against a stale fetch resolving after the modal moved on (a state-based guard would have been a stale-closure bug — the promise callback captures the pre-increment value). The shared `DeleteEntityModal` gained a `sharedWithLoading` prop; while pending it shows "Loading share recipients...".
+- **Not-found escape**: both detail pages' not-found states now render a `Button to={ROUTES...}` back to the hub.
+- **List-detail header progress**: `ListDetailHeader`'s stats now match library items by full identity (`listItemMatchesItem`, tmdbId + seasonNumber for TV) instead of tmdbId alone — the pre-014 overcount bug is gone here too; the header's watched/total/watching chips and ProgressRing are season-correct, consistent with `ListCard`.
+- **Tests**: `tests/hubBrowseUx.test.tsx` (7 — URL-filtered collections search, item-title search, rankings search, typing updates the URL, pinned-first default + recency sort + persistence, instant delete modal with loading state, both not-found escape buttons).

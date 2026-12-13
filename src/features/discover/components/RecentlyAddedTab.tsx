@@ -12,9 +12,10 @@ import type { TmdbDiscoverMovieResult } from "../../../state/tmdb";
 import { useAddToLibrary } from "../hooks/useAddToLibrary";
 import { useGenres } from "../hooks/useMovieGenres";
 import { useLibraryTmdbIds } from "../hooks/useLibraryTmdbIds";
-import { getRecentlyAddedMovies } from "../../../utils/seerrPlayback";
+import { getRecentlyAddedMedia } from "../../../utils/seerrPlayback";
 import { useRecentlyAdded } from "../hooks/useRecentlyAdded";
 import { matchesDiscoverFilters } from "../utils/clientFilter";
+import { DISCOVER_PERSISTENCE_KEYS } from "../constants";
 import {
   buildClientSortOptions,
   sortDiscoverResults,
@@ -44,9 +45,14 @@ interface RecentlyAddedTabProps {
 }
 
 /**
- * Recently Added tab: date-ordered Seerr movies enriched with TMDB data. The enriched
- * results are filtered client-side (the list is already fully loaded, so no
- * re-fetch is needed) using the shared Discover filter controls.
+ * Recently Added tab: date-ordered Seerr movies and TV shows enriched with TMDB
+ * data. The enriched results are filtered client-side (the list is already
+ * fully loaded, so no re-fetch is needed) using the shared Discover filter
+ * controls.
+ *
+ * TV series appear as show-level entries: the Seerr catalog tracks a show once
+ * (with its seasons collapsed in `seasons`), never per episode, so this list is
+ * movie/TV granular by construction — seasons, not episodes.
  */
 export function RecentlyAddedTab({
   filters,
@@ -54,11 +60,11 @@ export function RecentlyAddedTab({
 }: RecentlyAddedTabProps) {
   const { userData, seerrMedia, seerrLoaded, seerrError } = useContext(DataContext);
   const [sort, setSort] = usePersistedState<ClientSortKey>(
-    "space.discover.recentlyAdded.sort",
+    DISCOVER_PERSISTENCE_KEYS.recentlyAddedSort,
     "default"
   );
 
-  const recentlyAdded = useMemo(() => seerrError ? [] : getRecentlyAddedMovies(seerrMedia, RECENTLY_ADDED_LIMIT), [seerrMedia, seerrError]);
+  const recentlyAdded = useMemo(() => seerrError ? [] : getRecentlyAddedMedia(seerrMedia, RECENTLY_ADDED_LIMIT), [seerrMedia, seerrError]);
 
   const {
     results,
@@ -96,13 +102,21 @@ export function RecentlyAddedTab({
       <div className="discover__notice">
         <i className="fas fa-circle-info" aria-hidden="true" />
         <span>
-          Showing the {RECENTLY_ADDED_LIMIT} most recently added movies on your
-          Jellyfin server, based on Seerr’s latest scan.
+          Showing the {RECENTLY_ADDED_LIMIT} most recently added movies and TV
+          shows on your Jellyfin server, based on Seerr’s latest scan.
         </span>
       </div>
 
       {!loading && !error && filteredResults.length > 0 && (
         <div className="discover__toolbar">
+          {/* Post-filter count against the loaded total: "24 of 50 titles" when
+              filters hide some entries, "50 titles" when they hide none. A live
+              region so screen readers announce filter changes. */}
+          <span className="discover__count" role="status">
+            {filteredResults.length < results.length
+              ? `${filteredResults.length.toLocaleString()} of ${results.length.toLocaleString()} titles`
+              : `${results.length.toLocaleString()} titles`}
+          </span>
           <SortMenu options={SORT_OPTIONS} value={sort} onChange={setSort} />
         </div>
       )}
@@ -124,7 +138,7 @@ export function RecentlyAddedTab({
           <EmptyState
             icon="fa-film"
             title="Nothing recently added"
-            description="No movies have been added to your Jellyfin server recently."
+            description="No movies or TV shows have been added to your Jellyfin server recently."
           />
         ) : filteredResults.length === 0 ? (
           <EmptyState

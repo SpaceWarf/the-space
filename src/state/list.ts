@@ -37,6 +37,8 @@ export interface List extends DbItem {
   userId: string;
   /** Name of the list */
   name: string;
+  /** Optional plain-text description of what the collection is for (018) */
+  description?: string;
   /** Array of items with minimal metadata for display */
   items: ListItemMetadata[];
   /** Whether the list is pinned (shown at the top) */
@@ -79,6 +81,20 @@ export function extractListItemMetadata(
 }
 
 /**
+ * Minimal identity used to match an item across lists, rankings, and the
+ * library: the TMDB id, the media type, and (for TV series) the season number.
+ * Movies carry no seasonNumber.
+ */
+export interface ItemIdentity {
+  /** TMDB ID of the item */
+  tmdbId: number;
+  /** Media type (movie or TV series) */
+  mediaType: "movie" | "tv";
+  /** Season number (for TV series) */
+  seasonNumber?: number;
+}
+
+/**
  * Whether a list's stored item metadata represents the same item as the given
  * item identity. Movies match on tmdbId alone; TV series must also match the
  * seasonNumber (an undefined season means the whole show, which only matches
@@ -86,7 +102,7 @@ export function extractListItemMetadata(
  */
 export function listItemMatchesItem(
   listItem: ListItemMetadata,
-  item: { tmdbId: number; mediaType: "movie" | "tv"; seasonNumber?: number }
+  item: ItemIdentity
 ): boolean {
   if (listItem.tmdbId !== item.tmdbId) {
     return false;
@@ -111,6 +127,67 @@ export function listItemMatchesItem(
 
   // Both have seasonNumber, compare them
   return listItemSeason === itemSeason;
+}
+
+/**
+ * Finds the first stored metadata entry that represents the same item as the
+ * given identity (movies match on tmdbId alone; TV series must also match the
+ * seasonNumber). All identity matching routes through {@link listItemMatchesItem}
+ * so the comparison semantics cannot drift between pages and hooks.
+ *
+ * @param entries - The stored metadata entries to search.
+ * @param identity - The item identity to match.
+ * @returns The matching metadata entry, or undefined when none matches.
+ */
+export function findListItemMetadata(
+  entries: ListItemMetadata[],
+  identity: ItemIdentity
+): ListItemMetadata | undefined {
+  return entries.find((entry) => listItemMatchesItem(entry, identity));
+}
+
+/**
+ * Filters out every stored metadata entry that represents the same item as the
+ * given identity (see {@link listItemMatchesItem} for the match rules).
+ *
+ * @param entries - The stored metadata entries to filter.
+ * @param identity - The item identity to remove.
+ * @returns A new array without the matching entries.
+ */
+export function filterOutListItemMetadata(
+  entries: ListItemMetadata[],
+  identity: ItemIdentity
+): ListItemMetadata[] {
+  return entries.filter((entry) => !listItemMatchesItem(entry, identity));
+}
+
+/**
+ * Builds the composite lookup key used for identity maps (tmdbId; tmdbId +
+ * seasonNumber for TV series). Defined once here so the key format cannot
+ * drift between the library-items map and the ranking-detail memos.
+ *
+ * @param item - The item identity to key.
+ * @returns A stable map key like "123" or "123-2".
+ */
+export function itemIdentityKey(item: ItemIdentity): string {
+  return item.mediaType === "tv" && item.seasonNumber !== undefined
+    ? `${item.tmdbId}-${item.seasonNumber}`
+    : `${item.tmdbId}`;
+}
+
+/**
+ * Builds the synthetic React key used for ranking items that are not (yet) in
+ * the user's library. Defined once here so the key format cannot drift between
+ * the ranking-detail memos, the read-only view, and the drag-drop hook.
+ *
+ * @param metadata - The stored metadata entry to key.
+ * @returns A stable synthetic id like "ranking-item-123" or "ranking-item-123-s2".
+ */
+export function rankingItemId(metadata: {
+  tmdbId: number;
+  seasonNumber?: number;
+}): string {
+  return `ranking-item-${metadata.tmdbId}${metadata.seasonNumber !== undefined ? `-s${metadata.seasonNumber}` : ""}`;
 }
 
 /**

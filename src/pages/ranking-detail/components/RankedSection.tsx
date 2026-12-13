@@ -1,7 +1,7 @@
 import { RankingItem } from "../../../features/rankings";
 import type { Item } from "../../../state/item";
 import type { Ranking } from "../../../state/ranking";
-import { listItemMetadataToDisplayItem } from "../../../state/list";
+import { itemIdentityKey, listItemMetadataToDisplayItem } from "../../../state/list";
 import type { DisplayItem } from "../../../state/mediaDisplay";
 
 type RankingItemType = {
@@ -144,12 +144,10 @@ export function RankedSection({
                   onAddToLibrary={
                     onAddToLibrary && libraryItemsMap
                       ? (() => {
-                          // Check if item exists in library using composite key for TV shows
-                          const lookupKey =
-                            displayItem.mediaType === "tv" && displayItem.seasonNumber !== undefined
-                              ? `${displayItem.tmdbId}-${displayItem.seasonNumber}`
-                              : `${displayItem.tmdbId}`;
-                          const itemInLibrary = libraryItemsMap.has(lookupKey);
+                          // Check if item exists in library using the shared identity key
+                          const itemInLibrary = libraryItemsMap.has(
+                            itemIdentityKey(displayItem)
+                          );
                           return !itemInLibrary
                             ? (tmdbId: number, mediaType: "movie" | "tv") =>
                                 onAddToLibrary(tmdbId, mediaType, displayItem.seasonNumber)

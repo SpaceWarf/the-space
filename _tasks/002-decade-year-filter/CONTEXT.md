@@ -13,8 +13,8 @@ One job: swap the multi-select `YearInterval` checkbox filter for a single-selec
 - Reference (every run): `../../_shared/architecture.md`
 - Working (this task):
   - `src/components/filters/` (types.ts, utils.ts, YearFilter.tsx, Filters.tsx, index.ts)
-  - `src/pages/library/hooks/useLibraryFilterState.ts`, `src/pages/library/library.tsx`, `src/pages/library/components/LibraryFilters.tsx`
-  - `src/pages/list-detail/hooks/useListDetailFilters.ts`, `src/pages/list-detail/list-detail.tsx`, `src/pages/list-detail/components/ListDetailFilters.tsx`
+  - `src/hooks/useLibraryFilterState.ts`, `src/pages/library/library.tsx`, `src/pages/library/components/LibraryFilters.tsx`
+  - `src/state/library-filter.ts`, `src/pages/list-detail/list-detail.tsx`, `src/pages/list-detail/components/ListDetailFilters.tsx`
   - `src/features/library/hooks/useLibraryFilters.ts`, `src/features/library/utils/describeSavedFilter.ts`
   - `src/features/discover/` (constants.ts, components/DiscoverFilters.tsx, utils/clientFilter.ts), `src/state/discover.ts`
   - `src/services/tmdb.ts`

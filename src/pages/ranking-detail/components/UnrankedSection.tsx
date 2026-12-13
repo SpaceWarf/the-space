@@ -1,5 +1,6 @@
 import { RankingItem } from "../../../features/rankings";
 import type { Item } from "../../../state/item";
+import { itemIdentityKey } from "../../../state/list";
 import type { DisplayItem } from "../../../state/mediaDisplay";
 
 type UnrankedSectionProps = {
@@ -77,12 +78,10 @@ export function UnrankedSection({
                 onAddToLibrary={
                   onAddToLibrary && libraryItemsMap
                     ? (() => {
-                        // Check if item exists in library using composite key for TV shows
-                        const lookupKey =
-                          item.mediaType === "tv" && item.seasonNumber !== undefined
-                            ? `${item.tmdbId}-${item.seasonNumber}`
-                            : `${item.tmdbId}`;
-                        const itemInLibrary = libraryItemsMap.has(lookupKey);
+                        // Check if item exists in library using the shared identity key
+                        const itemInLibrary = libraryItemsMap.has(
+                          itemIdentityKey(item)
+                        );
                         return !itemInLibrary
                           ? (tmdbId: number, mediaType: "movie" | "tv") =>
                               onAddToLibrary(tmdbId, mediaType, item.seasonNumber)

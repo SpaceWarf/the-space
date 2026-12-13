@@ -9,6 +9,8 @@ type DeleteRankingModalProps = {
   isDeleting?: boolean;
   /** List of users this ranking is shared with */
   sharedWith?: User[];
+  /** Whether the share recipients are still being resolved (017) */
+  sharedWithLoading?: boolean;
 };
 
 /**
@@ -22,6 +24,7 @@ export function DeleteRankingModal({
   onDelete,
   isDeleting = false,
   sharedWith = [],
+  sharedWithLoading = false,
 }: DeleteRankingModalProps) {
   return (
     <DeleteEntityModal
@@ -33,6 +36,7 @@ export function DeleteRankingModal({
       onDelete={onDelete}
       isDeleting={isDeleting}
       sharedWith={sharedWith}
+      sharedWithLoading={sharedWithLoading}
     />
   );
 }

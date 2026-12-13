@@ -1,0 +1,123 @@
+@use "../../styles/theme" as *;
+
+// ============================================================================
+// FILTER PANEL (shared collapsible filter chrome: Library, List Detail, Discover)
+// ============================================================================
+
+.filters-panel {
+  background-color: $bg-secondary;
+  border-radius: $radius-xl;
+  border: 1px solid $border-primary;
+  margin-bottom: $spacing-lg;
+  position: relative;
+  z-index: 10;
+  transition: border-color $transition-base;
+
+  &:focus-within {
+    border-color: rgba($brand-red, 0.4);
+  }
+}
+
+.filters-panel__header {
+  border-radius: $radius-xl $radius-xl 0 0;
+  overflow: hidden;
+
+  &--expanded {
+    border-bottom: 1px solid $border-primary;
+  }
+}
+
+.filters-panel--collapsed .filters-panel__header {
+  border-radius: $radius-xl;
+}
+
+.filters-panel__header-content {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+  padding: $spacing-md;
+  min-height: 56px;
+  cursor: pointer;
+  transition: background-color $transition-base;
+
+  &:hover {
+    background-color: $bg-tertiary;
+  }
+
+  &:focus-visible {
+    outline: none;
+    background-color: $bg-tertiary;
+  }
+}
+
+.filters-panel__title-group {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+  text-align: left;
+}
+
+.filters-panel__icon {
+  font-size: $font-size-lg;
+  color: $text-secondary;
+  flex-shrink: 0;
+}
+
+.filters-panel__title {
+  font-size: $font-size-xl;
+  font-weight: $font-weight-semibold;
+  color: $text-primary;
+  margin: 0;
+}
+
+.filters-panel__reset {
+  background: none;
+  border: none;
+  color: $text-secondary;
+  font-size: $font-size-base;
+  cursor: pointer;
+  padding: $spacing-xs;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: $radius-sm;
+  transition: color $transition-base, background-color $transition-base,
+    opacity $transition-base;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+
+  &:hover:not(:disabled) {
+    color: $text-primary;
+    background-color: $bg-tertiary;
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  i {
+    font-size: $font-size-sm;
+  }
+}
+
+.filters-panel__arrow {
+  font-size: $font-size-sm;
+  color: $text-secondary;
+  transition: transform $transition-base;
+  flex-shrink: 0;
+
+  &--expanded {
+    transform: rotate(180deg);
+  }
+}
+
+.filters-panel__content {
+  padding: $spacing-md;
+}

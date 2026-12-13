@@ -1,7 +1,8 @@
-import { useContext, useMemo, useState } from "react";
+import { useContext, useMemo, useRef, useState } from "react";
 import { Button } from "../../components/button";
 import { EmptyState } from "../../components/empty-state";
 import { EntityIndex } from "../../components/entity-index";
+import { SortMenu } from "../../components/sort-menu";
 import {
   SegmentedControl,
   type SegmentedControlItem,
@@ -14,11 +15,14 @@ import {
   ShareListModal,
   useLists,
 } from "../../features/lists";
-import { useSharedEntities, useToast } from "../../hooks";
-import { FirestoreService } from "../../services/firestore";
+import {
+  useEntityCrud,
+  usePersistedState,
+  useSharedEntities,
+  useUrlSearchParam,
+} from "../../hooks";
 import type { List } from "../../state/list";
 import type { User } from "../../state/user";
-import { ErrorHandler } from "../../utils/errorHandler";
 import { PageWrapper } from "../page-wrapper";
 
 /**
@@ -30,84 +34,132 @@ const LISTS_HUB_SEGMENTS: SegmentedControlItem[] = [
 ];
 
 /**
+ * Hub sort modes: the default (pinned first, then alphabetical) and pure
+ * recency (017). Persisted per hub under its own localStorage key.
+ */
+type HubSortMode = "name" | "updated";
+
+/**
+ * Hub sort menu options (shared shape with the Library's SortMenu).
+ */
+const HUB_SORT_OPTIONS: { id: HubSortMode; label: string }[] = [
+  { id: "name", label: "Name" },
+  { id: "updated", label: "Recently updated" },
+];
+
+/**
+ * localStorage key persisting the collections hub's sort choice.
+ */
+const SORT_STORAGE_KEY = "space.collections.sort";
+
+/**
+ * Compares two hub entities for the active sort mode: pinned-first +
+ * alphabetical for "name", pure recency (updatedAt desc, name tiebreak) for
+ * "updated". Shared by the collections and rankings hubs.
+ *
+ * @param a - The first entity (List or Ranking)
+ * @param b - The second entity (List or Ranking)
+ * @param sortMode - The active sort mode
+ * @returns The comparator result
+ */
+function compareHubEntities(
+  a: { pinned?: boolean; name: string; updatedAt: Date },
+  b: { pinned?: boolean; name: string; updatedAt: Date },
+  sortMode: HubSortMode
+): number {
+  if (sortMode === "updated") {
+    const recency = b.updatedAt.getTime() - a.updatedAt.getTime();
+    return recency !== 0 ? recency : a.name.localeCompare(b.name);
+  }
+  // Pinned first, then alphabetical by name
+  if (a.pinned && !b.pinned) return -1;
+  if (!a.pinned && b.pinned) return 1;
+  return a.name.localeCompare(b.name);
+}
+
+/**
  * Lists page component
  * Displays user's collections in a responsive card grid
  */
 export function Lists() {
   const { userData, allUsers } = useContext(DataContext);
   const { lists, refreshLists } = useLists();
-  const { acceptedShareRequests, sharedMap, shareCountMap } =
-    useSharedEntities("list");
-  const toast = useToast();
+  const { sharedMap, shareCountMap } = useSharedEntities("list");
+  const crud = useEntityCrud({
+    kind: "list",
+    userData,
+    allUsers,
+    refreshEntities: refreshLists,
+  });
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [editingList, setEditingList] = useState<List | null>(null);
   const [deleteListId, setDeleteListId] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [sharedUsers, setSharedUsers] = useState<User[]>([]);
-  const [searchQuery, setSearchQuery] = useState("");
+  const [sharedWithLoading, setSharedWithLoading] = useState(false);
+  // Guards against a stale share-recipient fetch resolving after the delete
+  // modal has moved on to another entity (017). A ref, not state: the
+  // promise callback must read the latest value, and state closures go stale.
+  const deleteRequestIdRef = useRef(0);
+  const [searchQuery, setSearchQuery] = useUrlSearchParam("search");
+  const [sortMode, setSortMode] = usePersistedState<HubSortMode>(
+    SORT_STORAGE_KEY,
+    "name"
+  );
   const [sharingList, setSharingList] = useState<List | null>(null);
+
+  /**
+   * Normalizes the persisted sort value: an unknown/legacy value falls back to
+   * the default instead of leaving the sort menu blank.
+   */
+  const effectiveSortMode: HubSortMode =
+    sortMode === "updated" ? "updated" : "name";
 
   /**
    * Handles creating a new list
    */
-  const handleCreateList = async (name: string) => {
-    if (!userData) {
-      throw new Error("User not logged in");
-    }
-    await FirestoreService.createList(userData.id, { name, items: [] });
-    await refreshLists();
+  const handleCreateList = async (name: string, description?: string) => {
+    await crud.create(name, description !== undefined ? { description } : undefined);
   };
 
   /**
-   * Handles editing a list name
+   * Handles editing a list name (and optional description)
    */
-  const handleEditList = async (name: string) => {
+  const handleEditList = async (name: string, description?: string) => {
     if (!editingList) {
       return;
     }
-    await FirestoreService.updateList(editingList.id, { name });
-    await refreshLists();
+    await crud.rename(editingList.id, name, description);
     setEditingList(null);
   };
 
   /**
-   * Handles toggling pin status of a list
+   * Handles opening the delete modal: opens immediately and resolves share
+   * recipients in the background, so the click never looks dead (017).
    */
-  const handleTogglePin = async (listId: string, pinned: boolean) => {
-    try {
-      await FirestoreService.updateList(listId, { pinned });
-      await refreshLists();
-    } catch (error) {
-      console.error("Failed to toggle pin:", error);
-    }
+  const handleDeleteClick = (listId: string) => {
+    deleteRequestIdRef.current += 1;
+    const requestId = deleteRequestIdRef.current;
+    setDeleteListId(listId);
+    setSharedUsers([]);
+    setSharedWithLoading(true);
+    crud.getSharedWith(listId).then((recipients) => {
+      // Drop the result if the modal has moved on (closed or re-targeted).
+      if (deleteRequestIdRef.current === requestId) {
+        setSharedUsers(recipients);
+        setSharedWithLoading(false);
+      }
+    });
   };
 
   /**
-   * Handles opening delete modal - fetches share information
+   * Closes the delete modal and invalidates any in-flight recipient fetch.
    */
-  const handleDeleteClick = async (listId: string) => {
-    if (!userData) {
-      return;
-    }
-    try {
-      // Fetch share requests for this list
-      const shareRequests = await FirestoreService.getShareRequestsByListId(listId);
-      // Filter to only accepted/pending requests where current user is the sender
-      const relevantRequests = shareRequests.filter(
-        (req) => req.fromUserId === userData.id && (req.status === "accepted" || req.status === "pending")
-      );
-      // Get unique recipient user IDs
-      const recipientIds = new Set(relevantRequests.map((req) => req.toUserId));
-      // Get user objects
-      const recipients = allUsers.filter((user) => recipientIds.has(user.id));
-      setSharedUsers(recipients);
-      setDeleteListId(listId);
-    } catch (error) {
-      ErrorHandler.handle(error, "Get Share Requests");
-      // Still open modal even if fetching shares fails
-      setSharedUsers([]);
-      setDeleteListId(listId);
-    }
+  const handleCloseDeleteModal = () => {
+    deleteRequestIdRef.current += 1;
+    setDeleteListId(null);
+    setSharedUsers([]);
+    setSharedWithLoading(false);
   };
 
   /**
@@ -119,13 +171,8 @@ export function Lists() {
     }
     try {
       setIsDeleting(true);
-      await FirestoreService.deleteList(deleteListId);
-      await refreshLists();
-      setDeleteListId(null);
-      setSharedUsers([]);
-    } catch (error) {
-      console.error("Failed to delete list:", error);
-      throw error;
+      await crud.remove(deleteListId);
+      handleCloseDeleteModal();
     } finally {
       setIsDeleting(false);
     }
@@ -141,42 +188,7 @@ export function Lists() {
   /**
    * Handles removing a shared list
    */
-  const handleRemoveShared = async (listId: string) => {
-    if (!userData) {
-      return;
-    }
-
-    const sharedInfo = sharedMap.get(listId);
-    if (!sharedInfo) {
-      return;
-    }
-
-    try {
-      const list = lists.find((l) => l.id === listId);
-      if (!list) {
-        return;
-      }
-
-      // Find the share request
-      const shareRequest = acceptedShareRequests.find(
-        (req) => req.listId === listId && req.toUserId === userData.id
-      );
-
-      if (shareRequest) {
-        await FirestoreService.unshareCollection(
-          listId,
-          undefined,
-          shareRequest.fromUserId,
-          userData.id
-        );
-        await refreshLists();
-        toast("Collection removed from your collections", "success");
-      }
-    } catch (error) {
-      console.error("Failed to remove shared list:", error);
-      toast("Failed to remove shared collection", "error");
-    }
-  };
+  const handleRemoveShared = crud.removeShared;
 
   /**
    * Handles share modal close
@@ -197,30 +209,32 @@ export function Lists() {
   };
 
   /**
-   * Filters and sorts lists
+   * Filters and sorts lists. Search matches the collection name and the titles
+   * of the items inside it (an item-title hit surfaces its collection, 017).
    */
   const filteredAndSortedLists = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
     return lists
       .filter((list) => {
         // Filter out deleted lists
         if (list.deleted) {
           return false;
         }
-        // Filter by search query
-        if (searchQuery.trim()) {
-          return list.name
-            .toLowerCase()
-            .includes(searchQuery.toLowerCase().trim());
+        // Filter by search query: collection name, description, or any
+        // contained item title (an item-title hit surfaces its collection).
+        if (query) {
+          return (
+            list.name.toLowerCase().includes(query) ||
+            (list.description ?? "").toLowerCase().includes(query) ||
+            list.items.some((entry) =>
+              entry.title.toLowerCase().includes(query)
+            )
+          );
         }
         return true;
       })
-      .sort((a, b) => {
-        // Pinned lists first, then alphabetical by name
-        if (a.pinned && !b.pinned) return -1;
-        if (!a.pinned && b.pinned) return 1;
-        return a.name.localeCompare(b.name);
-      });
-  }, [lists, searchQuery]);
+      .sort((a, b) => compareHubEntities(a, b, effectiveSortMode));
+  }, [lists, searchQuery, effectiveSortMode]);
 
   return (
     <PageWrapper>
@@ -240,6 +254,13 @@ export function Lists() {
             ariaLabel="Lists views"
           />
         }
+        toolbar={
+          <SortMenu
+            options={HUB_SORT_OPTIONS}
+            value={effectiveSortMode}
+            onChange={setSortMode}
+          />
+        }
         items={filteredAndSortedLists}
         renderCard={(list) => {
           const sharedInfo = sharedMap.get(list.id);
@@ -248,21 +269,18 @@ export function Lists() {
             ? allUsers.find((u) => u.id === sharedInfo.sharedBy) || null
             : null;
           const shareCount = shareCountMap.get(list.id) || 0;
-          const isOwned = !isShared && list.userId === userData?.id;
 
+          // ListCard gates the owned actions on its internal isOwned check, so
+          // the callbacks are passed unconditionally.
           return (
             <ListCard
               key={list.id}
               list={list}
-              {...(isOwned && {
-                onEdit: setEditingList,
-                onDelete: handleDeleteClick,
-                onTogglePin: handleTogglePin,
-                onShare: handleShare,
-              })}
-              {...(isShared && {
-                onRemoveShared: handleRemoveShared,
-              })}
+              onEdit={setEditingList}
+              onDelete={handleDeleteClick}
+              onTogglePin={crud.togglePin}
+              onShare={handleShare}
+              onRemoveShared={handleRemoveShared}
               isShared={isShared}
               sharedBy={sharedBy}
               shareCount={shareCount}
@@ -304,19 +322,18 @@ export function Lists() {
         onClose={() => setEditingList(null)}
         onCreate={handleEditList}
         initialName={editingList?.name || ""}
+        initialDescription={editingList?.description ?? ""}
         isEditing={true}
       />
 
       <DeleteListModal
         isOpen={deleteListId !== null}
         listName={getDeleteList()?.name || "this collection"}
-        onClose={() => {
-          setDeleteListId(null);
-          setSharedUsers([]);
-        }}
+        onClose={handleCloseDeleteModal}
         onDelete={handleDeleteList}
         isDeleting={isDeleting}
         sharedWith={sharedUsers}
+        sharedWithLoading={sharedWithLoading}
       />
 
       {sharingList && (

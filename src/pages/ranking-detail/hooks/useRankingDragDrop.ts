@@ -3,14 +3,18 @@ import { useToast } from "../../../hooks";
 import { FirestoreService } from "../../../services/firestore";
 import type { Ranking } from "../../../state/ranking";
 import type { Item } from "../../../state/item";
-import type { ListItemMetadata } from "../../../state/list";
+import {
+  filterOutListItemMetadata,
+  findListItemMetadata,
+  type ListItemMetadata,
+} from "../../../state/list";
 import { ErrorHandler } from "../../../utils/errorHandler";
 
 type RankingItem = {
   id: string;
   tmdbId: number;
   title: string;
-  mediaType?: "movie" | "tv";
+  mediaType: "movie" | "tv";
   seasonNumber?: number;
 };
 
@@ -24,6 +28,11 @@ type UseRankingDragDropProps = {
 
 /**
  * Hook for managing drag and drop functionality in RankingDetail
+ *
+ * Mutations are optimistic: the new order is applied to local state
+ * immediately, the Firestore write happens in the background, and a failed
+ * write reverts the local state and toasts. The realtime cache (DataContext)
+ * reconciles the optimistic state once the write lands.
  */
 export function useRankingDragDrop({
   ranking,
@@ -38,6 +47,33 @@ export function useRankingDragDrop({
   const [isDraggedFromUnranked, setIsDraggedFromUnranked] = useState(false);
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+
+  /**
+   * Persists a ranking change optimistically: applies the update to local
+   * state first (so the UI reacts immediately), writes to Firestore, and on
+   * failure reverts the local state and toasts the error.
+   * @param updates - The ranking fields to change (items / unrankedItems)
+   * @param errorContext - The ErrorHandler context for the failure toast
+   */
+  const persistRankingUpdate = async (
+    updates: Partial<Pick<Ranking, "items" | "unrankedItems">>,
+    errorContext: string
+  ): Promise<void> => {
+    if (!ranking) {
+      return;
+    }
+    const previousRanking = ranking;
+    // Optimistic: reflect the change before the write settles.
+    onRankingUpdate({ ...previousRanking, ...updates });
+    try {
+      await FirestoreService.updateRanking(ranking.id, updates);
+    } catch (error) {
+      // Revert to the pre-mutation state and surface the error.
+      onRankingUpdate(previousRanking);
+      const errorMessage = ErrorHandler.handle(error, errorContext);
+      toast(errorMessage, "error");
+    }
+  };
 
   /**
    * Handles drag start
@@ -102,43 +138,33 @@ export function useRankingDragDrop({
     }
 
     try {
-      // Find metadata for the dragged item from unranked items
-      const draggedMetadata = ranking.unrankedItems?.find((m) => {
-        if (m.tmdbId !== draggedItem.tmdbId) {
-          return false;
-        }
-        if (draggedItem.mediaType === "movie") {
-          return true;
-        }
-        return m.seasonNumber === draggedItem.seasonNumber;
-      });
+      // Find metadata for the dragged item from unranked items (shared
+      // identity match: tmdbId + seasonNumber for TV shows)
+      const draggedMetadata = findListItemMetadata(
+        ranking.unrankedItems ?? [],
+        draggedItem
+      );
       if (!draggedMetadata) {
         throw new Error("Item metadata not found in unranked items");
       }
 
-      // Filter out the specific item (tmdbId + seasonNumber for TV shows)
-      const filteredUnrankedItems = (ranking.unrankedItems || []).filter((m) => {
-        if (m.tmdbId !== draggedItem.tmdbId) {
-          return true;
-        }
-        if (draggedItem.mediaType === "movie") {
-          return false;
-        }
-        return m.seasonNumber !== draggedItem.seasonNumber;
-      });
+      // Filter out the specific item via the shared identity helpers
+      const filteredUnrankedItems = filterOutListItemMetadata(
+        ranking.unrankedItems ?? [],
+        draggedItem
+      );
 
-      // Add to end of ranked items
-      await FirestoreService.updateRanking(ranking.id, {
-        items: [...ranking.items, draggedMetadata],
-        unrankedItems: filteredUnrankedItems,
-      });
-
-      // Refresh ranking data
-      const updatedRanking = await FirestoreService.getRanking(ranking.id);
-      if (updatedRanking) {
-        onRankingUpdate(updatedRanking);
-      }
+      // Add to end of ranked items (optimistic)
+      await persistRankingUpdate(
+        {
+          items: [...ranking.items, draggedMetadata],
+          unrankedItems: filteredUnrankedItems,
+        },
+        "Add Item to Ranking"
+      );
     } catch (error) {
+      // Only the metadata guard above throws here; write failures are handled
+      // (and reverted) inside persistRankingUpdate.
       const errorMessage = ErrorHandler.handle(error, "Add Item to Ranking");
       toast(errorMessage, "error");
     } finally {
@@ -171,18 +197,12 @@ export function useRankingDragDrop({
       }
 
       try {
-        // Find metadata for the dragged item from unranked items (match by tmdbId and seasonNumber for TV shows)
-        const draggedMetadata = ranking.unrankedItems?.find((m) => {
-          if (m.tmdbId !== draggedItem.tmdbId) {
-            return false;
-          }
-          // For movies, tmdbId match is sufficient
-          if (draggedItem.mediaType === "movie") {
-            return true;
-          }
-          // For TV shows, must also match seasonNumber
-          return m.seasonNumber === draggedItem.seasonNumber;
-        });
+        // Find metadata for the dragged item from unranked items (shared
+        // identity match: tmdbId + seasonNumber for TV shows)
+        const draggedMetadata = findListItemMetadata(
+          ranking.unrankedItems ?? [],
+          draggedItem
+        );
         if (!draggedMetadata) {
           throw new Error("Item metadata not found in unranked items");
         }
@@ -191,30 +211,22 @@ export function useRankingDragDrop({
         const newItems = [...ranking.items];
         newItems.splice(dropIndex, 0, draggedMetadata);
 
-        // Filter out only the specific item (tmdbId + seasonNumber for TV shows)
-        const filteredUnrankedItems = (ranking.unrankedItems || []).filter((m) => {
-          if (m.tmdbId !== draggedItem.tmdbId) {
-            return true;
-          }
-          // For movies, tmdbId match is sufficient to remove
-          if (draggedItem.mediaType === "movie") {
-            return false;
-          }
-          // For TV shows, only remove if seasonNumber matches
-          return m.seasonNumber !== draggedItem.seasonNumber;
-        });
+        // Filter out only the specific item via the shared identity helpers
+        const filteredUnrankedItems = filterOutListItemMetadata(
+          ranking.unrankedItems ?? [],
+          draggedItem
+        );
 
-        await FirestoreService.updateRanking(ranking.id, {
-          items: newItems,
-          unrankedItems: filteredUnrankedItems,
-        });
-
-        // Refresh ranking data
-        const updatedRanking = await FirestoreService.getRanking(ranking.id);
-        if (updatedRanking) {
-          onRankingUpdate(updatedRanking);
-        }
+        await persistRankingUpdate(
+          {
+            items: newItems,
+            unrankedItems: filteredUnrankedItems,
+          },
+          "Add Item to Ranking"
+        );
       } catch (error) {
+        // Only the metadata guard above throws here; write failures are handled
+        // (and reverted) inside persistRankingUpdate.
         const errorMessage = ErrorHandler.handle(error, "Add Item to Ranking");
         toast(errorMessage, "error");
       } finally {
@@ -246,29 +258,13 @@ export function useRankingDragDrop({
     newRankingItems.splice(currentIndex, 1);
     newRankingItems.splice(dropIndex, 0, draggedItem);
     const newItems: ListItemMetadata[] = newRankingItems.map((item) => {
-      // Find metadata from ranking.items (match by tmdbId and seasonNumber for TV shows)
-      const metadata = ranking.items.find((m) => {
-        if (m.tmdbId !== item.tmdbId) {
-          return false;
-        }
-        if (item.mediaType === "movie") {
-          return true;
-        }
-        return m.seasonNumber === item.seasonNumber;
-      });
+      // Find metadata from ranking.items via the shared identity match
+      const metadata = findListItemMetadata(ranking.items, item);
       if (metadata) {
         return metadata;
       }
       // If not found, create minimal metadata from item (shouldn't happen, but fallback)
-      const libraryItem = items.find((i) => {
-        if (i.tmdbId !== item.tmdbId) {
-          return false;
-        }
-        if (item.mediaType === "movie") {
-          return true;
-        }
-        return i.seasonNumber === item.seasonNumber;
-      });
+      const libraryItem = findListItemMetadata(items, item);
       if (libraryItem) {
         return {
           tmdbId: libraryItem.tmdbId,
@@ -287,30 +283,17 @@ export function useRankingDragDrop({
         tmdbId: item.tmdbId,
         posterPath: null,
         title: item.title,
-        mediaType: item.mediaType || "movie",
+        mediaType: item.mediaType,
         releaseDate: null,
         genres: [],
         ...(item.seasonNumber !== undefined && { seasonNumber: item.seasonNumber }),
       };
     });
 
-    try {
-      await FirestoreService.updateRanking(ranking.id, {
-        items: newItems,
-      });
-
-      // Refresh ranking data
-      const updatedRanking = await FirestoreService.getRanking(ranking.id);
-      if (updatedRanking) {
-        onRankingUpdate(updatedRanking);
-      }
-    } catch (error) {
-      const errorMessage = ErrorHandler.handle(error, "Reorder Ranking");
-      toast(errorMessage, "error");
-    } finally {
-      setDraggedItemId(null);
-      setIsDraggedFromUnranked(false);
-    }
+    // Reorder optimistically; a failed write reverts and toasts.
+    await persistRankingUpdate({ items: newItems }, "Reorder Ranking");
+    setDraggedItemId(null);
+    setIsDraggedFromUnranked(false);
   };
 
   /**
@@ -335,45 +318,28 @@ export function useRankingDragDrop({
     }
 
     try {
-      // Find metadata for the dragged item (match by tmdbId and seasonNumber for TV shows)
-      const draggedMetadata = ranking.items.find((m) => {
-        if (m.tmdbId !== draggedItem.tmdbId) {
-          return false;
-        }
-        if (draggedItem.mediaType === "movie") {
-          return true;
-        }
-        return m.seasonNumber === draggedItem.seasonNumber;
-      });
+      // Find metadata for the dragged item via the shared identity match
+      const draggedMetadata = findListItemMetadata(ranking.items, draggedItem);
       if (!draggedMetadata) {
         throw new Error("Item metadata not found");
       }
 
-      // Filter out the specific item (tmdbId + seasonNumber for TV shows)
-      const filteredItems = ranking.items.filter((m) => {
-        if (m.tmdbId !== draggedItem.tmdbId) {
-          return true;
-        }
-        if (draggedItem.mediaType === "movie") {
-          return false;
-        }
-        return m.seasonNumber !== draggedItem.seasonNumber;
-      });
+      // Filter out the specific item via the shared identity helpers
+      const filteredItems = filterOutListItemMetadata(ranking.items, draggedItem);
 
-      await FirestoreService.updateRanking(ranking.id, {
-        items: filteredItems,
-        unrankedItems: [
-          ...(ranking.unrankedItems || []),
-          draggedMetadata,
-        ],
-      });
-
-      // Refresh ranking data
-      const updatedRanking = await FirestoreService.getRanking(ranking.id);
-      if (updatedRanking) {
-        onRankingUpdate(updatedRanking);
-      }
+      await persistRankingUpdate(
+        {
+          items: filteredItems,
+          unrankedItems: [
+            ...(ranking.unrankedItems || []),
+            draggedMetadata,
+          ],
+        },
+        "Move Item to Unranked"
+      );
     } catch (error) {
+      // Only the metadata guard above throws here; write failures are handled
+      // (and reverted) inside persistRankingUpdate.
       const errorMessage = ErrorHandler.handle(error, "Move Item to Unranked");
       toast(errorMessage, "error");
     } finally {
@@ -445,50 +411,26 @@ export function useRankingDragDrop({
     }
 
     const unrankedMetadata = ranking.unrankedItems || [];
-    // Find metadata matching both tmdbId and seasonNumber for TV shows
-    const itemMetadata = unrankedMetadata.find((m) => {
-      if (m.tmdbId !== unrankedItem.tmdbId) {
-        return false;
-      }
-      // For movies, tmdbId match is sufficient
-      if (unrankedItem.mediaType === "movie") {
-        return true;
-      }
-      // For TV shows, must also match seasonNumber
-      return m.seasonNumber === unrankedItem.seasonNumber;
-    });
+    // Find metadata via the shared identity match (tmdbId + seasonNumber for TV)
+    const itemMetadata = findListItemMetadata(unrankedMetadata, unrankedItem);
     if (!itemMetadata) {
       return;
     }
 
-    try {
-      // Filter out only the specific item (tmdbId + seasonNumber for TV shows)
-      const filteredUnrankedItems = unrankedMetadata.filter((m) => {
-        if (m.tmdbId !== unrankedItem.tmdbId) {
-          return true;
-        }
-        // For movies, tmdbId match is sufficient to remove
-        if (unrankedItem.mediaType === "movie") {
-          return false;
-        }
-        // For TV shows, only remove if seasonNumber matches
-        return m.seasonNumber !== unrankedItem.seasonNumber;
-      });
+    // Filter out only the specific item via the shared identity helpers
+    const filteredUnrankedItems = filterOutListItemMetadata(
+      unrankedMetadata,
+      unrankedItem
+    );
 
-      await FirestoreService.updateRanking(ranking.id, {
+    // Optimistic; a failed write reverts and toasts.
+    await persistRankingUpdate(
+      {
         items: [...ranking.items, itemMetadata],
         unrankedItems: filteredUnrankedItems,
-      });
-
-      // Refresh ranking data
-      const updatedRanking = await FirestoreService.getRanking(ranking.id);
-      if (updatedRanking) {
-        onRankingUpdate(updatedRanking);
-      }
-    } catch (error) {
-      const errorMessage = ErrorHandler.handle(error, "Add Item to Ranking");
-      toast(errorMessage, "error");
-    }
+      },
+      "Add Item to Ranking"
+    );
   };
 
   /**

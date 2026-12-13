@@ -1,5 +1,6 @@
 import type { User as FirebaseUser } from "firebase/auth";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useLiveCollection } from "../hooks/useLiveCollection";
 import { FirestoreService } from "../services/firestore";
 import { getMediaData } from "../services/functions";
 import type { GetMediaDataResponse } from "../services/functions";
@@ -27,130 +28,177 @@ type DataProviderProps = {
 
 /**
  * Data provider component
- * Fetches and manages all app data from Firestore and Seerr
+ * Fetches and manages all app data from Firestore and Seerr.
+ *
+ * The eight Firestore-backed collections are live snapshot subscriptions owned
+ * by the shared `useLiveCollection` factory hook (one effect per source:
+ * subscribe on user, unsubscribe on logout/unmount, clear data on logout).
+ * Seerr is the outlier: it is a one-shot fetch, not a listener, so it keeps its
+ * own session-ref + request-counter style (see `fetchMedia`).
  */
 export function DataProvider({ children, firebaseUser }: DataProviderProps) {
-  const [allUsers, setAllUsers] = useState<User[]>([]);
-  const [allUsersLoaded, setAllUsersLoaded] = useState<boolean>(false);
+  const userId = firebaseUser?.uid ?? null;
+
+  // ───────────────────────────────────────────────────────────────────────────
+  // Live Firestore collections (one factory hook each)
+  // ───────────────────────────────────────────────────────────────────────────
+  const itemsCollection = useLiveCollection<Item>(
+    FirestoreService.subscribeToItems,
+    userId
+  );
+  const friendRequestsCollection = useLiveCollection<FriendRequest>(
+    FirestoreService.subscribeToFriendRequests,
+    userId
+  );
+  const shareRequestsCollection = useLiveCollection<ShareRequest>(
+    FirestoreService.subscribeToShareRequests,
+    userId
+  );
+  const notificationsCollection = useLiveCollection<Notification>(
+    FirestoreService.subscribeToNotifications,
+    userId
+  );
+  const savedFiltersCollection = useLiveCollection<SavedFilter>(
+    FirestoreService.subscribeToSavedFilters,
+    userId
+  );
+
+  // The lists and rankings listeners merge owned entities with entities shared
+  // with the current user. The share-merge input (the accepted share-request
+  // id set) is memoized by content: unrelated share-request changes (a denial,
+  // a pending update, another user's request) no longer tear down and
+  // re-subscribe two Firestore listeners app-wide. Only an actual change to
+  // the accepted set re-subscribes — which is required, because the service
+  // establishes document listeners for the shared ids at subscribe time.
+  //
+  // The listeners also start only once the share-request snapshot has arrived
+  // (matching the old `shareRequestsLoaded` gate), so shared entities are
+  // present from the first snapshot instead of arriving in a second pass.
+  const acceptedShareRequestsRef = useRef<ShareRequest[]>([]);
+
+  const acceptedShareRequests = useMemo(() => {
+    if (!firebaseUser) {
+      return [];
+    }
+    return shareRequestsCollection.data.filter(
+      (req) => req.status === "accepted" && req.toUserId === firebaseUser.uid
+    );
+  }, [shareRequestsCollection.data, firebaseUser]);
+
+  acceptedShareRequestsRef.current = acceptedShareRequests;
+
+  // Content-derived subscription key: changes only when the accepted set does.
+  const acceptedShareKey = useMemo(
+    () =>
+      acceptedShareRequests
+        .map((req) => req.id)
+        .sort()
+        .join(","),
+    [acceptedShareRequests]
+  );
+
+  const subscribeToLists = useCallback(
+    (id: string, onData: (lists: List[]) => void) =>
+      FirestoreService.subscribeToLists(
+        id,
+        onData,
+        acceptedShareRequestsRef.current
+      ),
+    []
+  );
+  const subscribeToRankings = useCallback(
+    (id: string, onData: (rankings: Ranking[]) => void) =>
+      FirestoreService.subscribeToRankings(
+        id,
+        onData,
+        acceptedShareRequestsRef.current
+      ),
+    []
+  );
+
+  // Share-gated user id: null until the share-request snapshot arrives, so the
+  // merged listeners start with the accepted set already in hand.
+  const shareGatedUserId = shareRequestsCollection.loaded ? userId : null;
+
+  const listsCollection = useLiveCollection<List>(
+    subscribeToLists,
+    shareGatedUserId,
+    acceptedShareKey
+  );
+  const rankingsCollection = useLiveCollection<Ranking>(
+    subscribeToRankings,
+    shareGatedUserId,
+    acceptedShareKey
+  );
+
+  // ───────────────────────────────────────────────────────────────────────────
+  // Derived state
+  // ───────────────────────────────────────────────────────────────────────────
 
   /**
    * Derives current user data from allUsers array
    * This eliminates the need for a separate query for the current user
    */
+  const [allUsers, setAllUsers] = useState<User[]>([]);
+  const [allUsersLoaded, setAllUsersLoaded] = useState<boolean>(false);
   const userData = useMemo(() => {
     if (!firebaseUser || allUsers.length === 0) {
       return null;
     }
     return allUsers.find((u) => u.id === firebaseUser.uid) || null;
   }, [firebaseUser, allUsers]);
-  const [items, setItems] = useState<Item[]>([]);
-  const [itemsLoaded, setItemsLoaded] = useState<boolean>(false);
-  const [lists, setLists] = useState<List[]>([]);
-  const [listsLoaded, setListsLoaded] = useState<boolean>(false);
-  const [rankings, setRankings] = useState<Ranking[]>([]);
-  const [rankingsLoaded, setRankingsLoaded] = useState<boolean>(false);
-  // Refs to store unsubscribe functions to avoid stale closures
-  const itemsUnsubscribeRef = useRef<(() => void) | null>(null);
-  const listsUnsubscribeRef = useRef<(() => void) | null>(null);
-  const rankingsUnsubscribeRef = useRef<(() => void) | null>(null);
-  // Ref to track if initial data load has been initiated
-  const initialLoadInitiatedRef = useRef<boolean>(false);
+
+  // ───────────────────────────────────────────────────────────────────────────
+  // Seerr (one-shot fetch — the outlier; see fetchMedia)
+  // ───────────────────────────────────────────────────────────────────────────
   const [seerrMedia, setSeerrMedia] = useState<SeerrMedia[]>([]);
   const [seerrError, setSeerrError] = useState<string | null>(null);
-  const refreshRequestRef = useRef<number>(0);
   const [seerrLoaded, setSeerrLoaded] = useState<boolean>(false);
   const [mediaRefreshVersion, setMediaRefreshVersion] = useState<number>(0);
+  const refreshRequestRef = useRef<number>(0);
   const mediaSessionRef = useRef<string | undefined>(firebaseUser?.uid);
   const loadedMediaUserRef = useRef<string | undefined>(undefined);
   mediaSessionRef.current = firebaseUser?.uid;
-  const [friendRequests, setFriendRequests] = useState<FriendRequest[]>([]);
-  const [friendRequestsLoaded, setFriendRequestsLoaded] =
-    useState<boolean>(false);
-  const [shareRequests, setShareRequests] = useState<ShareRequest[]>([]);
-  const [shareRequestsLoaded, setShareRequestsLoaded] =
-    useState<boolean>(false);
-  const [notifications, setNotifications] = useState<Notification[]>([]);
-  const [notificationsLoaded, setNotificationsLoaded] =
-    useState<boolean>(false);
-  const [savedFilters, setSavedFilters] = useState<SavedFilter[]>([]);
-  const [savedFiltersLoaded, setSavedFiltersLoaded] =
-    useState<boolean>(false);
-  const notificationsUnsubscribeRef = useRef<(() => void) | null>(null);
-  // Ref to track which import notification IDs have been processed for auto-refresh
-  const processedImportNotificationIdsRef = useRef<Set<string>>(new Set());
-  const [error, setError] = useState<string | null>(null);
 
   /**
-   * Computes loading state based on ALL data being loaded
-   * Includes: allUsers, items, lists, rankings, friendRequests, savedFilters, and Seerr
-   * This ensures the app doesn't render until ALL data is available
+   * Fetches the shared Seerr catalog.
+   *
+   * Seerr is a fetch, not a snapshot listener: it has no onSnapshot stream to
+   * subscribe to, so it keeps the session-ref + request-counter style that
+   * guards against stale responses across logins and rapid refreshes. The
+   * Firestore collections use `useLiveCollection` instead.
    */
-  const loading = useMemo(() => {
-    // If no user is authenticated, not loading
-    if (!firebaseUser) {
-      return false;
+  const fetchMedia = useCallback(async (): Promise<GetMediaDataResponse | null> => {
+    const session: string | undefined = firebaseUser?.uid;
+    if (!session) return null;
+    const refreshRequest: number = ++refreshRequestRef.current;
+    try {
+      const response = await getMediaData();
+      if (mediaSessionRef.current !== session || refreshRequest !== refreshRequestRef.current) return null;
+
+      if (!response.data.seerr.error) setSeerrMedia(response.data.seerr.items);
+      setSeerrError(response.data.seerr.error);
+      clearRecentlyAddedCache();
+      setMediaRefreshVersion((version: number): number => version + 1);
+      setSeerrLoaded(true);
+      return response.data;
+    } catch (err) {
+      if (mediaSessionRef.current !== session || refreshRequest !== refreshRequestRef.current) return null;
+      ErrorHandler.handle(err, "Seerr Data Fetching");
+      setSeerrError("Media services are unavailable. Try refreshing.");
+      setSeerrLoaded(true); // Mark as loaded even on error to prevent infinite retries
+      return null;
     }
-    // Loading if any data hasn't been loaded yet
-    return (
-      !allUsersLoaded ||
-      !itemsLoaded ||
-      !listsLoaded ||
-      !rankingsLoaded ||
-      !friendRequestsLoaded ||
-      !shareRequestsLoaded ||
-      !notificationsLoaded ||
-      !savedFiltersLoaded ||
-      !seerrLoaded
-    );
-  }, [
-    firebaseUser,
-    allUsersLoaded,
-    itemsLoaded,
-    listsLoaded,
-    rankingsLoaded,
-    friendRequestsLoaded,
-    shareRequestsLoaded,
-    notificationsLoaded,
-    savedFiltersLoaded,
-    seerrLoaded,
-  ]);
-
-  /**
-   * Fetches the shared Seerr catalog
-   */
-  const fetchMedia =
-    useCallback(async (): Promise<GetMediaDataResponse | null> => {
-      const session: string | undefined = firebaseUser?.uid;
-      if (!session) return null;
-      const refreshRequest: number = ++refreshRequestRef.current;
-      try {
-        const response = await getMediaData();
-        if (mediaSessionRef.current !== session || refreshRequest !== refreshRequestRef.current) return null;
-
-        if (!response.data.seerr.error) setSeerrMedia(response.data.seerr.items);
-        setSeerrError(response.data.seerr.error);
-        clearRecentlyAddedCache();
-        setMediaRefreshVersion((version: number): number => version + 1);
-        setSeerrLoaded(true);
-        return response.data;
-      } catch (err) {
-        if (mediaSessionRef.current !== session || refreshRequest !== refreshRequestRef.current) return null;
-        ErrorHandler.handle(err, "Seerr Data Fetching");
-        setSeerrError("Media services are unavailable. Try refreshing.");
-        setSeerrLoaded(true); // Mark as loaded even on error to prevent infinite retries
-        return null;
-      }
-    }, [firebaseUser?.uid]);
+  }, [firebaseUser?.uid]);
 
   /**
    * Refreshes Seerr data
    *
    * @returns The latest media data response, or null when fetching failed
    */
-  const refreshMedia =
-    useCallback(async (): Promise<GetMediaDataResponse | null> => {
-      return await fetchMedia();
-    }, [fetchMedia]);
+  const refreshMedia = useCallback(async (): Promise<GetMediaDataResponse | null> => {
+    return await fetchMedia();
+  }, [fetchMedia]);
 
   /**
    * Fetches all users from Firestore
@@ -192,137 +240,50 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
   }, [firebaseUser, fetchAllUsers]);
 
   /**
-   * Sets up a real-time snapshot listener for items
+   * Refresh functions for the live collections. With snapshot listeners the
+   * data updates automatically, so these are intentional no-ops kept for API
+   * compatibility (callers await them after writes; the listener delivers the
+   * new snapshot). `refreshShareRequests` was an empty if-block with no call
+   * sites and has been removed from the context type.
    */
-  const setupItemsListener = useCallback((userId: string): void => {
-    // Clean up existing listener if any
-    if (itemsUnsubscribeRef.current) {
-      itemsUnsubscribeRef.current();
-      itemsUnsubscribeRef.current = null;
+  const refreshItems = useCallback(async (): Promise<void> => {}, []);
+  const refreshLists = useCallback(async (): Promise<void> => {}, []);
+  const refreshRankings = useCallback(async (): Promise<void> => {}, []);
+
+  // ───────────────────────────────────────────────────────────────────────────
+  // Logout reset (one effect keyed on the user id)
+  // ───────────────────────────────────────────────────────────────────────────
+  const [error, setError] = useState<string | null>(null);
+  const processedImportNotificationIdsRef = useRef<Set<string>>(new Set());
+  const initialLoadInitiatedRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    if (userId) {
+      return;
     }
+    // Logged out (or never logged in): clear everything so no stale data or
+    // leaked listener survives an account switch. The live collections clear
+    // themselves via useLiveCollection; this resets the fetch-backed and
+    // derived state.
+    setAllUsers([]);
+    setAllUsersLoaded(false);
+    setSeerrMedia([]);
+    setSeerrError(null);
+    setSeerrLoaded(false);
+    setMediaRefreshVersion(0);
+    refreshRequestRef.current++;
+    clearRecentlyAddedCache();
+    setError(null);
+    initialLoadInitiatedRef.current = false;
+    processedImportNotificationIdsRef.current.clear();
+    loadedMediaUserRef.current = undefined;
+    mediaSessionRef.current = undefined;
+    acceptedShareRequestsRef.current = [];
+  }, [userId]);
 
-    const unsubscribe = FirestoreService.subscribeToItems(
-      userId,
-      (userItems: Item[]) => {
-        setItems(userItems);
-        setItemsLoaded(true);
-      }
-    );
-
-    itemsUnsubscribeRef.current = unsubscribe;
-  }, []);
-
-  /**
-   * Refreshes items from Firestore (kept for backward compatibility)
-   * Note: With snapshots, this is no longer needed, but kept for API compatibility
-   */
-  const refreshItems = useCallback(async (): Promise<void> => {
-    // With snapshots, data updates automatically, so this is a no-op
-    // But we keep it for components that might call it
-    if (firebaseUser && !itemsLoaded) {
-      setupItemsListener(firebaseUser.uid);
-    }
-  }, [firebaseUser, itemsLoaded, setupItemsListener]);
-
-  /**
-   * Sets up a real-time snapshot listener for lists
-   * Merges owned lists with accepted shared lists
-   */
-  const setupListsListener = useCallback(
-    (userId: string, acceptedShareRequests: ShareRequest[]): void => {
-      // Clean up existing listener if any
-      if (listsUnsubscribeRef.current) {
-        listsUnsubscribeRef.current();
-        listsUnsubscribeRef.current = null;
-      }
-
-      const unsubscribe = FirestoreService.subscribeToLists(
-        userId,
-        (userLists: List[]) => {
-          setLists(userLists);
-          setListsLoaded(true);
-        },
-        acceptedShareRequests
-      );
-
-      listsUnsubscribeRef.current = unsubscribe;
-    },
-    []
-  );
-
-  /**
-   * Derives accepted share requests from all share requests
-   * Only includes requests where the user is the recipient (toUserId)
-   * This prevents owned lists from appearing twice when they're shared with others
-   */
-  const acceptedShareRequests = useMemo(() => {
-    if (!firebaseUser) {
-      return [];
-    }
-    return shareRequests.filter(
-      (req) => req.status === "accepted" && req.toUserId === firebaseUser.uid
-    );
-  }, [shareRequests, firebaseUser]);
-
-  /**
-   * Refreshes lists from Firestore (kept for backward compatibility)
-   * Note: With snapshots, this is no longer needed, but kept for API compatibility
-   */
-  const refreshLists = useCallback(async (): Promise<void> => {
-    // With snapshots, data updates automatically, so this is a no-op
-    // But we keep it for components that might call it
-    if (firebaseUser && !listsLoaded) {
-      setupListsListener(firebaseUser.uid, acceptedShareRequests);
-    }
-  }, [firebaseUser, listsLoaded, setupListsListener, acceptedShareRequests]);
-
-  /**
-   * Sets up a real-time snapshot listener for rankings
-   * Merges owned rankings with accepted shared rankings
-   */
-  const setupRankingsListener = useCallback(
-    (userId: string, acceptedShareRequests: ShareRequest[]): void => {
-      // Clean up existing listener if any
-      if (rankingsUnsubscribeRef.current) {
-        rankingsUnsubscribeRef.current();
-        rankingsUnsubscribeRef.current = null;
-      }
-
-      const unsubscribe = FirestoreService.subscribeToRankings(
-        userId,
-        (userRankings: Ranking[]) => {
-          setRankings(userRankings);
-          setRankingsLoaded(true);
-        },
-        acceptedShareRequests
-      );
-
-      rankingsUnsubscribeRef.current = unsubscribe;
-    },
-    []
-  );
-
-  /**
-   * Refreshes rankings from Firestore (kept for backward compatibility)
-   * Note: With snapshots, this is no longer needed, but kept for API compatibility
-   */
-  const refreshRankings = useCallback(async (): Promise<void> => {
-    // With snapshots, data updates automatically, so this is a no-op
-    // But we keep it for components that might call it
-    if (firebaseUser && !rankingsLoaded) {
-      setupRankingsListener(firebaseUser.uid, acceptedShareRequests);
-    }
-  }, [
-    firebaseUser,
-    rankingsLoaded,
-    setupRankingsListener,
-    acceptedShareRequests,
-  ]);
-
-  /**
-   * Sets up a single real-time listener for all friend requests
-   * This listener is set up once on app load and shared across all components
-   */
+  // ───────────────────────────────────────────────────────────────────────────
+  // Initial load (users + Seerr) and the import-notification auto-refresh
+  // ───────────────────────────────────────────────────────────────────────────
   useEffect(() => {
     if (loadedMediaUserRef.current !== firebaseUser?.uid) {
       loadedMediaUserRef.current = firebaseUser?.uid;
@@ -330,96 +291,58 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
       clearRecentlyAddedCache();
     }
     if (!firebaseUser) {
-      setFriendRequests([]);
-      setFriendRequestsLoaded(false);
       return;
     }
-
-    // Set up a single listener for all friend requests (sent and received)
-    // This combines what used to be 3 separate listeners into 1
-    const unsubscribe = FirestoreService.subscribeToFriendRequests(
-      firebaseUser.uid,
-      (allRequests: FriendRequest[]) => {
-        setFriendRequests(allRequests);
-        setFriendRequestsLoaded(true);
-      }
-    );
-
-    return () => {
-      unsubscribe();
-    };
-  }, [firebaseUser]);
-
-  /**
-   * Sets up a real-time listener for notifications
-   */
-  useEffect(() => {
-    if (!firebaseUser) {
-      setNotifications([]);
-      setNotificationsLoaded(false);
-      // Clean up existing listener if any
-      if (notificationsUnsubscribeRef.current) {
-        notificationsUnsubscribeRef.current();
-        notificationsUnsubscribeRef.current = null;
-      }
-      // Clear processed notifications when user logs out
-      processedImportNotificationIdsRef.current.clear();
+    if (initialLoadInitiatedRef.current) {
       return;
     }
+    initialLoadInitiatedRef.current = true;
 
-    // Set up listener for notifications
-    const unsubscribe = FirestoreService.subscribeToNotifications(
-      firebaseUser.uid,
-      (userNotifications: Notification[]) => {
-        setNotifications(userNotifications);
-        setNotificationsLoaded(true);
-      }
-    );
+    const loadAllData = async () => {
+      try {
+        setError(null);
 
-    notificationsUnsubscribeRef.current = unsubscribe;
+        // Step 0: One-time migration — backfill watchedAt on items that were
+        // already watched before the attribute existed. Fire-and-forget: it
+        // never blocks app load, and re-runs are no-ops once complete.
+        FirestoreService.backfillWatchedAt().catch((err: unknown) => {
+          ErrorHandler.handle(err, "Watched-At Migration");
+        });
 
-    return () => {
-      if (notificationsUnsubscribeRef.current) {
-        notificationsUnsubscribeRef.current();
-        notificationsUnsubscribeRef.current = null;
+        // Step 1: Load all users (needed for userData)
+        if (!allUsersLoaded) {
+          await fetchAllUsers();
+        }
+
+        // Step 2: Load Seerr data (blocking)
+        // Wait for this to complete before allowing app to render
+        await fetchMedia();
+
+        // Note: Items, lists, rankings, friend requests, share requests,
+        // notifications, and saved filters are loaded via snapshot listeners
+        // owned by useLiveCollection. The loading gate keys on identity +
+        // library only (see the `loading` memo below).
+      } catch (err) {
+        const errorMessage = ErrorHandler.handle(err, "Initial Data Loading");
+        setError(errorMessage);
+        // Mark as loaded even on error to prevent infinite loading
+        setSeerrLoaded(true);
       }
     };
-  }, [firebaseUser]);
 
-  /**
-   * Sets up a real-time listener for the user's saved library filter presets
-   */
-  useEffect(() => {
-    if (!firebaseUser) {
-      setSavedFilters([]);
-      setSavedFiltersLoaded(false);
-      return;
-    }
-
-    // Set up listener for saved filters
-    const unsubscribe = FirestoreService.subscribeToSavedFilters(
-      firebaseUser.uid,
-      (userSavedFilters: SavedFilter[]) => {
-        setSavedFilters(userSavedFilters);
-        setSavedFiltersLoaded(true);
-      }
-    );
-
-    return () => {
-      unsubscribe();
-    };
-  }, [firebaseUser]);
+    loadAllData();
+  }, [firebaseUser, allUsersLoaded, fetchAllUsers, fetchMedia]);
 
   /**
    * Automatically refreshes media data when a new import notification is received
    */
   useEffect(() => {
-    if (!notificationsLoaded || notifications.length === 0) {
+    if (!notificationsCollection.loaded || notificationsCollection.data.length === 0) {
       return;
     }
 
     // Find new import notifications that haven't been processed yet
-    const newImportNotifications = notifications.filter(
+    const newImportNotifications = notificationsCollection.data.filter(
       (notification) =>
         notification.type === "import" &&
         !notification.dismissed &&
@@ -441,261 +364,96 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
         );
       });
     }
-  }, [notifications, notificationsLoaded, refreshMedia]);
+  }, [notificationsCollection.data, notificationsCollection.loaded, refreshMedia]);
+
+  // ───────────────────────────────────────────────────────────────────────────
+  // Render gate (owner decision: identity + library only)
+  // ───────────────────────────────────────────────────────────────────────────
 
   /**
-   * Sets up a single real-time listener for all share requests
-   * Returns all share requests (pending, accepted, denied) - filter by status in app code
+   * Render-gate policy (decided with the owner): the app renders as soon as
+   * the current user's identity and library are available. Seerr, share
+   * requests, friend requests, notifications, and saved filters stream in
+   * afterwards; every consumer already tolerates each source being empty or
+   * errored, so gating the whole app on them only made first paint wait on the
+   * slowest source. The all-or-nothing gate is gone by design.
    */
-  useEffect(() => {
+  const loading = useMemo(() => {
     if (!firebaseUser) {
-      setShareRequests([]);
-      setShareRequestsLoaded(false);
-      return;
+      return false;
     }
-
-    const unsubscribe = FirestoreService.subscribeToShareRequests(
-      firebaseUser.uid,
-      (allShareRequests: ShareRequest[]) => {
-        setShareRequests(allShareRequests);
-        setShareRequestsLoaded(true);
-      }
-    );
-
-    return () => {
-      unsubscribe();
-    };
-  }, [firebaseUser]);
+    return !allUsersLoaded || !itemsCollection.loaded;
+  }, [firebaseUser, allUsersLoaded, itemsCollection.loaded]);
 
   /**
-   * Refreshes share requests from Firestore
+   * Memoized context value so consumers don't re-render on every unrelated
+   * state change.
    */
-  const refreshShareRequests = useCallback(async (): Promise<void> => {
-    // With snapshots, data updates automatically, so this is a no-op
-    // But we keep it for components that might call it
-    if (firebaseUser && !shareRequestsLoaded) {
-      // The listener will be set up automatically by the useEffect
-    }
-  }, [firebaseUser, shareRequestsLoaded]);
-
-  /**
-   * Sets up snapshot listeners for items, lists, and rankings
-   */
-  useEffect(() => {
-    if (!firebaseUser) {
-      // Clean up listeners when user logs out
-      if (itemsUnsubscribeRef.current) {
-        itemsUnsubscribeRef.current();
-        itemsUnsubscribeRef.current = null;
-      }
-      if (listsUnsubscribeRef.current) {
-        listsUnsubscribeRef.current();
-        listsUnsubscribeRef.current = null;
-      }
-      if (rankingsUnsubscribeRef.current) {
-        rankingsUnsubscribeRef.current();
-        rankingsUnsubscribeRef.current = null;
-      }
-      setItems([]);
-      setItemsLoaded(false);
-      setLists([]);
-      setListsLoaded(false);
-      setRankings([]);
-      setRankingsLoaded(false);
-      return;
-    }
-
-    // Set up real-time snapshot listeners
-    setupItemsListener(firebaseUser.uid);
-    // Rankings listener will be set up when share requests are available (see useEffect below)
-
-    // Cleanup function to unsubscribe when effect re-runs or component unmounts
-    return () => {
-      if (itemsUnsubscribeRef.current) {
-        itemsUnsubscribeRef.current();
-        itemsUnsubscribeRef.current = null;
-      }
-    };
-  }, [firebaseUser, setupItemsListener]);
-
-  /**
-   * Sets up lists listener when share requests are available
-   * This ensures shared lists are included when share requests are accepted
-   * Only includes requests where the user is the recipient (toUserId)
-   */
-  useEffect(() => {
-    if (!firebaseUser || !shareRequestsLoaded) {
-      // Clean up listener if conditions are no longer met
-      if (listsUnsubscribeRef.current) {
-        listsUnsubscribeRef.current();
-        listsUnsubscribeRef.current = null;
-      }
-      return;
-    }
-
-    // Use the memoized acceptedShareRequests which only includes requests where user is recipient
-    setupListsListener(firebaseUser.uid, acceptedShareRequests);
-
-    // Cleanup function to unsubscribe when effect re-runs or component unmounts
-    return () => {
-      if (listsUnsubscribeRef.current) {
-        listsUnsubscribeRef.current();
-        listsUnsubscribeRef.current = null;
-      }
-    };
-  }, [
-    firebaseUser,
-    shareRequestsLoaded,
-    acceptedShareRequests,
-    setupListsListener,
-  ]);
-
-  /**
-   * Sets up rankings listener when share requests are available
-   * This ensures shared rankings are included when share requests are accepted
-   * Only includes requests where the user is the recipient (toUserId)
-   */
-  useEffect(() => {
-    if (!firebaseUser || !shareRequestsLoaded) {
-      // Clean up listener if conditions are no longer met
-      if (rankingsUnsubscribeRef.current) {
-        rankingsUnsubscribeRef.current();
-        rankingsUnsubscribeRef.current = null;
-      }
-      return;
-    }
-
-    // Use the memoized acceptedShareRequests which only includes requests where user is recipient
-    setupRankingsListener(firebaseUser.uid, acceptedShareRequests);
-
-    // Cleanup function to unsubscribe when effect re-runs or component unmounts
-    return () => {
-      if (rankingsUnsubscribeRef.current) {
-        rankingsUnsubscribeRef.current();
-        rankingsUnsubscribeRef.current = null;
-      }
-    };
-  }, [
-    firebaseUser,
-    shareRequestsLoaded,
-    acceptedShareRequests,
-    setupRankingsListener,
-  ]);
-
-  /**
-   * Loads ALL app data when Firebase user is authenticated
-   * Loads all data (database + Seerr) before allowing app to render
-   * Uses a ref to ensure it only runs once per user session
-   */
-  useEffect(() => {
-    if (!firebaseUser) {
-      // Clear data when user logs out or no user exists
-      setAllUsers([]);
-      setAllUsersLoaded(false);
-      setItems([]);
-      setItemsLoaded(false);
-      setLists([]);
-      setListsLoaded(false);
-      setRankings([]);
-      setRankingsLoaded(false);
-      setFriendRequests([]);
-      setFriendRequestsLoaded(false);
-      setShareRequests([]);
-      setShareRequestsLoaded(false);
-      setNotifications([]);
-      setNotificationsLoaded(false);
-      setSeerrMedia([]);
-      setSeerrError(null);
-      refreshRequestRef.current++;
-      setSeerrLoaded(false);
-      setMediaRefreshVersion(0);
-      clearRecentlyAddedCache();
-      setError(null);
-      initialLoadInitiatedRef.current = false;
-      return;
-    }
-
-    // Only load if not already initiated to prevent duplicate queries
-    if (initialLoadInitiatedRef.current) {
-      return;
-    }
-
-    // Mark as initiated immediately to prevent duplicate calls
-    initialLoadInitiatedRef.current = true;
-
-    const loadAllData = async () => {
-      try {
-        setError(null);
-
-        // Load ALL data before allowing app to render
-        // This ensures all data is available when pages load
-
-        // Step 0: One-time migration — backfill watchedAt on items that were
-        // already watched before the attribute existed. Fire-and-forget: it
-        // never blocks app load, and re-runs are no-ops once complete.
-        FirestoreService.backfillWatchedAt().catch((err: unknown) => {
-          ErrorHandler.handle(err, "Watched-At Migration");
-        });
-
-        // Step 1: Load all users (needed for userData)
-        if (!allUsersLoaded) {
-          await fetchAllUsers();
-        }
-
-        // Step 2: Load Seerr data (blocking)
-        // Wait for this to complete before allowing app to render
-        await fetchMedia();
-
-        // Note: Items, lists, rankings, and friendRequests are loaded via
-        // snapshot listeners which are set up in separate useEffects
-        // The loading state will automatically become false once all
-        // snapshot listeners have received their first data AND all
-        // async fetches (users, seerr) are complete
-      } catch (err) {
-        const errorMessage = ErrorHandler.handle(err, "Initial Data Loading");
-        setError(errorMessage);
-        // Mark as loaded even on error to prevent infinite loading
-        setSeerrLoaded(true);
-      }
-    };
-
-    loadAllData();
-  }, [firebaseUser, allUsersLoaded, fetchAllUsers, fetchMedia]);
+  const contextValue = useMemo(
+    () => ({
+      userData,
+      allUsers,
+      items: itemsCollection.data,
+      itemsLoaded: itemsCollection.loaded,
+      lists: listsCollection.data,
+      listsLoaded: listsCollection.loaded,
+      rankings: rankingsCollection.data,
+      rankingsLoaded: rankingsCollection.loaded,
+      seerrMedia,
+      seerrError,
+      seerrLoaded,
+      mediaRefreshVersion,
+      friendRequests: friendRequestsCollection.data,
+      friendRequestsLoaded: friendRequestsCollection.loaded,
+      shareRequests: shareRequestsCollection.data,
+      shareRequestsLoaded: shareRequestsCollection.loaded,
+      notifications: notificationsCollection.data,
+      notificationsLoaded: notificationsCollection.loaded,
+      savedFilters: savedFiltersCollection.data,
+      savedFiltersLoaded: savedFiltersCollection.loaded,
+      loading,
+      error,
+      refreshUserData,
+      refreshItems,
+      refreshLists,
+      refreshRankings,
+      refreshMedia,
+      refreshAllUsers,
+    }),
+    [
+      userData,
+      allUsers,
+      itemsCollection.data,
+      itemsCollection.loaded,
+      listsCollection.data,
+      listsCollection.loaded,
+      rankingsCollection.data,
+      rankingsCollection.loaded,
+      seerrMedia,
+      seerrError,
+      seerrLoaded,
+      mediaRefreshVersion,
+      friendRequestsCollection.data,
+      friendRequestsCollection.loaded,
+      shareRequestsCollection.data,
+      shareRequestsCollection.loaded,
+      notificationsCollection.data,
+      notificationsCollection.loaded,
+      savedFiltersCollection.data,
+      savedFiltersCollection.loaded,
+      loading,
+      error,
+      refreshUserData,
+      refreshItems,
+      refreshLists,
+      refreshRankings,
+      refreshMedia,
+      refreshAllUsers,
+    ]
+  );
 
   return (
-    <DataContext.Provider
-      value={{
-        userData,
-        allUsers,
-        items,
-        itemsLoaded,
-        lists,
-        listsLoaded,
-        rankings,
-        rankingsLoaded,
-        seerrMedia,
-        seerrError,
-        seerrLoaded,
-        mediaRefreshVersion,
-        friendRequests,
-        friendRequestsLoaded,
-        shareRequests,
-        shareRequestsLoaded,
-        notifications,
-        notificationsLoaded,
-        savedFilters,
-        savedFiltersLoaded,
-        loading,
-        error,
-        refreshUserData,
-        refreshItems,
-        refreshLists,
-        refreshRankings,
-        refreshMedia,
-        refreshAllUsers,
-        refreshShareRequests,
-      }}
-    >
+    <DataContext.Provider value={contextValue}>
       {children}
     </DataContext.Provider>
   );

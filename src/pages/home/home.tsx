@@ -13,16 +13,25 @@ import {
   ShareRankingModal,
   useRankings,
 } from "../../features/rankings";
-import { useSharedEntities, useToast, useDeleteItem } from "../../hooks";
-import { FirestoreService } from "../../services/firestore";
+import {
+  useEntityCrud,
+  useItemMembership,
+  useSharedEntities,
+  useToast,
+  useDeleteItem,
+} from "../../hooks";
 import { ITEM_STATUS } from "../../constants";
 import { ROUTES } from "../../constants";
-import type { ItemStatus } from "../../state/item";
-import { extractListItemMetadata, listItemMatchesItem, type List } from "../../state/list";
+import type { List } from "../../state/list";
 import type { Ranking } from "../../state/ranking";
-import { ErrorHandler } from "../../utils/errorHandler";
 import "./home.scss";
 import { PageWrapper } from "../page-wrapper";
+
+/** Maximum number of items the Currently Watching row displays on Home */
+const CURRENTLY_WATCHING_LIMIT = 10;
+
+/** Maximum number of items the Recently Added row displays on Home */
+const RECENTLY_ADDED_LIMIT = 25;
 
 /**
  * Home page component
@@ -38,7 +47,6 @@ export function Home() {
     userData,
     seerrMedia,
     seerrError,
-    shareRequests,
     allUsers,
     refreshMedia,
     itemsLoaded,
@@ -74,93 +82,39 @@ export function Home() {
   const [sharingList, setSharingList] = useState<List | null>(null);
   const [sharingRanking, setSharingRanking] = useState<Ranking | null>(null);
 
+  // Collection share info (same shape as the rankings wiring below).
+  const { sharedMap: sharedListMap, shareCountMap: listShareCountMap } =
+    useSharedEntities("list");
+
   // Ranking share info (mirrors the collection sharing wiring so pinned ranking
   // cards expose the same actions as the rankings listing page).
   const {
-    acceptedShareRequests: acceptedRankingShareRequests,
     sharedMap: sharedRankingMap,
     shareCountMap: rankingShareCountMap,
   } = useSharedEntities("ranking");
 
   /**
-   * Gets currently watching items (TV series only, sorted by updatedAt)
+   * Gets currently watching items (TV series only, sorted by updatedAt).
+   * The row displays at most CURRENTLY_WATCHING_LIMIT items; the uncapped
+   * length feeds the "X of Y" truncation badge.
    */
-  const currentlyWatching = useMemo(() => {
+  const currentlyWatchingAll = useMemo(() => {
     return [...items]
       .filter((item) => item.status === "watching" && item.mediaType === "tv")
-      .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())
-      .slice(0, 10); // Limit to 10 items
+      .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime());
   }, [items]);
 
   /**
-   * Gets the 25 most recently added items (regardless of date, sorted by creation date, most recent first)
+   * Gets the most recently added items (regardless of date, sorted by creation
+   * date, most recent first). The row displays at most
+   * RECENTLY_ADDED_LIMIT items; the uncapped length feeds the "X of Y"
+   * truncation badge.
    */
-  const recentlyAdded = useMemo(() => {
-    return [...items]
-      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
-      .slice(0, 25);
-  }, [items]);
-
-  /**
-   * Gets accepted share requests where user is recipient
-   */
-  const acceptedShareRequests = useMemo(() => {
-    if (!userData) {
-      return [];
-    }
-    return shareRequests.filter(
-      (req) =>
-        req.status === "accepted" &&
-        req.toUserId === userData.id &&
-        req.listId &&
-        !req.deleted
+  const recentlyAddedAll = useMemo(() => {
+    return [...items].sort(
+      (a, b) => b.createdAt.getTime() - a.createdAt.getTime()
     );
-  }, [shareRequests, userData]);
-
-  /**
-   * Creates a map of listId to share request info (for shared lists)
-   */
-  const sharedListMap = useMemo(() => {
-    const map = new Map<
-      string,
-      { shareRequestId: string; sharedBy: string }
-    >();
-    acceptedShareRequests.forEach((req) => {
-      if (req.listId) {
-        map.set(req.listId, {
-          shareRequestId: req.id,
-          sharedBy: req.fromUserId,
-        });
-      }
-    });
-    return map;
-  }, [acceptedShareRequests]);
-
-  /**
-   * Creates a map of listId to share count (for owned lists)
-   * Counts both accepted and pending share requests
-   */
-  const shareCountMap = useMemo(() => {
-    if (!userData) {
-      return new Map<string, number>();
-    }
-    const map = new Map<string, number>();
-    shareRequests
-      .filter(
-        (req) =>
-          (req.status === "accepted" || req.status === "pending") &&
-          req.fromUserId === userData.id &&
-          req.listId &&
-          !req.deleted
-      )
-      .forEach((req) => {
-        if (req.listId) {
-          const current = map.get(req.listId) || 0;
-          map.set(req.listId, current + 1);
-        }
-      });
-    return map;
-  }, [shareRequests, userData]);
+  }, [items]);
 
   /**
    * Gets all lists with share information
@@ -175,11 +129,11 @@ export function Home() {
       const sharedBy = isShared
         ? allUsers.find((u) => u.id === sharedInfo.sharedBy) || null
         : null;
-      const shareCount = shareCountMap.get(list.id) || 0;
+      const shareCount = listShareCountMap.get(list.id) || 0;
 
       return { ...list, isShared, sharedBy, shareCount };
     });
-  }, [lists, userData, sharedListMap, shareCountMap, allUsers]);
+  }, [lists, userData, sharedListMap, listShareCountMap, allUsers]);
 
   /**
    * Gets pinned collections with share information
@@ -216,170 +170,45 @@ export function Home() {
   }, [rankingsWithShareInfo]);
 
 
-  /**
-   * Handles status change for an item
-   */
-  const handleStatusChange = async (itemId: string, newStatus: ItemStatus) => {
-    try {
-      await FirestoreService.updateItem(itemId, { status: newStatus });
-      await refreshItems();
-    } catch (error) {
-      const errorMessage = ErrorHandler.handle(error, "Update Item Status");
-      toast(errorMessage, "error");
-    }
-  };
+  // Item membership handlers (status, add/remove from collections and
+  // rankings) live in the shared hook so every page behaves identically.
+  const {
+    handleStatusChange,
+    addLibraryItemToList: handleAddToList,
+    removeLibraryItemFromList: handleRemoveFromList,
+    addLibraryItemToRanking: handleAddToRanking,
+    removeLibraryItemFromRanking: handleRemoveFromRanking,
+  } = useItemMembership({
+    items,
+    userData,
+    refreshItems,
+    refreshLists,
+    refreshRankings,
+  });
+
+  // Collection/ranking CRUD + remove-shared, standardized on
+  // ErrorHandler.handle + toast.
+  const collectionCrud = useEntityCrud({
+    kind: "list",
+    userData,
+    allUsers,
+    refreshEntities: refreshLists,
+  });
+  const rankingCrud = useEntityCrud({
+    kind: "ranking",
+    userData,
+    allUsers,
+    refreshEntities: refreshRankings,
+  });
 
   /**
-   * Handles adding a library item to a collection (mirrors the Library page so
-   * home posters offer the same "Add to list" action).
+   * Handles editing a collection name (and optional description)
    */
-  const handleAddToList = async (listId: string, itemId: string) => {
-    if (!userData) {
-      throw new Error("User not authenticated");
-    }
-
-    const item = items.find((i) => i.id === itemId);
-    if (!item) {
-      throw new Error("Item not found in library");
-    }
-
-    // Fetch the latest list to check current membership.
-    const currentList = await FirestoreService.getList(listId);
-    if (!currentList) {
-      throw new Error("List not found");
-    }
-
-    const isAlreadyInList = currentList.items.some((listItem) => {
-      if (listItem.tmdbId !== item.tmdbId) {
-        return false;
-      }
-      if (item.mediaType === "movie") {
-        return true;
-      }
-      const listItemSeason = listItem.seasonNumber;
-      const itemSeason = item.seasonNumber;
-      if (listItemSeason === undefined && itemSeason === undefined) {
-        return true;
-      }
-      if (listItemSeason === undefined || itemSeason === undefined) {
-        return false;
-      }
-      return listItemSeason === itemSeason;
-    });
-
-    if (isAlreadyInList) {
-      throw new Error("This item is already in the collection");
-    }
-
-    const itemMetadata = extractListItemMetadata(item);
-    await FirestoreService.updateList(listId, {
-      items: [...currentList.items, itemMetadata],
-    });
-
-    // Keep any linked rankings in sync.
-    await FirestoreService.syncCollectionToRankings(listId, itemMetadata);
-
-    await refreshLists();
-  };
-
-  /**
-   * Handles removing a library item from a collection (when it is de-selected
-   * in the multi-select AddToListModal). Mirrors handleAddToList.
-   */
-  const handleRemoveFromList = async (listId: string, itemId: string) => {
-    if (!userData) {
-      throw new Error("User not authenticated");
-    }
-
-    const item = items.find((i) => i.id === itemId);
-    if (!item) {
-      throw new Error("Item not found in library");
-    }
-
-    // Fetch the latest list to remove from current state.
-    const currentList = await FirestoreService.getList(listId);
-    if (!currentList) {
-      throw new Error("List not found");
-    }
-
-    // Filter out the matching item (tmdbId; seasonNumber for TV shows)
-    const remainingItems = currentList.items.filter(
-      (listItem) => !listItemMatchesItem(listItem, item)
-    );
-    const removedItemMetadata = currentList.items.find((listItem) =>
-      listItemMatchesItem(listItem, item)
-    );
-
-    await FirestoreService.updateList(listId, {
-      items: remainingItems,
-    });
-
-    // Keep any linked rankings in sync.
-    if (removedItemMetadata) {
-      await FirestoreService.syncCollectionToRankings(
-        listId,
-        undefined,
-        removedItemMetadata
-      );
-    }
-
-    await refreshLists();
-  };
-
-  /**
-   * Handles adding a library item to a ranking. Mirrors handleAddToList: the
-   * item lands in the ranking's unranked items, ready to be ordered on the
-   * ranking detail page.
-   */
-  const handleAddToRanking = async (rankingId: string, itemId: string) => {
-    if (!userData) {
-      throw new Error("User not authenticated");
-    }
-
-    const item = items.find((i) => i.id === itemId);
-    if (!item) {
-      throw new Error("Item not found in library");
-    }
-
-    await FirestoreService.addUnrankedItemToRanking(
-      rankingId,
-      extractListItemMetadata(item)
-    );
-    await refreshRankings();
-  };
-
-  /**
-   * Handles removing a library item from a ranking (when it is de-selected in
-   * the multi-select AddToRankingModal). Mirrors handleRemoveFromRanking on
-   * the Library page.
-   */
-  const handleRemoveFromRanking = async (rankingId: string, itemId: string) => {
-    if (!userData) {
-      throw new Error("User not authenticated");
-    }
-
-    const item = items.find((i) => i.id === itemId);
-    if (!item) {
-      throw new Error("Item not found in library");
-    }
-
-    await FirestoreService.removeItemFromRanking(rankingId, {
-      tmdbId: item.tmdbId,
-      mediaType: item.mediaType,
-      seasonNumber: item.seasonNumber,
-    });
-    await refreshRankings();
-  };
-
-  /**
-   * Handles editing a collection name
-   */
-  const handleEditCollection = async (name: string) => {
+  const handleEditCollection = async (name: string, description?: string) => {
     if (!editingCollection) {
       return;
     }
-    await FirestoreService.updateList(editingCollection.id, { name });
-    await refreshLists();
+    await collectionCrud.rename(editingCollection.id, name, description);
     setEditingCollection(null);
   };
 
@@ -392,28 +221,10 @@ export function Home() {
     }
     try {
       setIsDeletingCollection(true);
-      await FirestoreService.deleteList(deleteCollectionId);
-      await refreshLists();
+      await collectionCrud.remove(deleteCollectionId);
       setDeleteCollectionId(null);
-    } catch (error) {
-      const errorMessage = ErrorHandler.handle(error, "Delete Collection");
-      toast(errorMessage, "error");
-      throw error;
     } finally {
       setIsDeletingCollection(false);
-    }
-  };
-
-  /**
-   * Handles toggling pin status of a collection
-   */
-  const handleTogglePinCollection = async (listId: string, pinned: boolean) => {
-    try {
-      await FirestoreService.updateList(listId, { pinned });
-      await refreshLists();
-    } catch (error) {
-      const errorMessage = ErrorHandler.handle(error, "Toggle Collection Pin");
-      toast(errorMessage, "error");
     }
   };
 
@@ -424,8 +235,7 @@ export function Home() {
     if (!editingRanking) {
       return;
     }
-    await FirestoreService.updateRanking(editingRanking.id, { name });
-    await refreshRankings();
+    await rankingCrud.rename(editingRanking.id, name);
     setEditingRanking(null);
   };
 
@@ -438,28 +248,10 @@ export function Home() {
     }
     try {
       setIsDeletingRanking(true);
-      await FirestoreService.deleteRanking(deleteRankingId);
-      await refreshRankings();
+      await rankingCrud.remove(deleteRankingId);
       setDeleteRankingId(null);
-    } catch (error) {
-      const errorMessage = ErrorHandler.handle(error, "Delete Ranking");
-      toast(errorMessage, "error");
-      throw error;
     } finally {
       setIsDeletingRanking(false);
-    }
-  };
-
-  /**
-   * Handles toggling pin status of a ranking
-   */
-  const handleTogglePinRanking = async (rankingId: string, pinned: boolean) => {
-    try {
-      await FirestoreService.updateRanking(rankingId, { pinned });
-      await refreshRankings();
-    } catch (error) {
-      const errorMessage = ErrorHandler.handle(error, "Toggle Ranking Pin");
-      toast(errorMessage, "error");
     }
   };
 
@@ -479,44 +271,9 @@ export function Home() {
   };
 
   /**
-   * Handles removing a shared list
+   * Handles removing a shared list (delegates to the shared CRUD hook)
    */
-  const handleRemoveShared = async (listId: string) => {
-    if (!userData) {
-      return;
-    }
-
-    const sharedInfo = sharedListMap.get(listId);
-    if (!sharedInfo) {
-      return;
-    }
-
-    try {
-      const list = lists.find((l) => l.id === listId);
-      if (!list) {
-        return;
-      }
-
-      // Find the share request
-      const shareRequest = acceptedShareRequests.find(
-        (req) => req.listId === listId && req.toUserId === userData.id
-      );
-
-      if (shareRequest) {
-        await FirestoreService.unshareCollection(
-          listId,
-          undefined,
-          shareRequest.fromUserId,
-          userData.id
-        );
-        await refreshLists();
-        toast("Collection removed from your collections", "success");
-      }
-    } catch (error) {
-      const errorMessage = ErrorHandler.handle(error, "Remove Shared Collection");
-      toast(errorMessage, "error");
-    }
-  };
+  const handleRemoveShared = collectionCrud.removeShared;
 
   /**
    * Handles sharing a ranking
@@ -534,38 +291,19 @@ export function Home() {
   };
 
   /**
-   * Handles removing a shared ranking
+   * Handles removing a shared ranking (delegates to the shared CRUD hook)
    */
-  const handleRemoveSharedRanking = async (rankingId: string) => {
-    if (!userData) {
-      return;
-    }
+  const handleRemoveSharedRanking = rankingCrud.removeShared;
 
-    const sharedInfo = sharedRankingMap.get(rankingId);
-    if (!sharedInfo) {
-      return;
-    }
+  /**
+   * Toggles the pin flag of a collection (delegates to the shared CRUD hook)
+   */
+  const handleTogglePinCollection = collectionCrud.togglePin;
 
-    try {
-      const shareRequest = acceptedRankingShareRequests.find(
-        (req) => req.rankingId === rankingId && req.toUserId === userData.id
-      );
-
-      if (shareRequest) {
-        await FirestoreService.unshareCollection(
-          undefined,
-          rankingId,
-          shareRequest.fromUserId,
-          userData.id
-        );
-        await refreshRankings();
-        toast("Ranking removed from your rankings", "success");
-      }
-    } catch (error) {
-      const errorMessage = ErrorHandler.handle(error, "Remove Shared Ranking");
-      toast(errorMessage, "error");
-    }
-  };
+  /**
+   * Toggles the pin flag of a ranking (delegates to the shared CRUD hook)
+   */
+  const handleTogglePinRanking = rankingCrud.togglePin;
 
   /**
    * Navigate to the library with "watching" filter (Currently Watching → View All).
@@ -619,8 +357,13 @@ export function Home() {
           <>
             <HomeStats items={items} />
             <HomeSections
-              currentlyWatching={currentlyWatching}
-              recentlyAdded={recentlyAdded}
+              currentlyWatching={currentlyWatchingAll.slice(
+                0,
+                CURRENTLY_WATCHING_LIMIT
+              )}
+              currentlyWatchingTotal={currentlyWatchingAll.length}
+              recentlyAdded={recentlyAddedAll.slice(0, RECENTLY_ADDED_LIMIT)}
+              recentlyAddedTotal={recentlyAddedAll.length}
               collections={listsWithShareInfo}
               items={items}
               pinnedCollections={pinnedCollections}
@@ -670,6 +413,7 @@ export function Home() {
           onClose={() => setEditingCollection(null)}
           onCreate={handleEditCollection}
           initialName={editingCollection?.name || ""}
+          initialDescription={editingCollection?.description ?? ""}
           isEditing={true}
         />
 

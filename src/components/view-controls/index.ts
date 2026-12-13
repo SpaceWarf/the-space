@@ -1,2 +1,3 @@
 export { ViewControls } from "./ViewControls";
-export type { GroupByMode } from "./ViewControls";
+export { GROUP_BY_MODES, isGroupByMode } from "./groupBy";
+export type { GroupByMode } from "./groupBy";
