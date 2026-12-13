@@ -1,4 +1,4 @@
-import type { TmdbSeason } from "../../../../state/tmdb";
+import type { TmdbSeason } from "../../state/tmdb";
 
 /**
  * SeasonSelection component props
@@ -8,8 +8,10 @@ type SeasonSelectionProps = {
   seasons: TmdbSeason[];
   /** Selected season numbers */
   selectedSeasons: number[];
-  /** Existing season numbers (already in library) */
+  /** Existing season numbers (already at the destination) */
   existingSeasons: Set<number>;
+  /** Label for seasons that already exist at the destination */
+  existingLabel: string;
   /** Season toggle handler */
   onSeasonToggle: (seasonNumber: number) => void;
   /** Select all available seasons handler */
@@ -26,6 +28,7 @@ export function SeasonSelection({
   seasons,
   selectedSeasons,
   existingSeasons,
+  existingLabel,
   onSeasonToggle,
   onSelectAll,
   onDeselectAll,
@@ -102,7 +105,7 @@ export function SeasonSelection({
                 </div>
                 {isExisting && (
                   <div className="add-item-modal__season-existing">
-                    Already in library
+                    {existingLabel}
                   </div>
                 )}
               </div>
@@ -119,4 +122,3 @@ export function SeasonSelection({
     </div>
   );
 }
-

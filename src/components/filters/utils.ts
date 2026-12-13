@@ -28,6 +28,10 @@ export function getSortLabel(option: SortOption): string {
       return "Added Date (Newest)";
     case "added_date_asc":
       return "Added Date (Oldest)";
+    case "watched_date_desc":
+      return "Watched Date (Newest)";
+    case "watched_date_asc":
+      return "Watched Date (Oldest)";
   }
 }
 
@@ -43,6 +47,8 @@ export const SORT_OPTIONS: SortOption[] = [
   "rating_asc",
   "added_date_desc",
   "added_date_asc",
+  "watched_date_desc",
+  "watched_date_asc",
 ];
 
 /**

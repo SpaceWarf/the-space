@@ -1,7 +1,7 @@
 ---
 title: Discover filter architecture
 description: Unify Discover's filter state, persistence, filter-panel chrome, and sort models behind one architecture
-status: active
+status: done
 ---
 
 # 020_discover-architecture - one filter architecture behind four tabs

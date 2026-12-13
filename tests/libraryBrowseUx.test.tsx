@@ -229,3 +229,30 @@ test("ViewControls renders a group dropdown with one option per mode and emits c
   expect(selected).toEqual(["genre"]);
   expect(host.querySelector(".sort-menu__list")).toBeNull();
 });
+
+test("watched-date sort orders items by watchedAt, unwatched items last", async (): Promise<void> => {
+  // Use flat (ungrouped) view so all items render in one grid regardless of
+  // the status-section collapse state.
+  localStorage.setItem("space.library.groupBy", JSON.stringify("none"));
+  mocks.items = [
+    makeItem({ id: "a", title: "Never", status: "to_watch" }),
+    makeItem({ id: "b", title: "Oldest", status: "watched", watchedAt: new Date("2026-01-15T00:00:00.000Z") }),
+    makeItem({ id: "c", title: "Newest", status: "watched", watchedAt: new Date("2026-06-01T00:00:00.000Z") }),
+    makeItem({ id: "d", title: "Middle", status: "watched", watchedAt: new Date("2026-03-10T00:00:00.000Z") }),
+  ];
+
+  // Default sort is added_date_desc; switch to watched_date_desc via URL.
+  const host = await mountLibrary("/library?sort=watched_date_desc");
+  const titles = Array.from(
+    host.querySelectorAll(".media-tile__title")
+  ).map((node): string => node.textContent ?? "");
+  // Newest watched first, unwatched last.
+  expect(titles).toEqual(["Newest", "Middle", "Oldest", "Never"]);
+
+  // Reverse: oldest watched first, unwatched still last.
+  const reversed = await mountLibrary("/library?sort=watched_date_asc");
+  const reversedTitles = Array.from(
+    reversed.querySelectorAll(".media-tile__title")
+  ).map((node): string => node.textContent ?? "");
+  expect(reversedTitles).toEqual(["Oldest", "Middle", "Newest", "Never"]);
+});

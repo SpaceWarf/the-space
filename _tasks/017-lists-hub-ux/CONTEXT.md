@@ -1,7 +1,7 @@
 ---
 title: Collections and rankings hub UX
 description: URL-synced search, sorting, progress, and dead-end fixes for the collections and rankings hubs and detail pages
-status: active
+status: done
 ---
 
 # 017_lists-hub-ux - make the hubs browsable, not just listable

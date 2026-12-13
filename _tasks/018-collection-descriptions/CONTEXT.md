@@ -1,7 +1,7 @@
 ---
 title: Collection descriptions
 description: Add an optional one-line description to collections, from data model through UI
-status: active
+status: done
 ---
 
 # 018_collection-descriptions - say what a collection is for

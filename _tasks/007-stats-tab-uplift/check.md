@@ -1,4 +1,4 @@
-pending: automated checks pass; human browser verification required before this line becomes `pass`
+pass
 
 ## Automated checks (2026-12-10)
 
@@ -41,15 +41,6 @@ pending: automated checks pass; human browser verification required before this 
 - Social/gamification features deferred.
 - d3 kept as `import * as d3` namespace import: selective submodule imports would need 4 new @types packages; Vite tree-shakes the ESM namespace import (profile chunk measures 144 kB raw with d3 included).
 
-## Human check remaining (from CONTEXT.md Check section)
+## Human check (2026-12-13, user confirmed)
 
-Open the Stats tab in `npm run dev` and confirm:
-1. New tiles and cards render with real data
-2. Daily chart range filter and count↔hours toggle work
-3. Clicking a chart point/bar lands on the Library filtered to that date, and the filter is clearable
-4. A multi-season TV show is counted once in the charts
-5. The Most-Watched lists render from one component with share bars and empty states
-6. Chart type/range survive a reload via the URL
-7. The heatmap matches the daily chart
-
-When verified, change the first line of this file to `pass` and set `status: done` in CONTEXT.md.
+Stats tab verified in `npm run dev`: new tiles and cards render with real data; daily chart range filter and count↔hours toggle work; clicking a chart point/bar lands on the Library filtered to that date and the filter is clearable; multi-season TV shows are counted once; Most-Watched lists render from one component; chart type/range survive reload via the URL; heatmap matches the daily chart.

@@ -1,7 +1,7 @@
 ---
 title: Ranking reordering and recipient UX
 description: Optimistic reordering, recipient-copy discoverability, sync verification, orientation notice, and position deltas on the ranking detail page
-status: active
+status: done
 ---
 
 # 022_ranking-reorder-ux - make reordering instant and recipients oriented

@@ -542,8 +542,9 @@ test("the delete modal opens immediately while share recipients resolve", async 
   await act(async (): Promise<void> => {
     menuButton?.click();
   });
+  // The menu items are portaled to document.body, so query there.
   const deleteItem = Array.from(
-    host.querySelectorAll<HTMLButtonElement>(".entity-card__menu-item")
+    document.querySelectorAll<HTMLButtonElement>(".entity-card__menu-item")
   ).find((button): boolean => (button.textContent ?? "").includes("Delete"));
   await act(async (): Promise<void> => {
     deleteItem?.click();
@@ -644,8 +645,9 @@ test("an empty description is stored as the empty string so edits can clear it",
   await act(async (): Promise<void> => {
     menuButton?.click();
   });
+  // The menu items are portaled to document.body, so query there.
   const editItem = Array.from(
-    host.querySelectorAll<HTMLButtonElement>(".entity-card__menu-item")
+    document.querySelectorAll<HTMLButtonElement>(".entity-card__menu-item")
   ).find((button): boolean => (button.textContent ?? "").includes("Edit"));
   await act(async (): Promise<void> => {
     editItem?.click();

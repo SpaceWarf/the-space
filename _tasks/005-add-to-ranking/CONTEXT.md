@@ -1,7 +1,7 @@
 ---
 title: Add to Ranking from posters
 description: Mirror the multi-select Add to List flow for rankings — a poster overlay action opens a ranking picker that adds or removes the item from the user's rankings.
-status: active
+status: done
 ---
 
 # 005_add-to-ranking - rankings get the list flow

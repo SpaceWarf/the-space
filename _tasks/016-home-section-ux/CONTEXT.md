@@ -1,7 +1,7 @@
 ---
 title: Homepage section UX decisions
 description: Make Home section truncation and zero-count behavior deliberate instead of accidental
-status: active
+status: done
 ---
 
 # 016_home-section-ux - truncation and empty sections, on purpose

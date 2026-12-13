@@ -1,7 +1,7 @@
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { ITEM_STATUS } from "../../constants/status";
 import { DataContext } from "../../contexts/DataContext";
-import { formatRuntime } from "../../features/library/components/AddItemModal/utils";
+import { formatRuntime } from "../add-item-modal/utils";
 import { useToast } from "../../hooks";
 import { FirestoreService } from "../../services/firestore";
 import { getSeerrPlaybackId } from "../../utils/seerrPlayback";

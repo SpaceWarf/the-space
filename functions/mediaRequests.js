@@ -193,11 +193,11 @@ function parseAvailabilityEvent(body) {
   )
     throw new Error("Invalid webhook.");
   if (body.notificationType !== "ItemAdded") return null;
-  if (!["Movie", "Series"].includes(body.mediaType)) return null;
+  if (!["movie", "tv"].includes(body.mediaType)) return null;
   if (typeof body.tmdbId !== "string" || !/^[1-9]\d*$/.test(body.tmdbId))
     throw new Error("Invalid media ID.");
   return seerr.validateIdentity({
-    mediaType: body.mediaType === "Movie" ? "movie" : "tv",
+    mediaType: body.mediaType,
     tmdbId: Number(body.tmdbId),
   });
 }
@@ -283,10 +283,10 @@ async function deleteMedia(db, uid, input) {
       "This media is actively kept by another library.",
     );
   const detail = await seerr.fetchDetails(identity);
-  if (!detail.managed || !detail.media)
+  if (!detail.media)
     throw new HttpsError(
       "failed-precondition",
-      "Seerr cannot manage this downloaded media.",
+      "This media is not available in Seerr.",
     );
   await seerr.deleteMediaFiles(detail.media.id);
   try {

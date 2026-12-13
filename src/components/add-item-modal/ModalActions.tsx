@@ -1,17 +1,14 @@
-import { Spinner } from "../../../../components/spinner/spinner";
-import type { TmdbEnrichedItem } from "../../../../state/tmdb";
+import { Spinner } from "../spinner/spinner";
 
 /**
  * ModalActions component props
  */
 type ModalActionsProps = {
-  /** Selected item */
-  selectedItem: TmdbEnrichedItem;
-  /** Selected seasons (for TV shows) */
-  selectedSeasons: number[];
-  /** Whether item is a duplicate */
-  isDuplicate: boolean;
-  /** Whether item is being added */
+  /** Label for the primary add button */
+  addLabel: string;
+  /** Whether the add button is disabled */
+  isDisabled: boolean;
+  /** Whether an add is in progress */
   isAdding: boolean;
   /** Back button click handler */
   onBack: () => void;
@@ -26,19 +23,13 @@ type ModalActionsProps = {
  * Displays action buttons at the bottom of the modal
  */
 export function ModalActions({
-  selectedItem,
-  selectedSeasons,
-  isDuplicate,
+  addLabel,
+  isDisabled,
   isAdding,
   onBack,
   onAdd,
   addButtonRef,
 }: ModalActionsProps) {
-  const isDisabled =
-    isAdding ||
-    isDuplicate ||
-    (selectedItem.mediaType === "tv" && selectedSeasons.length === 0);
-
   return (
     <div className="add-item-modal__actions">
       <button
@@ -55,24 +46,16 @@ export function ModalActions({
         type="button"
         className="add-item-modal__add btn-primary"
         onClick={onAdd}
-        disabled={isDisabled}
-        aria-label={
-          selectedItem.mediaType === "tv"
-            ? `Add ${selectedSeasons.length} season${selectedSeasons.length !== 1 ? "s" : ""} to library`
-            : "Add to library"
-        }
+        disabled={isAdding || isDisabled}
+        aria-label={addLabel}
       >
         {isAdding ? (
           <>
             <Spinner size="small" variant="dots" />
             <span>Adding...</span>
           </>
-        ) : selectedItem.mediaType === "tv" ? (
-          `Add ${selectedSeasons.length} Season${
-            selectedSeasons.length !== 1 ? "s" : ""
-          }`
         ) : (
-          "Add to Library"
+          addLabel
         )}
       </button>
     </div>

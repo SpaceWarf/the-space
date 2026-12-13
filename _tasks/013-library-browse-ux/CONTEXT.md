@@ -1,7 +1,7 @@
 ---
 title: Library browse UX batch
 description: Add a result count, more group-by modes, and richer search to the Library page
-status: active
+status: done
 ---
 
 # 013_library-browse-ux - browse the library, don't just filter it
