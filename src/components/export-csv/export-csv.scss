@@ -1,0 +1,198 @@
+@use "../../styles/theme" as *;
+
+// ============================================================================
+// EXPORT CSV MODAL
+// ============================================================================
+
+.export-csv {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-md;
+}
+
+.export-csv__toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $spacing-md;
+  flex-wrap: wrap;
+}
+
+.export-csv__count {
+  font-size: $font-size-sm;
+  color: $text-secondary;
+}
+
+.export-csv__quick-actions {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+}
+
+.export-csv__quick-action {
+  padding: $spacing-xs $spacing-md;
+  font-size: $font-size-sm;
+  font-weight: $font-weight-semibold;
+  color: $text-secondary;
+  background-color: transparent;
+  border: 1px solid $border-primary;
+  border-radius: $radius-full;
+  cursor: pointer;
+  transition: color $transition-base, border-color $transition-base,
+    background-color $transition-base;
+
+  &:hover {
+    color: $text-primary;
+    border-color: $brand-red;
+    background-color: $bg-tertiary;
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+}
+
+.export-csv__hint {
+  margin: 0;
+  font-size: $font-size-sm;
+  color: $text-tertiary;
+}
+
+.export-csv__columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: $spacing-sm $spacing-md;
+  margin: 0;
+  padding: $spacing-md;
+  border: 1px solid $border-primary;
+  border-radius: $radius-lg;
+}
+
+.export-csv__legend {
+  padding: 0 $spacing-xs;
+  font-size: $font-size-sm;
+  font-weight: $font-weight-semibold;
+  color: $text-secondary;
+}
+
+.export-csv__column {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+  font-size: $font-size-sm;
+  color: $text-primary;
+  cursor: pointer;
+
+  input {
+    width: 16px;
+    height: 16px;
+    accent-color: $brand-red;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+}
+
+// ============================================================================
+// EXPORT MENU (dropdown trigger)
+// ----------------------------------------------------------------------------
+// The dropdown that fronts the export actions (CSV today, print later). The
+// trigger's own styles mirror the app's secondary pill button so the control
+// looks at home wherever it is dropped; callers may still pass a surface class
+// (e.g. "detail-hero__action") for pixel-perfect match with neighbors.
+// ============================================================================
+
+.export-menu {
+  position: relative;
+  display: inline-flex;
+}
+
+.export-menu__trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: $spacing-sm;
+  padding: $spacing-sm $spacing-lg;
+  background-color: transparent;
+  color: $text-primary;
+  border: 1px solid $border-primary;
+  border-radius: $radius-full;
+  font-size: $font-size-base;
+  font-weight: $font-weight-semibold;
+  cursor: pointer;
+  transition: background-color $transition-base, border-color $transition-base,
+    color $transition-base, box-shadow $transition-base;
+
+  &:hover {
+    background-color: $bg-tertiary;
+    border-color: rgba($brand-red, 0.5);
+    color: $text-primary;
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+
+  &[aria-expanded="true"] {
+    border-color: $border-focus;
+  }
+}
+
+.export-menu__caret {
+  font-size: $font-size-xs;
+  color: $text-secondary;
+  pointer-events: none;
+  transition: transform $transition-base;
+
+  &--open {
+    transform: rotate(180deg);
+  }
+}
+
+.export-menu__list {
+  position: absolute;
+  top: calc(100% + #{$spacing-xs});
+  right: 0;
+  min-width: 100%;
+  width: max-content;
+  max-width: 280px;
+  margin: 0;
+  padding: $spacing-sm;
+  list-style: none;
+  @include glass-surface($bg-secondary, 0.94, 16px);
+  border-radius: $radius-lg;
+  box-shadow: $shadow-xl;
+  z-index: 1001;
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-xs;
+}
+
+.export-menu__item {
+  display: flex;
+  align-items: center;
+  gap: $spacing-md;
+  width: 100%;
+  padding: $spacing-sm;
+  background-color: transparent;
+  border: none;
+  border-radius: $radius-md;
+  color: $text-primary;
+  font-size: $font-size-sm;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color $transition-base, background-color $transition-base;
+
+  &:hover {
+    background-color: $bg-tertiary;
+  }
+
+  &:focus-visible {
+    outline: none;
+    background-color: $bg-tertiary;
+  }
+
+  i {
+    font-size: $font-size-xs;
+    color: $brand-red;
+  }
+}

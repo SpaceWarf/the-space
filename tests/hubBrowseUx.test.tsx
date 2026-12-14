@@ -6,6 +6,10 @@ import type { User as FirebaseUser } from "firebase/auth";
 import { afterEach, beforeAll, afterAll, expect, test, vi } from "vitest";
 import { DataProvider } from "../src/contexts/DataProvider";
 import { FirestoreService } from "../src/services/firestore";
+import {
+  ITEM_EXPORT_COLUMNS,
+  RANKING_EXPORT_COLUMNS,
+} from "../src/components/export-csv";
 import { Lists } from "../src/pages/lists/lists";
 import { Rankings } from "../src/pages/rankings/rankings";
 import { ListDetail } from "../src/pages/list-detail/list-detail";
@@ -697,4 +701,231 @@ test("collection descriptions render on the card and are searchable", async (): 
   // The hub search matches descriptions (018 coordinates with 017's search).
   const searchHost = await mountPage("/collections?search=rainy");
   expect(cardTitles(searchHost)).toEqual(["Cozy Nights"]);
+});
+
+test("the collection detail export trigger is a dropdown that opens the export modal", async (): Promise<void> => {
+  mocks.users = [user];
+  mocks.lists = [
+    makeList({
+      id: "l1",
+      name: "Favourites",
+      items: [makeEntry({ title: "Dune", tmdbId: 1 })],
+    }),
+  ];
+
+  await mountPage("/collections/l1");
+
+  // The header's export trigger is the dropdown; it starts closed.
+  const trigger = document.querySelector<HTMLButtonElement>(
+    ".export-menu__trigger"
+  );
+  expect(trigger).not.toBeNull();
+  expect(trigger?.getAttribute("aria-expanded")).toBe("false");
+
+  await act(async (): Promise<void> => {
+    trigger?.click();
+  });
+  expect(trigger?.getAttribute("aria-expanded")).toBe("true");
+  const csvItem = Array.from(
+    document.querySelectorAll<HTMLButtonElement>(".export-menu__item")
+  ).find((button): boolean => (button.textContent ?? "").includes("Export CSV"));
+  expect(csvItem).toBeDefined();
+
+  // Selecting the item closes the dropdown and opens the export modal.
+  await act(async (): Promise<void> => {
+    csvItem?.click();
+  });
+  expect(document.querySelector(".export-menu__list")).toBeNull();
+  expect(document.querySelector(".base-modal__title")?.textContent).toBe(
+    "Export Collection"
+  );
+  expect(document.querySelector(".export-csv__count")?.textContent).toBe(
+    "1 row will be exported"
+  );
+});
+
+// ---------------------------------------------------------------------------
+// Card-menu CSV export (024)
+// ---------------------------------------------------------------------------
+
+/**
+ * Stubs URL.createObjectURL / URL.revokeObjectURL (jsdom lacks them).
+ * @returns The createObjectURL spy (its first call's first argument is the Blob)
+ */
+function stubObjectURL(): { createObjectURL: ReturnType<typeof vi.fn> } {
+  const createObjectURL = vi.fn((): string => "blob:stub");
+  const revokeObjectURL = vi.fn();
+  Object.defineProperty(URL, "createObjectURL", {
+    value: createObjectURL,
+    configurable: true,
+    writable: true,
+  });
+  Object.defineProperty(URL, "revokeObjectURL", {
+    value: revokeObjectURL,
+    configurable: true,
+    writable: true,
+  });
+  return { createObjectURL };
+}
+
+/**
+ * Reads a Blob's text content (jsdom's Blob has no .text()).
+ * @param blob - The blob to read
+ * @returns The decoded text (BOM included)
+ */
+function readBlob(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (): void =>
+      resolve(
+        new TextDecoder("utf-8", { ignoreBOM: true }).decode(
+          reader.result as ArrayBuffer
+        )
+      );
+    reader.onerror = (): void => reject(reader.error);
+    reader.readAsArrayBuffer(blob);
+  });
+}
+
+/**
+ * Opens the first card's kebab menu and clicks the item with the given label.
+ * @param label - The menu item's visible label
+ */
+async function clickCardMenuItem(label: string): Promise<void> {
+  const menuButton = document.querySelector<HTMLButtonElement>(
+    ".entity-card__menu-button"
+  );
+  await act(async (): Promise<void> => {
+    menuButton?.click();
+  });
+  // The menu items are portaled to document.body, so query there.
+  const item = Array.from(
+    document.querySelectorAll<HTMLButtonElement>(".entity-card__menu-item")
+  ).find((button): boolean => (button.textContent ?? "").includes(label));
+  await act(async (): Promise<void> => {
+    item?.click();
+  });
+}
+
+test("the collection card menu exports its entries in collection order", async (): Promise<void> => {
+  mocks.users = [user];
+  mocks.lists = [
+    makeList({
+      id: "l1",
+      name: "Favourites",
+      items: [
+        makeEntry({
+          title: "Dune",
+          tmdbId: 1,
+          releaseDate: "2021-10-22",
+          genres: [{ id: 878, name: "Sci-Fi" }],
+        }),
+        makeEntry({ title: "Severance", tmdbId: 2, mediaType: "tv", seasonNumber: 1 }),
+      ],
+    }),
+  ];
+  const { createObjectURL } = stubObjectURL();
+  vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(
+    (): void => {}
+  );
+
+  const host = await mountPage("/collections");
+  await clickCardMenuItem("Export CSV");
+
+  // The export modal opens with the collection's rows, one per entry.
+  expect(document.querySelector(".base-modal__title")?.textContent).toBe(
+    "Export Collection"
+  );
+  expect(document.querySelector(".export-csv__count")?.textContent).toBe(
+    "2 rows will be exported"
+  );
+
+  // Export: downloads one CSV row per entry, in collection order.
+  await act(async (): Promise<void> => {
+    const exportButton = Array.from(
+      document.querySelectorAll<HTMLButtonElement>("button")
+    ).find((button): boolean => button.textContent?.trim() === "Export CSV");
+    exportButton?.click();
+  });
+
+  expect(createObjectURL).toHaveBeenCalledTimes(1);
+  const blob = createObjectURL.mock.calls[0]?.[0] as Blob;
+  const text = await readBlob(blob);
+  const lines = text.replace(/^\uFEFF/, "").split("\r\n");
+  expect(lines[0]).toBe(ITEM_EXPORT_COLUMNS.map((column) => column.label).join(","));
+  expect(lines).toHaveLength(3);
+  expect(lines[1]?.startsWith("Dune,Movie,2021-10-22,2021,")).toBe(true);
+  expect(lines[2]?.startsWith("Severance,TV,")).toBe(true);
+
+  // The modal closes after a successful download.
+  expect(document.querySelector(".base-modal")).toBeNull();
+  expect(host).toBeTruthy();
+});
+
+test("the ranking card menu exports ranked items in rank order", async (): Promise<void> => {
+  mocks.users = [user];
+  mocks.rankings = [
+    makeRanking({
+      id: "r1",
+      name: "Best Of",
+      items: [
+        makeEntry({ title: "Dune", tmdbId: 1 }),
+        makeEntry({ title: "Alien", tmdbId: 2 }),
+      ],
+      unrankedItems: [makeEntry({ title: "Zzz", tmdbId: 3 })],
+    }),
+  ];
+  const { createObjectURL } = stubObjectURL();
+  vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(
+    (): void => {}
+  );
+
+  await mountPage("/rankings");
+  await clickCardMenuItem("Export CSV");
+
+  expect(document.querySelector(".base-modal__title")?.textContent).toBe(
+    "Export Ranking"
+  );
+  // Unranked items are not part of the ranking's order, so they are excluded.
+  expect(document.querySelector(".export-csv__count")?.textContent).toBe(
+    "2 rows will be exported"
+  );
+
+  await act(async (): Promise<void> => {
+    const exportButton = Array.from(
+      document.querySelectorAll<HTMLButtonElement>("button")
+    ).find((button): boolean => button.textContent?.trim() === "Export CSV");
+    exportButton?.click();
+  });
+
+  expect(createObjectURL).toHaveBeenCalledTimes(1);
+  const blob = createObjectURL.mock.calls[0]?.[0] as Blob;
+  const text = await readBlob(blob);
+  const lines = text.replace(/^\uFEFF/, "").split("\r\n");
+  expect(lines[0]).toBe(RANKING_EXPORT_COLUMNS.map((column) => column.label).join(","));
+  expect(lines).toHaveLength(3);
+  // Rank leads each row: 1, then 2, in ranking order.
+  expect(lines[1]?.startsWith("1,Dune,")).toBe(true);
+  expect(lines[2]?.startsWith("2,Alien,")).toBe(true);
+});
+
+test("the collection card menu keeps Export CSV ahead of the destructive actions", async (): Promise<void> => {
+  mocks.users = [user];
+  mocks.lists = [makeList({ id: "l1", name: "Favorites" })];
+
+  const host = await mountPage("/collections");
+  const menuButton = host.querySelector<HTMLButtonElement>(
+    ".entity-card__menu-button"
+  );
+  await act(async (): Promise<void> => {
+    menuButton?.click();
+  });
+  const labels = Array.from(
+    document.querySelectorAll<HTMLButtonElement>(".entity-card__menu-item")
+  ).map((button): string => button.textContent ?? "");
+  const exportIndex = labels.findIndex((label) => label.includes("Export CSV"));
+  const deleteIndex = labels.findIndex((label) => label.includes("Delete"));
+  expect(exportIndex).toBeGreaterThanOrEqual(0);
+  expect(deleteIndex).toBeGreaterThanOrEqual(0);
+  expect(exportIndex).toBeLessThan(deleteIndex);
 });
