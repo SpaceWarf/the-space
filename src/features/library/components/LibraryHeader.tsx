@@ -1,5 +1,5 @@
 import { Button } from "../../../components/button";
-import { ExportMenu } from "../../../components/export-csv";
+import { ExportMenu, printAction } from "../../../components/export-csv";
 import "../styles/library-header.scss";
 
 /**
@@ -32,6 +32,7 @@ export function LibraryHeader({ onAddItem, onExport }: LibraryHeaderProps) {
                 label: "Export CSV",
                 onClick: onExport,
               },
+              printAction(),
             ]}
           />
         )}

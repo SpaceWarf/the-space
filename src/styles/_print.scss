@@ -1,0 +1,138 @@
+/**
+ * Print stylesheet (025)
+ *
+ * The print sheet for the app. When the browser print dialog opens (the
+ * Print item in each surface's Export dropdown), app chrome is hidden and
+ * only the content survives: a minimal title line (entity name + counts)
+ * and the item grid, styled exactly as on screen.
+ *
+ * Printed rows are whatever is on screen (WYSIWYG): Library/Collection
+ * pages respect the active filters and sort, and groups collapsed on screen
+ * are not in the DOM, so they don't print either.
+ */
+
+@media print {
+  @page {
+    margin: 14mm 12mm;
+  }
+
+  // ========================================================================
+  // KEEP THE APP'S COLORS
+  // ========================================================================
+  // Browsers strip background graphics when printing by default. The app is
+  // dark-themed (white text on near-black surfaces), so stripped backgrounds
+  // would make white text invisible and drop the rank badge's red, the
+  // rating star's yellow, and the metadata gradient. `print-color-adjust:
+  // exact` is inherited and overrides the browser's background-graphics
+  // setting: backgrounds, gradients, and accent colors print as they appear
+  // on screen. Poster artwork is <img> content and always prints.
+  html {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  body {
+    background-color: white !important;
+  }
+
+  // Entrance animations hold their hidden `from` state during the stagger
+  // delay; disable them so no tile prints mid-fade.
+  * {
+    animation: none !important;
+  }
+
+  // ========================================================================
+  // HIDDEN CHROME
+  // ========================================================================
+
+  // Global: app header, skip link, announcement banner, toasts, any open
+  // modal, and the export dropdown trigger.
+  .header,
+  .skip-link,
+  .announcement-banner,
+  .toast-container,
+  .base-modal,
+  .export-menu {
+    display: none !important;
+  }
+
+  // Library page: the "My Library" title line stays; filters, view controls,
+  // the watched banner, and the result count go.
+  .library-header__actions,
+  .filters-panel,
+  .library__watched-banner,
+  .library__view-controls,
+  .library__result-count {
+    display: none !important;
+  }
+
+  // Collection detail: view controls and the collection/ranking cross-link.
+  .list-detail__view-controls,
+  .list-detail__cross-link {
+    display: none !important;
+  }
+
+  // Ranking detail: cross-link, panel headers, drag hints, loading state,
+  // the unranked section (unranked items are not part of a ranking's order,
+  // matching the CSV export semantics), and the side-by-side recipient /
+  // read-only panel.
+  .ranking-detail__cross-link,
+  .ranking-detail__panel-header,
+  .ranking-detail__section-hint,
+  .ranking-detail__loading,
+  .ranking-detail__unranked-section,
+  .ranking-detail__right-panel {
+    display: none !important;
+  }
+
+  // Detail heroes: the eyebrow/title/subtitle line and the stat counts stay;
+  // the backdrop, scrim, action buttons, back/edit controls, and progress
+  // ring go.
+  .detail-hero__backdrop,
+  .detail-hero__scrim,
+  .detail-hero__actions,
+  .detail-hero__back,
+  .detail-hero__edit,
+  .detail-hero .progress-ring {
+    display: none !important;
+  }
+
+  // Tile chrome: hover-revealed action overlays, download/play buttons,
+  // ranking delete + reorder controls, and add-to-library footers. The
+  // download-status indicator on posters is informational and stays.
+  .poster__actions,
+  .poster__download,
+  .poster__download-indicator,
+  .poster__play,
+  .media-tile__delete,
+  .ranking-item__reorder,
+  .item-actions {
+    display: none !important;
+  }
+
+  // ========================================================================
+  // PRINT LAYOUT
+  // ========================================================================
+
+  // The side-by-side ranking layout is a two-column grid; with the right
+  // panel hidden, collapse it so the ranked list uses the full page width.
+  .ranking-detail__content {
+    display: block !important;
+  }
+
+  // Keep individual tiles intact across page breaks, and keep headings with
+  // their first row.
+  .media-tile {
+    break-inside: avoid;
+  }
+
+  h1,
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+
+  .media-tile--dimmed {
+    opacity: 1 !important;
+  }
+}
