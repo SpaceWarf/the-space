@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useNavigate } from "react-router";
 import { DetailHero } from "../../../components/detail-hero";
-import { ExportMenu } from "../../../components/export-csv";
+import { ExportMenu, printAction } from "../../../components/export-csv";
 import { ProgressRing } from "../../../components/progress-ring";
 import { ITEM_STATUS } from "../../../constants";
 import { UI_CONSTANTS } from "../../../constants/ui";
@@ -139,6 +139,7 @@ export function ListDetailHeader({
               label: "Export CSV",
               onClick: onExport,
             },
+            printAction(),
           ]}
         />
       )}
