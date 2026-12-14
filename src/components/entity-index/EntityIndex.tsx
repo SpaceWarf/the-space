@@ -21,6 +21,13 @@ type EntityIndexProps<T> = {
   onCreate: () => void;
   /** Items to render in the grid */
   items: T[];
+  /**
+   * Key that forces the card grid to remount when it changes (e.g. the sort
+   * mode). Without it, React moves the keyed card nodes on reorder, which
+   * restarts their entrance animations inconsistently — only the moved cards
+   * animate. Remounting replays the staggered entrance in the new order.
+   */
+  gridKey?: string;
   /** Renders a single card for an item */
   renderCard: (item: T) => ReactNode;
   /** Content shown when there are no items (search-aware empty state) */
@@ -47,6 +54,7 @@ export function EntityIndex<T>({
   createAriaLabel,
   onCreate,
   items,
+  gridKey,
   renderCard,
   emptyState,
   tabs,
@@ -104,7 +112,12 @@ export function EntityIndex<T>({
       )}
 
       {items.length > 0 ? (
-        <div className="entity-index__grid">{items.map(renderCard)}</div>
+        // The gridKey remounts the grid when the sort changes, so the staggered
+        // entrance replays cleanly in the new order (moved keyed nodes would
+        // restart their animations inconsistently otherwise).
+        <div className="entity-index__grid" key={gridKey}>
+          {items.map(renderCard)}
+        </div>
       ) : (
         emptyState
       )}

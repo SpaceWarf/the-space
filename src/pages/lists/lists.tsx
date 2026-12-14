@@ -262,6 +262,7 @@ export function Lists() {
           />
         }
         items={filteredAndSortedLists}
+        gridKey={effectiveSortMode}
         renderCard={(list) => {
           const sharedInfo = sharedMap.get(list.id);
           const isShared = sharedInfo !== undefined;
