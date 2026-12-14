@@ -268,6 +268,7 @@ export function Rankings() {
           />
         }
         items={filteredAndSortedRankings}
+        gridKey={effectiveSortMode}
         renderCard={(ranking) => {
           const sharedInfo = sharedMap.get(ranking.id);
           const isShared = !!sharedInfo;
