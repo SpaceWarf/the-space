@@ -18,6 +18,11 @@ import { DeleteConfirmModal } from "../../components/delete-confirm-modal";
 import { EmptyState } from "../../components/empty-state";
 import { Button } from "../../components/button";
 import {
+  ExportCsvModal,
+  ITEM_EXPORT_COLUMNS,
+  buildExportFilename,
+} from "../../components/export-csv";
+import {
   useEntityCrud,
   useItemMembership,
   useLibraryFilterState,
@@ -119,6 +124,7 @@ export function ListDetail() {
   const [list, setList] = useState<List | null>(null);
   const [linkedRanking, setLinkedRanking] = useState<Ranking | null>(null);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [isExportOpen, setIsExportOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -744,6 +750,7 @@ export function ListDetail() {
           onDelete={isOwned ? handleDeleteClick : undefined}
           onShare={isOwned ? handleShare : undefined}
           onRemoveShared={isShared ? handleRemoveShared : undefined}
+          onExport={() => setIsExportOpen(true)}
           isShared={isShared}
           sharedBy={sharedBy}
           shareCount={shareCount}
@@ -836,6 +843,19 @@ export function ListDetail() {
             onItemAdded={handleItemAdded}
           />
         )}
+
+        {/* CSV export (024): rows are exactly the filtered + sorted view
+            above, so active filters decide what lands in the file. Available
+            on shared collections too (read-only export). */}
+        <ExportCsvModal
+          isOpen={isExportOpen}
+          onClose={() => setIsExportOpen(false)}
+          title="Export Collection"
+          columns={ITEM_EXPORT_COLUMNS}
+          rows={filteredAndSortedItems}
+          filename={buildExportFilename("collection", list.name)}
+          storageKey="space.export.columns.collection"
+        />
 
         {isOwned && list && (
           <ShareListModal

@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { useNavigate } from "react-router";
 import { DetailHero } from "../../../components/detail-hero";
+import { ExportMenu } from "../../../components/export-csv";
 import { ProgressRing } from "../../../components/progress-ring";
 import { ITEM_STATUS } from "../../../constants";
 import { UI_CONSTANTS } from "../../../constants/ui";
@@ -18,6 +19,7 @@ type ListDetailHeaderProps = {
   onDelete?: () => void;
   onShare?: () => void;
   onRemoveShared?: () => void;
+  onExport?: () => void;
   isShared?: boolean;
   sharedBy?: User | null;
   shareCount?: number;
@@ -35,6 +37,7 @@ export function ListDetailHeader({
   onDelete,
   onShare,
   onRemoveShared,
+  onExport,
   isShared = false,
   sharedBy = null,
   shareCount = 0,
@@ -124,6 +127,20 @@ export function ListDetailHeader({
             </span>
           )}
         </button>
+      )}
+      {onExport && (
+        <ExportMenu
+          triggerClassName="detail-hero__action"
+          ariaLabel="Export collection"
+          items={[
+            {
+              id: "csv",
+              icon: "fas fa-download",
+              label: "Export CSV",
+              onClick: onExport,
+            },
+          ]}
+        />
       )}
       {isOwned && onDelete && (
         <button

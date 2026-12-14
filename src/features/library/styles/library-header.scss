@@ -34,6 +34,13 @@
   }
 }
 
+.library-header__actions {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+  flex-shrink: 0;
+}
+
 .library-header__add-button {
   flex-shrink: 0;
 }

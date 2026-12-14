@@ -1,5 +1,10 @@
-import React, { useContext, useMemo } from "react";
+import React, { useContext, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
+import {
+  buildExportFilename,
+  ExportCsvModal,
+  RANKING_EXPORT_COLUMNS,
+} from "../../../components/export-csv";
 import {
   EntityCard,
   type CardMenuItem,
@@ -57,6 +62,7 @@ const RankingCardComponent = function RankingCard({
   const navigate = useNavigate();
   const { items } = useLibraryItems();
   const { userData } = useContext(DataContext);
+  const [isExportOpen, setIsExportOpen] = useState(false);
 
   /**
    * Whether the current user owns this ranking.
@@ -109,6 +115,20 @@ const RankingCardComponent = function RankingCard({
 
     return [...ranked, ...unranked];
   }, [items, ranking.items, ranking.unrankedItems]);
+
+  /**
+   * Rows for the CSV export (024): the ranked items in ranking order, each
+   * carrying its 1-based rank. Library items are preferred where one matches;
+   * otherwise a metadata-derived display item fills in. Unranked items are
+   * not part of the ranking's order, so they are not exported.
+   */
+  const exportRows = useMemo(() => {
+    const map = buildLibraryItemMap(items);
+    return ranking.items.map((metadata, index) => ({
+      ...enrichWithLibrary(metadata, map),
+      rank: index + 1,
+    }));
+  }, [items, ranking.items]);
 
   /**
    * Ranked/unranked item counts (still needed for inline stats).
@@ -198,6 +218,19 @@ const RankingCardComponent = function RankingCard({
           },
         });
       }
+    }
+    // CSV export (024): available on every ranking card, owned or shared
+    // (a read-only export), placed before the destructive actions.
+    menu.push({
+      id: "export",
+      icon: "fas fa-download",
+      label: "Export CSV",
+      onClick: (e) => {
+        e.stopPropagation();
+        setIsExportOpen(true);
+      },
+    });
+    if (isOwned) {
       if (onDelete) {
         menu.push({
           id: "delete",
@@ -237,23 +270,34 @@ const RankingCardComponent = function RankingCard({
   ]);
 
   return (
-    <EntityCard
-      title={ranking.name}
-      pinned={ranking.pinned}
-      sharedByInitials={
-        isShared && sharedBy && !originLabel ? getUserInitials(sharedBy) : null
-      }
-      sharedByLabel={sharedBy ? `Shared by ${sharedBy.name}` : undefined}
-      originLabel={originLabel}
-      shareCount={shareCount}
-      onShareClick={isOwned && onShare ? () => onShare(ranking) : undefined}
-      menuItems={menuItems}
-      menuAriaLabel="Ranking options"
-      previewItems={previewItems}
-      totalItems={stats.total}
-      stats={statsInline}
-      onOpen={() => navigate(`/rankings/${ranking.id}`)}
-    />
+    <>
+      <EntityCard
+        title={ranking.name}
+        pinned={ranking.pinned}
+        sharedByInitials={
+          isShared && sharedBy && !originLabel ? getUserInitials(sharedBy) : null
+        }
+        sharedByLabel={sharedBy ? `Shared by ${sharedBy.name}` : undefined}
+        originLabel={originLabel}
+        shareCount={shareCount}
+        onShareClick={isOwned && onShare ? () => onShare(ranking) : undefined}
+        menuItems={menuItems}
+        menuAriaLabel="Ranking options"
+        previewItems={previewItems}
+        totalItems={stats.total}
+        stats={statsInline}
+        onOpen={() => navigate(`/rankings/${ranking.id}`)}
+      />
+      <ExportCsvModal
+        isOpen={isExportOpen}
+        onClose={() => setIsExportOpen(false)}
+        title="Export Ranking"
+        columns={RANKING_EXPORT_COLUMNS}
+        rows={exportRows}
+        filename={buildExportFilename("ranking", ranking.name)}
+        storageKey="space.export.columns.ranking"
+      />
+    </>
   );
 };
 

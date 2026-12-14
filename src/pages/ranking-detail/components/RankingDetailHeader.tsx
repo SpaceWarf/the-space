@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { useNavigate } from "react-router";
 import { DetailHero } from "../../../components/detail-hero";
+import { ExportMenu } from "../../../components/export-csv";
 import { UI_CONSTANTS } from "../../../constants/ui";
 import { TmdbService } from "../../../services/tmdb";
 import type { Ranking } from "../../../state/ranking";
@@ -14,6 +15,7 @@ type RankingDetailHeaderProps = {
   onDelete?: () => void;
   onShare?: () => void;
   onRemoveShared?: () => void;
+  onExport?: () => void;
   isShared?: boolean;
   sharedBy?: User | null;
   shareCount?: number;
@@ -31,6 +33,7 @@ export function RankingDetailHeader({
   onDelete,
   onShare,
   onRemoveShared,
+  onExport,
   isShared = false,
   sharedBy = null,
   shareCount = 0,
@@ -94,6 +97,20 @@ export function RankingDetailHeader({
             </span>
           )}
         </button>
+      )}
+      {onExport && (
+        <ExportMenu
+          triggerClassName="detail-hero__action"
+          ariaLabel="Export ranking"
+          items={[
+            {
+              id: "csv",
+              icon: "fas fa-download",
+              label: "Export CSV",
+              onClick: onExport,
+            },
+          ]}
+        />
       )}
       {onRemoveShared && (
         <button

@@ -1,5 +1,10 @@
-import React, { useContext, useMemo } from "react";
+import React, { useContext, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
+import {
+  buildExportFilename,
+  ExportCsvModal,
+  ITEM_EXPORT_COLUMNS,
+} from "../../../components/export-csv";
 import {
   EntityCard,
   type CardMenuItem,
@@ -10,6 +15,10 @@ import { UI_CONSTANTS } from "../../../constants/ui";
 import { DataContext } from "../../../contexts/DataContext";
 import { TmdbService } from "../../../services/tmdb";
 import { listItemMatchesItem, type List } from "../../../state/list";
+import {
+  buildLibraryItemMap,
+  enrichWithLibrary,
+} from "../../../state/mediaDisplay";
 import type { User } from "../../../state/user";
 import { getUserInitials } from "../../../utils/userInitials";
 import { useLibraryItems } from "../../library";
@@ -45,6 +54,7 @@ const ListCardComponent = function ListCard({
   const navigate = useNavigate();
   const { items } = useLibraryItems();
   const { userData } = useContext(DataContext);
+  const [isExportOpen, setIsExportOpen] = useState(false);
 
   /**
    * Whether the current user owns this collection.
@@ -144,6 +154,16 @@ const ListCardComponent = function ListCard({
   }, [list.items, listItems]);
 
   /**
+   * Rows for the CSV export (024): one per collection entry, in collection
+   * order. Library items are preferred where one matches (carrying real watch
+   * status); otherwise a metadata-derived display item fills in.
+   */
+  const exportRows = useMemo(() => {
+    const map = buildLibraryItemMap(items);
+    return list.items.map((metadata) => enrichWithLibrary(metadata, map));
+  }, [items, list.items]);
+
+  /**
    * Overflow menu actions based on ownership.
    */
   const menuItems = useMemo<CardMenuItem[]>(() => {
@@ -183,6 +203,19 @@ const ListCardComponent = function ListCard({
           },
         });
       }
+    }
+    // CSV export (024): available on every collection card, owned or shared
+    // (a read-only export), placed before the destructive actions.
+    menu.push({
+      id: "export",
+      icon: "fas fa-download",
+      label: "Export CSV",
+      onClick: (e) => {
+        e.stopPropagation();
+        setIsExportOpen(true);
+      },
+    });
+    if (isOwned) {
       if (onDelete) {
         menu.push({
           id: "delete",
@@ -274,21 +307,32 @@ const ListCardComponent = function ListCard({
   }, [stats, isShared]);
 
   return (
-    <EntityCard
-      title={list.name}
-      description={list.description}
-      pinned={list.pinned}
-      sharedByInitials={isShared && sharedBy ? getUserInitials(sharedBy) : null}
-      sharedByLabel={sharedBy ? `Shared by ${sharedBy.name}` : undefined}
-      shareCount={shareCount}
-      onShareClick={isOwned && onShare ? () => onShare(list) : undefined}
-      menuItems={menuItems}
-      menuAriaLabel="Collection options"
-      previewItems={previewItems}
-      totalItems={list.items.length}
-      stats={statsInline}
-      onOpen={() => navigate(`/collections/${list.id}`)}
-    />
+    <>
+      <EntityCard
+        title={list.name}
+        description={list.description}
+        pinned={list.pinned}
+        sharedByInitials={isShared && sharedBy ? getUserInitials(sharedBy) : null}
+        sharedByLabel={sharedBy ? `Shared by ${sharedBy.name}` : undefined}
+        shareCount={shareCount}
+        onShareClick={isOwned && onShare ? () => onShare(list) : undefined}
+        menuItems={menuItems}
+        menuAriaLabel="Collection options"
+        previewItems={previewItems}
+        totalItems={list.items.length}
+        stats={statsInline}
+        onOpen={() => navigate(`/collections/${list.id}`)}
+      />
+      <ExportCsvModal
+        isOpen={isExportOpen}
+        onClose={() => setIsExportOpen(false)}
+        title="Export Collection"
+        columns={ITEM_EXPORT_COLUMNS}
+        rows={exportRows}
+        filename={buildExportFilename("collection", list.name)}
+        storageKey="space.export.columns.collection"
+      />
+    </>
   );
 };
 

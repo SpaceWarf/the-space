@@ -5,6 +5,11 @@ import { Button } from "../../components/button";
 import { SortMenu } from "../../components/sort-menu";
 import { SORT_MENU_OPTIONS } from "../../components/filters";
 import { ViewControls } from "../../components/view-controls";
+import {
+  ExportCsvModal,
+  ITEM_EXPORT_COLUMNS,
+  buildExportFilename,
+} from "../../components/export-csv";
 import { DataContext } from "../../contexts/DataContext";
 import {
   AddItemModal,
@@ -46,6 +51,7 @@ export function Library() {
   const { savedFilters } = useSavedFilters();
   const toast = useToast();
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [isExportOpen, setIsExportOpen] = useState(false);
   const {
     deleteItemId,
     deleteLockCount,
@@ -192,7 +198,10 @@ export function Library() {
   return (
     <PageWrapper>
       <div className="library">
-        <LibraryHeader onAddItem={() => setIsAddModalOpen(true)} />
+        <LibraryHeader
+          onAddItem={() => setIsAddModalOpen(true)}
+          onExport={() => setIsExportOpen(true)}
+        />
 
         <LibraryFilters
           filters={filters}
@@ -303,6 +312,18 @@ export function Library() {
           onClose={() => setIsAddModalOpen(false)}
           onAddItem={handleAddItem}
           existingItems={items}
+        />
+
+        {/* CSV export (024): rows are exactly the filtered + sorted view
+            above, so active filters decide what lands in the file. */}
+        <ExportCsvModal
+          isOpen={isExportOpen}
+          onClose={() => setIsExportOpen(false)}
+          title="Export Library"
+          columns={ITEM_EXPORT_COLUMNS}
+          rows={filteredAndSortedItems}
+          filename={buildExportFilename("library")}
+          storageKey="space.export.columns.library"
         />
 
         <DeleteConfirmModal

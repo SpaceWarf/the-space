@@ -32,6 +32,11 @@ import { ErrorHandler } from "../../utils/errorHandler";
 import { RankedSection } from "./components/RankedSection";
 import { SegmentedControl } from "../../components/segmented-control";
 import { Spinner } from "../../components/spinner/spinner";
+import {
+  ExportCsvModal,
+  RANKING_EXPORT_COLUMNS,
+  buildExportFilename,
+} from "../../components/export-csv";
 import { RankingDetailHeader } from "./components/RankingDetailHeader";
 import { UnrankedSection } from "./components/UnrankedSection";
 import { ReadOnlyRankingView } from "./components/ReadOnlyRankingView";
@@ -109,6 +114,7 @@ export function RankingDetail() {
 
   const [ranking, setRanking] = useState<Ranking | null>(null);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [isExportOpen, setIsExportOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -336,6 +342,16 @@ export function RankingDetail() {
       };
     });
   }, [displayRanking, items]);
+
+  /**
+   * Rows for the CSV export (024): the ranked items in ranking order,
+   * each carrying its 1-based rank. Unranked items are not part of the
+   * ranking's order, so they are not exported.
+   */
+  const exportRows = useMemo(
+    () => rankingItems.map((item, index) => ({ ...item, rank: index + 1 })),
+    [rankingItems]
+  );
 
   /**
    * Gets unranked items (items in the ranking but not yet ranked)
@@ -729,6 +745,7 @@ export function RankingDetail() {
           onDelete={isOwned ? handleDeleteClick : undefined}
           onShare={isOwned ? handleShare : undefined}
           onRemoveShared={isShared ? handleRemoveShared : undefined}
+          onExport={() => setIsExportOpen(true)}
           isShared={isShared}
           sharedBy={sharedBy}
           shareCount={shareCount}
@@ -891,6 +908,19 @@ export function RankingDetail() {
               : handleRemoveUnrankedItem
           }
           isRemoving={isRemoving}
+        />
+
+        {/* CSV export (024): one row per ranked item, in ranking order,
+            with a leading Rank column. Available on shared rankings too
+            (read-only export). */}
+        <ExportCsvModal
+          isOpen={isExportOpen}
+          onClose={() => setIsExportOpen(false)}
+          title="Export Ranking"
+          columns={RANKING_EXPORT_COLUMNS}
+          rows={exportRows}
+          filename={buildExportFilename("ranking", ranking.name)}
+          storageKey="space.export.columns.ranking"
         />
       </div>
     </PageWrapper>

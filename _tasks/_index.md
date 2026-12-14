@@ -24,3 +24,4 @@
 - [Discover browsing UX](021-discover-ux/CONTEXT.md) - Result counts, scroll reset, tabpanel semantics, and accessibility polish for the Discover page (done)
 - [Ranking reordering and recipient UX](022-ranking-reorder-ux/CONTEXT.md) - Optimistic reordering, recipient-copy discoverability, sync verification, orientation notice, and position deltas on the ranking detail page (done)
 - [DataProvider refactor](023-dataprovider-refactor/CONTEXT.md) - Collapse nine hand-wired data-source triples into one factory hook, unify listener lifecycles, and settle the render-gate policy (done)
+- [CSV Export](024-csv-export/CONTEXT.md) - Export Library, Collection, and Ranking items to CSV with a user-chosen column set; rows respect the active filters. Page headers use an Export dropdown (print export to follow); collection and ranking cards offer Export CSV in their kebab menu. (done)
