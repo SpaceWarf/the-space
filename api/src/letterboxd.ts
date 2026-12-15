@@ -1,5 +1,5 @@
 import axios from "axios";
-import { ApiError } from "./errors";
+import { ApiError } from "./errors.js";
 
 const USERNAME_PATTERN = /^[A-Za-z0-9_-]{1,40}$/;
 const MAX_REDIRECTS = 3;

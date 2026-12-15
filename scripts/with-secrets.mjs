@@ -45,7 +45,7 @@ const SECRET_NAMES = [
 const firebaseCli = process.platform === "win32" ? "firebase.cmd" : "firebase";
 
 /** Fetches one secret; resolves to undefined when unset or unavailable. */
-function fetchSecret(name) {
+function fetchSecret(name, attempts = 3) {
   return new Promise((resolve) => {
     const child = spawn(firebaseCli, ["functions:secrets:access", name], {
       shell: process.platform === "win32",
@@ -55,8 +55,17 @@ function fetchSecret(name) {
     child.stdout.on("data", (chunk) => {
       out += chunk;
     });
-    child.on("error", () => resolve(undefined));
-    child.on("close", (code) => resolve(code === 0 && out.trim() ? out.trim() : undefined));
+    child.on("error", () => retry());
+    child.on("close", (code) => {
+      if (code === 0 && out.trim()) resolve(out.trim());
+      else retry();
+    });
+    // Concurrent CLI calls can transiently fail against Secret Manager;
+    // retry a couple of times before giving up on a name.
+    function retry() {
+      if (attempts <= 1) resolve(undefined);
+      else fetchSecret(name, attempts - 1).then(resolve);
+    }
   });
 }
 

@@ -1,5 +1,5 @@
 import axios from "axios";
-import { sonarrConfiguration } from "./config";
+import { sonarrConfiguration } from "./config.js";
 
 interface SonarrSeries {
   id: number;
