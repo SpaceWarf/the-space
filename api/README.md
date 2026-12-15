@@ -12,7 +12,7 @@ Self-hosted Fastify backend that replaces the Firebase Cloud Functions. TypeScri
 | Production build | `npm run build` |
 | Run built server | `npm start` |
 
-`dev` and `start` run through the repo-root `scripts/with-secrets.mjs`, which pulls the secret values from Firebase Secret Manager (see Environment below) and injects them into the server's environment. No `.env` file is needed.
+`dev` and `start` load the repo-root `.env` with Node's built-in `--env-file=../.env` flag (see Environment below). No loader scripts, no Firebase CLI needed at runtime.
 
 ## Routes
 
@@ -29,18 +29,9 @@ Errors use one envelope — `{ error: { code, message } }` — with codes mirror
 
 ## Environment
 
-Secrets live in Firebase Secret Manager — the same store the retired Cloud Functions used. Set them once with the Firebase CLI (requires authentication and the project's `.firebaserc`):
+All configuration lives in one gitignored `.env` at the repo root (shape documented in `.env.example`). The API's npm scripts load it with Node's built-in `--env-file` flag — no dotenv dependency. Plain environment variables still work and take precedence, so a deployment can supply values via systemd/pm2/docker env config instead of the file.
 
-```bash
-firebase functions:secrets:set SEERR_API_KEY
-firebase functions:secrets:set SEERR_WEBHOOK_SECRET
-firebase functions:secrets:set SONARR_API_KEY
-firebase functions:secrets:set FIREBASE_SERVICE_ACCOUNT   # optional; see below
-```
-
-`scripts/with-secrets.mjs` reads each with `firebase functions:secrets:access` at startup and injects it into the environment. Plain environment variables still work and take precedence over what the CLI returns, so a deployment can also supply them via systemd/pm2/docker env config.
-
-**On a headless server**, authenticate the CLI with a service-account key instead of `firebase login`: set `GOOGLE_APPLICATION_CREDENTIALS=/path/to/key.json` (persist it in your process manager, e.g. systemd `Environment=`). The service account needs to read Secret Manager — the project's Editor role covers it.
+**On a server**, copy the `.env` to the host (e.g. `/etc/the-space/.env`, mode 600) and run the API from a checkout there, or inject the same values as plain environment variables through your process manager (systemd `Environment=`/`EnvironmentFile=`) — both work; plain env wins.
 
 | Variable | Source | Purpose |
 |---|---|---|
