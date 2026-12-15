@@ -38,6 +38,7 @@ All configuration lives in one gitignored `.env` at the repo root (shape documen
 | `SEERR_API_URL` | secret or env | Seerr base URL, without `/api/v1` |
 | `SEERR_API_KEY` | secret | Seerr API key (server-side only) |
 | `SEERR_WEBHOOK_SECRET` | secret | Shared secret verified on `POST /seerr/webhook` |
+| `TMDB_ACCESS_TOKEN` | secret | TMDB v3 access token used by the `/tmdb/*` routes (server-side only) |
 | `FIREBASE_SERVICE_ACCOUNT` | secret or env | Inline JSON or path to the service account key used to verify ID tokens and access Firestore. When unset, ambient application default credentials are used. Grants full Firestore admin access — restrict access to the API host and rotate on a schedule. |
 | `SONARR_API_URL` | secret or env | Sonarr base URL (task 027: season-scoped deletion) |
 | `SONARR_API_KEY` | secret | Sonarr API key |
@@ -52,6 +53,7 @@ All configuration lives in one gitignored `.env` at the repo root (shape documen
 - `src/errors.ts` — error envelope + HttpsError-compatible codes
 - `src/config.ts` — environment-backed configuration
 - `src/seerr.ts` — Seerr API client (ported from the old `functions/seerr.js`)
+- `src/tmdb.ts` — TMDB client + strict query validators for `/tmdb/*`
 - `src/sonarr.ts` — Sonarr API client (scaffold for task 027)
 - `src/media-requests.ts` — Firestore transaction logic (ported from `functions/mediaRequests.js`)
 - `src/letterboxd.ts` — Letterboxd RSS proxy

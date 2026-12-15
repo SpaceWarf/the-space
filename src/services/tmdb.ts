@@ -1,4 +1,3 @@
-import axios from "axios";
 import {
   decadeYearRange,
   lengthIntervalBounds,
@@ -21,29 +20,16 @@ import type {
   TmdbSeason,
   TmdbTvSeriesDetailsResponse,
 } from "../state/tmdb";
+import { apiFetch } from "./apiClient";
 import { ErrorHandler } from "../utils/errorHandler";
 
 /**
- * TMDB API base URL
+ * Builds an API path with a URL-encoded query string. TMDB calls now go through
+ * the self-hosted API (`/tmdb/*`), which holds the access token server-side, so
+ * the browser never sees a TMDB credential.
  */
-const TMDB_BASE_URL = "https://api.themoviedb.org/3";
-
-/**
- * Gets TMDB access token from environment variables
- */
-function getAccessToken(): string {
-  const accessToken = import.meta.env.VITE_ENV_TMDB_ACCESS_TOKEN;
-  if (!accessToken) {
-    throw new Error("TMDB access token is not configured");
-  }
-  return accessToken;
-}
-
-/**
- * Builds TMDB API URL
- */
-function buildUrl(
-  endpoint: string,
+function apiPath(
+  path: string,
   params: Record<string, string | number> = {}
 ): string {
   const queryParams = new URLSearchParams(
@@ -53,22 +39,13 @@ function buildUrl(
     }, {} as Record<string, string>)
   );
   const queryString = queryParams.toString();
-  return `${TMDB_BASE_URL}${endpoint}${queryString ? `?${queryString}` : ""}`;
+  return queryString ? `${path}?${queryString}` : path;
 }
 
 /**
- * Gets axios config with Bearer token authentication
- */
-function getAuthConfig() {
-  return {
-    headers: {
-      Authorization: `Bearer ${getAccessToken()}`,
-    },
-  };
-}
-
-/**
- * Service for interacting with The Movie Database (TMDB) API
+ * Service for interacting with The Movie Database (TMDB) API. All requests are
+ * proxied through the self-hosted API's `/tmdb/*` routes; the access token
+ * stays server-side and the exported method signatures are unchanged.
  */
 export class TmdbService {
   /**
@@ -97,14 +74,14 @@ export class TmdbService {
    */
   static async getTrending(): Promise<TmdbMultiSearchResult[]> {
     try {
-      const response = await axios.get<{
+      const data = await apiFetch<{
         page: number;
         results: TmdbMultiSearchResult[];
         total_pages: number;
         total_results: number;
-      }>(buildUrl("/trending/all/week", { language: "en" }), getAuthConfig());
+      }>(apiPath("/tmdb/trending"));
       // Filter out person results and return only movies and TV
-      return response.data.results.filter(
+      return data.results.filter(
         (result): result is TmdbMultiSearchResult =>
           result.media_type === "movie" || result.media_type === "tv"
       );
@@ -127,13 +104,12 @@ export class TmdbService {
     total_results: number;
   }> {
     try {
-      const response = await axios.get<{
+      return await apiFetch<{
         page: number;
         results: TmdbMultiSearchResult[];
         total_pages: number;
         total_results: number;
-      }>(buildUrl("/search/multi", { query, page }), getAuthConfig());
-      return response.data;
+      }>(apiPath("/tmdb/search/multi", { query, page }));
     } catch (error) {
       ErrorHandler.handle(error, "Failed to search TMDB");
       throw error;
@@ -185,7 +161,7 @@ export class TmdbService {
    *
    * @param filters - The active Discover filters
    * @param page - The page of results to request
-   * @returns A params record consumable by buildUrl
+   * @returns A params record consumable by apiPath
    */
   private static buildDiscoverParams(
     filters: DiscoverFilters,
@@ -265,11 +241,9 @@ export class TmdbService {
     page: number = 1
   ): Promise<TmdbDiscoverResponse> {
     try {
-      const response = await axios.get<TmdbDiscoverResponse>(
-        buildUrl("/discover/movie", this.buildDiscoverParams(filters, page)),
-        getAuthConfig()
+      return await apiFetch<TmdbDiscoverResponse>(
+        apiPath("/tmdb/discover/movie", this.buildDiscoverParams(filters, page))
       );
-      return response.data;
     } catch (error) {
       ErrorHandler.handle(error, "Discover Movies");
       throw error;
@@ -282,7 +256,7 @@ export class TmdbService {
    * supported by the TV discover endpoint.
    * @param filters - The active Discover filters
    * @param page - The page of results to request
-   * @returns A params record consumable by buildUrl
+   * @returns A params record consumable by apiPath
    */
   private static buildDiscoverTvParams(
     filters: DiscoverFilters,
@@ -332,15 +306,14 @@ export class TmdbService {
     page: number = 1
   ): Promise<TmdbDiscoverResponse> {
     try {
-      const response = await axios.get<TmdbDiscoverTvResponse>(
-        buildUrl("/discover/tv", this.buildDiscoverTvParams(filters, page)),
-        getAuthConfig()
+      const data = await apiFetch<TmdbDiscoverTvResponse>(
+        apiPath("/tmdb/discover/tv", this.buildDiscoverTvParams(filters, page))
       );
       return {
-        page: response.data.page,
-        total_pages: response.data.total_pages,
-        total_results: response.data.total_results,
-        results: response.data.results.map((tv) => ({
+        page: data.page,
+        total_pages: data.total_pages,
+        total_results: data.total_results,
+        results: data.results.map((tv) => ({
           id: tv.id,
           title: tv.name,
           original_title: tv.original_name,
@@ -376,11 +349,9 @@ export class TmdbService {
     page: number = 1
   ): Promise<TmdbDiscoverResponse> {
     try {
-      const response = await axios.get<TmdbDiscoverResponse>(
-        buildUrl(`/movie/${tmdbId}/recommendations`, { page }),
-        getAuthConfig()
+      return await apiFetch<TmdbDiscoverResponse>(
+        apiPath(`/tmdb/movie/${tmdbId}/recommendations`, { page })
       );
-      return response.data;
     } catch (error) {
       ErrorHandler.handle(error, "Fetch Movie Recommendations");
       throw error;
@@ -399,11 +370,9 @@ export class TmdbService {
     page: number = 1
   ): Promise<TmdbDiscoverResponse> {
     try {
-      const response = await axios.get<TmdbDiscoverResponse>(
-        buildUrl(`/movie/${tmdbId}/similar`, { page }),
-        getAuthConfig()
+      return await apiFetch<TmdbDiscoverResponse>(
+        apiPath(`/tmdb/movie/${tmdbId}/similar`, { page })
       );
-      return response.data;
     } catch (error) {
       ErrorHandler.handle(error, "Fetch Similar Movies");
       throw error;
@@ -421,11 +390,10 @@ export class TmdbService {
       return null;
     }
     try {
-      const response = await axios.get<TmdbFindResponse>(
-        buildUrl(`/find/${trimmed}`, { external_source: "imdb_id" }),
-        getAuthConfig()
+      const data = await apiFetch<TmdbFindResponse>(
+        apiPath(`/tmdb/find/imdb/${trimmed}`)
       );
-      return response.data.movie_results[0]?.id ?? null;
+      return data.movie_results[0]?.id ?? null;
     } catch (error) {
       ErrorHandler.handle(error, "TMDB Find by IMDb");
       return null;
@@ -455,11 +423,10 @@ export class TmdbService {
       if (year !== undefined) {
         params.primary_release_year = year;
       }
-      const response = await axios.get<TmdbDiscoverResponse>(
-        buildUrl("/search/movie", params),
-        getAuthConfig()
+      const data = await apiFetch<TmdbDiscoverResponse>(
+        apiPath("/tmdb/search/movie", params)
       );
-      return response.data.results[0]?.id ?? null;
+      return data.results[0]?.id ?? null;
     } catch (error) {
       ErrorHandler.handle(error, "TMDB Search Movie");
       return null;
@@ -478,11 +445,10 @@ export class TmdbService {
       return [];
     }
     try {
-      const response = await axios.get<TmdbPersonSearchResponse>(
-        buildUrl("/search/person", { query: trimmed, page: 1 }),
-        getAuthConfig()
+      const data = await apiFetch<TmdbPersonSearchResponse>(
+        apiPath("/tmdb/search/person", { query: trimmed, page: 1 })
       );
-      return response.data.results
+      return data.results
         .filter((person) => person.known_for_department === "Acting")
         .sort((a, b) => b.popularity - a.popularity);
     } catch (error) {
@@ -497,11 +463,10 @@ export class TmdbService {
    */
   static async getTvGenres(): Promise<TmdbGenre[]> {
     try {
-      const response = await axios.get<TmdbGenreListResponse>(
-        buildUrl("/genre/tv/list", { language: "en" }),
-        getAuthConfig()
+      const data = await apiFetch<TmdbGenreListResponse>(
+        apiPath("/tmdb/genres/tv")
       );
-      return response.data.genres;
+      return data.genres;
     } catch (error) {
       ErrorHandler.handle(error, "Fetch TV Genres");
       throw error;
@@ -514,11 +479,10 @@ export class TmdbService {
    */
   static async getMovieGenres(): Promise<TmdbGenre[]> {
     try {
-      const response = await axios.get<TmdbGenreListResponse>(
-        buildUrl("/genre/movie/list", { language: "en" }),
-        getAuthConfig()
+      const data = await apiFetch<TmdbGenreListResponse>(
+        apiPath("/tmdb/genres/movie")
       );
-      return response.data.genres;
+      return data.genres;
     } catch (error) {
       ErrorHandler.handle(error, "Fetch Movie Genres");
       throw error;
@@ -532,11 +496,9 @@ export class TmdbService {
     tmdbId: number
   ): Promise<TmdbMovieDetailsResponse> {
     try {
-      const response = await axios.get<TmdbMovieDetailsResponse>(
-        buildUrl(`/movie/${tmdbId}`),
-        getAuthConfig()
+      return await apiFetch<TmdbMovieDetailsResponse>(
+        apiPath(`/tmdb/movie/${tmdbId}`)
       );
-      return response.data;
     } catch (error) {
       ErrorHandler.handle(error, "Fetch TMDB Movie Details");
       throw error;
@@ -550,11 +512,9 @@ export class TmdbService {
     tmdbId: number
   ): Promise<TmdbTvSeriesDetailsResponse> {
     try {
-      const response = await axios.get<TmdbTvSeriesDetailsResponse>(
-        buildUrl(`/tv/${tmdbId}`),
-        getAuthConfig()
+      return await apiFetch<TmdbTvSeriesDetailsResponse>(
+        apiPath(`/tmdb/tv/${tmdbId}`)
       );
-      return response.data;
     } catch (error) {
       ErrorHandler.handle(error, "Fetch TMDB TV Details");
       throw error;
@@ -582,12 +542,10 @@ export class TmdbService {
     mediaType: "movie" | "tv"
   ): Promise<TmdbCreditsResponse> {
     try {
-      const endpoint = `/${mediaType}/${tmdbId}/credits`;
-      const response = await axios.get<TmdbCreditsResponse>(
-        buildUrl(endpoint),
-        getAuthConfig()
+      const data = await apiFetch<TmdbCreditsResponse>(
+        apiPath(`/tmdb/${mediaType}/${tmdbId}/credits`)
       );
-      return response.data;
+      return data;
     } catch (error) {
       ErrorHandler.handle(error, "Fetch TMDB Credits");
       throw error;

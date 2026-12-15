@@ -98,3 +98,14 @@ export function port(): number {
     throw new Error("Invalid PORT.");
   return value;
 }
+
+/**
+ * The TMDB access token, read lazily so tests can swap process.env between
+ * cases. The token never reaches the browser: TMDB calls are proxied through
+ * the API's /tmdb/* routes.
+ */
+export function tmdbAccessToken(): string {
+  const token = readEnv("TMDB_ACCESS_TOKEN");
+  if (!token) throw new Error("TMDB access token is not configured.");
+  return token;
+}

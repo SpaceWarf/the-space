@@ -14,6 +14,7 @@ import {
 import * as mediaRequests from "./media-requests.js";
 import type { Logger, DeleteMediaInput } from "./media-requests.js";
 import * as seerr from "./seerr.js";
+import * as tmdb from "./tmdb.js";
 import { fetchLetterboxdRss as fetchLetterboxdRssImpl } from "./letterboxd.js";
 import { webhookBodyDiagnostic } from "./diagnostics.js";
 
@@ -256,7 +257,183 @@ export async function buildServer(
     },
   );
 
+  // --- TMDB proxy routes (auth required; token stays server-side) ---
+  registerTmdbRoutes(app, deps);
+
   return app;
+}
+
+/**
+ * Registers the TMDB proxy route group. Every route validates its query
+ * parameters strictly (unknown keys rejected), forwards to TMDB with the
+ * server-side token, and returns TMDB's JSON body unchanged. Upstream
+ * failures surface as the shared `unavailable` envelope.
+ */
+function registerTmdbRoutes(app: FastifyInstance, deps: ApiDeps): void {
+  const guard = { preHandler: authHook(deps) };
+
+  app.get(
+    "/tmdb/trending",
+    guard,
+    async (_request, reply) =>
+      reply.send(await tmdb.tmdbGet("/trending/all/week", { language: "en-US" })),
+  );
+
+  app.get(
+    "/tmdb/search/multi",
+    guard,
+    async (request, reply) => {
+      const query = request.query as tmdb.TmdbQuery;
+      tmdb.rejectUnknownQuery(query, ["query", "page"]);
+      return reply.send(
+        await tmdb.tmdbGet("/search/multi", {
+          query: tmdb.requiredQuery(query),
+          page: String(tmdb.page(query)),
+        }),
+      );
+    },
+  );
+
+  app.get(
+    "/tmdb/search/movie",
+    guard,
+    async (request, reply) => {
+      const query = request.query as tmdb.TmdbQuery;
+      tmdb.rejectUnknownQuery(query, ["query", "page", "primary_release_year"]);
+      const params: Record<string, string> = {
+        query: tmdb.requiredQuery(query),
+        page: String(tmdb.page(query)),
+      };
+      const year = tmdb.yearParam(query);
+      if (year !== undefined) params.primary_release_year = year;
+      return reply.send(await tmdb.tmdbGet("/search/movie", params));
+    },
+  );
+
+  app.get(
+    "/tmdb/search/person",
+    guard,
+    async (request, reply) => {
+      const query = request.query as tmdb.TmdbQuery;
+      tmdb.rejectUnknownQuery(query, ["query", "page"]);
+      return reply.send(
+        await tmdb.tmdbGet("/search/person", {
+          query: tmdb.requiredQuery(query),
+          page: String(tmdb.page(query)),
+        }),
+      );
+    },
+  );
+
+  app.get(
+    "/tmdb/discover/movie",
+    guard,
+    async (request, reply) =>
+      reply.send(
+        await tmdb.tmdbGet(
+          "/discover/movie",
+          tmdb.discoverParams(request.query as tmdb.TmdbQuery, "movie"),
+        ),
+      ),
+  );
+
+  app.get(
+    "/tmdb/discover/tv",
+    guard,
+    async (request, reply) =>
+      reply.send(
+        await tmdb.tmdbGet(
+          "/discover/tv",
+          tmdb.discoverParams(request.query as tmdb.TmdbQuery, "tv"),
+        ),
+      ),
+  );
+
+  app.get(
+    "/tmdb/movie/:tmdbId",
+    guard,
+    async (request, reply) => {
+      const id = tmdb.tmdbIdParam((request.params as { tmdbId?: string }).tmdbId);
+      return reply.send(await tmdb.tmdbGet(`/movie/${id}`, {}));
+    },
+  );
+
+  app.get(
+    "/tmdb/tv/:tmdbId",
+    guard,
+    async (request, reply) => {
+      const id = tmdb.tmdbIdParam((request.params as { tmdbId?: string }).tmdbId);
+      return reply.send(await tmdb.tmdbGet(`/tv/${id}`, {}));
+    },
+  );
+
+  app.get(
+    "/tmdb/movie/:tmdbId/credits",
+    guard,
+    async (request, reply) => {
+      const id = tmdb.tmdbIdParam((request.params as { tmdbId?: string }).tmdbId);
+      return reply.send(await tmdb.tmdbGet(`/movie/${id}/credits`, {}));
+    },
+  );
+
+  app.get(
+    "/tmdb/tv/:tmdbId/credits",
+    guard,
+    async (request, reply) => {
+      const id = tmdb.tmdbIdParam((request.params as { tmdbId?: string }).tmdbId);
+      return reply.send(await tmdb.tmdbGet(`/tv/${id}/credits`, {}));
+    },
+  );
+
+  app.get(
+    "/tmdb/movie/:tmdbId/recommendations",
+    guard,
+    async (request, reply) => {
+      const id = tmdb.tmdbIdParam((request.params as { tmdbId?: string }).tmdbId);
+      return reply.send(
+        await tmdb.tmdbGet(`/movie/${id}/recommendations`, {
+          page: String(tmdb.page(request.query as tmdb.TmdbQuery)),
+        }),
+      );
+    },
+  );
+
+  app.get(
+    "/tmdb/movie/:tmdbId/similar",
+    guard,
+    async (request, reply) => {
+      const id = tmdb.tmdbIdParam((request.params as { tmdbId?: string }).tmdbId);
+      return reply.send(
+        await tmdb.tmdbGet(`/movie/${id}/similar`, {
+          page: String(tmdb.page(request.query as tmdb.TmdbQuery)),
+        }),
+      );
+    },
+  );
+
+  app.get(
+    "/tmdb/genres/:type",
+    guard,
+    async (request, reply) => {
+      const type = (request.params as { type?: string }).type;
+      if (type !== "movie" && type !== "tv")
+        throw new ApiError("invalid-argument", "Invalid genre type.");
+      return reply.send(await tmdb.tmdbGet(`/genre/${type}/list`, { language: "en-US" }));
+    },
+  );
+
+  app.get(
+    "/tmdb/find/imdb/:imdbId",
+    guard,
+    async (request, reply) => {
+      const imdbId = tmdb.imdbIdParam(
+        (request.params as { imdbId?: string }).imdbId,
+      );
+      return reply.send(
+        await tmdb.tmdbGet(`/find/${imdbId}`, { external_source: "imdb_id" }),
+      );
+    },
+  );
 }
 
 /** Builds the preHandler hook that verifies the Firebase ID token. */
