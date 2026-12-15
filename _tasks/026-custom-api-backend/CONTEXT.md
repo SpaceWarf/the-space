@@ -6,7 +6,7 @@ status: active
 
 # 026_custom-api-backend - Replace all Firebase Functions with a TypeScript Fastify API
 
-One job: Build a self-hosted TypeScript Fastify API in a new `api/` directory (sibling of `functions/`, own `package.json`), with a standard CRUD route shape grouped per backend service (`/api/seerr/*`, `/api/letterboxd/*`, later `/api/sonarr/*`), replacing all five Firebase Cloud Functions. Delete the entire `functions/` directory.
+One job: Build a self-hosted TypeScript Fastify API in a new `api/` directory (sibling of `functions/`, own `package.json`), with a standard CRUD route shape grouped per backend service (`/seerr/*`, `/letterboxd/*`, later `/api/sonarr/*`), replacing all five Firebase Cloud Functions. Delete the entire `functions/` directory.
 
 Decisions (locked): TypeScript for the API; `api/` lives in this repo (not a separate repo); Fastify; standard CRUD routes grouped per backend service.
 
@@ -28,7 +28,7 @@ Decisions (locked): TypeScript for the API; `api/` lives in this repo (not a sep
   - `src/services/functions.ts` — update to call the new API
   - `src/services/letterboxd.ts` — update to call the new API
   - `functions/` — delete entire directory after migration
-  - `vite.config.ts` — add dev-server proxy `/api` → `http://localhost:3000`
+  - `vite.config.ts` — add dev-server proxy `/api` → `http://localhost:3000` (rewrite strips the prefix; the API serves unprefixed routes)
   - `README.md`, `_shared/workflows.md`, `AGENTS.md` — document the new `api/` commands and structure
 
 Do NOT load: other tasks' folders, `_archive/`, the whole `_shared/` folder.
@@ -50,21 +50,21 @@ Do NOT load: other tasks' folders, `_archive/`, the whole `_shared/` folder.
 7. **Letterboxd logic**: Port the Letterboxd RSS proxy (redirect validation, size limits) from `functions/index.js` to `api/src/letterboxd.ts`.
 
 8. **API routes** (standard CRUD shape, grouped per backend service): `api/src/index.ts` registers:
-   - `GET /api/seerr/media` — list the Seerr catalog (replaces `getMediaDataV2`; one bulk list call, same response shape `{ seerr: { items, error } }` so the frontend transport swap is pure)
-   - `GET /api/seerr/media/:id` — single media detail (new)
-   - `POST /api/seerr/media/:id/requests` — request media (replaces `requestMedia`)
-   - `DELETE /api/seerr/media/:id/file` — delete files (replaces `deleteSeerrMedia`)
-   - `POST /api/seerr/webhook` — replaces `seerrAvailabilityWebhook`; no Firebase auth (Seerr can't send a token), but verify a shared webhook secret (`SEERR_WEBHOOK_SECRET`, sent as a header Caddy injects or configured in Seerr's webhook settings)
-   - `GET /api/letterboxd/:username/rss` — replaces `getLetterboxdRss`
+   - `GET /seerr/media` — list the Seerr catalog (replaces `getMediaDataV2`; one bulk list call, same response shape `{ seerr: { items, error } }` so the frontend transport swap is pure)
+   - `GET /seerr/media/:id` — single media detail (new)
+   - `POST /seerr/media/:id/requests` — request media (replaces `requestMedia`)
+   - `DELETE /seerr/media/:id/file` — delete files (replaces `deleteSeerrMedia`)
+   - `POST /seerr/webhook` — replaces `seerrAvailabilityWebhook`; no Firebase auth (Seerr can't send a token), but verify a shared webhook secret (`SEERR_WEBHOOK_SECRET`, sent as a header Caddy injects or configured in Seerr's webhook settings)
+   - `GET /letterboxd/:username/rss` — replaces `getLetterboxdRss`
    - All routes except the webhook use the auth hook
    - Body validation via Fastify JSON schemas per route, preserving the strict shape checks the callables had (`additionalProperties: false`, integer bounds)
    - `@fastify/rate-limit` on the Seerr and Letterboxd routes (per-IP, generous) and on the webhook
    - `@fastify/cors` restricted to the app's origin(s)
    - Graceful shutdown: close Fastify on SIGTERM/SIGINT
 
-9. **Frontend transport swap**: Update `src/services/seerr.ts`, `src/services/functions.ts`, and `src/services/letterboxd.ts` to fetch the new API endpoints (Bearer token from the current Firebase user) instead of `httpsCallable`. Keep response shapes identical so consuming components don't change. Add the API base URL to the frontend env/config (`VITE_API_URL`, defaulting to same-origin `/api`).
+9. **Frontend transport swap**: Update `src/services/seerr.ts`, `src/services/functions.ts`, and `src/services/letterboxd.ts` to fetch the new API endpoints (Bearer token from the current Firebase user) instead of `httpsCallable`. Keep response shapes identical so consuming components don't change. Add the API base URL to the frontend env/config (`VITE_API_URL`, defaulting to same-origin — the dev proxy maps `/api/*` to the API's unprefixed routes).
 
-10. **Vite dev proxy**: Add `server.proxy` in `vite.config.ts` mapping `/api` → `http://localhost:3000` so dev needs no CORS.
+10. **Vite dev proxy**: Add `server.proxy` in `vite.config.ts` mapping `/api` → `http://localhost:3000` (with a rewrite stripping the prefix) so dev needs no CORS.
 
 11. **Tests**: Port `functions/seerr.test.js` and `functions/mediaRequests.test.js` to `api/test/` using Fastify `inject` + Node `--test` (no supertest needed). Add `api/test/letterboxd.test.ts` and webhook-secret tests.
 
@@ -72,7 +72,7 @@ Do NOT load: other tasks' folders, `_archive/`, the whole `_shared/` folder.
 
 13. **Deployment + docs**: Document running the API (systemd service or `pm2`/`docker`, behind the existing Caddy proxy at `request.the-space.tv`), the env vars (`SEERR_API_KEY`, `SONARR_API_URL`, `SONARR_API_KEY`, `SEERR_WEBHOOK_SECRET`, `FIREBASE_SERVICE_ACCOUNT`), and the Caddy snippet proxying `/api/*` to the API. Update `README.md`, `_shared/workflows.md` (new command rows: `npm --prefix api dev`, `npm --prefix api test`), and `AGENTS.md` (source map gains `api/`).
 
-14. **Seerr webhook configuration**: Update Seerr's webhook settings to point at `https://request.the-space.tv/api/seerr/webhook` (documented in README).
+14. **Seerr webhook configuration**: Update Seerr's webhook settings to point at `https://request.the-space.tv/seerr/webhook` (documented in README).
 
 15. **Commands**: Run `npm run lint`, `npm test` from the workspace root, and `npm --prefix api test` for API tests.
 

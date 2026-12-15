@@ -212,11 +212,11 @@ All configuration lives in a single gitignored `.env` at the repo root — see `
 
 The self-hosted Fastify API (`api/`) replaces the old Firebase Cloud Functions. Authenticated routes expose fixed operations; the browser never sends service URLs or credentials:
 
-- `GET /api/seerr/media`: `{ seerr: { items, error } }`, including scan-backed Jellyfin playback IDs and added dates.
-- `POST /api/seerr/media/:mediaType/:tmdbId/requests`: shared-account movie or all-season TV request with app-user notification attribution.
-- `DELETE /api/seerr/media/:mediaType/:tmdbId/file`: fresh server-side ownership, active-library and admin-lock checks before whole-movie/series deletion.
-- `GET /api/letterboxd/:username/rss`: bounded public RSS fetch at the fixed Letterboxd origin.
-- `POST /api/seerr/webhook`: Seerr availability events; verified with a shared secret instead of a Firebase token.
+- `GET /seerr/media`: `{ seerr: { items, error } }`, including scan-backed Jellyfin playback IDs and added dates.
+- `POST /seerr/media/:mediaType/:tmdbId/requests`: shared-account movie or all-season TV request with app-user notification attribution.
+- `DELETE /seerr/media/:mediaType/:tmdbId/file`: fresh server-side ownership, active-library and admin-lock checks before whole-movie/series deletion.
+- `GET /letterboxd/:username/rss`: bounded public RSS fetch at the fixed Letterboxd origin.
+- `POST /seerr/webhook`: Seerr availability events; verified with a shared secret instead of a Firebase token.
 
 ### Backend configuration
 
@@ -228,7 +228,7 @@ The Firebase service account key grants full Firestore admin access — store it
 
 ### Seerr availability webhook
 
-Configure Seerr's webhook agent to POST to the API's `/api/seerr/webhook` endpoint (routed through the Caddy proxy at `https://request.the-space.tv/api/seerr/webhook`). Enable `MEDIA_AVAILABLE`; test notifications are acknowledged without creating app notifications. Set the `X-Webhook-Secret` header to the configured `SEERR_WEBHOOK_SECRET` and use:
+Configure Seerr's webhook agent to POST to the API's `/seerr/webhook` endpoint (routed through the Caddy proxy at `https://api.the-space.tv/seerr/webhook`). Enable `MEDIA_AVAILABLE`; test notifications are acknowledged without creating app notifications. Set the `X-Webhook-Secret` header to the configured `SEERR_WEBHOOK_SECRET` and use:
 
 ```json
 {
@@ -272,14 +272,13 @@ The project deploys to Firebase Hosting (frontend) and a self-hosted server (API
    node dist/index.js
    ```
 
-   Caddy routes `/api/*` on `request.the-space.tv` to the API server. If the frontend is served from a different origin, set `CORS_ORIGINS` to the frontend's origin(s). Caddyfile snippet:
+   Caddy routes the API's paths on `api.the-space.tv` to the API server. The API serves unprefixed routes (`/seerr/*`, `/letterboxd/*`), so no path rewriting is needed. If the frontend is served from a different origin, set `CORS_ORIGINS` to the frontend's origin(s). Caddyfile snippet:
 
    ```caddyfile
-   request.the-space.tv {
-       handle_path /api/* {
+   api.the-space.tv {
+       handle {
            reverse_proxy 127.0.0.1:3000
        }
-       # ... existing Seerr handling ...
    }
    ```
 

@@ -18,12 +18,12 @@ Self-hosted Fastify backend that replaces the Firebase Cloud Functions. TypeScri
 
 | Route | Auth | Replaces |
 |---|---|---|
-| `GET /api/seerr/media` | Firebase ID token | `getMediaDataV2` callable |
-| `GET /api/seerr/media/:mediaType/:tmdbId` | Firebase ID token | (new) |
-| `POST /api/seerr/media/:mediaType/:tmdbId/requests` | Firebase ID token | `requestMedia` callable |
-| `DELETE /api/seerr/media/:mediaType/:tmdbId/file` | Firebase ID token | `deleteSeerrMedia` callable |
-| `POST /api/seerr/webhook` | `X-Webhook-Secret` header | `seerrAvailabilityWebhook` |
-| `GET /api/letterboxd/:username/rss` | Firebase ID token | `getLetterboxdRss` callable |
+| `GET /seerr/media` | Firebase ID token | `getMediaDataV2` callable |
+| `GET /seerr/media/:mediaType/:tmdbId` | Firebase ID token | (new) |
+| `POST /seerr/media/:mediaType/:tmdbId/requests` | Firebase ID token | `requestMedia` callable |
+| `DELETE /seerr/media/:mediaType/:tmdbId/file` | Firebase ID token | `deleteSeerrMedia` callable |
+| `POST /seerr/webhook` | `X-Webhook-Secret` header | `seerrAvailabilityWebhook` |
+| `GET /letterboxd/:username/rss` | Firebase ID token | `getLetterboxdRss` callable |
 
 Errors use one envelope — `{ error: { code, message } }` — with codes mirroring the old HttpsError codes (`unauthenticated`, `invalid-argument`, `permission-denied`, `failed-precondition`, `unavailable`), so the frontend's error handling keeps working.
 
@@ -37,7 +37,7 @@ All configuration lives in one gitignored `.env` at the repo root (shape documen
 |---|---|---|
 | `SEERR_API_URL` | secret or env | Seerr base URL, without `/api/v1` |
 | `SEERR_API_KEY` | secret | Seerr API key (server-side only) |
-| `SEERR_WEBHOOK_SECRET` | secret | Shared secret verified on `POST /api/seerr/webhook` |
+| `SEERR_WEBHOOK_SECRET` | secret | Shared secret verified on `POST /seerr/webhook` |
 | `FIREBASE_SERVICE_ACCOUNT` | secret or env | Inline JSON or path to the service account key used to verify ID tokens and access Firestore. When unset, ambient application default credentials are used. Grants full Firestore admin access — restrict access to the API host and rotate on a schedule. |
 | `SONARR_API_URL` | secret or env | Sonarr base URL (task 027: season-scoped deletion) |
 | `SONARR_API_KEY` | secret | Sonarr API key |

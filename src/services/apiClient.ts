@@ -1,12 +1,14 @@
 import { auth } from "../config/firebase";
 
 /**
- * Base URL for the self-hosted API. Same-origin `/api` by default: the Vite
- * dev proxy forwards it to the local API server, and the production Caddy
- * proxy routes `/api/*` to the deployed API. Set `VITE_API_URL` only when
- * the API lives on a different origin (and configure CORS there).
+ * Base URL for the self-hosted API. Same-origin by default: the Vite dev
+ * proxy forwards `/api/*` to the local API server (stripping the prefix),
+ * and the production Caddy proxy routes the API's paths directly. Set
+ * `VITE_API_URL` when the API lives on a different origin — include any
+ * path prefix the proxy expects (e.g. `https://api.example.com` when the
+ * API serves unprefixed routes).
  */
-const API_BASE: string = import.meta.env.VITE_API_URL ?? "/api";
+const API_BASE: string = import.meta.env.VITE_API_URL ?? "";
 
 /**
  * Error shape mirroring the Firebase HttpsError codes the API returns, so

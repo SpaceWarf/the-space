@@ -30,9 +30,9 @@ Do NOT load: other tasks' folders, `_archive/`, the whole `_shared/` folder.
 
 1. **Season-aware type definitions**: Update `src/state/seerr.ts` to add `seasons?: number[]` to the request payload types. The Seerr API accepts a `seasons` array in POST `/api/v1/request` bodies.
 
-2. **API request endpoint**: Update `api/src/index.ts` POST `/api/seerr/media/:mediaType/:tmdbId/requests` to accept an optional `seasons` array in the request body. Update `api/src/media-requests.ts` to pass the `seasons` array to Seerr's POST `/api/v1/request` endpoint when requesting TV media (instead of always sending `"all"`).
+2. **API request endpoint**: Update `api/src/index.ts` POST `/seerr/media/:mediaType/:tmdbId/requests` to accept an optional `seasons` array in the request body. Update `api/src/media-requests.ts` to pass the `seasons` array to Seerr's POST `/api/v1/request` endpoint when requesting TV media (instead of always sending `"all"`).
 
-3. **API delete endpoint**: Update `api/src/index.ts` DELETE `/api/seerr/media/:mediaType/:tmdbId/file` to accept an optional `seasons` query parameter or request body. Update `api/src/media-requests.ts` to:
+3. **API delete endpoint**: Update `api/src/index.ts` DELETE `/seerr/media/:mediaType/:tmdbId/file` to accept an optional `seasons` query parameter or request body. Update `api/src/media-requests.ts` to:
    - When `seasons` array is present and media type is TV, call the Sonarr client to delete each season's files
    - Fall back to Seerr's whole-series deletion when no seasons array is provided or when the item is a movie
 

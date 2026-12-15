@@ -124,7 +124,7 @@ export async function buildServer(
 
   // --- Seerr routes (auth required) ---
   app.get(
-    "/api/seerr/media",
+    "/seerr/media",
     { preHandler: authHook(deps) },
     async (_request, reply) => {
       const catalog = await deps
@@ -139,7 +139,7 @@ export async function buildServer(
   );
 
   app.get(
-    "/api/seerr/media/:mediaType/:tmdbId",
+    "/seerr/media/:mediaType/:tmdbId",
     { preHandler: authHook(deps) },
     async (request, reply) => {
       const identity = parseIdentityParams(request.params as IdentityParams);
@@ -157,7 +157,7 @@ export async function buildServer(
   );
 
   app.post(
-    "/api/seerr/media/:mediaType/:tmdbId/requests",
+    "/seerr/media/:mediaType/:tmdbId/requests",
     { preHandler: authHook(deps) },
     async (request, reply) => {
       const uid = await deps.verifyToken(request.headers.authorization);
@@ -177,7 +177,7 @@ export async function buildServer(
   );
 
   app.delete(
-    "/api/seerr/media/:mediaType/:tmdbId/file",
+    "/seerr/media/:mediaType/:tmdbId/file",
     { preHandler: authHook(deps) },
     async (request, reply) => {
       const uid = await deps.verifyToken(request.headers.authorization);
@@ -197,7 +197,7 @@ export async function buildServer(
   );
 
   // --- Seerr webhook (no Firebase auth; shared-secret verified) ---
-  app.post("/api/seerr/webhook", async (request, reply) => {
+  app.post("/seerr/webhook", async (request, reply) => {
     const secret = webhookSecret();
     if (secret) {
       const headerSecret = request.headers["x-webhook-secret"];
@@ -247,7 +247,7 @@ export async function buildServer(
 
   // --- Letterboxd RSS proxy (auth required) ---
   app.get(
-    "/api/letterboxd/:username/rss",
+    "/letterboxd/:username/rss",
     { preHandler: authHook(deps) },
     async (request, reply) => {
       const username = (request.params as { username?: string }).username ?? "";

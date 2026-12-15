@@ -15,7 +15,7 @@
 1. **Feature isolation**: `src/features/*` modules must not import from other features. `src/pages/*` may import from any feature.
 2. **Shared components** live in `src/components/` and may be used anywhere.
 3. **Strict TypeScript**: no `any` types, no non-null assertions.
-4. **The API is self-hosted**: Fastify in `api/` (TypeScript, strict), replacing the old Cloud Functions. Routes are grouped per backend service (`/api/seerr/*`, `/api/letterboxd/*`); auth is a Firebase ID-token `preHandler` hook; errors use the `{ error: { code, message } }` envelope mirroring HttpsError codes.
+4. **The API is self-hosted**: Fastify in `api/` (TypeScript, strict), replacing the old Cloud Functions. Routes are grouped per backend service (`/seerr/*`, `/letterboxd/*`); auth is a Firebase ID-token `preHandler` hook; errors use the `{ error: { code, message } }` envelope mirroring HttpsError codes.
 5. **One home per fact**: document types in `src/state/`, API clients in `src/services/`, shared UI in `src/components/`, route paths in `src/constants/routes.ts`.
 6. **Firestore rules stay as deployed** (`firestore.rules`: open read, auth-gated write) — an accepted decision for a trusted-circle app; access control is client-side. Tasks must not tighten, loosen, or rely on the rules for security without an explicit user decision.
 
