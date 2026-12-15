@@ -7,21 +7,20 @@
 | Dev server (auto-opens browser) | `npm run dev` |
 | Lint | `npm run lint` |
 | Frontend tests (Vitest) | `npm test` |
-| Functions tests (Node `--test`) | `npm --prefix functions test` |
+| API tests (Node `--test`) | `npm --prefix api test` |
 | Type-check + production build | `npm run build` |
 | Deploy hosting | `npm run deploy` (builds, then `firebase deploy --only hosting`) |
-| Deploy functions | `firebase deploy --only functions` |
 | Check every link and input path | `python -I _tools/links.py` |
 | Rebuild the task index | `python -I _tools/index.py _tasks` |
 
 ## Environment
 
-`.env` (never committed) holds: `VITE_ENV_FIREBASE_*`, `VITE_TMDB_ACCESS_TOKEN`, `VITE_ENV_JELLYFIN_WEB_URL`. The full list and setup steps live in `README.md`.
+There are no `.env` files: every configuration value lives in Firebase Secret Manager, fetched at command start by `scripts/with-secrets.mjs` (see `api/README.md` for the full list). Plain environment variables override Secret Manager values.
 
-The Seerr API key is **not** in `.env` — it is a Firebase secret (`SEERR_API_KEY`) bound to the functions at deploy time.
+The API's secrets (`SEERR_API_KEY`, `SEERR_WEBHOOK_SECRET`, `FIREBASE_SERVICE_ACCOUNT`, Sonarr credentials) live in Firebase Secret Manager — the same store the old Cloud Functions used. `npm --prefix api dev` / `npm --prefix api start` pull them via `api/scripts/with-secrets.mjs`; see `api/README.md`.
 
 ## Deployment
 
 - Firebase project: `the-space-movie-app` (`.firebaserc`).
-- Functions are plain JS, v2 SDK, secret-bound. Key callables (auth required): `getMediaDataV2`, `requestMedia`, `deleteSeerrMedia`, `getLetterboxdRss`. Webhook: `seerrAvailabilityWebhook` (Seerr availability events).
-- Deploy order for a change that touches both: functions first, then hosting (`npm run deploy`).
+- The self-hosted API (`api/`) replaces the old Cloud Functions. Key routes (auth required): `GET /api/seerr/media`, `POST /api/seerr/media/:mediaType/:tmdbId/requests`, `DELETE /api/seerr/media/:mediaType/:tmdbId/file`, `GET /api/letterboxd/:username/rss`. Webhook: `POST /api/seerr/webhook` (shared-secret verified, no Firebase auth).
+- Deploy order for a change that touches both: API first (restart the service), then hosting (`npm run deploy`).
