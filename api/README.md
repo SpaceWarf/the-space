@@ -24,6 +24,11 @@ Self-hosted Fastify backend that replaces the Firebase Cloud Functions. TypeScri
 | `DELETE /seerr/media/:mediaType/:tmdbId/file` | Firebase ID token | `deleteSeerrMedia` callable |
 | `POST /seerr/webhook` | `X-Webhook-Secret` header | `seerrAvailabilityWebhook` |
 | `GET /letterboxd/:username/rss` | Firebase ID token | `getLetterboxdRss` callable |
+| `GET /tmdb/trending` · `/tmdb/genres/:type` | Firebase ID token | browser-side TMDB catalog |
+| `GET /tmdb/discover/movie` · `/tmdb/discover/tv` | Firebase ID token | browser-side TMDB discover |
+| `GET /tmdb/search/movie` · `/tmdb/search/multi` · `/tmdb/search/person` | Firebase ID token | browser-side TMDB search |
+| `GET /tmdb/movie/:tmdbId` · `/tmdb/tv/:tmdbId` (+ `/credits`, movie `/recommendations`, `/similar`) | Firebase ID token | browser-side TMDB details |
+| `GET /tmdb/find/imdb/:imdbId` | Firebase ID token | browser-side TMDB lookup |
 
 Errors use one envelope — `{ error: { code, message } }` — with codes mirroring the old HttpsError codes (`unauthenticated`, `invalid-argument`, `permission-denied`, `failed-precondition`, `unavailable`), so the frontend's error handling keeps working.
 
