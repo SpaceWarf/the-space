@@ -6,10 +6,13 @@
  * `firebase functions:secrets:set NAME`), so no .env files are needed
  * anywhere.
  *
- * Requirements: `firebase login` and an active project (.firebaserc at the
- * repo root). Missing or unreachable secrets are skipped with a notice;
- * plain environment variables still win over Secret Manager values, so a
- * deployment can override anything via its process manager.
+ * Requirements: an authenticated Firebase CLI and an active project
+ * (.firebaserc at the repo root). Locally that means `firebase login`;
+ * on headless servers set GOOGLE_APPLICATION_CREDENTIALS to a service
+ * account key file instead (no login needed). Missing or unreachable
+ * secrets are skipped with a notice; plain environment variables still
+ * win over Secret Manager values, so a deployment can override anything
+ * via its process manager.
  *
  * Usage:
  *   node scripts/with-secrets.mjs                  # runs api/dist/index.js
@@ -43,6 +46,7 @@ const SECRET_NAMES = [
 ];
 
 const firebaseCli = process.platform === "win32" ? "firebase.cmd" : "firebase";
+let cliMissing = false;
 
 /** Fetches one secret; resolves to undefined when unset or unavailable. */
 function fetchSecret(name, attempts = 3) {
@@ -55,7 +59,10 @@ function fetchSecret(name, attempts = 3) {
     child.stdout.on("data", (chunk) => {
       out += chunk;
     });
-    child.on("error", () => retry());
+    child.on("error", (err) => {
+      if (err && err.code === "ENOENT") cliMissing = true;
+      retry();
+    });
     child.on("close", (code) => {
       if (code === 0 && out.trim()) resolve(out.trim());
       else retry();
@@ -87,6 +94,11 @@ for (const [index, name] of SECRET_NAMES.entries()) {
   if (value) env[name] = value;
   else missing.push(name);
 }
+if (cliMissing)
+  console.error(
+    "[with-secrets] firebase CLI not found — install it (npm install -g firebase-tools) " +
+      "and authenticate: `firebase login` locally, or GOOGLE_APPLICATION_CREDENTIALS=/path/to/key.json on headless servers.",
+  );
 if (missing.length > 0)
   console.error(`[with-secrets] not set (skipped): ${missing.join(", ")}`);
 

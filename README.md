@@ -204,7 +204,17 @@ api/                    # Self-hosted Fastify API (replaces Firebase Cloud Funct
 
 ## Environment Variables
 
-Every configuration value — frontend and backend — lives in Firebase Secret Manager; there are no `.env` files. `npm run dev`, `npm test`, `npm run build`, and the `api/` scripts all route through `scripts/with-secrets.mjs`, which fetches each value with `firebase functions:secrets:access` before running the command (requires `firebase login` and the root `.firebaserc`). Plain environment variables still override Secret Manager values.
+Every configuration value — frontend and backend — lives in Firebase Secret Manager; there are no `.env` files. `npm run dev`, `npm test`, `npm run build`, and the `api/` scripts all route through `scripts/with-secrets.mjs`, which fetches each value with `firebase functions:secrets:access` before running the command (requires the Firebase CLI and the root `.firebaserc`). Plain environment variables still override Secret Manager values.
+
+**Local dev:** authenticate once with `firebase login`.
+
+**Headless servers (LXC, VPS, CI):** install the CLI (`npm install -g firebase-tools`) and authenticate with a service-account key file instead of logging in:
+
+```bash
+export GOOGLE_APPLICATION_CREDENTIALS=/etc/the-space/service-account.json
+```
+
+The CLI picks it up automatically (no `firebase login` needed). The service account needs permission to read Secret Manager — the project's **Editor** role covers it. Persist the export in your process manager (e.g. systemd `Environment=`) rather than a shell profile.
 
 Set the values once with:
 
