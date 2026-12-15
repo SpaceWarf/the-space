@@ -4,9 +4,9 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "test": "vitest run",
-    "dev": "vite --open",
-    "build": "tsc -b && vite build",
+    "test": "node scripts/with-secrets.mjs -- vitest run",
+    "dev": "node scripts/with-secrets.mjs -- vite --open",
+    "build": "tsc -b && node scripts/with-secrets.mjs -- vite build",
     "lint": "eslint .",
     "preview": "vite preview",
     "deploy": "npm run build && firebase deploy --only hosting"
