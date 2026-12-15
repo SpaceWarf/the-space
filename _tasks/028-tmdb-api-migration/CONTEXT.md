@@ -1,7 +1,7 @@
 ---
 title: TMDB migration to the API
 description: Move all TMDB calls behind the self-hosted Fastify API so the access token leaves the browser bundle
-status: active
+status: done
 ---
 
 # 028_tmdb-api-migration - TMDB calls move server-side
