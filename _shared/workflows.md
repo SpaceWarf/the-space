@@ -15,9 +15,9 @@
 
 ## Environment
 
-There are no `.env` files: every configuration value lives in Firebase Secret Manager, fetched at command start by `scripts/with-secrets.mjs` (see `api/README.md` for the full list). Plain environment variables override Secret Manager values.
+## Environment
 
-The API's secrets (`SEERR_API_KEY`, `SEERR_WEBHOOK_SECRET`, `FIREBASE_SERVICE_ACCOUNT`, Sonarr credentials) live in Firebase Secret Manager — the same store the old Cloud Functions used. `npm --prefix api dev` / `npm --prefix api start` pull them via `api/scripts/with-secrets.mjs`; see `api/README.md`.
+All configuration lives in one gitignored root `.env` (shape in `.env.example`). Vite/vitest pick up the `VITE_*` values automatically; the API loads the same file via Node's built-in `--env-file` flag in its npm scripts. On a server, copy the `.env` to the host — no Firebase CLI, no Secret Manager dependency at runtime. See `api/README.md` for the variable table.
 
 ## Deployment
 

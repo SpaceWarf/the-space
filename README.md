@@ -204,34 +204,9 @@ api/                    # Self-hosted Fastify API (replaces Firebase Cloud Funct
 
 ## Environment Variables
 
-Every configuration value — frontend and backend — lives in Firebase Secret Manager; there are no `.env` files. `npm run dev`, `npm test`, `npm run build`, and the `api/` scripts all route through `scripts/with-secrets.mjs`, which fetches each value with `firebase functions:secrets:access` before running the command (requires the Firebase CLI and the root `.firebaserc`). Plain environment variables still override Secret Manager values.
+## Environment Variables
 
-**Local dev:** authenticate once with `firebase login`.
-
-**Headless servers (LXC, VPS, CI):** install the CLI (`npm install -g firebase-tools`) and authenticate with a service-account key file instead of logging in:
-
-```bash
-export GOOGLE_APPLICATION_CREDENTIALS=/etc/the-space/service-account.json
-```
-
-The CLI picks it up automatically (no `firebase login` needed). The service account needs permission to read Secret Manager — the project's **Editor** role covers it. Persist the export in your process manager (e.g. systemd `Environment=`) rather than a shell profile.
-
-Set the values once with:
-
-```bash
-firebase functions:secrets:set VITE_ENV_FIREBASE_API_KEY
-firebase functions:secrets:set VITE_ENV_FIREBASE_AUTH_DOMAIN
-firebase functions:secrets:set VITE_ENV_FIREBASE_PROJECT_ID
-firebase functions:secrets:set VITE_ENV_FIREBASE_STORAGE_BUCKET
-firebase functions:secrets:set VITE_ENV_FIREBASE_MESSAGING_SENDER_ID
-firebase functions:secrets:set VITE_ENV_FIREBASE_APP_ID
-firebase functions:secrets:set VITE_ENV_FIREBASE_MEASUREMENT_ID
-firebase functions:secrets:set VITE_ENV_TMDB_ACCESS_TOKEN
-firebase functions:secrets:set VITE_ENV_JELLYFIN_WEB_URL
-firebase functions:secrets:set VITE_API_URL          # optional; defaults to same-origin /api
-```
-
-The API's values (`SEERR_API_URL`, `SEERR_API_KEY`, `SEERR_WEBHOOK_SECRET`, `SONARR_API_URL`, `SONARR_API_KEY`, `FIREBASE_SERVICE_ACCOUNT`) are set the same way — see the API section below.
+All configuration lives in a single gitignored `.env` at the repo root — see `.env.example` for the full shape. Vite/vitest read the `VITE_*` values from it automatically; the `api/` scripts load the same file with Node's built-in `--env-file` flag (no dotenv, no loader scripts). On a server, copy the `.env` to the host and point your process manager at it (or commit nothing — keep it out of git and backups you share).
 
 ## API
 
@@ -245,16 +220,7 @@ The self-hosted Fastify API (`api/`) replaces the old Firebase Cloud Functions. 
 
 ### Backend configuration
 
-Secrets live in Firebase Secret Manager — the same store the old Cloud Functions used. Set them once with the Firebase CLI:
-
-```bash
-firebase functions:secrets:set SEERR_API_KEY
-firebase functions:secrets:set SEERR_WEBHOOK_SECRET
-firebase functions:secrets:set SONARR_API_KEY
-firebase functions:secrets:set FIREBASE_SERVICE_ACCOUNT   # optional
-```
-
-`npm run dev` / `npm start` (in `api/`) pull these via `scripts/with-secrets.mjs`; plain environment variables also work and take precedence. Non-secret settings (`SEERR_API_URL`, `SONARR_API_URL`, `CORS_ORIGINS`, `PORT`) can be secrets or plain env vars.
+The API reads `SEERR_API_URL`, `SEERR_API_KEY`, `SEERR_WEBHOOK_SECRET`, `SONARR_API_URL`, `SONARR_API_KEY` and optionally `FIREBASE_SERVICE_ACCOUNT` from the same root `.env` (see `.env.example`). `npm run dev` / `npm start` (in `api/`) load it via Node's `--env-file=../.env`; plain environment variables also work and take precedence, so a deployment can override anything via systemd/pm2/docker env config.
 
 Seerr base URL must omit `/api/v1`. Seerr **3.5.0** is the tested contract. Configure default regular/non-4K download services, quality profiles, root folders and automatic approval in Seerr. The shared API account needs request and media-management permissions. Configure Jellyfin in Seerr and enable library scans to populate playback IDs and added dates. Seerr itself connects to media/download services; this application only queries Seerr.
 
