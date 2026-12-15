@@ -9,6 +9,8 @@ export default defineConfig({
       "/api": {
         target: "http://localhost:3000",
         changeOrigin: true,
+        // The API serves unprefixed routes (/seerr/*); strip the dev prefix.
+        rewrite: (path) => path.replace(/^\/api/, ""),
       },
     },
   },

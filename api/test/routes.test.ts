@@ -38,14 +38,14 @@ describe("API routes", () => {
     const app = await buildServer({ verifyToken: async () => { throw new ApiError("unauthenticated", "Sign in first."); } });
     const response = await app.inject({
       method: "GET",
-      url: "/api/seerr/media",
+      url: "/seerr/media",
     });
     assert.equal(response.statusCode, 401);
     const body = response.json();
     assert.equal(body.error.code, "unauthenticated");
   });
 
-  test("GET /api/seerr/media returns catalog envelope", async () => {
+  test("GET /seerr/media returns catalog envelope", async () => {
     const app = await buildServer(
       fakeDeps({
         fetchMedia: async () => [
@@ -63,7 +63,7 @@ describe("API routes", () => {
     );
     const response = await app.inject({
       method: "GET",
-      url: "/api/seerr/media",
+      url: "/seerr/media",
     });
     assert.equal(response.statusCode, 200);
     const body = response.json();
@@ -80,7 +80,7 @@ describe("API routes", () => {
     );
     const response = await app.inject({
       method: "POST",
-      url: "/api/seerr/webhook",
+      url: "/seerr/webhook",
       headers: { "x-webhook-secret": "secret123" },
       payload: { notificationType: "ItemAdded", mediaType: "movie", tmdbId: "123" },
     });
@@ -93,7 +93,7 @@ describe("API routes", () => {
     const app = await buildServer(fakeDeps());
     const response = await app.inject({
       method: "POST",
-      url: "/api/seerr/webhook",
+      url: "/seerr/webhook",
       headers: { "x-webhook-secret": "wrong" },
       payload: { notificationType: "ItemAdded", mediaType: "movie", tmdbId: "123" },
     });
@@ -104,7 +104,7 @@ describe("API routes", () => {
     const app = await buildServer(fakeDeps());
     const response = await app.inject({
       method: "GET",
-      url: "/api/seerr/media/invalid/123",
+      url: "/seerr/media/invalid/123",
     });
     assert.equal(response.statusCode, 400);
     const body = response.json();
@@ -115,7 +115,7 @@ describe("API routes", () => {
     const app = await buildServer(fakeDeps());
     const response = await app.inject({
       method: "GET",
-      url: "/api/seerr/media/movie/abc",
+      url: "/seerr/media/movie/abc",
     });
     assert.equal(response.statusCode, 400);
   });
@@ -130,7 +130,7 @@ describe("API routes", () => {
     );
     const response = await app.inject({
       method: "GET",
-      url: "/api/letterboxd/someone/rss",
+      url: "/letterboxd/someone/rss",
     });
     assert.equal(response.statusCode, 400);
     const body = response.json();

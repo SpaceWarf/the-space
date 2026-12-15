@@ -22,5 +22,5 @@ All configuration lives in one gitignored root `.env` (shape in `.env.example`).
 ## Deployment
 
 - Firebase project: `the-space-movie-app` (`.firebaserc`).
-- The self-hosted API (`api/`) replaces the old Cloud Functions. Key routes (auth required): `GET /api/seerr/media`, `POST /api/seerr/media/:mediaType/:tmdbId/requests`, `DELETE /api/seerr/media/:mediaType/:tmdbId/file`, `GET /api/letterboxd/:username/rss`. Webhook: `POST /api/seerr/webhook` (shared-secret verified, no Firebase auth).
+- The self-hosted API (`api/`) replaces the old Cloud Functions. Key routes (auth required): `GET /seerr/media`, `POST /seerr/media/:mediaType/:tmdbId/requests`, `DELETE /seerr/media/:mediaType/:tmdbId/file`, `GET /letterboxd/:username/rss`. Webhook: `POST /seerr/webhook` (shared-secret verified, no Firebase auth).
 - Deploy order for a change that touches both: API first (restart the service), then hosting (`npm run deploy`).
