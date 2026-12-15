@@ -1,7 +1,7 @@
 ---
 title: Custom API backend + migration
 description: Replace all Firebase Cloud Functions with a self-hosted TypeScript Fastify API in the new `api/` directory
-status: active
+status: done
 ---
 
 # 026_custom-api-backend - Replace all Firebase Functions with a TypeScript Fastify API
