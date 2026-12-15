@@ -29,7 +29,7 @@ Errors use one envelope — `{ error: { code, message } }` — with codes mirror
 
 ## Environment
 
-Secrets live in Firebase Secret Manager — the same store the retired Cloud Functions used. Set them once with the Firebase CLI (requires `firebase login` and the project's `.firebaserc`):
+Secrets live in Firebase Secret Manager — the same store the retired Cloud Functions used. Set them once with the Firebase CLI (requires authentication and the project's `.firebaserc`):
 
 ```bash
 firebase functions:secrets:set SEERR_API_KEY
@@ -39,6 +39,8 @@ firebase functions:secrets:set FIREBASE_SERVICE_ACCOUNT   # optional; see below
 ```
 
 `scripts/with-secrets.mjs` reads each with `firebase functions:secrets:access` at startup and injects it into the environment. Plain environment variables still work and take precedence over what the CLI returns, so a deployment can also supply them via systemd/pm2/docker env config.
+
+**On a headless server**, authenticate the CLI with a service-account key instead of `firebase login`: set `GOOGLE_APPLICATION_CREDENTIALS=/path/to/key.json` (persist it in your process manager, e.g. systemd `Environment=`). The service account needs to read Secret Manager — the project's Editor role covers it.
 
 | Variable | Source | Purpose |
 |---|---|---|
