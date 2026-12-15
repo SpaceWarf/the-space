@@ -76,7 +76,7 @@ A personal media library management application for tracking movies and TV serie
 
 4. **Configure TMDB API**
    - Get your TMDB access token from [TMDB](https://www.themoviedb.org/settings/api)
-   - Set your access token in the environment or configuration file
+   - Set it as `TMDB_ACCESS_TOKEN` in the root `.env` (server-side only; the API proxies all TMDB calls, so the token never reaches the browser)
 
 5. **Run the development server**
 
