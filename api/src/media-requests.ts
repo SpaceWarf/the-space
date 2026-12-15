@@ -5,9 +5,9 @@
  * the `clients` seam (`api/src/clients.ts`) so tests can swap them.
  */
 import type { DocumentReference, Firestore } from "firebase-admin/firestore";
-import { ApiError } from "./errors";
-import { clients } from "./clients";
-import * as seerr from "./seerr";
+import { ApiError } from "./errors.js";
+import { clients } from "./clients.js";
+import * as seerr from "./seerr.js";
 
 export interface Logger {
   info: (message: string, context?: object) => void;

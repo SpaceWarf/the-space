@@ -1,5 +1,5 @@
-import * as seerr from "./seerr";
-import type { MediaIdentity, SeerrDetails } from "./seerr";
+import * as seerr from "./seerr.js";
+import type { MediaIdentity, SeerrDetails } from "./seerr.js";
 
 /**
  * Mutable seam over the Seerr client's network functions.

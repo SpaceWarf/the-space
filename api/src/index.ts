@@ -3,19 +3,19 @@ import cors from "@fastify/cors";
 import rateLimit from "@fastify/rate-limit";
 import admin from "firebase-admin";
 import type { Firestore } from "firebase-admin/firestore";
-import { ApiError, errorBody } from "./errors";
-import { verifyAuthHeader } from "./auth";
+import { ApiError, errorBody } from "./errors.js";
+import { verifyAuthHeader } from "./auth.js";
 import {
   corsOrigins,
   port as readPort,
   rateLimit as rateLimitConfig,
   webhookSecret,
-} from "./config";
-import * as mediaRequests from "./media-requests";
-import type { Logger, DeleteMediaInput } from "./media-requests";
-import * as seerr from "./seerr";
-import { fetchLetterboxdRss as fetchLetterboxdRssImpl } from "./letterboxd";
-import { webhookBodyDiagnostic } from "./diagnostics";
+} from "./config.js";
+import * as mediaRequests from "./media-requests.js";
+import type { Logger, DeleteMediaInput } from "./media-requests.js";
+import * as seerr from "./seerr.js";
+import { fetchLetterboxdRss as fetchLetterboxdRssImpl } from "./letterboxd.js";
+import { webhookBodyDiagnostic } from "./diagnostics.js";
 
 /**
  * The collaborators the route handlers use. Defaults wire in the real

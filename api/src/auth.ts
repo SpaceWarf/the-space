@@ -1,5 +1,5 @@
 import { getAuth } from "firebase-admin/auth";
-import { ApiError } from "./errors";
+import { ApiError } from "./errors.js";
 
 /**
  * Verifies a Firebase ID token from the `Authorization: Bearer <token>`

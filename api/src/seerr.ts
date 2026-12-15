@@ -1,5 +1,5 @@
 import axios from "axios";
-import { seerrConfiguration } from "./config";
+import { seerrConfiguration } from "./config.js";
 
 export interface MediaIdentity {
   mediaType: "movie" | "tv";
