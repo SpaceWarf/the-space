@@ -113,6 +113,9 @@ export async function buildServer(
 
   await app.register(cors, {
     origin: corsOrigins().length > 0 ? corsOrigins() : true,
+    // @fastify/cors defaults to GET,HEAD,POST only; the API also serves
+    // DELETE (and friends), whose browser preflights must be allowed.
+    methods: ["GET", "HEAD", "POST", "PUT", "DELETE", "PATCH"],
   });
   await app.register(rateLimit, rateLimitConfig());
 
