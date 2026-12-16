@@ -75,6 +75,15 @@ test("requests use defaults and deletion uses internal ID", async () => {
   assert.deepEqual((del.mock.calls[0].arguments[1] as { params: unknown }).params, { is4k: false });
 });
 
+test("the Sonarr scan trigger posts to Seerr's job-run endpoint with header auth", async () => {
+  const post = mock.method(axios, "post", async () => ({ data: {} }));
+  await seerr.triggerSonarrScan();
+  assert.equal(post.mock.callCount(), 1);
+  const [url, , config] = post.mock.calls[0].arguments as [string, unknown, AxiosRequestConfig | undefined];
+  assert.match(url, /\/settings\/jobs\/sonarr-scan\/run$/);
+  assert.equal((config?.headers as Record<string, string>)["X-Api-Key"], "test-key");
+});
+
 test("details retain managed linkage only internally", async () => {
   mock.method(axios, "get", async () => ({ data: { id: 123, title: "Example", releaseDate: "2026-01-01", mediaInfo: { ...raw, serviceId: 0, externalServiceId: 55 } } }));
   const detail = await seerr.fetchDetails({ mediaType: "movie", tmdbId: 123 });
