@@ -26,6 +26,7 @@ vi.mock("../src/services/functions", (): object => ({
   getMediaData: vi.fn(async (): Promise<{ data: { seerr: { items: unknown[]; error: string | null } } }> => ({
     data: { seerr: { items: [], error: null } },
   })),
+  getSonarrAvailability: vi.fn(async (): Promise<{ items: unknown[]; error: string | null }> => ({ items: [], error: null })),
 }));
 
 vi.mock("../src/services/firestore", (): object => ({

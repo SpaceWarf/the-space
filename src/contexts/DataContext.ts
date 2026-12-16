@@ -37,6 +37,12 @@ export interface DataContextProps {
   /** Whether Seerr data has been loaded at least once */
   seerrLoaded: boolean;
   mediaRefreshVersion: number;
+  /** Per-season TV download availability from Sonarr (tmdbId → downloaded season numbers) */
+  sonarrSeasons: Record<number, number[]>;
+  /** Sonarr availability fetch error, if any */
+  sonarrError: string | null;
+  /** Whether Sonarr availability data has been loaded at least once */
+  sonarrLoaded: boolean;
   /** All friend requests for the current user (cached, real-time updated) */
   friendRequests: FriendRequest[];
   /** Whether friend requests listener has been set up */
@@ -84,6 +90,9 @@ export const DataContext = createContext<DataContextProps>({
   seerrError: null,
   seerrLoaded: false,
   mediaRefreshVersion: 0,
+  sonarrSeasons: {},
+  sonarrError: null,
+  sonarrLoaded: false,
   friendRequests: [],
   friendRequestsLoaded: false,
   shareRequests: [],

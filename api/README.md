@@ -22,6 +22,7 @@ Self-hosted Fastify backend that replaces the Firebase Cloud Functions. TypeScri
 | `GET /seerr/media/:mediaType/:tmdbId` | Firebase ID token | (new) |
 | `POST /seerr/media/:mediaType/:tmdbId/requests` | Firebase ID token | `requestMedia` callable |
 | `DELETE /seerr/media/:mediaType/:tmdbId/file` | Firebase ID token | `deleteSeerrMedia` callable |
+| `GET /sonarr/availability` | Firebase ID token | (new: per-season TV download availability) |
 | `POST /seerr/webhook` | `X-Webhook-Secret` header | `seerrAvailabilityWebhook` |
 | `GET /letterboxd/:username/rss` | Firebase ID token | `getLetterboxdRss` callable |
 | `GET /tmdb/trending` · `/tmdb/genres/:type` | Firebase ID token | browser-side TMDB catalog |
@@ -31,6 +32,8 @@ Self-hosted Fastify backend that replaces the Firebase Cloud Functions. TypeScri
 | `GET /tmdb/find/imdb/:imdbId` | Firebase ID token | browser-side TMDB lookup |
 
 Errors use one envelope — `{ error: { code, message } }` — with codes mirroring the old HttpsError codes (`unauthenticated`, `invalid-argument`, `permission-denied`, `failed-precondition`, `unavailable`), so the frontend's error handling keeps working.
+
+Season-scoped TV deletion: `DELETE /seerr/media/tv/:tmdbId/file` accepts an optional `seasons` query param (comma-separated season numbers). When present, the API deletes exactly those seasons in Sonarr — unmonitoring the season's episodes first, then removing their files — instead of calling Seerr's all-files delete. `GET /sonarr/availability` returns `{ sonarr: { items: [{ tmdbId, seasons }], error } }`, the per-season download truth for TV cards.
 
 ## Environment
 
@@ -45,7 +48,7 @@ All configuration lives in one gitignored `.env` at the repo root (shape documen
 | `SEERR_WEBHOOK_SECRET` | secret | Shared secret verified on `POST /seerr/webhook` |
 | `TMDB_ACCESS_TOKEN` | secret | TMDB v3 access token used by the `/tmdb/*` routes (server-side only) |
 | `FIREBASE_SERVICE_ACCOUNT` | secret or env | Inline JSON or path to the service account key used to verify ID tokens and access Firestore. When unset, ambient application default credentials are used. Grants full Firestore admin access — restrict access to the API host and rotate on a schedule. |
-| `SONARR_API_URL` | secret or env | Sonarr base URL (task 027: season-scoped deletion) |
+| `SONARR_API_URL` | secret or env | Sonarr base URL (task 029: season indicators + season-scoped deletion) |
 | `SONARR_API_KEY` | secret | Sonarr API key |
 | `CORS_ORIGINS` | env | Comma-separated allowed origins (default: reflect request origin) |
 | `RATE_LIMIT_MAX` / `RATE_LIMIT_WINDOW` | env | Per-IP rate limit (default 120/minute) |
@@ -59,10 +62,10 @@ All configuration lives in one gitignored `.env` at the repo root (shape documen
 - `src/config.ts` — environment-backed configuration
 - `src/seerr.ts` — Seerr API client (ported from the old `functions/seerr.js`)
 - `src/tmdb.ts` — TMDB client + strict query validators for `/tmdb/*`
-- `src/sonarr.ts` — Sonarr API client (scaffold for task 027)
+- `src/sonarr.ts` — Sonarr API client: per-season availability + season-scoped deletion (task 029)
 - `src/media-requests.ts` — Firestore transaction logic (ported from `functions/mediaRequests.js`)
 - `src/letterboxd.ts` — Letterboxd RSS proxy
 - `src/diagnostics.ts` — webhook body diagnostics with credential redaction
-- `src/clients.ts` — mutable seam over the Seerr client for tests
+- `src/clients.ts` — mutable seam over the Seerr/Sonarr clients for tests
 
 Tests use Fastify `inject` and swap the `clients` seam / `buildServer` overrides — no supertest, no network.

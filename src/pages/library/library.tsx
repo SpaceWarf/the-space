@@ -336,6 +336,7 @@ export function Library() {
           itemTmdbId={getDeleteItem()?.tmdbId}
           userItems={items}
           itemMediaType={getDeleteItem()?.mediaType}
+          itemSeasonNumber={getDeleteItem()?.seasonNumber}
           onClose={handleDeleteClose}
           onDeleteFiles={handleDeleteFiles}
           onDeleteFromLibrary={handleDeleteFromLibrary}

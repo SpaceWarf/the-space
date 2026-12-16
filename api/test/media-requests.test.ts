@@ -307,4 +307,58 @@ describe("media requests", () => {
     assert.equal((await requestMedia(db, "alice", identity)).outcome, "available");
     assert.equal((await db.collection("notifications").doc("seerr_alice_movie_123_2").get()).exists, true);
   });
+
+  test("season-scoped TV requests bypass the available short-circuit", async () => {
+    const db = makeDb();
+    clients.fetchDetails = async () => ({ title: "Example", year: 2026, media: { ...media, mediaType: "tv", status: "partial" }, managed: true });
+    const post = mock.method(clients, "submitRequest", async () => {});
+    const result = await requestMedia(db, "alice", { mediaType: "tv", tmdbId: 123 }, [2, 1]);
+    assert.equal(result.outcome, "submitted");
+    assert.equal(post.mock.callCount(), 1);
+    // Seasons arrive normalized: sorted and de-duplicated.
+    assert.deepEqual(post.mock.calls[0].arguments[1], [1, 2]);
+  });
+
+  test("show-level TV requests keep the available short-circuit", async () => {
+    const db = makeDb();
+    clients.fetchDetails = async () => ({ title: "Example", year: 2026, media: { ...media, mediaType: "tv", status: "partial" }, managed: true });
+    const post = mock.method(clients, "submitRequest", async () => {});
+    assert.equal((await requestMedia(db, "alice", { mediaType: "tv", tmdbId: 123 })).outcome, "available");
+    assert.equal(post.mock.callCount(), 0);
+  });
+
+  test("seasons on movie requests are rejected before any submission", async () => {
+    const db = makeDb();
+    clients.fetchDetails = async () => ({ title: "Example", year: 2026, media: null, managed: false });
+    const post = mock.method(clients, "submitRequest", async () => {});
+    await assert.rejects(requestMedia(db, "alice", identity, [1]), (error: unknown) => code(error) === "invalid-argument");
+    assert.equal(post.mock.callCount(), 0);
+  });
+
+  test("season-scoped deletion goes to Sonarr, never Seerr's all-files endpoint", async () => {
+    const tv = { mediaType: "tv" as const, tmdbId: 123 };
+    const db = makeDb({ items: { mine: { ...tv, userId: "alice", status: "watched", deleted: false } } });
+    clients.fetchDetails = async () => ({ title: "Example", year: 2026, media: { ...media, mediaType: "tv" }, managed: true });
+    const seerrDelete = mock.method(clients, "deleteMediaFiles", async () => {});
+    const seasonDelete = mock.method(clients, "deleteSeasonFiles", async (tmdbId: number, seasons: number[]) => {
+      assert.equal(tmdbId, 123);
+      assert.deepEqual(seasons, [1]);
+      return 1;
+    });
+    const result = await deleteMedia(db, "alice", { ...tv, purpose: "library", libraryItemId: "mine", removeLibraryItem: false, seasons: [1] });
+    assert.equal(result.filesDeleted, true);
+    assert.equal(seerrDelete.mock.callCount(), 0);
+    assert.equal(seasonDelete.mock.callCount(), 1);
+  });
+
+  test("movie deletions reject seasons before touching either arr", async () => {
+    const db = makeDb();
+    clients.fetchDetails = async () => ({ title: "Example", year: 2026, media, managed: true });
+    const del = mock.method(clients, "deleteMediaFiles", async () => {});
+    const seasonDelete = mock.method(clients, "deleteSeasonFiles", async () => 0);
+    await assert.rejects(deleteMedia(db, "alice", { ...identity, purpose: "collection", seasons: [1] }), (error: unknown) => code(error) === "invalid-argument");
+    await assert.rejects(deleteMedia(db, "alice", { mediaType: "tv", tmdbId: 123, purpose: "collection", seasons: [-1] }), (error: unknown) => code(error) === "invalid-argument");
+    assert.equal(del.mock.callCount(), 0);
+    assert.equal(seasonDelete.mock.callCount(), 0);
+  });
 });

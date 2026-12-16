@@ -89,6 +89,29 @@ export async function completeAvailability(
   }
 }
 
+/**
+ * Normalizes the optional seasons argument of a request or deletion.
+ *
+ * Returns undefined for show-level operations (no seasons, or a movie), and a
+ * sorted, de-duplicated list for TV season-scoped operations. Malformed lists
+ * and seasons on movies are rejected as invalid arguments.
+ */
+function normalizeSeasons(
+  seasons: number[] | undefined,
+  mediaType: "movie" | "tv",
+): number[] | undefined {
+  if (seasons === undefined) return undefined;
+  if (
+    !Array.isArray(seasons) ||
+    seasons.some((season) => !Number.isSafeInteger(season) || season < 0)
+  )
+    throw new ApiError("invalid-argument", "Invalid season list.");
+  if (seasons.length === 0) return undefined;
+  if (mediaType !== "tv")
+    throw new ApiError("invalid-argument", "Seasons apply to TV requests only.");
+  return [...new Set(seasons)].sort((a, b) => a - b);
+}
+
 /** Records the user's request intent and submits it to Seerr, reconciling as needed. */
 export async function requestMedia(
   db: Firestore,
@@ -97,6 +120,11 @@ export async function requestMedia(
   seasons?: number[],
 ): Promise<{ outcome: string; media: seerr.SeerrMedia | null }> {
   seerr.validateIdentity(identity);
+  // Season-scoped TV requests bypass the "already available" short-circuits
+  // below so the request reaches Seerr with the requested seasons; Seerr is
+  // the arbiter of duplicates. Show-level requests keep the existing behavior.
+  const requestedSeasons = normalizeSeasons(seasons, identity.mediaType);
+  const seasonScoped = requestedSeasons !== undefined;
   const subscription = db
     .collection("import_requests")
     .doc(`${uid}_${identity.mediaType}_${identity.tmdbId}`);
@@ -127,7 +155,7 @@ export async function requestMedia(
       "This media is blocklisted in Seerr.",
     );
   }
-  if (media && ["available", "partial"].includes(media.status)) {
+  if (media && !seasonScoped && ["available", "partial"].includes(media.status)) {
     await completeAvailability(db, identity, consoleLogger);
     return { outcome: "available", media };
   }
@@ -159,7 +187,11 @@ export async function requestMedia(
       "This media is blocklisted in Seerr.",
     );
   }
-  if (currentMedia && ["available", "partial"].includes(currentMedia.status)) {
+  if (
+    currentMedia &&
+    !seasonScoped &&
+    ["available", "partial"].includes(currentMedia.status)
+  ) {
     await completeAvailability(db, identity, consoleLogger);
     await operation.set({ state: "submitted" }, { merge: true });
     return { outcome: "available", media: currentMedia };
@@ -176,7 +208,7 @@ export async function requestMedia(
     return { outcome: "existing", media: currentMedia };
   }
   try {
-    await clients.submitRequest(identity, seasons);
+    await clients.submitRequest(identity, requestedSeasons);
   } catch (error) {
     const status = (error as { response?: { status?: number } }).response
       ?.status;
@@ -291,6 +323,10 @@ export async function deleteMedia(
     (input.libraryItemId !== undefined || input.removeLibraryItem !== undefined)
   )
     throw new ApiError("invalid-argument", "Invalid library operation.");
+  // Season-scoped TV deletions go straight to Sonarr (unmonitor + delete the
+  // season's files); Seerr's delete endpoint is all-files-only and must not be
+  // called for them. Ownership, lock, and other-user checks below are shared.
+  const seasons = normalizeSeasons(input.seasons, identity.mediaType);
   let itemRef: DocumentReference | undefined;
   if (input.purpose === "library") {
     if (
@@ -345,7 +381,8 @@ export async function deleteMedia(
       "failed-precondition",
       "This media is not available in Seerr.",
     );
-  await clients.deleteMediaFiles(detail.media.id);
+  if (seasons) await clients.deleteSeasonFiles(identity.tmdbId, seasons);
+  else await clients.deleteMediaFiles(detail.media.id);
   try {
     const intents = await db
       .collection("import_requests")

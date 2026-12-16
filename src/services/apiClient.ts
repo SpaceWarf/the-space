@@ -2,11 +2,10 @@ import { auth } from "../config/firebase";
 
 /**
  * Base URL for the self-hosted API. Same-origin by default: the Vite dev
- * proxy forwards `/api/*` to the local API server (stripping the prefix),
- * and the production Caddy proxy routes the API's paths directly. Set
- * `VITE_API_URL` when the API lives on a different origin — include any
- * path prefix the proxy expects (e.g. `https://api.example.com` when the
- * API serves unprefixed routes).
+ * proxy forwards the API's route groups (/seerr/*, /sonarr/*, /letterboxd/*,
+ * /tmdb/*) to the local API server, and the production Caddy proxy routes
+ * them to the API host. Set `VITE_API_URL` when the API lives on a different
+ * origin — the value is just the origin (e.g. `https://api.the-space.tv`).
  */
 const API_BASE: string = import.meta.env.VITE_API_URL ?? "";
 

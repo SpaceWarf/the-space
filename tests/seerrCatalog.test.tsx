@@ -6,7 +6,7 @@ import type { User } from "firebase/auth";
 import { DataProvider } from "../src/contexts/DataProvider";
 import { DataContext, type DataContextProps } from "../src/contexts/DataContext";
 import { getMediaData, type GetMediaDataResponse } from "../src/services/functions";
-vi.mock("../src/services/functions", (): object => ({ getMediaData: vi.fn() }));
+vi.mock("../src/services/functions", (): object => ({ getMediaData: vi.fn(), getSonarrAvailability: vi.fn(async (): Promise<{ items: unknown[]; error: string | null }> => ({ items: [], error: null })) }));
 vi.mock("../src/services/firestore", (): object => ({ FirestoreService: {
   getUsers: async (): Promise<unknown[]> => [],
   backfillWatchedAt: async (): Promise<number> => 0,

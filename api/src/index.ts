@@ -15,6 +15,8 @@ import * as mediaRequests from "./media-requests.js";
 import type { Logger, DeleteMediaInput } from "./media-requests.js";
 import * as seerr from "./seerr.js";
 import * as tmdb from "./tmdb.js";
+import { clients } from "./clients.js";
+import type { SonarrSeasonAvailability } from "./sonarr.js";
 import { fetchLetterboxdRss as fetchLetterboxdRssImpl } from "./letterboxd.js";
 import { webhookBodyDiagnostic } from "./diagnostics.js";
 
@@ -42,6 +44,7 @@ export interface ApiDeps {
   }>;
   parseAvailabilityEvent: (body: unknown) => mediaRequests.MediaIdentity | null;
   completeAvailability: (identity: mediaRequests.MediaIdentity) => Promise<void>;
+  fetchSonarrAvailability: () => Promise<SonarrSeasonAvailability[]>;
   fetchLetterboxdRss: (username: string) => Promise<string>;
   log: Logger;
 }
@@ -89,6 +92,7 @@ export function defaultDeps(): ApiDeps {
       mediaRequests.parseAvailabilityEvent(body),
     completeAvailability: (identity) =>
       mediaRequests.completeAvailability(getDb(), identity, consoleLogger),
+    fetchSonarrAvailability: () => clients.fetchSonarrAvailability(),
     fetchLetterboxdRss: (username) => fetchLetterboxdRssImpl(username),
     log: consoleLogger,
   };
@@ -194,6 +198,22 @@ export async function buildServer(
           "Unable to delete downloaded media. Refresh before retrying.",
         );
       }
+    },
+  );
+
+  // --- Sonarr routes (auth required) ---
+  app.get(
+    "/sonarr/availability",
+    { preHandler: authHook(deps) },
+    async (_request, reply) => {
+      const availability = await deps
+        .fetchSonarrAvailability()
+        .then((items) => ({ items, error: null }))
+        .catch(() => ({
+          items: [],
+          error: "Sonarr is unavailable. Season availability may be stale.",
+        }));
+      return reply.send({ sonarr: availability });
     },
   );
 
@@ -488,6 +508,26 @@ interface DeleteQuery {
   purpose?: string;
   libraryItemId?: string;
   removeLibraryItem?: string;
+  seasons?: string;
+}
+
+/**
+ * Parses the optional comma-separated `seasons` query param into a sorted,
+ * de-duplicated list. Seasons only apply to TV deletions; anything else is
+ * rejected before any database work happens.
+ */
+function parseSeasonsQuery(value: string): number[] | undefined {
+  if (!value.trim()) return undefined;
+  const seasons = new Set<number>();
+  for (const part of value.split(",")) {
+    if (!/^\d+$/.test(part))
+      throw new ApiError("invalid-argument", "Invalid season list.");
+    const season = Number(part);
+    if (!Number.isSafeInteger(season))
+      throw new ApiError("invalid-argument", "Invalid season number.");
+    seasons.add(season);
+  }
+  return [...seasons].sort((a, b) => a - b);
 }
 
 function parseDeleteInput(
@@ -503,6 +543,12 @@ function parseDeleteInput(
     input.libraryItemId = query.libraryItemId;
   if (query.removeLibraryItem !== undefined)
     input.removeLibraryItem = query.removeLibraryItem === "true";
+  if (query.seasons !== undefined) {
+    if (identity.mediaType !== "tv")
+      throw new ApiError("invalid-argument", "Seasons apply to TV deletions only.");
+    const seasons = parseSeasonsQuery(query.seasons);
+    if (seasons !== undefined) input.seasons = seasons;
+  }
   return input;
 }
 

@@ -380,7 +380,7 @@ export function ListDetail() {
     if (!item || seerrId === null) {
       throw new Error("Refresh Seerr before deleting downloaded media.");
     }
-    const result = await SeerrService.deleteMedia({ mediaType: item.mediaType, tmdbId: item.tmdbId, purpose: "collection" });
+    const result = await SeerrService.deleteMedia({ mediaType: item.mediaType, tmdbId: item.tmdbId, purpose: "collection", seasons: item.mediaType === "tv" && item.seasonNumber !== undefined ? [item.seasonNumber] : undefined });
     if (result.error) { await refreshMedia(); throw new Error(result.error); }
     await refreshMedia();
     await refreshItems();
@@ -894,6 +894,7 @@ export function ListDetail() {
           itemTmdbId={getRemoveItem()?.tmdbId}
           userItems={items}
           itemMediaType={getRemoveItem()?.mediaType}
+          itemSeasonNumber={getRemoveItem()?.seasonNumber}
           libraryOptionTitle="Remove from Collection"
           libraryOptionDescription="Remove from this collection but keep files on the server"
           bothOptionTitle="Remove & Delete Files"
