@@ -262,3 +262,21 @@ export async function deleteMediaFiles(id: number): Promise<void> {
     params: { is4k: false },
   });
 }
+
+/** The id of Seerr's Sonarr scan job (visible via GET /settings/jobs). */
+const SONARR_SCAN_JOB_ID = "sonarr-scan";
+
+/**
+ * Asks Seerr to run its Sonarr scan job immediately. The API deletes season
+ * files directly in Sonarr (Seerr's delete endpoint is all-files-only), which
+ * leaves Seerr's view of the show stale until its next scheduled scan; this
+ * makes Seerr re-read Sonarr's state right away instead.
+ */
+export async function triggerSonarrScan(): Promise<void> {
+  const { base, ...config } = seerrConfiguration();
+  await axios.post(
+    `${base}/settings/jobs/${SONARR_SCAN_JOB_ID}/run`,
+    {},
+    config,
+  );
+}

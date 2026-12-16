@@ -381,8 +381,17 @@ export async function deleteMedia(
       "failed-precondition",
       "This media is not available in Seerr.",
     );
-  if (seasons) await clients.deleteSeasonFiles(identity.tmdbId, seasons);
-  else await clients.deleteMediaFiles(detail.media.id);
+  if (seasons) {
+    await clients.deleteSeasonFiles(identity.tmdbId, seasons);
+    // Season deletes bypass Seerr (the API talks to Sonarr directly), so ask
+    // Seerr to rescan Sonarr right away instead of waiting for its next
+    // scheduled scan. Best-effort: the deletion itself already succeeded.
+    try {
+      await clients.triggerSonarrScan();
+    } catch (error) {
+      consoleLogger.error("Seerr Sonarr scan trigger failed", { error });
+    }
+  } else await clients.deleteMediaFiles(detail.media.id);
   try {
     const intents = await db
       .collection("import_requests")
