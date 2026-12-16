@@ -12,6 +12,14 @@ test("TV physical deletion warns about the whole series even for one season", as
   expect(container.textContent).toMatch(/all seasons/i);
   await act(async (): Promise<void> => root.unmount());
 });
+test("season-scoped TV deletion warns only about that season", async (): Promise<void> => {
+  const container: HTMLDivElement = document.createElement("div");
+  const root = createRoot(container);
+  await act(async (): Promise<void> => root.render(<DeleteConfirmModal isOpen itemTitle="Example" hasDownloadedFiles itemMediaType="tv" itemSeasonNumber={2} onClose={(): void => {}} onDeleteFiles={async (): Promise<void> => {}} onDeleteFromLibrary={async (): Promise<void> => {}} onDeleteBoth={async (): Promise<void> => {}} />));
+  expect(container.textContent).toMatch(/Season 2/i);
+  expect(container.textContent).not.toMatch(/all seasons/i);
+  await act(async (): Promise<void> => root.unmount());
+});
 test("stale acquisition hides physical deletion while library removal stays usable", async (): Promise<void> => {
   const container = document.createElement("div");
   const root = createRoot(container);

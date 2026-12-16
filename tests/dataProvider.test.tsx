@@ -39,6 +39,7 @@ vi.mock("../src/services/firestore", (): object => ({
 
 vi.mock("../src/services/functions", (): object => ({
   getMediaData: mocks.getMediaData,
+  getSonarrAvailability: vi.fn(async (): Promise<{ items: unknown[]; error: string | null }> => ({ items: [], error: null })),
 }));
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });

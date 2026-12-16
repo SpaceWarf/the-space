@@ -13,7 +13,7 @@ Every task is `_tasks/NNN-kebab-slug/` holding exactly one `CONTEXT.md` copied f
 ## Process
 
 1. New task: copy the template to `_tasks/NNN-slug/CONTEXT.md` (NNN = next number; kebab-case slug from the task's own words).
-2. Work the task: edit `src/`, `functions/`, `tests/` in place per its Process section.
+2. Work the task: edit `src/`, `api/`, `tests/` in place per its Process section.
 3. Finish: set `status: done` in the task file, run its Check, write `check.md` beside it if the check is not a person.
 4. Regenerate the index: `python -I _tools/index.py _tasks`.
 

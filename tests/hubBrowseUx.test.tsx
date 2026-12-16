@@ -50,6 +50,7 @@ vi.mock("../src/services/functions", (): object => ({
       data: { seerr: { items: [], error: null } },
     })
   ),
+  getSonarrAvailability: vi.fn(async (): Promise<{ items: unknown[]; error: string | null }> => ({ items: [], error: null })),
 }));
 
 vi.mock("../src/services/firestore", (): object => ({

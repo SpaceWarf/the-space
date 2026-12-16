@@ -12,18 +12,18 @@ One job: {what this task changes in the app, in one sentence}.
 
 - Reference (every run): `../../_shared/architecture.md`
 - Reference (every run): `../../_shared/data-model.md` (only if the task touches Firestore shapes)
-- Working (this task): {exact `src/`, `functions/`, `tests/` paths this task will change}
+- Working (this task): {exact `src/`, `api/`, `tests/` paths this task will change}
 
 Do NOT load: other tasks' folders, `_archive/`, the whole `_shared/` folder.
 
 ## Process
 
-1. {Numbered steps for this task. A step that is code names its command, run from the workspace root, e.g. `npm test` or `npm --prefix functions test`.)
-2. {Hard limits worth restating: no `any`, feature isolation, v2 SDK — see architecture.md, do not restate here.}
+1. {Numbered steps for this task. A step that is code names its command, run from the workspace root, e.g. `npm test` or `npm --prefix api test`.)
+2. {Hard limits worth restating: no `any`, feature isolation — see architecture.md, do not restate here.}
 
 ## Outputs
 
-- App changes land in `src/`, `functions/`, `tests/` (the product lives in the app tree, not here)
+- App changes land in `src/`, `api/`, `tests/` (the product lives in the app tree, not here)
 - `check.md` beside this file, written by the Check below if it is not a person
 
 ## Check

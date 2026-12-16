@@ -26,3 +26,6 @@
 - [DataProvider refactor](023-dataprovider-refactor/CONTEXT.md) - Collapse nine hand-wired data-source triples into one factory hook, unify listener lifecycles, and settle the render-gate policy (done)
 - [CSV Export](024-csv-export/CONTEXT.md) - Export Library, Collection, and Ranking items to CSV with a user-chosen column set; rows respect the active filters. Page headers use an Export dropdown (print export to follow); collection and ranking cards offer Export CSV in their kebab menu. (done)
 - [Print feature (print export)](025-print-feature/CONTEXT.md) - Add a Print action to the Export dropdown on Library, Collection detail, and Ranking detail that opens the browser print dialog, plus a print stylesheet that hides all app chrome so only the item grid prints. (done)
+- [Custom API backend + migration](026-custom-api-backend/CONTEXT.md) - Replace all Firebase Cloud Functions with a self-hosted TypeScript Fastify API in the new `api/` directory (done)
+- [TMDB migration to the API](028-tmdb-api-migration/CONTEXT.md) - Move all TMDB calls behind the self-hosted Fastify API so the access token leaves the browser bundle (done)
+- [TV Season Downloads](029-tv-season-downloads/CONTEXT.md) - Per-season download indicators, play buttons, and season-scoped deletion driven by Sonarr episode files (done)

@@ -39,7 +39,7 @@ A personal media library management application for tracking movies and TV serie
 - **Styling**: SASS/SCSS with responsive design patterns
 - **Routing**: React Router v7
 - **Drag & Drop**: @dnd-kit/core and @dnd-kit/sortable
-- **Backend**: Firebase (Authentication, Firestore, Cloud Functions)
+- **Backend**: Firebase (Authentication, Firestore) + self-hosted Fastify API
 - **API**: The Movie Database (TMDB) API
 - **Media Services**: Seerr and Jellyfin integration
 - **HTTP Client**: Axios
@@ -76,9 +76,19 @@ A personal media library management application for tracking movies and TV serie
 
 4. **Configure TMDB API**
    - Get your TMDB access token from [TMDB](https://www.themoviedb.org/settings/api)
-   - Set your access token in the environment or configuration file
+   - Set it as `TMDB_ACCESS_TOKEN` in the root `.env` (server-side only; the API proxies all TMDB calls, so the token never reaches the browser)
 
-5. **Run the development server**
+5. **Run the API** (separate terminal)
+
+   ```bash
+   cd api
+   npm install
+   npm run dev
+   ```
+
+   The API listens on `http://localhost:3000`; the Vite dev proxy forwards its route groups (`/seerr`, `/sonarr`, `/letterboxd`, `/tmdb`) to it, so leave `VITE_API_URL` empty for local development.
+
+6. **Run the development server**
 
    ```bash
    npm run dev
@@ -116,8 +126,9 @@ src/
 ├── state/              # TypeScript type definitions
 ├── styles/             # Global styles and theme
 └── utils/              # Utility functions
-functions/              # Firebase Cloud Functions
-└── index.js            # Server-side functions (getMediaData, importItem, deleteItem)
+api/                    # Self-hosted Fastify API (replaces Firebase Cloud Functions)
+├── src/                # TypeScript API source (routes, Seerr/Sonarr clients, auth)
+└── test/               # API tests (Node --test)
 ```
 
 ### Architecture Rules
@@ -203,48 +214,31 @@ functions/              # Firebase Cloud Functions
 
 ## Environment Variables
 
-Create a `.env` file in the root directory:
+## Environment Variables
 
-```env
-# Firebase Configuration
-VITE_ENV_FIREBASE_API_KEY=your_api_key
-VITE_ENV_FIREBASE_AUTH_DOMAIN=your_auth_domain
-VITE_ENV_FIREBASE_PROJECT_ID=your_project_id
-VITE_ENV_FIREBASE_STORAGE_BUCKET=your_storage_bucket
-VITE_ENV_FIREBASE_MESSAGING_SENDER_ID=your_sender_id
-VITE_ENV_FIREBASE_APP_ID=your_app_id
+All configuration lives in a single gitignored `.env` at the repo root — see `.env.example` for the full shape. Vite/vitest read the `VITE_*` values from it automatically; the `api/` scripts load the same file with Node's built-in `--env-file` flag (no dotenv, no loader scripts). On a server, copy the `.env` to the host and point your process manager at it (or commit nothing — keep it out of git and backups you share).
 
-# TMDB API
-VITE_TMDB_ACCESS_TOKEN=your_tmdb_token
+## API
 
-# Public Jellyfin Web entry point (no API credentials)
-VITE_ENV_JELLYFIN_WEB_URL=https://watch.the-space.tv/web/index.html
-```
+The self-hosted Fastify API (`api/`) replaces the old Firebase Cloud Functions. Authenticated routes expose fixed operations; the browser never sends service URLs or credentials:
 
-## Server Functions
-
-Authenticated second-generation callables expose fixed operations; the browser never sends service URLs or credentials:
-
-- `getMediaDataV2({})`: `{ seerr: { items, error } }`, including scan-backed Jellyfin playback IDs and added dates.
-- `requestMedia({ mediaType, tmdbId })`: shared-account movie or all-season TV request with app-user notification attribution.
-- `deleteSeerrMedia`: fresh server-side ownership, active-library and admin-lock checks before whole-movie/series deletion.
-- `getLetterboxdRss({ username })`: bounded public RSS fetch at the fixed Letterboxd origin.
+- `GET /seerr/media`: `{ seerr: { items, error } }`, including scan-backed Jellyfin playback IDs and added dates.
+- `POST /seerr/media/:mediaType/:tmdbId/requests`: shared-account movie or all-season TV request with app-user notification attribution.
+- `DELETE /seerr/media/:mediaType/:tmdbId/file`: fresh server-side ownership, active-library and admin-lock checks before whole-movie/series deletion.
+- `GET /letterboxd/:username/rss`: bounded public RSS fetch at the fixed Letterboxd origin.
+- `POST /seerr/webhook`: Seerr availability events; verified with a shared secret instead of a Firebase token.
 
 ### Backend configuration
 
-Configure non-secret settings in ignored `functions/.env`:
-
-```dotenv
-SEERR_API_URL=https://seerr.example.com
-```
+The API reads `SEERR_API_URL`, `SEERR_API_KEY`, `SEERR_WEBHOOK_SECRET`, `SONARR_API_URL`, `SONARR_API_KEY` and optionally `FIREBASE_SERVICE_ACCOUNT` from the same root `.env` (see `.env.example`). `npm run dev` / `npm start` (in `api/`) load it via Node's `--env-file=../.env`; plain environment variables also work and take precedence, so a deployment can override anything via systemd/pm2/docker env config.
 
 Seerr base URL must omit `/api/v1`. Seerr **3.5.0** is the tested contract. Configure default regular/non-4K download services, quality profiles, root folders and automatic approval in Seerr. The shared API account needs request and media-management permissions. Configure Jellyfin in Seerr and enable library scans to populate playback IDs and added dates. Seerr itself connects to media/download services; this application only queries Seerr.
 
-Production secrets: `SEERR_API_KEY`, `SEERR_WEBHOOK_SECRET` in Firebase Secret Manager. Emulator overrides belong in ignored `functions/.secret.local`. Never place a secret-bound variable, even empty, in deployable `functions/.env`; Cloud Run rejects the secret/non-secret overlap. Never use `VITE_` service keys. Public Jellyfin Web URL remains frontend configuration; users sign in to Jellyfin separately. The app no longer requires a Jellyfin API URL, key or library UUID.
+The Firebase service account key grants full Firestore admin access — store it outside the repo, restrict access to the API host, and rotate it on a schedule. Never use `VITE_` service keys. Public Jellyfin Web URL remains frontend configuration; users sign in to Jellyfin separately. The app no longer requires a Jellyfin API URL, key or library UUID.
 
 ### Seerr availability webhook
 
-Configure Seerr's webhook agent to POST to the deployed `seerrAvailabilityWebhook` endpoint. Enable `MEDIA_AVAILABLE`; authenticated test notifications are acknowledged without creating app notifications. Set the Authorization header to `Bearer <SEERR_WEBHOOK_SECRET>` and use:
+Configure Seerr's webhook agent to POST to the API's `/seerr/webhook` endpoint (routed through the Caddy proxy at `https://api.the-space.tv/seerr/webhook`). Enable `MEDIA_AVAILABLE`; test notifications are acknowledged without creating app notifications. Set the `X-Webhook-Secret` header to the configured `SEERR_WEBHOOK_SECRET` and use:
 
 ```json
 {
@@ -266,24 +260,36 @@ Tags and filters show green (Available) when Seerr reports available/partially a
 
 ### Coordinated cutover (requires explicit authorization)
 
-1. Provision secrets and non-secret settings; deploy the new backend and compatible frontend together. The changed `getMediaDataV2` returns only Seerr data, so old clients need a reload during cutover.
-2. Configure and test the authenticated Seerr webhook; verify catalog/playback/Letterboxd reads.
-3. Explicitly retire deployed `getJellyfinRecentlyAdded`, `serverSideGet`, `serverSidePost`, `serverSideDelete`, legacy v1 `getMediaData` and `mediaImportWebhook`. Removing exports locally does not delete deployed functions. After retirement, remove obsolete Jellyfin API settings and the app's unused Jellyfin secret with operator authorization; retain Seerr's own Jellyfin configuration.
+1. Provision the API's environment variables and service account key; deploy the new API and compatible frontend together. The catalog response shape is unchanged, so old clients keep working during cutover.
+2. Configure and test the Seerr webhook (shared-secret header); verify catalog/playback/Letterboxd reads.
+3. Explicitly retire the deployed Cloud Functions (`firebase delete --only functions` or the Firebase console). Removing the local `functions/` directory does not delete deployed functions. After retirement, remove obsolete Jellyfin API settings and the app's unused Jellyfin secret with operator authorization; retain Seerr's own Jellyfin configuration.
 4. Remove old downloader webhook registrations and browser credential configuration/previously built assets. Rotate previously exposed keys with operator authorization.
 5. With explicit mutation authorization, smoke-test disposable movie/TV requests, duplicate requests, notifications, library-only removal and confirmed physical deletion.
 
-Verification: `npm test`, `npm --prefix functions test`, `npm run build`, `npm run lint`.
+Verification: `npm test`, `npm --prefix api test`, `npm run build`, `npm run lint`.
 
 ## Deployment
 
-The project is configured for deployment to Firebase Hosting and Cloud Functions:
+The project deploys to Firebase Hosting (frontend) and a self-hosted server (API):
 
-1. **Deploy Cloud Functions:**
+1. **Deploy the API:**
 
    ```bash
-   cd functions
+   cd api
    npm install
-   firebase deploy --only functions
+   npm run build
+   # Run behind the existing Caddy proxy; set the environment variables above.
+   node dist/index.js
+   ```
+
+   Caddy routes the API's paths on `api.the-space.tv` to the API server. The API serves unprefixed routes (`/seerr/*`, `/letterboxd/*`), so no path rewriting is needed. If the frontend is served from a different origin, set `CORS_ORIGINS` to the frontend's origin(s). Caddyfile snippet:
+
+   ```caddyfile
+   api.the-space.tv {
+       handle {
+           reverse_proxy 127.0.0.1:3000
+       }
+   }
    ```
 
 2. **Deploy Frontend:**

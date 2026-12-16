@@ -2,7 +2,7 @@ import type { User as FirebaseUser } from "firebase/auth";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLiveCollection } from "../hooks/useLiveCollection";
 import { FirestoreService } from "../services/firestore";
-import { getMediaData } from "../services/functions";
+import { getMediaData, getSonarrAvailability } from "../services/functions";
 import type { GetMediaDataResponse } from "../services/functions";
 import type { FriendRequest } from "../state/friend-request";
 import type { Item } from "../state/item";
@@ -155,6 +155,14 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
   const [seerrError, setSeerrError] = useState<string | null>(null);
   const [seerrLoaded, setSeerrLoaded] = useState<boolean>(false);
   const [mediaRefreshVersion, setMediaRefreshVersion] = useState<number>(0);
+  // Sonarr per-season availability rides along with the Seerr fetch (same
+  // session guards). It is an independent source: one failing must not discard
+  // the other, so each fetch converts its own failure into a sentinel.
+  const [sonarrSeasons, setSonarrSeasons] = useState<Record<number, number[]>>(
+    {}
+  );
+  const [sonarrError, setSonarrError] = useState<string | null>(null);
+  const [sonarrLoaded, setSonarrLoaded] = useState<boolean>(false);
   const refreshRequestRef = useRef<number>(0);
   const mediaSessionRef = useRef<string | undefined>(firebaseUser?.uid);
   const loadedMediaUserRef = useRef<string | undefined>(undefined);
@@ -172,23 +180,42 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
     const session: string | undefined = firebaseUser?.uid;
     if (!session) return null;
     const refreshRequest: number = ++refreshRequestRef.current;
-    try {
-      const response = await getMediaData();
-      if (mediaSessionRef.current !== session || refreshRequest !== refreshRequestRef.current) return null;
+    const [seerrResult, availability] = await Promise.all([
+      getMediaData().catch((error: unknown): { error: unknown } => ({ error })),
+      getSonarrAvailability().catch((): null => null),
+    ]);
+    if (mediaSessionRef.current !== session || refreshRequest !== refreshRequestRef.current) return null;
 
-      if (!response.data.seerr.error) setSeerrMedia(response.data.seerr.items);
-      setSeerrError(response.data.seerr.error);
-      clearRecentlyAddedCache();
-      setMediaRefreshVersion((version: number): number => version + 1);
-      setSeerrLoaded(true);
-      return response.data;
-    } catch (err) {
-      if (mediaSessionRef.current !== session || refreshRequest !== refreshRequestRef.current) return null;
-      ErrorHandler.handle(err, "Seerr Data Fetching");
+    // Sonarr availability first: it is independent of the Seerr result, so it
+    // is applied even when the Seerr fetch failed.
+    if (availability && !availability.error) {
+      const seasonsByTmdbId: Record<number, number[]> = {};
+      for (const entry of availability.items) {
+        seasonsByTmdbId[entry.tmdbId] = entry.seasons;
+      }
+      setSonarrSeasons(seasonsByTmdbId);
+      setSonarrError(null);
+    } else {
+      setSonarrError(
+        "Season availability is unavailable. Season indicators may be stale."
+      );
+    }
+    setSonarrLoaded(true);
+
+    if ("error" in seerrResult) {
+      ErrorHandler.handle(seerrResult.error, "Seerr Data Fetching");
       setSeerrError("Media services are unavailable. Try refreshing.");
       setSeerrLoaded(true); // Mark as loaded even on error to prevent infinite retries
       return null;
     }
+
+    const response = seerrResult;
+    if (!response.data.seerr.error) setSeerrMedia(response.data.seerr.items);
+    setSeerrError(response.data.seerr.error);
+    clearRecentlyAddedCache();
+    setMediaRefreshVersion((version: number): number => version + 1);
+    setSeerrLoaded(true);
+    return response.data;
   }, [firebaseUser?.uid]);
 
   /**
@@ -271,6 +298,9 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
     setSeerrError(null);
     setSeerrLoaded(false);
     setMediaRefreshVersion(0);
+    setSonarrSeasons({});
+    setSonarrError(null);
+    setSonarrLoaded(false);
     refreshRequestRef.current++;
     clearRecentlyAddedCache();
     setError(null);
@@ -403,6 +433,9 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
       seerrError,
       seerrLoaded,
       mediaRefreshVersion,
+      sonarrSeasons,
+      sonarrError,
+      sonarrLoaded,
       friendRequests: friendRequestsCollection.data,
       friendRequestsLoaded: friendRequestsCollection.loaded,
       shareRequests: shareRequestsCollection.data,
@@ -433,6 +466,9 @@ export function DataProvider({ children, firebaseUser }: DataProviderProps) {
       seerrError,
       seerrLoaded,
       mediaRefreshVersion,
+      sonarrSeasons,
+      sonarrError,
+      sonarrLoaded,
       friendRequestsCollection.data,
       friendRequestsCollection.loaded,
       shareRequestsCollection.data,
