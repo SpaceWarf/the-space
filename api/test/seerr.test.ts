@@ -75,12 +75,14 @@ test("requests use defaults and deletion uses internal ID", async () => {
   assert.deepEqual((del.mock.calls[0].arguments[1] as { params: unknown }).params, { is4k: false });
 });
 
-test("the Sonarr scan trigger posts to Seerr's job-run endpoint with header auth", async () => {
+test("the Seerr refresh trigger runs both state-refresh jobs with header auth", async () => {
   const post = mock.method(axios, "post", async () => ({ data: {} }));
-  await seerr.triggerSonarrScan();
-  assert.equal(post.mock.callCount(), 1);
-  const [url, , config] = post.mock.calls[0].arguments as [string, unknown, AxiosRequestConfig | undefined];
-  assert.match(url, /\/settings\/jobs\/sonarr-scan\/run$/);
+  await seerr.triggerSeerrRefresh();
+  assert.equal(post.mock.callCount(), 2);
+  const urls = post.mock.calls.map((call) => call.arguments[0] as string);
+  assert.match(urls[0], /\/settings\/jobs\/sonarr-scan\/run$/);
+  assert.match(urls[1], /\/settings\/jobs\/availability-sync\/run$/);
+  const config = post.mock.calls[0].arguments[2] as AxiosRequestConfig | undefined;
   assert.equal((config?.headers as Record<string, string>)["X-Api-Key"], "test-key");
 });
 

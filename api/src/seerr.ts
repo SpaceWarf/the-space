@@ -263,20 +263,19 @@ export async function deleteMediaFiles(id: number): Promise<void> {
   });
 }
 
-/** The id of Seerr's Sonarr scan job (visible via GET /settings/jobs). */
-const SONARR_SCAN_JOB_ID = "sonarr-scan";
+/** The ids of the Seerr jobs kept fresh after a season delete (GET /settings/jobs). */
+const SEERR_REFRESH_JOB_IDS = ["sonarr-scan", "availability-sync"];
 
 /**
- * Asks Seerr to run its Sonarr scan job immediately. The API deletes season
+ * Asks Seerr to run its state-refresh jobs immediately. The API deletes season
  * files directly in Sonarr (Seerr's delete endpoint is all-files-only), which
- * leaves Seerr's view of the show stale until its next scheduled scan; this
- * makes Seerr re-read Sonarr's state right away instead.
+ * leaves Seerr's view of the show stale until its next scheduled scan: the
+ * Sonarr scan re-reads Sonarr's library state, and the availability sync
+ * re-checks availability (flipping shows to deleted when nothing remains).
  */
-export async function triggerSonarrScan(): Promise<void> {
+export async function triggerSeerrRefresh(): Promise<void> {
   const { base, ...config } = seerrConfiguration();
-  await axios.post(
-    `${base}/settings/jobs/${SONARR_SCAN_JOB_ID}/run`,
-    {},
-    config,
-  );
+  for (const jobId of SEERR_REFRESH_JOB_IDS) {
+    await axios.post(`${base}/settings/jobs/${jobId}/run`, {}, config);
+  }
 }

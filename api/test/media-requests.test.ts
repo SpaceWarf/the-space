@@ -345,22 +345,22 @@ describe("media requests", () => {
       assert.deepEqual(seasons, [1]);
       return 1;
     });
-    const scan = mock.method(clients, "triggerSonarrScan", async () => {});
+    const scan = mock.method(clients, "triggerSeerrRefresh", async () => {});
     const result = await deleteMedia(db, "alice", { ...tv, purpose: "library", libraryItemId: "mine", removeLibraryItem: false, seasons: [1] });
     assert.equal(result.filesDeleted, true);
     assert.equal(seerrDelete.mock.callCount(), 0);
     assert.equal(seasonDelete.mock.callCount(), 1);
-    // Season deletes bypass Seerr, so Seerr's Sonarr scan is triggered to keep
-    // its view of the show up to date.
+    // Season deletes bypass Seerr, so Seerr's state-refresh jobs are triggered
+    // to keep its view of the show up to date.
     assert.equal(scan.mock.callCount(), 1);
   });
 
-  test("a failed Seerr scan trigger never fails a season deletion", async () => {
+  test("a failed Seerr refresh trigger never fails a season deletion", async () => {
     const tv = { mediaType: "tv" as const, tmdbId: 123 };
     const db = makeDb({ items: { mine: { ...tv, userId: "alice", status: "watched", deleted: false } } });
     clients.fetchDetails = async () => ({ title: "Example", year: 2026, media: { ...media, mediaType: "tv" }, managed: true });
     mock.method(clients, "deleteSeasonFiles", async () => 0);
-    mock.method(clients, "triggerSonarrScan", async () => {
+    mock.method(clients, "triggerSeerrRefresh", async () => {
       throw new Error("Seerr is down.");
     });
     const result = await deleteMedia(db, "alice", { ...tv, purpose: "library", libraryItemId: "mine", removeLibraryItem: false, seasons: [1] });
@@ -368,12 +368,12 @@ describe("media requests", () => {
     assert.equal(result.error, null);
   });
 
-  test("show-level TV deletion does not trigger a Seerr scan", async () => {
+  test("show-level TV deletion does not trigger a Seerr refresh", async () => {
     const tv = { mediaType: "tv" as const, tmdbId: 123 };
     const db = makeDb({ items: { mine: { ...tv, userId: "alice", status: "watched", deleted: false } } });
     clients.fetchDetails = async () => ({ title: "Example", year: 2026, media: { ...media, mediaType: "tv" }, managed: true });
     mock.method(clients, "deleteMediaFiles", async () => {});
-    const scan = mock.method(clients, "triggerSonarrScan", async () => {});
+    const scan = mock.method(clients, "triggerSeerrRefresh", async () => {});
     const result = await deleteMedia(db, "alice", { ...tv, purpose: "library", libraryItemId: "mine", removeLibraryItem: false });
     assert.equal(result.filesDeleted, true);
     // Seerr performs show-level file deletions itself, so it already knows.

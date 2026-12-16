@@ -16,12 +16,12 @@ export const clients: {
   deleteMediaFiles: (id: number) => Promise<void>;
   fetchSonarrAvailability: () => Promise<SonarrSeasonAvailability[]>;
   deleteSeasonFiles: (tmdbId: number, seasons: number[]) => Promise<number>;
-  triggerSonarrScan: () => Promise<void>;
+  triggerSeerrRefresh: () => Promise<void>;
 } = {
   fetchDetails: (identity) => seerr.fetchDetails(identity),
   submitRequest: (identity, seasons) => seerr.submitRequest(identity, seasons),
   deleteMediaFiles: (id) => seerr.deleteMediaFiles(id),
   fetchSonarrAvailability: () => sonarr.fetchSonarrSeasonAvailability(),
   deleteSeasonFiles: (tmdbId, seasons) => sonarr.deleteSeasonFiles(tmdbId, seasons),
-  triggerSonarrScan: () => seerr.triggerSonarrScan(),
+  triggerSeerrRefresh: () => seerr.triggerSeerrRefresh(),
 };
