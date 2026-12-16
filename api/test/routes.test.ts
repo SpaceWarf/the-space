@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { buildServer } from "../src/index";
 import type { ApiDeps } from "../src/index";
 import * as mediaRequests from "../src/media-requests";
+import type { DeleteMediaInput } from "../src/media-requests";
 import { ApiError } from "../src/errors";
 
 afterEach(() => {
@@ -27,6 +28,7 @@ function fakeDeps(overrides: Partial<ApiDeps> = {}): ApiDeps {
     parseAvailabilityEvent: (body) =>
       mediaRequests.parseAvailabilityEvent(body),
     completeAvailability: async () => {},
+    fetchSonarrAvailability: async () => [],
     fetchLetterboxdRss: async () => "<rss></rss>",
     log: { info: () => {}, warn: () => {}, error: () => {} },
   };
@@ -135,5 +137,76 @@ describe("API routes", () => {
     assert.equal(response.statusCode, 400);
     const body = response.json();
     assert.equal(body.error.code, "invalid-argument");
+  });
+
+  test("GET /sonarr/availability requires auth and returns the season envelope", async () => {
+    const app = await buildServer(
+      fakeDeps({ fetchSonarrAvailability: async () => [{ tmdbId: 123, seasons: [1, 2] }] }),
+    );
+    const response = await app.inject({
+      method: "GET",
+      url: "/sonarr/availability",
+    });
+    assert.equal(response.statusCode, 200);
+    const body = response.json();
+    assert.deepEqual(body.sonarr.items, [{ tmdbId: 123, seasons: [1, 2] }]);
+    assert.equal(body.sonarr.error, null);
+  });
+
+  test("GET /sonarr/availability degrades to an error envelope when Sonarr is down", async () => {
+    const app = await buildServer(
+      fakeDeps({
+        fetchSonarrAvailability: async () => {
+          throw new Error("Sonarr is unavailable.");
+        },
+      }),
+    );
+    const response = await app.inject({
+      method: "GET",
+      url: "/sonarr/availability",
+    });
+    assert.equal(response.statusCode, 200);
+    const body = response.json();
+    assert.deepEqual(body.sonarr.items, []);
+    assert.ok(body.sonarr.error);
+  });
+
+  test("DELETE file route parses seasons query params for TV only", async () => {
+    const captured: DeleteMediaInput[] = [];
+    const app = await buildServer(
+      fakeDeps({
+        deleteMedia: async (_uid: string, input: DeleteMediaInput) => {
+          captured.push(input);
+          return { filesDeleted: true, libraryItemDeleted: false, error: null };
+        },
+      }),
+    );
+    const scoped = await app.inject({
+      method: "DELETE",
+      url: "/seerr/media/tv/123/file?purpose=collection&seasons=2,1,2",
+    });
+    assert.equal(scoped.statusCode, 200);
+    assert.deepEqual(captured[0].seasons, [1, 2]);
+    const empty = await app.inject({
+      method: "DELETE",
+      url: "/seerr/media/tv/123/file?purpose=collection&seasons=",
+    });
+    assert.equal(empty.statusCode, 200);
+    assert.equal(captured[1].seasons, undefined);
+    const negative = await app.inject({
+      method: "DELETE",
+      url: "/seerr/media/tv/123/file?purpose=collection&seasons=-1",
+    });
+    assert.equal(negative.statusCode, 400);
+    const movie = await app.inject({
+      method: "DELETE",
+      url: "/seerr/media/movie/123/file?purpose=collection&seasons=1",
+    });
+    assert.equal(movie.statusCode, 400);
+    const garbage = await app.inject({
+      method: "DELETE",
+      url: "/seerr/media/tv/123/file?purpose=collection&seasons=one",
+    });
+    assert.equal(garbage.statusCode, 400);
   });
 });

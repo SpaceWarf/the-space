@@ -98,6 +98,9 @@ const PosterComponent = function Poster({
     seerrMedia,
     seerrError,
     refreshMedia,
+    sonarrSeasons,
+    sonarrError,
+    sonarrLoaded,
   } = useContext(DataContext);
   const [isDownloading, setIsDownloading] = useState(false);
   const requestInFlightRef = useRef<boolean>(false);
@@ -111,15 +114,37 @@ const PosterComponent = function Poster({
   const { admin } = useUserRole();
 
   /**
+   * Season-scoped TV items (per-season library entries) take their download
+   * state from Sonarr's episode files, not Seerr's show-level status: Seerr
+   * tracks a show once, so its status cannot distinguish one season from
+   * another. When Sonarr data is unavailable, fall back to the Seerr-based
+   * show-level status (the previous behavior).
+   */
+  const seasonNumber = item.seasonNumber;
+  const seasonScoped =
+    item.mediaType === "tv" &&
+    seasonNumber !== undefined &&
+    sonarrLoaded &&
+    !sonarrError;
+  const seasonDownloaded =
+    seasonScoped && seasonNumber !== undefined
+      ? (sonarrSeasons[item.tmdbId] ?? []).includes(seasonNumber)
+      : false;
+
+  /**
    * Determines download status for the item
    */
   const downloadStatus = useMemo(
     () =>
-      getItemDownloadStatus(
-        item,
-        seerrMedia,
-      ),
-    [item, seerrMedia],
+      seasonScoped
+        ? seasonDownloaded
+          ? ("downloaded" as const)
+          : null
+        : getItemDownloadStatus(
+            item,
+            seerrMedia,
+          ),
+    [item, seerrMedia, seasonScoped, seasonDownloaded],
   );
 
   const requestState = getMediaRequestState(seerrMedia.find((media): boolean => media.tmdbId === item.tmdbId && media.mediaType === item.mediaType));
@@ -131,7 +156,7 @@ const PosterComponent = function Poster({
   }, [item, seerrMedia, seerrError]);
 
   const canPlay =
-    playbackId !== undefined;
+    playbackId !== undefined && (!seasonScoped || seasonDownloaded);
 
   /**
    * Handles click to navigate to TMDB page
@@ -159,7 +184,13 @@ const PosterComponent = function Poster({
         if (seerrError) throw new Error("Refresh Seerr before requesting media.");
         requestInFlightRef.current = true;
         setIsDownloading(true);
-        const result = await SeerrService.requestMedia({ mediaType: item.mediaType, tmdbId: item.tmdbId });
+        // TV season items request only their own season; show-level TV items
+        // and movies request everything (the API/Seerr decides the scope).
+        const seasons =
+          item.mediaType === "tv" && item.seasonNumber !== undefined
+            ? [item.seasonNumber]
+            : undefined;
+        const result = await SeerrService.requestMedia({ mediaType: item.mediaType, tmdbId: item.tmdbId }, seasons);
 
         // Refresh Seerr data to update the UI
         const mediaData = await refreshMedia();

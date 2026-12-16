@@ -1,0 +1,19 @@
+pass
+
+- `npm run lint`: 0 errors (1 pre-existing warning in `SignupForm.tsx`, untouched)
+- `npm test`: 227 frontend tests passed (36 files); new coverage in `tests/seerrRequests.test.tsx` (Sonarr-driven per-season indicator/play/request; Seerr fallback when Sonarr is unavailable) and `tests/seerrDeletion.test.tsx` (season-scoped warning)
+- `npm --prefix api test`: 78 API tests passed (6 new in `api/test/sonarr.test.ts`, 5 added to `media-requests.test.ts`, 3 added to `routes.test.ts`); API `tsc --noEmit`: clean
+- `npm run build`: succeeds
+- Live Sonarr probes (read-only + safe no-ops): `/series` shape (top-level `tmdbId` on all 81 series, per-season `statistics.episodeFileCount`), `PUT /episode/monitor` bulk unmonitor (202, empty-ids no-op), `DELETE /episodefile?seriesId=&seasonNumber=` confirmed absent (405) → per-file deletion implemented
+
+Notes for morning review:
+
+- **Unmonitor scope**: season delete unmonitors *every* episode of the deleted seasons (including episodes that never had files), then deletes the season's files — in that order, so Sonarr never re-grab a monitored episode missing its file.
+- **Season-flag fix (found in live testing)**: the bulk `PUT /episode/monitor` flips *episode*-level monitoring only — Sonarr keeps a separate per-season `monitored` flag, so a deleted season still showed as monitored on the series page. `deleteSeasonFiles` now also clears the season flags via a full series update (`GET /series/{id}` → flip → `PUT /series/{id}`, the same request the Sonarr UI sends; `PUT /series/{id}/monitor` and `/editor` both 405 on Sonarr 4.0.20). Verified live: Shoresy S4 flag flipped to `false` after the fix.
+- **Delete-modal gating unchanged**: `hasDownloadedFiles` is still Seerr show-level, so a TV season item whose *show* is available offers file deletion even when that specific season has no files; the API then unmonitors and deletes 0 files (harmless). Gating it on Sonarr would need sonarr data plumbed into `useDeleteItem` — deferred as over-engineering.
+- **Request bypass**: `requestMedia` bypasses the Seerr available/partial early-returns only when an explicit `seasons` array is sent (TV season items); show-level TV and movie requests behave exactly as before. Seerr remains the arbiter of duplicate requests.
+- **Fallback**: when the `/sonarr/availability` fetch fails, TV season cards fall back to the previous Seerr show-level indicator (documented in `Poster.tsx`).
+- **Deployment**: the new `/sonarr/availability` route and the `seasons` DELETE query param require an API redeploy; `SONARR_API_URL`/`SONARR_API_KEY` are already in the local `.env` (no longer "optional" per `.env.example`). Manual flow verification (real season delete against live Sonarr) is the person's Check — no destructive ops were run overnight.
+- Docs: `api/README.md` routes table + season-delete paragraph; `.env.example` Sonarr vars uncommented.
+- Drive-by fix: `api/package.json` `dev` script reordered to `tsx watch --env-file=../.env src/index.ts` — tsx treats the first non-flag token as the entry script, so `watch` after `--env-file` made it try to import a `watch` module. Verified: `npm run dev` boots ("API listening on port 3000") and `GET /sonarr/availability` returns 401 unauthenticated against the local server.
+- Drive-by fix: `vite.config.ts` proxy replaced the dead `/api` entry (nothing fetches it since the 026 prefix-strip commit) with the API's actual route groups (`/seerr`, `/sonarr`, `/letterboxd`, `/tmdb` → `localhost:3000`). With `VITE_API_URL` empty, same-origin dev fetches were hitting Vite's SPA fallback and getting `index.html` (`SyntaxError: Unexpected token '<'`). README setup + `apiClient.ts` comment updated to match.

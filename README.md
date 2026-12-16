@@ -78,7 +78,17 @@ A personal media library management application for tracking movies and TV serie
    - Get your TMDB access token from [TMDB](https://www.themoviedb.org/settings/api)
    - Set it as `TMDB_ACCESS_TOKEN` in the root `.env` (server-side only; the API proxies all TMDB calls, so the token never reaches the browser)
 
-5. **Run the development server**
+5. **Run the API** (separate terminal)
+
+   ```bash
+   cd api
+   npm install
+   npm run dev
+   ```
+
+   The API listens on `http://localhost:3000`; the Vite dev proxy forwards its route groups (`/seerr`, `/sonarr`, `/letterboxd`, `/tmdb`) to it, so leave `VITE_API_URL` empty for local development.
+
+6. **Run the development server**
 
    ```bash
    npm run dev

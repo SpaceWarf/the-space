@@ -14,13 +14,14 @@ Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 let root: Root;
 afterEach(async (): Promise<void> => { if (root) await act(async (): Promise<void> => root.unmount()); vi.clearAllMocks(); });
 const item: Item = { id: "mine", tmdbId: 123, mediaType: "movie", title: "Example", releaseDate: null, genres: [] } as unknown as Item;
-async function render(overrides: Partial<DataContextProps>): Promise<HTMLDivElement> {
+const tvSeasonItem: Item = { id: "s2", tmdbId: 123, mediaType: "tv", seasonNumber: 2, title: "Example", releaseDate: null, genres: [] } as unknown as Item;
+async function render(overrides: Partial<DataContextProps>, targetItem: Item = item): Promise<HTMLDivElement> {
   const host = document.createElement("div");
   root = createRoot(host);
   let defaults!: DataContextProps;
   function Defaults(): null { defaults = useContext(DataContext); return null; }
   await act(async (): Promise<void> => root.render(<Defaults />));
-  await act(async (): Promise<void> => root.render(<DataContext.Provider value={{ ...defaults, ...overrides }}><Poster item={item} /></DataContext.Provider>));
+  await act(async (): Promise<void> => root.render(<DataContext.Provider value={{ ...defaults, ...overrides }}><Poster item={targetItem} /></DataContext.Provider>));
   return host;
 }
 test("requests send only typed identity and suppress double clicks", async (): Promise<void> => {
@@ -30,8 +31,28 @@ test("requests send only typed identity and suppress double clicks", async (): P
   const button = host.querySelector<HTMLButtonElement>('[aria-label="Add to download"]');
   await act(async (): Promise<void> => { button?.click(); button?.click(); });
   expect(SeerrService.requestMedia).toHaveBeenCalledTimes(1);
-  expect(SeerrService.requestMedia).toHaveBeenCalledWith({ mediaType: "movie", tmdbId: 123 });
+  expect(SeerrService.requestMedia).toHaveBeenCalledWith({ mediaType: "movie", tmdbId: 123 }, undefined);
   await act(async (): Promise<void> => { resolve({ outcome: "submitted", media: null }); });
+});
+test("TV season items take per-season state from Sonarr and request only their season", async (): Promise<void> => {
+  const media = { id: 81, mediaType: "tv" as const, tmdbId: 123, status: "available" as const, jellyfinMediaId: "a".repeat(32), requests: [], downloads: [], seasons: [] };
+  vi.mocked(SeerrService.requestMedia).mockResolvedValue({ outcome: "submitted", media: null });
+  // Sonarr says season 2 has files: the S2 card shows the indicator and Play.
+  const downloaded = await render({ seerrMedia: [media], sonarrLoaded: true, sonarrError: null, sonarrSeasons: { 123: [2] } }, tvSeasonItem);
+  expect(downloaded.querySelector(".poster__download-indicator--downloaded")).not.toBeNull();
+  expect(downloaded.querySelector('[aria-label="Play in Jellyfin"]')).not.toBeNull();
+  // Season 1 has no files: no indicator, no Play, but the download button requests just season 1.
+  const missing = await render({ seerrMedia: [media], sonarrLoaded: true, sonarrError: null, sonarrSeasons: { 123: [2] } }, { ...tvSeasonItem, id: "s1", seasonNumber: 1 });
+  expect(missing.querySelector(".poster__download-indicator")).toBeNull();
+  expect(missing.querySelector('[aria-label="Play in Jellyfin"]')).toBeNull();
+  const button = missing.querySelector<HTMLButtonElement>('[aria-label="Add to download"]');
+  await act(async (): Promise<void> => { button?.click(); });
+  expect(SeerrService.requestMedia).toHaveBeenCalledWith({ mediaType: "tv", tmdbId: 123 }, [1]);
+});
+test("TV season items fall back to show-level Seerr status when Sonarr is unavailable", async (): Promise<void> => {
+  const media = { id: 81, mediaType: "tv" as const, tmdbId: 123, status: "available" as const, jellyfinMediaId: "a".repeat(32), requests: [], downloads: [], seasons: [] };
+  const host = await render({ seerrMedia: [media], sonarrError: "Sonarr is unavailable.", sonarrSeasons: {} }, tvSeasonItem);
+  expect(host.querySelector(".poster__download-indicator--downloaded")).not.toBeNull();
 });
 test("Seerr outage disables playback even with a retained media snapshot", async (): Promise<void> => {
   const host = await render({ seerrError: "Unavailable", seerrMedia: [{ id: 1, mediaType: "movie", tmdbId: 123, status: "available", jellyfinMediaId: "jf", requests: [], downloads: [], seasons: [] }] });

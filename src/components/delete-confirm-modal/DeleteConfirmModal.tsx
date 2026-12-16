@@ -25,6 +25,8 @@ type DeleteConfirmModalProps = {
   userItems?: Item[];
   /** Item's media type - used to show TV show warnings */
   itemMediaType?: "movie" | "tv";
+  /** Season number for TV season items - switches the TV warning to season scope */
+  itemSeasonNumber?: number;
   /** Handler for closing the modal */
   onClose: () => void;
   /** Handler for deleting files only */
@@ -65,6 +67,7 @@ export function DeleteConfirmModal({
   itemTmdbId,
   userItems = [],
   itemMediaType,
+  itemSeasonNumber,
   onClose,
   onDeleteFiles,
   onDeleteFromLibrary,
@@ -233,11 +236,22 @@ export function DeleteConfirmModal({
             <div className="delete-confirm-modal__warning delete-confirm-modal__warning--tv-show">
               <i className="fas fa-exclamation-triangle" />
               <p>
-                <strong>Warning:</strong> Deleting files for this TV show will
-                delete files for{" "}
-                <strong>all seasons</strong> of the show on the server,
-                not just the selected season. This action cannot
-                be undone.
+                {itemSeasonNumber !== undefined ? (
+                  <>
+                    <strong>Warning:</strong> Deleting files for this TV show
+                    will delete only the episodes from{" "}
+                    <strong>Season {itemSeasonNumber}</strong> on the server.
+                    Other seasons are not affected. This action cannot be
+                    undone.
+                  </>
+                ) : (
+                  <>
+                    <strong>Warning:</strong> Deleting files for this TV show
+                    will delete files for <strong>all seasons</strong> of the
+                    show on the server, not just the selected season. This
+                    action cannot be undone.
+                  </>
+                )}
               </p>
             </div>
           )}

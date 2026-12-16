@@ -144,6 +144,15 @@ export function useDeleteItem({
   };
 
   /**
+   * Seasons to delete for a TV season item; undefined for movies and
+   * show-level TV items (which delete every season, as before).
+   */
+  const seasonsForItem = (item: Item): number[] | undefined =>
+    item.mediaType === "tv" && item.seasonNumber !== undefined
+      ? [item.seasonNumber]
+      : undefined;
+
+  /**
    * Deletes only the downloaded files, keeping the library entry.
    */
   const handleDeleteFiles = async () => {
@@ -161,6 +170,7 @@ export function useDeleteItem({
         purpose: "library",
         libraryItemId: item.id,
         removeLibraryItem: false,
+        seasons: seasonsForItem(item),
       });
       if (result.error) {
         await refreshMedia();
@@ -219,6 +229,7 @@ export function useDeleteItem({
         purpose: "library",
         libraryItemId: item.id,
         removeLibraryItem: true,
+        seasons: seasonsForItem(item),
       });
       await refreshMedia();
       await refreshItems();

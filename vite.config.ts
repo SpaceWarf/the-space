@@ -6,12 +6,14 @@ export default defineConfig({
   plugins: [react()],
   server: {
     proxy: {
-      "/api": {
-        target: "http://localhost:3000",
-        changeOrigin: true,
-        // The API serves unprefixed routes (/seerr/*); strip the dev prefix.
-        rewrite: (path) => path.replace(/^\/api/, ""),
-      },
+      // The API (api/, `npm run dev` → port 3000) serves these unprefixed
+      // route groups. Proxy them so same-origin dev fetches work with an
+      // empty VITE_API_URL; set VITE_API_URL only to point at a remote API.
+      // Keep this list in sync with the API's route table (api/README.md).
+      "/seerr": { target: "http://localhost:3000", changeOrigin: true },
+      "/sonarr": { target: "http://localhost:3000", changeOrigin: true },
+      "/letterboxd": { target: "http://localhost:3000", changeOrigin: true },
+      "/tmdb": { target: "http://localhost:3000", changeOrigin: true },
     },
   },
 });
