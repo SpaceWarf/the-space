@@ -384,12 +384,12 @@ export async function deleteMedia(
   if (seasons) {
     await clients.deleteSeasonFiles(identity.tmdbId, seasons);
     // Season deletes bypass Seerr (the API talks to Sonarr directly), so ask
-    // Seerr to rescan Sonarr right away instead of waiting for its next
-    // scheduled scan. Best-effort: the deletion itself already succeeded.
+    // Seerr to refresh its state right away instead of waiting for its next
+    // scheduled scans. Best-effort: the deletion itself already succeeded.
     try {
-      await clients.triggerSonarrScan();
+      await clients.triggerSeerrRefresh();
     } catch (error) {
-      consoleLogger.error("Seerr Sonarr scan trigger failed", { error });
+      consoleLogger.error("Seerr refresh trigger failed", { error });
     }
   } else await clients.deleteMediaFiles(detail.media.id);
   try {
