@@ -47,6 +47,23 @@ describe("API routes", () => {
     assert.equal(body.error.code, "unauthenticated");
   });
 
+  test("DELETE preflights are allowed (@fastify/cors defaults to GET,HEAD,POST)", async () => {
+    const app = await buildServer(fakeDeps());
+    const response = await app.inject({
+      method: "OPTIONS",
+      url: "/seerr/media/tv/158756/file",
+      headers: {
+        origin: "https://the-space.tv",
+        "access-control-request-method": "DELETE",
+        "access-control-request-headers": "authorization",
+      },
+    });
+    assert.equal(response.statusCode, 204);
+    const methods = response.headers["access-control-allow-methods"];
+    assert.match(String(methods), /\bDELETE\b/);
+    await app.close();
+  });
+
   test("GET /seerr/media returns catalog envelope", async () => {
     const app = await buildServer(
       fakeDeps({
