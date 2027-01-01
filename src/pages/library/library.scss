@@ -47,6 +47,17 @@
 
   @include respond-to-max("sm") {
     justify-content: flex-start;
+    // On mobile, stack the saved-filters group above the sort/group controls
+    // so labels aren't cramped against the chips row
+    gap: $spacing-sm;
+
+    .library__saved-filters-group {
+      // Force the group onto its own row: flex-basis 100% makes it claim the
+      // full line, pushing the sort/group controls to wrap below.
+      flex: 0 0 100%;
+      width: 100%;
+      margin-bottom: $spacing-sm;
+    }
   }
 }
 

@@ -30,3 +30,4 @@
 - [TMDB migration to the API](028-tmdb-api-migration/CONTEXT.md) - Move all TMDB calls behind the self-hosted Fastify API so the access token leaves the browser bundle (done)
 - [TV Season Downloads](029-tv-season-downloads/CONTEXT.md) - Per-season download indicators, play buttons, and season-scoped deletion driven by Sonarr episode files (done)
 - [Collapse recipients' rankings by default](030-collapse-recipient-rankings/CONTEXT.md) - The ranking detail owner view hides the sharees' rankings panel by default, behind a toggle that opens it (done)
+- [Mobile rendering audit + library toolbar fix](031-mobile-rendering/CONTEXT.md) - Audit mobile rendering across the app; fix the cramped Library browse toolbar at narrow widths (done)
