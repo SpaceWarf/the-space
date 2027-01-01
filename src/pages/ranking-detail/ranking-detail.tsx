@@ -1,6 +1,7 @@
 import { useContext, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { ROUTES } from "../../constants";
+import { UI_CONSTANTS } from "../../constants/ui";
 import { Button } from "../../components/button";
 import { DataContext } from "../../contexts/DataContext";
 import { useLibraryItems } from "../../features/library";
@@ -126,6 +127,9 @@ export function RankingDetail() {
   const [recipientRankings, setRecipientRankings] = useState<Array<{ ranking: Ranking; user: User | null }>>([]);
   const [isLoadingRecipientRanking, setIsLoadingRecipientRanking] = useState(false);
   const [sharedUsers, setSharedUsers] = useState<User[]>([]);
+  // Owner view: the recipients' (sharees') rankings panel starts collapsed;
+  // the panel-header toggle opens it (030).
+  const [isRecipientRankingsExpanded, setIsRecipientRankingsExpanded] = useState(false);
 
   /**
    * Share metadata from the shared hook: accepted incoming shares (sharedMap)
@@ -176,6 +180,15 @@ export function RankingDetail() {
     }
     return ranking.userId === userData.id && !isShared;
   }, [ranking, userData, isShared]);
+
+  /**
+   * Whether the owner's recipients'-rankings panel is visible. The owner view
+   * collapses the sharees' rankings by default; the "My Ranking" header toggle
+   * opens them (030). The recipient view (isShared) always shows the sender's
+   * ranking and is unaffected.
+   */
+  const showRecipientRankings =
+    isOwned && shareCount > 0 && isRecipientRankingsExpanded;
 
   /**
    * Updates ranking from cache when cached ranking is found
@@ -774,11 +787,49 @@ export function RankingDetail() {
           </div>
         )}
 
-        <div className={`ranking-detail__content ${(isOwned && shareCount > 0) || isShared ? "ranking-detail__content--side-by-side" : ""}`}>
+        <div className={`ranking-detail__content ${showRecipientRankings || isShared ? "ranking-detail__content--side-by-side" : ""}`}>
           <div className="ranking-detail__left-panel">
             {isShared || (isOwned && shareCount > 0) ? (
               <div className="ranking-detail__panel-header">
                 <h2 className="ranking-detail__panel-title">My Ranking</h2>
+                {isOwned && shareCount > 0 && (
+                  <button
+                    type="button"
+                    className="ranking-detail__panel-toggle"
+                    onClick={() =>
+                      setIsRecipientRankingsExpanded((expanded) => !expanded)
+                    }
+                    aria-expanded={isRecipientRankingsExpanded}
+                    aria-label={
+                      isRecipientRankingsExpanded
+                        ? "Close recipients' rankings"
+                        : "Open recipients' rankings"
+                    }
+                  >
+                    {/* Horizontal chevrons, not chevron-down: the vertical
+                        chevron is the app's dropdown cue; left/right reads as
+                        a drawer handle — pull out when closed, push back when
+                        open (030). */}
+                    <i
+                      className={`fas ${
+                        isRecipientRankingsExpanded
+                          ? "fa-chevron-right"
+                          : "fa-chevron-left"
+                      }`}
+                      aria-hidden="true"
+                    />
+                    <span>
+                      {isRecipientRankingsExpanded
+                        ? "Close recipients' rankings"
+                        : "Open recipients' rankings"}
+                    </span>
+                    <span className="ranking-detail__panel-toggle-badge">
+                      {shareCount > UI_CONSTANTS.BADGE_MAX_COUNT
+                        ? `${UI_CONSTANTS.BADGE_MAX_COUNT}+`
+                        : shareCount}
+                    </span>
+                  </button>
+                )}
               </div>
             ) : null}
             <div className="ranking-detail__panel-content">
@@ -837,7 +888,7 @@ export function RankingDetail() {
             </div>
           </div>
 
-          {((isOwned && shareCount > 0) || isShared) && (
+          {(showRecipientRankings || isShared) && (
             <div className="ranking-detail__right-panel">
               {isOwned ? (
                 <RecipientRankingsTabs

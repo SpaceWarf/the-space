@@ -32,6 +32,9 @@ const mocks = vi.hoisted(() => {
     rankings: [] as Ranking[],
     users: [] as User[],
     shareRequests: [] as ShareRequest[],
+    // Mutable so a test can seed recipient rankings and observe the owner
+    // view's recipients'-rankings toggle (030).
+    recipientRankings: [] as unknown[],
     createdLists: [] as Record<string, unknown>[],
     updatedLists: [] as { listId: string; data: Record<string, unknown> }[],
     resolveRecipients: (requests: unknown[]): void => {
@@ -103,12 +106,13 @@ vi.mock("../src/services/firestore", (): object => ({
     // The optimistic-reorder test drives this with a gated promise.
     updateRanking: vi.fn(async (): Promise<void> => {}),
     // RankingDetail's owner view subscribes to recipient rankings on mount;
-    // deliver nothing so the side-by-side view stays closed.
+    // the mutable fixture delivers them when seeded, so the recipients'
+    // panel has content behind its toggle (030).
     subscribeToRecipientRankings: (
       _id: string,
       callback: (rankings: unknown[]) => void
     ): (() => void) => {
-      callback([]);
+      callback(mocks.recipientRankings);
       return (): void => {};
     },
     subscribeToRanking: (
@@ -182,6 +186,7 @@ afterEach(async (): Promise<void> => {
   mocks.rankings = [];
   mocks.users = [];
   mocks.shareRequests = [];
+  mocks.recipientRankings = [];
   mocks.createdLists = [];
   mocks.updatedLists = [];
   localStorage.clear();
@@ -399,6 +404,65 @@ test("the rankings hub surfaces recipient copies with a 'from <sender>' chip", a
   expect(chips[0]?.textContent).toBe("from Alice");
 });
 
+test("the owner view collapses the recipients' rankings panel behind a toggle", async (): Promise<void> => {
+  mocks.users = [user, recipient];
+  mocks.rankings = [makeRanking({ id: "r1", name: "Top Movies" })];
+  // An outgoing accepted share: I share r1 with Alice, so the owner view's
+  // share count is nonzero and the recipients' panel exists to toggle.
+  mocks.shareRequests = [
+    {
+      id: "sr-1",
+      fromUserId: "user-1",
+      toUserId: "user-2",
+      status: "accepted",
+      rankingId: "r1",
+      createdAt: new Date("2026-01-01T00:00:00.000Z"),
+      updatedAt: new Date("2026-01-01T00:00:00.000Z"),
+      deleted: false,
+    },
+  ];
+  mocks.recipientRankings = [
+    makeRanking({
+      id: "r-alice",
+      name: "Alice's Ranking",
+      userId: "user-2",
+      parentRankingId: "r1",
+    }),
+  ];
+
+  const host = await mountPage("/rankings/r1");
+
+  // Collapsed by default: the toggle is present, the panel is not rendered.
+  const toggle = host.querySelector<HTMLButtonElement>(
+    ".ranking-detail__panel-toggle"
+  );
+  expect(toggle).not.toBeNull();
+  expect(toggle?.getAttribute("aria-expanded")).toBe("false");
+  expect(host.querySelector(".recipient-rankings-tabs")).toBeNull();
+  // The collapsed toggle invites opening and carries the share count.
+  expect(toggle?.textContent).toContain("Open recipients' rankings");
+  expect(
+    toggle?.querySelector(".ranking-detail__panel-toggle-badge")?.textContent
+  ).toBe("1");
+
+  // The toggle opens the panel with each sharee's ranking.
+  await act(async (): Promise<void> => {
+    toggle?.click();
+  });
+  expect(toggle?.getAttribute("aria-expanded")).toBe("true");
+  expect(toggle?.textContent).toContain("Close recipients' rankings");
+  expect(host.querySelector(".recipient-rankings-tabs")).not.toBeNull();
+  const tabName = host.querySelector(".recipient-rankings-tabs__tab-name");
+  expect(tabName?.textContent).toBe("Alice");
+
+  // ...and collapses it again.
+  await act(async (): Promise<void> => {
+    toggle?.click();
+  });
+  expect(toggle?.getAttribute("aria-expanded")).toBe("false");
+  expect(host.querySelector(".recipient-rankings-tabs")).toBeNull();
+});
+
 test("clicking an unranked item reorders optimistically and reverts a failed write", async (): Promise<void> => {
   mocks.users = [user];
   mocks.rankings = [
@@ -439,6 +503,8 @@ test("clicking an unranked item reorders optimistically and reverts a failed wri
     const host = await mountPage("/rankings/r1");
     expect(host.querySelectorAll(".ranking-detail__item").length).toBe(0);
     expect(host.querySelectorAll(".ranking-detail__unranked-item").length).toBe(1);
+    // Nothing is shared out of this ranking: no recipients' panel toggle.
+    expect(host.querySelector(".ranking-detail__panel-toggle")).toBeNull();
 
     const unrankedItem = host.querySelector(".ranking-detail__unranked-item");
     await act(async (): Promise<void> => {

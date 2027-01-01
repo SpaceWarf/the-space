@@ -29,3 +29,4 @@
 - [Custom API backend + migration](026-custom-api-backend/CONTEXT.md) - Replace all Firebase Cloud Functions with a self-hosted TypeScript Fastify API in the new `api/` directory (done)
 - [TMDB migration to the API](028-tmdb-api-migration/CONTEXT.md) - Move all TMDB calls behind the self-hosted Fastify API so the access token leaves the browser bundle (done)
 - [TV Season Downloads](029-tv-season-downloads/CONTEXT.md) - Per-season download indicators, play buttons, and season-scoped deletion driven by Sonarr episode files (done)
+- [Collapse recipients' rankings by default](030-collapse-recipient-rankings/CONTEXT.md) - The ranking detail owner view hides the sharees' rankings panel by default, behind a toggle that opens it (done)
